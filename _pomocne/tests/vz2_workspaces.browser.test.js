@@ -50,7 +50,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     const carNotes = [];
     let carTimestampRevision = 1;
     let peakRequests = 0, overviewRequests = 0, overviewFailure = false;
-    let holdMixer = null, mixerRequested = null;
+    let holdMixer = null, mixerRequested = null, holdAudio = null;
     const mobileScroll = process.argv.includes('--mobile-scroll');
     const context = await browser.newContext(mobileScroll
         ? { viewport: { width: 390, height: 680 }, isMobile: true, hasTouch: true }
@@ -73,6 +73,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             return route.fulfill({ contentType: url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.js') ? 'text/javascript' : 'image/png', body: fs.readFileSync(target) });
         }
         if (url.pathname === '/sample.wav') {
+            if (holdAudio) await holdAudio.promise;
             const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '');
             if (range) {
                 const start = Number(range[1]), end = range[2] ? Math.min(Number(range[2]), wav.length - 1) : wav.length - 1;
@@ -538,6 +539,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     }
     async function verifyEmbeddedWorkspaces() {
         page.setDefaultTimeout(8000);
+        timestampRows.push({ ...timestampRows[0], id: 103, time_ms: 8000, kind: 'note', body: 'Poznámka pro druhý výběr' });
+        for (const row of timestampRows) row.can_edit = row.can_delete = true;
         recordings[0].timestamps = timestampRows;
         await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper');
         await ready();
@@ -607,7 +610,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const segment = sections.locator('[data-segment-id="t101"]');
         await segment.click();
         assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
-        assert.match(await sections.locator('#segments-open').getAttribute('href'), /recording_id=11.*view=looper.*time_ms=1000/);
+        const openLooper = sections.getByRole('link', { name: 'Otevřít v looperu', exact: true });
+        assert.match(await openLooper.getAttribute('href'), /recording_id=11.*view=looper.*time_ms=1000.*workspace=segments/);
+        const crossed = sections.locator('#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, #segments-loop');
+        assert.equal(await crossed.filter({ visible: true }).count(), 0);
+        assert(await sections.getByRole('button', { name: 'Upravit úsek', exact: true }).isVisible());
         await layoutMatches();
 
         assert.equal(overviewRequests, 0, 'The overview waits until the workspace is opened');
@@ -646,6 +653,16 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await sections.locator('#segments-selected-title').waitFor();
         await layoutMatches();
         await page.locator('#looper-play').click();
+        await sections.locator('#segments-play').click();
+        await page.waitForFunction(() => !document.getElementById('segments-audio').paused);
+        await openLooper.click();
+        await page.waitForFunction(() => {
+            const player = window.Vz2Player.getState();
+            return document.body.dataset.workspace === 'segments' && player?.mode === 'looper' && player.id === '11'
+                && Math.abs(player.position - 1) < .1 && document.getElementById('segments-audio').paused;
+        });
+        assert(await page.evaluate(() => window.workspaceAudio === document.getElementById('looper-audio')));
+        assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
         await sections.locator('#segments-play').click();
         await page.waitForFunction(() => !document.getElementById('segments-audio').paused);
         await switchTo('overview');
@@ -748,6 +765,27 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await opener.click();
         await segmentControls.locator('input[name=segment-recording][value="13"]:checked').waitFor();
         assert.equal(await page.evaluate(() => window.Vz2Player.getState()), null);
+        await segmentControls.locator('input[name=segment-recording][value="11"]').check();
+        await close.click();
+        holdAudio = gate();
+        try {
+            await segment.click();
+            await openLooper.click();
+            await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'loading');
+            await sections.locator('[data-segment-id="t103"]').click();
+            await openLooper.click();
+            await page.waitForFunction(() => new URLSearchParams(location.search).get('time_ms') === '8000');
+        } finally { holdAudio.release(); holdAudio = null; }
+        const looperAtSelectedNote = () => page.waitForFunction(() => {
+            const player = window.Vz2Player.getState();
+            return document.body.dataset.workspace === 'segments' && player?.mode === 'looper' && player.id === '11'
+                && player.phase === 'ready' && Math.abs(player.position - 8) < .1;
+        });
+        await looperAtSelectedNote();
+        assert.equal(await sections.locator('#segments-selected-title').textContent(), 'Poznámka pro druhý výběr');
+        await page.reload();
+        await ready();
+        await looperAtSelectedNote();
         overviewFailure = true;
         await page.goto('http://vz2-workspaces.test/index.php?v=2&workspace=overview');
         await ready();

@@ -164,10 +164,17 @@
         layout();
     }
     async function openLooper(recording, file, seconds = 0, seekRequested = false) {
-        if (mode === 'looper' && id === String(recording.id) && looper) { select('looper', recording); if (seekRequested && looper.phase === 'ready') looper.audio.currentTime = Math.max(0, Math.min(looper.audio.duration || 0, seconds)); return; }
+        if (mode === 'looper' && id === String(recording.id) && looper) {
+            select('looper', recording);
+            if (seekRequested) {
+                if (looper.phase === 'ready') seek(seconds);
+                else looper.startAt = seconds;
+            }
+            return;
+        }
         closeLooper();
         const audio = document.createElement('audio'); audio.id = 'looper-audio'; audio.preload = 'auto'; audio.setAttribute('playsinline', ''); audio.hidden = true;
-        const current = { audio, abort: new AbortController(), phase: 'loading', file, recording, peaks: null, url: null, blob: null, timestamps: [], markersDirty: true };
+        const current = { audio, abort: new AbortController(), phase: 'loading', startAt: seconds, file, recording, peaks: null, url: null, blob: null, timestamps: [], markersDirty: true };
         looper = current; $('looper-panel').append(audio); select('looper', recording);
         $('looper-status').textContent = 'Načítám audio…'; $('looper-wave-scroll').scrollLeft = 0; offlineLabel(false);
         audio.volume = Number($('looper-volume').value);
@@ -215,7 +222,7 @@
         });
         refreshSegments(current); setLooperView(looperView);
         audio.addEventListener('play', () => { if (live()) document.querySelectorAll('#content audio').forEach(a => a.pause()); });
-        audio.addEventListener('loadedmetadata', () => { if (live()) audio.currentTime = Math.max(0, Math.min(audio.duration || 0, seconds)); }, { once: true });
+        audio.addEventListener('loadedmetadata', () => { if (live()) audio.currentTime = Math.max(0, Math.min(audio.duration || 0, current.startAt)); }, { once: true });
         audio.addEventListener('loadedmetadata', () => { if (live()) { current.phase = 'ready'; refreshSegments(current); update(); } });
         audio.addEventListener('error', () => { if (live()) { current.phase = 'error'; error('Audio nelze přehrát. Zavřete Looper a obnovte seznam.'); update(); } });
         current.unwatch = window.Vz2Downloads.watch(file, audio, saved => {
