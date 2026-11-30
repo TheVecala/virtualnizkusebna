@@ -836,7 +836,7 @@ input[type=checkbox], input[type=range], progress { accent-color: var(--color-pr
 #looper-visuals > #looper-wave-scroll { flex: 0 0 auto; }
 #looper-segments { flex: 0 0 auto; margin-bottom: 6px; }
 /* Keep visualizations and control rows at their natural height; scroll the player when space runs out. */
-#player-shell[data-mode=looper]:not(.player-fullscreen) { max-height: min(70dvh, calc(100dvh - 180px)); }
+#player-shell[data-mode=looper]:not(.player-fullscreen) { --looper-max-height: min(70dvh, calc(100dvh - 180px)); max-height: var(--looper-max-height); }
 #looper-segments .segment-plot, #looper-segments .segment-ruler { touch-action: pan-y; }
 #looper-action-row { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 8px; padding-bottom: 3px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 #looper-action-row > .looper-timestamp-actions { display: flex; flex: 0 0 auto; flex-wrap: nowrap; gap: 5px; margin: 0; }

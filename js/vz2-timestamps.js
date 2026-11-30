@@ -188,6 +188,7 @@
         const mixerPanel = container.id === 'mixer-timestamps';
         const player = looperPanel || mixerPanel ? document.getElementById('player-shell') : null;
         const workspace = player?.closest('#workspace');
+        const workspaceFrame = looperPanel ? document.getElementById('workspace-frame') : null;
         const desktopMedia = workspace && matchMedia('(min-width: 1200px)');
         const editorHost = looperPanel ? el('div') : null;
         if (editorHost) { editorHost.className = 'ts-editor-host'; editorHost.hidden = true; container.prepend(editorHost); }
@@ -205,6 +206,10 @@
                 const bottom = atBottom ? bar.top : area.bottom;
                 container.style.setProperty('--ts-workspace-inset',
                     [top + gap, innerWidth - area.right + gap, innerHeight - bottom + gap, area.left + gap].map(px => px + 'px').join(' '));
+            } else if (workspaceFrame && mobileMedia.matches) {
+                const top = workspaceFrame.getBoundingClientRect().top + 6;
+                const bottom = innerHeight - player.getBoundingClientRect().top + 6;
+                container.style.setProperty('--ts-workspace-inset', `${top}px 8px ${bottom}px`);
             } else if (mobileActions && (looperPanel || mobileMedia.matches)) {
                 const actionBottom = (actionsRow || mobileActions).getBoundingClientRect().bottom;
                 const bottom = looperPanel ? Math.min(actionBottom, player.getBoundingClientRect().bottom) : actionBottom;
@@ -255,6 +260,7 @@
             resizeObserver = new ResizeObserver(positionDrawer);
             resizeObserver.observe(player); resizeObserver.observe(mobileActions);
             if (actionsRow) resizeObserver.observe(actionsRow);
+            if (workspaceFrame) resizeObserver.observe(workspaceFrame);
             playerObserver = new MutationObserver(positionDrawer);
             playerObserver.observe(player, { attributes: true, attributeFilter: ['class'] });
             if (workspace) {

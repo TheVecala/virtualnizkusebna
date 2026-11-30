@@ -52,7 +52,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     let peakRequests = 0, overviewRequests = 0, overviewFailure = false;
     let holdMixer = null, mixerRequested = null, holdAudio = null;
     const mobileScroll = process.argv.includes('--mobile-scroll');
-    const context = await browser.newContext(mobileScroll
+    const mobileLooper = process.argv.includes('--mobile-looper');
+    const context = await browser.newContext(mobileScroll || mobileLooper
         ? { viewport: { width: 390, height: 680 }, isMobile: true, hasTouch: true }
         : { viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -940,8 +941,79 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: refresh in all eight sections; Segments and Overview maximize on desktop, tablet and mobile');
     }
+    async function verifyMobileLooper() {
+        page.setDefaultTimeout(8000);
+        const player = page.locator('#player-shell'), collapse = player.locator('#player-collapse');
+        const body = player.locator('#player-body'), timestamps = player.locator('#looper-timestamps');
+        const toggle = player.locator('button[aria-controls="looper-timestamps"]');
+        const dockedBelowContent = () => page.waitForFunction(() => {
+            const player = document.querySelector('#player-shell').getBoundingClientRect();
+            const frame = document.querySelector('#workspace-frame').getBoundingClientRect();
+            return player.top >= frame.bottom && player.bottom >= innerHeight - 8 && player.bottom <= innerHeight
+                && document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight;
+        });
+        await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
+        await dockedBelowContent();
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper'); await ready();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+        await player.locator('#looper-play').click();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
+        const audio = await page.locator('#looper-audio').elementHandle();
+        for (const [width, height] of [[390, 844], [320, 568], [740, 390], [767, 320]]) {
+            await page.setViewportSize({ width, height });
+            await dockedBelowContent();
+            await collapse.click();
+            assert.equal(await body.isVisible(), false);
+            const collapsed = await player.boundingBox();
+            await collapse.click();
+            assert(await body.isVisible());
+            const expanded = await player.boundingBox();
+            assert(expanded.y < collapsed.y);
+            assert(Math.abs(expanded.y + expanded.height - collapsed.y - collapsed.height) <= 1);
+            await player.locator('#looper-view-wave').click();
+            assert(await player.locator('#looper-wave').isVisible());
+            await toggle.click();
+            await page.waitForFunction(() => {
+                const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+                const drawer = bounds('#looper-timestamps'), bar = bounds('#player-shell');
+                const hit = document.elementFromPoint(drawer.left + 4, drawer.top + drawer.height / 2);
+                return drawer.top >= bounds('#topbar').bottom && drawer.height > 60 && drawer.bottom <= bar.top
+                    && bar.top - drawer.bottom <= 8 && hit?.closest('#looper-timestamps');
+            });
+            await timestamps.locator('.ts-song_start').waitFor();
+            if (width === 390) {
+                await player.locator('#looper-action-row').getByRole('button', { name: 'poznámka', exact: true }).click();
+                const editor = timestamps.locator('.vz2-annotation-editor');
+                await editor.locator('[name=label]').waitFor();
+                await editor.locator('.annotation-close').click();
+            }
+            await player.locator('#looper-options summary').click();
+            const menu = player.locator('#looper-menu');
+            assert(await menu.evaluate(node => {
+                const box = node.getBoundingClientRect(), anchor = node.previousElementSibling.getBoundingClientRect();
+                const topbar = document.getElementById('topbar').getBoundingClientRect();
+                return box.bottom < anchor.top && box.top >= topbar.bottom
+                    && node.contains(document.elementFromPoint(box.left + 8, box.top + 8));
+            }), 'The Looper menu opens above its toggle and stays usable over the timestamp drawer');
+            await player.locator('#looper-options summary').click();
+            await page.keyboard.press('Escape');
+            assert.equal(await timestamps.isVisible(), false);
+            assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused && node.currentTime > 0));
+        }
+        await player.locator('#player-fullscreen').click();
+        assert(await timestamps.isVisible());
+        await player.locator('#player-fullscreen').click();
+        await dockedBelowContent();
+        await page.setViewportSize({ width: 768, height: 600 });
+        await page.waitForFunction(() => document.body.dataset.layout === 'tablet');
+        assert((await player.boundingBox()).y < (await page.locator('#workspace-frame').boundingBox()).y);
+        assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused));
+        assert.deepEqual(errors, []);
+        console.log('PASS: mobile Looper grows upward from the bottom; timestamps, editor, menu, fullscreen and continuous audio');
+    }
     try {
         if (mobileScroll) { await verifyMobileScroll(); return; }
+        if (mobileLooper) { await verifyMobileLooper(); return; }
         if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
         if (process.argv.includes('--embedded-workspaces')) { await verifyEmbeddedWorkspaces(); return; }
         if (process.argv.includes('--section-controls')) { await verifySectionControls(); return; }
@@ -1023,7 +1095,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     return { overflow: document.documentElement.scrollWidth > innerWidth + 1,
                         height: document.documentElement.scrollHeight > innerHeight + 1,
                         dockHeight: rect('#mobile-dock').height,
-                        topMenuBelowPlayer: rect('#mobile-dock').top >= rect('#player-shell').bottom - 1,
+                        playerBelowFrame: rect('#player-shell').top >= rect('#workspace-frame').bottom - 1,
                         topMenuAboveContent: rect('#mobile-dock').bottom <= rect('.workspace-content').top + 1,
                         bottomMenuBelowContent: rect('#mobile-sections-dock').top >= rect('.workspace-content').bottom - 1,
                         menusInsideFrame: rect('#mobile-dock').top >= rect('#workspace-frame').top - 1 &&
@@ -1033,7 +1105,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 });
                 assert(!geometry.overflow && !geometry.height, `${workspace}: viewport overflow at ${width}`);
                 if (width < 768) {
-                    assert(geometry.topMenuBelowPlayer && geometry.topMenuAboveContent, `${workspace}: main navigation belongs below the player at ${width} px`);
+                    assert(geometry.playerBelowFrame && geometry.topMenuAboveContent, `${workspace}: the empty player belongs below the navigation frame at ${width} px`);
                     if (workspace === 'songs' || workspace === 'rehearsals') {
                         assert(await page.locator('#mobile-panels').isVisible());
                         assert(geometry.bottomMenuBelowContent && geometry.menusInsideFrame && geometry.frameBorder === geometry.menuBorder,
@@ -1046,7 +1118,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                         const controlsBox = await page.locator('#ideas-controls').boundingBox();
                         assert(controlsBox.y >= headerBox.y && controlsBox.y + controlsBox.height <= headerBox.y + headerBox.height + 1, `${workspace}: controls fit in one header row`);
                     } else assert.equal(await page.locator('#history-controls').isVisible(), false);
-                    assert(geometry.dockHeight < 80, `${workspace}: main navigation fits below the player`);
+                    assert(geometry.dockHeight < 80, `${workspace}: main navigation stays compact`);
                 }
                 if (width === 390 || width === 1440) await shot(`${workspace}-${width}`);
             }
