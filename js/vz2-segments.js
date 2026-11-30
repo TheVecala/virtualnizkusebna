@@ -137,7 +137,8 @@
         $('segments-selection').hidden = false;
         $('segments-selected-title').textContent = s.label;
         $('segments-selected-info').textContent = [M.name(r), s.song_title].filter(Boolean).join(' · ');
-        $('segments-selected-time').textContent = M.format(s.start_ms) + (s.end_ms === null ? ' · bod' : ' – ' + M.format(s.end_ms));
+        $('segments-selected-time').textContent = s.kind === 'recording' && s.end_ms === null
+            ? 'Délka neznámá' : M.format(s.start_ms) + (s.end_ms === null ? ' · bod' : ' – ' + M.format(s.end_ms));
         $('segments-selected-body').textContent = s.boundary === 'derived' ? 'Pasáž končí na následující hranici nebo na konci úseku či nahrávky.' : s.boundary === 'open' ? 'Začátek zatím nemá spárovaný konec.' : '';
         $('segments-play').disabled = !file?.url; audio.hidden = !file?.url;
         $('segments-loop').disabled = s.end_ms === null; if (s.end_ms === null) $('segments-loop').checked = false;
@@ -160,7 +161,7 @@
         const { recording_id, recording, time_ms, segment_id } = value;
         const segment = selection?.segment;
         if (String(selection?.recording_id) !== String(recording_id) || !segment || !segment_id && (time_ms < segment.start_ms || segment.end_ms != null && time_ms >= segment.end_ms)) {
-            select({ recording_id, recording, segment: { id: 'recording', kind: 'recording', label: 'Celá nahrávka', start_ms: 0, end_ms: recording.duration_ms ?? null } }, false, true);
+            select({ recording_id, recording, segment: M.wholeRecording(recording.duration_ms) }, false, true);
         }
         selection.time_ms = time_ms;
         stopRange();

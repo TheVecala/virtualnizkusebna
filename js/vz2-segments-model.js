@@ -9,6 +9,9 @@
         const files = recording.files || [];
         return files[0]?.display_name || files[0]?.original_name || recording.title || 'Nahrávka #' + recording.id;
     }
+    function wholeRecording(duration) {
+        return { id: 'recording', kind: 'recording', label: 'Celá nahrávka', start_ms: 0, end_ms: Model.time(duration) };
+    }
     function build(recording, context = {}) {
         const id = recording.id ?? recording.recording_id, duration = Model.time(recording.duration_ms);
         const segments = Model.items(recording, context);
@@ -35,7 +38,7 @@
         let hash = 0; for (const c of key) hash = ((hash << 5) - hash + c.charCodeAt(0)) | 0;
         return ['#43c58a', '#6b9df5', '#e7bc67', '#c596ed', '#e88789', '#6fc7ce', '#b4c76e'][Math.abs(hash) % 7];
     }
-    const api = { build, lanes, color, format, name };
+    const api = { build, lanes, color, format, name, wholeRecording };
     if (typeof module !== 'undefined') module.exports = api;
     root.Vz2SegmentsModel = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -797,25 +797,24 @@
     function renderLinkedRecordings(host, collection, rows) {
         if (!rows.length) return;
         const section = node('section', undefined, 'linked-recordings');
-        section.append(node('h3', collection.kind === 'song' ? 'Úseky ze zkoušek' : 'Nahrávky přiřazených skladeb'));
+        section.append(node('h3', collection.kind === 'song' ? 'Úseky ze zkoušek' : 'Výstřižky ze zkoušky (samostatný soubor)'));
         const list = node('ul');
         function linkedCard({ link, recording, owner }, groupedInterval = false) {
             const name = recordingName(recording);
-            const hasRange = link.start_ms != null && link.end_ms != null && link.end_ms > link.start_ms;
+            const hasRange = groupedInterval && link.start_ms != null && link.end_ms != null && link.end_ms > link.start_ms;
             const context = (owner.kind === 'rehearsal' ? 'Zkouška: ' : 'Skladba: ') + owner.title;
             const item = node('li', undefined, 'recording-card linked-recording-card');
             const body = node('div', undefined, 'recording-body');
             const key = collection.id + ':' + link.id + ':' + recording.id;
             body.id = 'linked-recording-body-' + collection.id + '-' + link.id + '-' + recording.id;
             const toggle = node('button', undefined, 'recording-toggle'); toggle.type = 'button';
-            if (groupedInterval) {
-                const label = node('span', undefined, 'linked-interval-label');
-                label.append(node('span', 'Úsek ' + time(link.start_ms) + '–' + time(link.end_ms), 'recording-title'));
-                if (link.start_body?.trim()) label.append(node('small', link.start_body.trim(), 'linked-interval-note'));
-                toggle.append(label);
-            } else {
-                toggle.append(node('span', name, 'recording-title'), node('small', hasRange ? time(link.end_ms - link.start_ms) : recording.duration_ms == null ? 'délka nezjištěna' : time(recording.duration_ms), 'recording-duration'));
-            }
+            const clipCaption = groupedInterval ? '' : recording.title?.trim();
+            const note = link.start_body?.trim() || clipCaption;
+            const label = node('span', undefined, 'linked-interval-label');
+            label.append(node('span', groupedInterval ? 'Úsek ' + time(link.start_ms) + '–' + time(link.end_ms) : name, 'recording-title'));
+            if (note) label.append(node('small', note, 'linked-interval-note'));
+            toggle.append(label);
+            if (!groupedInterval) toggle.append(node('small', recording.duration_ms == null ? 'délka nezjištěna' : time(recording.duration_ms), 'recording-duration'));
             toggle.setAttribute('aria-controls', body.id);
             let audio, player;
             const prepareAudio = () => {
@@ -831,10 +830,10 @@
             item.append(toggle);
             if (!groupedInterval) {
                 const caption = node('div', undefined, 'recording-caption');
-                caption.append(node('span', recording.title || context, 'recording-caption-text'));
+                caption.append(node('span', clipCaption && clipCaption !== note ? clipCaption : context, 'recording-caption-text'));
                 caption.append(node('small', 'Vložil ' + recording.author, 'recording-author vz2-attribution'));
                 item.append(caption);
-                body.append(node('p', context + (hasRange ? ' · úsek ' + time(link.start_ms) + '–' + time(link.end_ms) : ''), 'linked-recording-context'));
+                body.append(node('p', context, 'linked-recording-context'));
                 if (recording.summary) body.append(node('p', recording.summary, 'recording-summary'));
             }
             if (recording.audio_state !== 'available' || recording.lifecycle !== 'active') {
@@ -857,7 +856,7 @@
             }
             const actions = node('div', undefined, 'action-list linked-recording-actions');
             const playerName = recording.kind === 'multitrack' ? 'mixéru' : 'looperu';
-            const open = button(groupedInterval ? 'Otevřít v ' + playerName : hasRange ? 'Otevřít úsek' : 'Otevřít', async () => {
+            const open = button('Otevřít v ' + playerName, async () => {
                 await navigate({
                     workspace: collection.kind === 'rehearsal' ? 'rehearsals' : 'songs', kind: collection.kind,
                     collection_id: String(collection.id), keep_collection: '1',
@@ -866,7 +865,6 @@
                 });
             });
             open.disabled = !playable;
-            if (!groupedInterval) open.setAttribute('aria-label', (hasRange ? 'Otevřít úsek ' : 'Otevřít nahrávku ') + name + ' v ' + playerName);
             const source = button(owner.kind === 'rehearsal' ? 'Otevřít ve zkoušce' : 'Otevřít ve skladbě', async () => {
                 const changed = await navigate({ workspace: owner.kind === 'rehearsal' ? 'rehearsals' : 'songs', kind: owner.kind, collection_id: String(owner.id) });
                 if (!changed) return;
@@ -877,10 +875,10 @@
                 sourceCard?.scrollIntoView({ block: 'nearest' });
             });
             actions.append(open);
-            if (groupedInterval && link.start_timestamp_id != null) {
+            if (!groupedInterval || link.start_timestamp_id != null) {
                 const segments = button('Otevřít v úsecích', () => navigate({
                     workspace: 'segments', kind: collection.kind, collection_id: String(collection.id), keep_collection: '1',
-                    recording_id: String(recording.id), segment_id: 't' + link.start_timestamp_id
+                    recording_id: String(recording.id), segment_id: groupedInterval ? 't' + link.start_timestamp_id : 'recording'
                 }));
                 segments.disabled = recording.lifecycle !== 'active';
                 const destinations = node('div', undefined, 'linked-recording-destinations');
