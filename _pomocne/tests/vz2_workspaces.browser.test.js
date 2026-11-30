@@ -167,7 +167,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         return route.fulfill({ status: 204, body: '' });
     });
     const nav = name => page.locator(`[data-workspace-target="${name}"]:visible`);
-    const sidebarWorkspaceLabels = ['Zkoušky', 'Skladby', 'Matice', 'Úseky', 'Přehled'];
+    const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Matice', 'Úseky', 'Přehled'];
     async function switchTo(name) {
         const visible = await nav(name).count();
         const drawerTarget = page.locator(`#catalog-dialog #workspace-navigation [data-workspace-target="${name}"]`);
@@ -184,7 +184,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     }
     async function verifySidebarNavigation(active) {
         const navigation = page.locator('#sidebar-slot #workspace-navigation');
-        assert.deepEqual(await navigation.locator('button').allTextContents(), sidebarWorkspaceLabels);
+        assert.deepEqual(await navigation.locator('[data-workspace-target]').allTextContents(), sidebarWorkspaceLabels);
         assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
         assert(await navigation.evaluate(nav => {
             const bounds = nav.getBoundingClientRect();
@@ -193,6 +193,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 return box.width > 0 && box.right <= bounds.right + 1 && button.scrollWidth <= button.clientWidth + 1;
             });
         }), 'All five buttons and labels fit the sidebar navigation');
+        const rows = await navigation.locator('[data-workspace-target]').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
+        assert.deepEqual(rows, [rows[0], rows[0], rows[2], rows[2], rows[2]]);
+        assert(rows[2] > rows[0]);
+        assert.equal(await navigation.getByRole('button', { name: 'Obnovit data', exact: true }).isVisible(), active === 'segments');
     }
     async function checkDrawer(selector, position, content) {
         await page.waitForFunction(({ selector, position, content }) => {
@@ -227,9 +231,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     async function recordingPickerLayout() {
         const layout = await page.locator('#segments-recordings-pane').evaluate(pane => {
             const box = selector => pane.querySelector(selector).getBoundingClientRect();
-            const reload = box('#segments-reload');
+            const reload = document.getElementById('segments-reload').getBoundingClientRect();
             const search = box('#segments-search');
-            const filter = box('label:has(#segments-collection) .vz2-select-button');
+            const filter = box('#segments-collection');
             const list = box('#segments-recordings');
             return {
                 ordered: reload.height > 0 && reload.bottom <= search.top && search.bottom <= filter.top && filter.bottom <= list.top,
@@ -321,9 +325,30 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         }
         await page.setViewportSize({ width: 390, height: 680 });
         await open();
-        await drawer.getByRole('button', { name: /^Zkouška \/ skladba:/ }).click();
-        await page.getByRole('option', { name: 'Zkouška 28', exact: true }).click();
-        assert.equal(await drawer.locator('#segments-recordings label').count(), 1);
+        await drawer.locator('#segments-collection').click();
+        const filter = page.getByRole('dialog', { name: 'Skladby a zkoušky', exact: true });
+        const filteredIds = () => drawer.locator('#segments-recordings input').evaluateAll(inputs => inputs.map(input => input.value));
+        await filter.getByRole('button', { name: 'Všechny skladby', exact: true }).click();
+        assert.deepEqual(await filteredIds(), ['13']);
+        await filter.getByRole('button', { name: 'Všechny zkoušky', exact: true }).click();
+        const rehearsalIds = await filteredIds();
+        assert(rehearsalIds.includes('328') && !rehearsalIds.includes('13'));
+        await filter.getByRole('button', { name: 'Všechny', exact: true }).click();
+        assert.equal((await filteredIds()).length, rehearsalIds.length + 1);
+        await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).check();
+        await filter.getByRole('checkbox', { name: 'Zkouška 28', exact: true }).check();
+        assert.deepEqual(await filteredIds(), ['13', '328']);
+        await page.keyboard.press('Escape');
+        await filter.waitFor({ state: 'hidden' });
+        assert(await drawer.isVisible());
+        const reload = drawer.getByRole('button', { name: 'Obnovit data', exact: true });
+        await Promise.all([page.waitForResponse(response => response.url().includes('vz2.php?action=catalog')), reload.click()]);
+        await page.waitForFunction(() => !document.getElementById('segments-reload').disabled);
+        assert.deepEqual(await filteredIds(), ['13', '328']);
+        await drawer.locator('#segments-collection').click();
+        assert(await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).isChecked());
+        assert(await filter.getByRole('checkbox', { name: 'Zkouška 28', exact: true }).isChecked());
+        await filter.getByRole('button', { name: 'Zavřít filtr nahrávek', exact: true }).click();
         await drawer.getByRole('tab', { name: 'Nastavení', exact: true }).click();
         await drawer.getByRole('checkbox', { name: 'Popisky', exact: true }).uncheck();
         await switchTo('overview');
@@ -577,7 +602,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await sections.locator('#segments-controls, #segments-reload').count(), 0);
         assert.equal(await recordingTab.getAttribute('aria-selected'), 'true');
         const pickerPane = sidebar.getByRole('tabpanel', { name: 'Výběr nahrávek', exact: true });
-        assert(await pickerPane.getByRole('button', { name: 'Obnovit data' }).isVisible());
+        assert.equal(await pickerPane.getByRole('button', { name: 'Obnovit data' }).count(), 0);
+        assert(await page.locator('#workspace-navigation #segments-reload svg').isVisible());
         assert.equal(await pickerPane.locator('#segments-sources summary').isVisible(), false);
         assert.equal(await segmentControls.locator('#segments-color').isVisible(), false);
         await pickerPane.locator('input[name=segment-recording][value="11"]:checked').waitFor();
@@ -1086,7 +1112,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await page.locator(control).evaluate(node => node.parentElement.id), slot);
             assert(await page.locator(control).isVisible(), `${workspace} controls should be visible`);
             assert.equal(await page.locator('#collection-header').isVisible(), ['songs', 'rehearsals'].includes(workspace));
-            assert.deepEqual(await page.locator('#sidebar-slot #workspace-navigation > button').allTextContents(), sidebarWorkspaceLabels);
+            assert.deepEqual(await page.locator('#sidebar-slot #workspace-navigation [data-workspace-target]').allTextContents(), sidebarWorkspaceLabels);
             assert.equal(await page.locator('#topbar #workspace-navigation').count(), 0);
             assert.equal(await page.locator('#topbar .shell-menu #show-ideas').count(), 1);
             const topbar = await page.evaluate(() => {

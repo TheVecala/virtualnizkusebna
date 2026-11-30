@@ -148,7 +148,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button type="button" data-workspace-target="songs" aria-pressed="true">Skladby</button>
 <button type="button" data-workspace-target="rehearsals" aria-pressed="false">Zkoušky</button>
 <button type="button" id="show-history" data-workspace-target="history" aria-pressed="false">Matice</button>
-<button type="button" data-workspace-target="segments" aria-pressed="false">Úseky</button>
+<div class="segments-navigation"><button type="button" data-workspace-target="segments" aria-pressed="false">Úseky</button><span id="segments-nav-reload-slot"></span></div>
 <button type="button" data-workspace-target="overview" aria-pressed="false">Přehled</button>
 <button type="button" id="show-ideas" data-workspace-target="ideas" aria-pressed="false">Nápady</button>
 </nav>
@@ -258,7 +258,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </div></div></header><p id="history-status" role="status" aria-live="polite"></p><div id="history-matrix" tabindex="0" aria-label="Matice historie zkoušení"></div></section>
 <section id="ideas-workspace" data-workspace="ideas" hidden aria-label="Nápady" aria-labelledby="ideas-title"><header class="panel-header workspace-header"><h2 id="ideas-title">Nápady</h2><div id="ideas-controls-slot"><nav id="ideas-controls" class="workspace-controls" aria-label="Sekce nápadů"><button type="button" data-idea-section="write" aria-pressed="true" title="Piš"><svg class="section-icon" aria-hidden="true"><use href="#section-icon-write"/></svg><span>Piš</span></button><button type="button" data-idea-section="draw" aria-pressed="false" title="Kresli"><svg class="section-icon" aria-hidden="true"><use href="#section-icon-draw"/></svg><span>Kresli</span></button><button type="button" data-idea-section="speak" aria-pressed="false" title="Mluv"><svg class="section-icon" aria-hidden="true"><use href="#section-icon-speak"/></svg><span>Mluv</span></button></nav></div></header><div id="ideas-write" class="panel-body content-editor" data-idea-panel="write"></div><div id="ideas-draw" class="panel-body idea-future" data-idea-panel="draw" hidden><h3>Kresli</h3><p>Prostor pro kresby a náčrty připravujeme.</p></div><div id="ideas-speak" class="panel-body idea-future" data-idea-panel="speak" hidden><h3>Mluv</h3><p>Prostor pro hlasové nápady připravujeme.</p></div><div id="ideas-shared" class="panel-body content-editor" aria-label="Společná fronta nápadů"></div></section>
 <section id="segments-workspace" class="tool-workspace" data-workspace="segments" aria-labelledby="segments-title" hidden>
-<header class="panel-header workspace-header"><h2 id="segments-title">Úseky nahrávek</h2><div id="segments-reload-slot"><button id="segments-reload" type="button">Obnovit data</button></div></header>
+<header class="panel-header workspace-header"><h2 id="segments-title">Úseky nahrávek</h2><div id="segments-reload-slot"><button id="segments-reload" type="button" aria-label="Obnovit data" title="Obnovit data"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></svg></button></div></header>
 <div class="panel-body segments-page"><?php require __DIR__ . '/php/inc/vz2_segments_view.php'; ?></div>
 </section>
 <section id="overview-workspace" class="tool-workspace" data-workspace="overview" aria-labelledby="overview-title" hidden>

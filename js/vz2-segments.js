@@ -6,6 +6,10 @@
     let audioSource = null;
     const audio = $('segments-audio'), workspace = $('segments-workspace');
     if (!audio) return;
+    const collectionDialog = $('segments-collection-dialog');
+    const filterKinds = collectionDialog.querySelectorAll('[data-collection-filter-kind]');
+    const selectedCollectionIds = new Set();
+    let collections = new Map(), collectionKind = 'all';
     const panel = window.Vz2SegmentsPanel.mount($('segments-panel'), {
         onSelect: value => select(value, false, true),
         onSeek: seekPosition,
@@ -19,13 +23,43 @@
         return data;
     }
     function available() {
-        return (catalog?.recordings || []).filter(r => r.lifecycle === 'active' && catalog.collections.some(c => String(c.id) === String(r.collection_id) && ['active', 'archived'].includes(c.lifecycle)));
+        return (catalog?.recordings || []).filter(r => r.lifecycle === 'active' && ['active', 'archived'].includes(collections.get(String(r.collection_id))?.lifecycle));
     }
-    function collectionName(r) { return catalog.collections.find(c => String(c.id) === String(r.collection_id))?.title || ''; }
     function matches(r) {
+        const id = String(r.collection_id), collection = collections.get(id);
+        const matchesCollection = selectedCollectionIds.size ? selectedCollectionIds.has(id)
+            : collectionKind === 'all' || collection?.kind === collectionKind;
         const query = $('segments-search').value.trim().toLocaleLowerCase('cs');
-        return (!$('segments-collection').value || String(r.collection_id) === $('segments-collection').value)
-            && (!query || (M.name(r) + ' ' + r.title + ' ' + collectionName(r)).toLocaleLowerCase('cs').includes(query));
+        return matchesCollection && (!query || [M.name(r), r.title, collection?.title].join(' ').toLocaleLowerCase('cs').includes(query));
+    }
+    function updateCollectionFilter() {
+        let label;
+        for (const button of filterKinds) {
+            const active = !selectedCollectionIds.size && button.dataset.collectionFilterKind === collectionKind;
+            button.setAttribute('aria-pressed', String(active));
+            if (active) label = button.textContent;
+        }
+        if (selectedCollectionIds.size === 1) label = collections.get([...selectedCollectionIds][0])?.title;
+        else if (selectedCollectionIds.size > 1) label = 'Vybráno ' + selectedCollectionIds.size;
+        $('segments-collection-value').textContent = label;
+        for (const input of collectionDialog.querySelectorAll('input[type=checkbox]')) input.checked = selectedCollectionIds.has(input.value);
+    }
+    function loadCollectionChoices(rows) {
+        const ids = new Set(rows.map(r => String(r.collection_id)));
+        for (const id of selectedCollectionIds) if (!ids.has(id)) selectedCollectionIds.delete(id);
+        const groups = { song: $('segments-song-choices'), rehearsal: $('segments-rehearsal-choices') };
+        Object.values(groups).forEach(group => group.replaceChildren());
+        for (const [id, collection] of collections) {
+            if (!ids.has(id) || !groups[collection.kind]) continue;
+            const label = make('label'), input = make('input');
+            input.type = 'checkbox'; input.value = id;
+            label.append(input, make('span', collection.title));
+            groups[collection.kind].append(label);
+        }
+        for (const group of Object.values(groups)) {
+            if (!group.childElementCount) group.append(make('p', 'Žádné položky s nahrávkami.'));
+        }
+        updateCollectionFilter();
     }
     function stopRange() {
         if (window.Vz2TimestampPlayback.state()?.adapter === adapter) window.Vz2TimestampPlayback.stop();
@@ -48,7 +82,7 @@
                 if (selection && !selectedIds.has(String(selection.recording_id))) clearSelection();
                 render();
             };
-            const text = make('span'); text.append(make('strong', M.name(r)), make('small', collectionName(r) + ' · ' + (r.duration_ms == null ? 'délka neznámá' : M.format(r.duration_ms))));
+            const text = make('span'); text.append(make('strong', M.name(r)), make('small', (collections.get(String(r.collection_id))?.title || '') + ' · ' + (r.duration_ms == null ? 'délka neznámá' : M.format(r.duration_ms))));
             label.append(input, text); host.append(label);
         }
         if (!host.childElementCount) host.append(make('p', 'Žádná nahrávka neodpovídá filtru.'));
@@ -171,15 +205,14 @@
             const data = await get('php/ajax/vz2.php?action=catalog');
             if (serial !== loadSerial) return;
             clearSelection(); catalog = data; panel.clearWaveforms();
+            collections = new Map(data.collections.map(collection => [String(collection.id), collection]));
             const rows = available(); selectedIds = new Set([...selectedIds].filter(id => rows.some(r => String(r.id) === id)));
             const requested = new URLSearchParams(location.search).get('recording_id');
             if (!selectedIds.size) {
                 const first = rows.find(r => String(r.id) === requested) || rows.find(r => r.timestamps?.some(t => t.kind === 'song_start')) || rows[0];
                 if (first) selectedIds.add(String(first.id));
             }
-            const filter = $('segments-collection'), old = filter.value; filter.replaceChildren(new Option('Všechny', ''));
-            catalog.collections.filter(c => rows.some(r => String(r.collection_id) === String(c.id))).forEach(c => filter.append(new Option(c.title, c.id)));
-            filter.value = [...filter.options].some(o => o.value === old) ? old : '';
+            loadCollectionChoices(rows);
             render(); status(rows.length ? 'Společné časové značky · ' + rows.length + ' nahrávek' : 'Zatím nejsou žádné nahrávky.');
         } catch (e) { if (serial === loadSerial) status(e.message + (catalog ? ' Zobrazená data jsou z předchozího načtení.' : ' Zkuste Obnovit data.'), true); }
         finally { if (serial === loadSerial) $('segments-reload').disabled = false; }
@@ -190,7 +223,28 @@
         if (selection && !selectedIds.has(String(selection.recording_id))) clearSelection(); render();
     };
     for (const key of ['color', 'scale', 'wave', 'compact', 'labels', 'takes', 'passages', 'notes']) $('segments-' + key).onchange = render;
-    $('segments-search').oninput = list; $('segments-collection').onchange = list;
+    $('segments-search').oninput = list;
+    $('segments-collection').onclick = () => collectionDialog.showModal();
+    $('segments-collection-close').onclick = () => collectionDialog.close();
+    collectionDialog.addEventListener('click', e => {
+        const button = e.target.closest('[data-collection-filter-kind]');
+        if (button) {
+            collectionKind = button.dataset.collectionFilterKind;
+            selectedCollectionIds.clear();
+            updateCollectionFilter(); list();
+        } else if (e.target === collectionDialog) {
+            const { left, right, top, bottom } = collectionDialog.getBoundingClientRect();
+            if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) collectionDialog.close();
+        }
+    });
+    collectionDialog.addEventListener('change', e => {
+        const input = e.target;
+        if (!input.matches('input[type=checkbox]')) return;
+        collectionKind = 'all';
+        if (input.checked) selectedCollectionIds.add(input.value);
+        else selectedCollectionIds.delete(input.value);
+        updateCollectionFilter(); list();
+    });
     $('segments-select-all').onclick = () => { available().filter(matches).forEach(r => selectedIds.add(String(r.id))); render(); };
     $('segments-select-none').onclick = () => { selectedIds.clear(); clearSelection(); render(); };
     document.addEventListener('vz2:timestamps-updated', e => {
@@ -262,7 +316,10 @@
         document.addEventListener('vz2:workspace-changed', e => {
             if (e.detail.workspace === 'segments') {
                 if (!catalog && !$('segments-reload').disabled) void load();
-            } else if (!audio.paused || selection) stop();
+            } else {
+                if (collectionDialog.open) collectionDialog.close();
+                if (!audio.paused || selection) stop();
+            }
         });
         if (!workspace.hidden) void load();
     } else void load();

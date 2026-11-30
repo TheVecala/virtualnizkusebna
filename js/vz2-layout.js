@@ -147,8 +147,8 @@
         const sources = $('segments-sources'), sourceTools = $('segments-source-tools'), list = $('segments-recordings');
         sources.hidden = inSidebar;
         if (inSidebar) {
-            moveControls('segments-reload', 'segments-picker-reload-slot');
-            moveControls('segments-count', 'segments-picker-reload-slot');
+            moveControls('segments-reload', 'segments-nav-reload-slot');
+            moveControls('segments-count', 'segments-picker-count-slot');
             recordings.append(sourceTools, list);
             settings.append(toolbar, options);
         } else {
@@ -186,10 +186,8 @@
         if (desktop.matches || mobile.matches) {
             if (navigation.parentElement === sidebar) return;
             document.querySelector('.shell-menu nav').prepend($('show-ideas'));
-            navigation.prepend(navigation.querySelector('[data-workspace-target="rehearsals"]'));
             sidebar.prepend(navigation);
         } else if (navigation.parentElement === sidebar) {
-            navigation.prepend(navigation.querySelector('[data-workspace-target="songs"]'));
             navigation.append($('show-ideas'));
             document.querySelector('.topbar-account').before(navigation);
         }
