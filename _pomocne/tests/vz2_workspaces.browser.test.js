@@ -170,18 +170,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     const nav = name => page.locator(`[data-workspace-target="${name}"]:visible`);
     const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Matice', 'Úseky', 'Přehled'];
     async function switchTo(name) {
-        const visible = await nav(name).count();
-        const drawerTarget = page.locator(`#catalog-dialog #workspace-navigation [data-workspace-target="${name}"]`);
-        const openDrawer = !visible && await drawerTarget.count();
-        if (openDrawer) {
-            await page.locator('#sidebar-open').click();
-            await waitForMobileDrawer();
-        } else if (!visible && await page.locator(`.shell-menu:not([open]) [data-workspace-target="${name}"]`).count()) {
+        if (await page.locator(`.shell-menu:not([open]) [data-workspace-target="${name}"]`).count()) {
             await page.locator('.shell-menu > summary').click();
         }
         await nav(name).click();
         await page.waitForFunction(workspace => document.body.dataset.workspace === workspace, name);
-        if (openDrawer) await page.locator('#sidebar-close').click();
     }
     async function verifySidebarNavigation(active) {
         const navigation = page.locator('#sidebar-slot #workspace-navigation');
@@ -206,6 +199,22 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(rows, [rows[0], rows[0], rows[2], rows[2], rows[2]]);
         assert(rows[2] > rows[0]);
         assert.equal(await navigation.locator('#segments-reload').count(), 0);
+    }
+    async function verifyMobileNavigation(active) {
+        const navigation = page.locator('#mobile-dock #workspace-navigation');
+        assert.deepEqual(await navigation.locator('button').allTextContents(), sidebarWorkspaceLabels);
+        assert.equal(await navigation.locator('.workspace-views button').count(), 3);
+        assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
+        assert.equal(await page.locator('#catalog-dialog [data-workspace-target]').count(), 0);
+        assert(await navigation.evaluate(nav => {
+            const box = nav.getBoundingClientRect();
+            return [...nav.querySelectorAll('button')].every(button => {
+                const card = button.getBoundingClientRect(), icon = button.querySelector('.workspace-nav-icon').getBoundingClientRect();
+                return Math.abs(card.top - box.top) < 1 && Math.abs(card.bottom - box.bottom) < 1
+                    && card.left >= box.left && card.right <= box.right + 1 && button.scrollWidth <= button.clientWidth + 1
+                    && icon.height > 0 && getComputedStyle(button).flexDirection === 'column';
+            });
+        }), 'The five cards with icons fit in one row above the content');
     }
     async function verifyPanelControls(panel) {
         const controls = panel.locator(':scope > .panel-header > .panel-view-controls');
@@ -322,10 +331,14 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await ready();
         await open();
         await scrollToLast('#collections', '#collections .collection', '#collections .collection:last-child');
-        await drawer.getByRole('button', { name: 'Matice', exact: true }).click();
+        await closer.click();
+        await switchTo('history');
+        await open();
         await scrollToLast('#history-sidebar-slot', '#history-song-filter label', '#history-rehearsal-filter label:last-child');
+        await closer.click();
         await switchTo('segments');
-        await verifySidebarNavigation('segments');
+        await verifyMobileNavigation('segments');
+        await open();
         await drawer.locator('#segments-recordings label').first().waitFor();
         assert.equal(await drawer.locator('#segments-sources summary').isVisible(), false);
         for (const viewport of [{ width: 390, height: 680 }, { width: 767, height: 320 }, { width: 1200, height: 480 }]) {
@@ -375,15 +388,17 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await filter.getByRole('button', { name: 'Zavřít filtr nahrávek', exact: true }).click();
         await drawer.getByRole('tab', { name: 'Nastavení', exact: true }).click();
         await drawer.getByRole('checkbox', { name: 'Popisky', exact: true }).uncheck();
+        await closer.click();
         await switchTo('overview');
         await page.locator('#overview-output').waitFor();
-        await verifySidebarNavigation('overview');
+        await verifyMobileNavigation('overview');
+        await open();
         await drawer.getByRole('tab', { name: 'Vlastní výběr', exact: true }).click();
         await scrollToLast('#tool-sidebar-slot', '#overview-filters .overview-filter-group label', '#overview-song-options label:last-child');
         await closer.click();
         await page.setViewportSize({ width: 740, height: 390 });
+        await switchTo('rehearsals');
         await open();
-        await drawer.getByRole('button', { name: 'Zkoušky', exact: true }).click();
         await scrollToLast('#collections', '#collections .collection', '#collections .collection:last-child');
         await drawer.getByRole('button', { name: 'Zkouška 28', exact: true }).click();
         await drawer.waitFor({ state: 'hidden' });
@@ -579,7 +594,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.setViewportSize({ width, height });
             await page.waitForFunction(layout => document.body.dataset.layout === layout, width >= 1200 ? 'desktop' : width >= 768 ? 'tablet' : 'mobile');
             assert.equal(await page.locator('#sidebar-slot').isVisible(), width >= 1200);
-            assert.equal(await page.locator('#bottom-nav').isVisible(), width < 768);
+            assert.equal(await page.locator('#mobile-dock').isVisible(), width < 768);
             assert.equal(await catalogPicker.isVisible(), width < 1200);
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.documentElement.scrollHeight <= innerHeight + 1));
         }
@@ -772,7 +787,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             const hamburger = await page.locator('#topbar .shell-menu').boundingBox();
             assert.deepEqual(box, { x: 0, y: 16, width: width - 16, height: height - 32 }, 'Drawer leaves equal gaps at the top, bottom and right');
             assert(Math.abs(brand.x + brand.width / 2 - width / 2) < 1 && hamburger.x > brand.x + brand.width);
-            await verifySidebarNavigation('segments');
+            await verifyMobileNavigation('segments');
             assert(await page.evaluate(() => window.segmentTabsBeforeResize === document.getElementById('segments-tabs')));
             assert.equal(await settingsTab.getAttribute('aria-selected'), 'true');
             assert.equal(await segmentControls.locator('#segments-color').inputValue(), 'recording');
@@ -791,13 +806,18 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.waitForFunction(() => document.activeElement?.id === 'sidebar-open'
                 && document.activeElement.getAttribute('aria-expanded') === 'false');
         }
+        await switchTo('ideas');
+        assert(await page.locator('#ideas-workspace').isVisible());
+        assert.equal(await page.locator('#sidebar-open').isVisible(), false);
+        assert.equal(await page.locator('#mobile-dock [aria-pressed=true]').count(), 0);
+        assert.equal(await page.locator('.shell-menu #show-ideas').getAttribute('aria-pressed'), 'true');
+        await switchTo('songs');
         await opener.click();
-        await drawer.getByRole('button', { name: 'Skladby', exact: true }).click();
         await drawer.locator('#collections').getByRole('button', { name: 'Poslední vlak', exact: true }).click();
         await drawer.waitFor({ state: 'hidden' });
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Poslední vlak');
+        await switchTo('rehearsals');
         await opener.click();
-        await drawer.getByRole('button', { name: 'Zkoušky', exact: true }).click();
         await drawer.locator('#collections .collection > button').filter({ hasText: 'Zkouška 1. října' }).click();
         await drawer.waitFor({ state: 'hidden' });
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 1. října');
@@ -1615,8 +1635,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít úsek/ }).first().click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         assert.equal(await page.locator('body').getAttribute('data-workspace'), 'songs');
-        assert.equal(await page.locator('#bn-skladby').getAttribute('aria-pressed'), 'true', 'The mobile dock stays on Songs while the interval plays');
-        assert.equal(await page.locator('#bn-zkousky').getAttribute('aria-pressed'), 'false');
+        await verifyMobileNavigation('songs');
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
         await page.waitForFunction(() => window.Vz2Player.getState()?.position >= 4.9);
         assert.equal(await page.evaluate(() => window.Vz2Player.getState()?.id), '11');

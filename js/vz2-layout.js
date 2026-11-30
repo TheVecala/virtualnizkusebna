@@ -197,13 +197,18 @@
             asideSlot.append($('sidebar'));
         }
         sidebar.hidden = !desktop.matches && !mobile.matches;
+        const catalogHeader = $('catalog-heading-mobile').parentElement;
+        if (mobile.matches && catalogHeader.parentElement !== $('sidebar-drawer-header')) $('sidebar-close').before(catalogHeader);
+        else if (!mobile.matches && catalogHeader.parentElement !== $('sidebar')) $('sidebar').prepend(catalogHeader);
         const navigation = $('workspace-navigation');
+        const ideas = $('show-ideas');
         if (desktop.matches || mobile.matches) {
-            if (navigation.parentElement === sidebar) return;
-            document.querySelector('.shell-menu nav').prepend($('show-ideas'));
-            sidebar.prepend(navigation);
-        } else if (navigation.parentElement === sidebar) {
-            navigation.append($('show-ideas'));
+            const slot = mobile.matches ? $('mobile-dock') : sidebar;
+            const menu = document.querySelector('.shell-menu nav');
+            if (ideas.parentElement !== menu) menu.prepend(ideas);
+            if (navigation.parentElement !== slot) slot.prepend(navigation);
+        } else if (navigation.parentElement !== $('topbar')) {
+            navigation.append(ideas);
             document.querySelector('.topbar-account').before(navigation);
         }
     }
@@ -257,7 +262,11 @@
         document.querySelectorAll('[data-workspace-target]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.workspaceTarget === activeWorkspace)));
         const label = collectionKind === 'rehearsal' ? 'Zkoušky' : 'Skladby';
         $('catalog-heading').textContent = $('collection-kind-label').textContent = label;
-        $('catalog-heading-mobile').textContent = label;
+        const surface = surfaces.get(activeWorkspace);
+        $('catalog-heading-mobile').textContent = collection ? label : $(surface.getAttribute('aria-labelledby')).textContent;
+        const create = $('create-collection-open');
+        if (create) create.hidden = !collection;
+        $('sidebar-open').hidden = ideasOpen;
         $('collection-kind-inline').textContent = collectionKind === 'rehearsal' ? 'Zkouška:' : 'Skladba:';
         $('collection-kind-icon').className = 'ti ' + (collectionKind === 'rehearsal' ? 'ti-microphone' : 'ti-music');
         catalogDialog.setAttribute('aria-label', mobile.matches ? 'Levý panel' : label);
@@ -451,7 +460,7 @@
         if (!['songs', 'rehearsals'].includes(key) && !isAuxiliaryWorkspace(key)) return;
         const changed = key !== activeWorkspace;
         activeWorkspace = key; ideasOpen = key === 'ideas';
-        if (!mobile.matches) closeCatalog();
+        if (changed || !mobile.matches) closeCatalog();
         apply();
         if (changed) document.dispatchEvent(new CustomEvent('vz2:workspace-changed', { detail: { workspace: key } }));
     }

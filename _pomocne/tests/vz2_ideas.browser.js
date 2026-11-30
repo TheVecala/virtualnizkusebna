@@ -68,7 +68,7 @@ module.exports = async ({ base, clients, good, request, check, temp, upload, wav
         await page.locator('[data-workspace-target=songs]:visible').click();
         await page.locator('[data-mobile-panel=tablature]').click();
         assert.equal(await ideas.isVisible(), false); assert(await page.locator('#panel-tablature').isVisible());
-        await page.locator('#bn-napady').click(); assert(await ideas.isVisible());
+        await openIdeas(); assert(await ideas.isVisible());
         assert.equal(await page.locator('[data-mobile-panel][aria-pressed=true]:visible').count(), 0);
         await page.locator('[data-workspace-target=songs]:visible').click(); assert(await page.locator('#panel-tablature').isVisible());
         check(true, 'ideas: all 10 widths fit, independent scroll, mobile navigation and short-height editing preserve workspace state');

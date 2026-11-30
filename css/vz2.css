@@ -315,7 +315,6 @@ dialog form { margin-top: 0; }
 .post-composer h2 { overflow-wrap: anywhere; }
 .post-composer .error:empty { display: none; }
 .modal-close { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; min-height: 40px; margin-left: auto; padding: 0; font-size: 26px; line-height: 1; }
-#bottom-nav { display: none; }
 #player-shell { flex: 0 1 auto; min-width: 0; min-height: 36px; max-height: 45vh; max-height: 45dvh; display: flex; flex-direction: column; background: var(--color-player-bg); border-bottom: 1px solid var(--color-border); }
 .player-header { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; min-width: 0; padding: 4px 8px; }
 #player-mode { color: var(--color-primary-text); font-size: 11px; letter-spacing: .05em; }
@@ -441,7 +440,6 @@ dialog form { margin-top: 0; }
 #player-body .mt-channel { font-family: inherit; }
 .utility-panel p, .log-entry { overflow-wrap: anywhere; }
 @media (max-width: 767px) {
-    #show-ideas { display: none; }
     #ideas-workspace .panel-body { padding: 8px; }
     input:not([type=range]):not([type=checkbox]), textarea, select { font-size: 16px; }
     input[type=range] { min-height: 40px; }
@@ -559,9 +557,6 @@ input[type=checkbox], input[type=range], progress { accent-color: var(--color-pr
     #collection-title { font-size: 11px; }
     .panel { border: 0; }
     .panel-body { padding: 8px; }
-    #bottom-nav { display: flex; margin: 0; flex: 0 0 auto; height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--color-shell); border-top: 1px solid var(--color-border); gap: 0; z-index: 10; }
-    #bottom-nav button { flex: 1 1 0; min-width: 0; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 0; gap: 3px; font-size: 10px; border: 0; border-radius: 0; background: none; }
-    #bottom-nav button[aria-pressed=true] { background: var(--color-primary-bg); box-shadow: inset 0 2px var(--color-primary); }
     #activity.utility-panel, #offline-files.utility-panel { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 /* Shared section frames at every viewport width. */

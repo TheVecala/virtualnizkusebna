@@ -52,7 +52,7 @@ module.exports = async ({ base, clients, good, request, check, temp, upload, wav
             assert.equal((await visible()).length, width < 768 ? 1 : width < 1200 ? 2 : 4);
             const geometry = await page.evaluate(() => {
                 const panels = [...document.querySelectorAll('.panel:not([hidden])')].map(n => n.getBoundingClientRect());
-                return { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, viewport: innerHeight, panels: panels.map(n => ({ x: n.x, y: n.y, width: n.width, bottom: n.bottom })), nav: getComputedStyle(document.getElementById('bottom-nav')).display };
+                return { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, viewport: innerHeight, panels: panels.map(n => ({ x: n.x, y: n.y, width: n.width, bottom: n.bottom })), nav: getComputedStyle(document.getElementById('mobile-dock')).display };
             });
             assert(geometry.width <= width + 1, 'No page horizontal overflow at ' + width);
             assert(geometry.height <= geometry.viewport + 1, 'No page vertical overflow at ' + width);

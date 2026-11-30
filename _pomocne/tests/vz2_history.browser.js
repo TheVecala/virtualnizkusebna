@@ -216,7 +216,7 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         assert.equal(await page.locator('#history-audio-filter').isChecked(), true);
         await page.locator('#sidebar-close').click();
         assert.equal(await page.evaluate(() => window.Vz2Player.getState().playing), true);
-        assert(await page.locator('#bn-matice').isVisible());
+        assert(await page.locator('#mobile-dock #show-history').isVisible());
         const bounds = await history.boundingBox();
         assert(bounds.x >= 0 && bounds.width <= 390, 'matrix stays within mobile viewport');
         await openAttempt('samostatny-pokus.wav');
