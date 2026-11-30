@@ -34,7 +34,10 @@
 #player-shell[data-mode=empty] { cursor: pointer; }
 .player-emblem path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .workspace-header { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; padding: 8px 10px; flex-wrap: nowrap; }
-.workspace-header > .panel-fullscreen-button { margin-left: 0; }
+.panel-view-controls { --panel-control-size: 28px; display: flex; flex: none; align-items: center; gap: 4px; margin-inline-start: auto; }
+.panel-view-controls > button { display: inline-grid; place-items: center; flex: 0 0 var(--panel-control-size); width: var(--panel-control-size); min-height: var(--panel-control-size); margin: 0; padding: 0; }
+.panel-refresh-button .section-icon { width: 16px; height: 16px; }
+@media (max-width: 1199px) { .panel-view-controls { --panel-control-size: 40px; } }
 .workspace-heading { min-width: 0; flex: 0 1 auto; }
 #collection-kind-label { display: none; }
 #collection-kind-inline { display: inline; flex: 0 0 auto; color: var(--color-text-muted); font-size: 11px; font-weight: 500; }
@@ -162,9 +165,6 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
 .tool-workspace { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; margin: 0 8px 8px; border: 1px solid var(--color-content-border); border-radius: 12px; background: var(--color-panel); }
 .tool-workspace > .workspace-header { justify-content: space-between; }
 .tool-workspace > .workspace-header h2 { font-size: 16px; }
-.tool-workspace > .workspace-header button { min-height: 30px; padding: 4px 8px; font-size: 12px; }
-#segments-workspace > .workspace-header #segments-reload { display: grid; flex: none; place-items: center; width: 32px; margin-inline-start: auto; padding: 0; }
-#segments-reload .section-icon { width: 16px; height: 16px; }
 .tool-workspace .segments-toolbar { padding: 8px; gap: 8px; }
 .tool-workspace .segments-toolbar label { margin: 0; }
 #history-sidebar-slot, #tool-sidebar-slot { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 8px; }
@@ -259,9 +259,7 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     #content-area > .panel:not(.panel-fullscreen),
     #history-workspace:not(.panel-fullscreen),
     #ideas-workspace:not(.panel-fullscreen),
-    .tool-workspace { margin: 0; border: 0; border-radius: 0; }
-    .tool-workspace > .workspace-header button { min-height: 40px; }
-    #segments-workspace > .workspace-header #segments-reload { width: 40px; }
+    .tool-workspace:not(.panel-fullscreen) { margin: 0; border: 0; border-radius: 0; }
     #topbar { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto minmax(0, 1fr) 40px; min-height: 46px; padding: 3px 8px; gap: 6px; }
     #topbar > * { grid-row: 1; }
     #topbar #sidebar-open { grid-column: 1; }
@@ -279,9 +277,8 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     #collection-title-name { flex: 1 1 auto; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; font-size: 16px; }
     .panel[data-panel] > .panel-header > h2,
     .panel[data-panel] > .panel-header > .panel-section-icon { display: none; }
-    .panel[data-panel] > .panel-header > .panel-header-actions { flex: 1 1 0; min-width: 0; max-width: calc(100% - 44px); margin-left: 0; padding-left: 0; white-space: nowrap; scrollbar-width: thin; }
+    .panel[data-panel] > .panel-header > .panel-header-actions { flex: 1 1 0; min-width: 0; max-width: calc(100% - 88px); margin-left: 0; padding-left: 0; white-space: nowrap; scrollbar-width: thin; }
     .panel[data-panel] > .panel-header > .panel-header-actions > * { flex-shrink: 0; }
-    .panel[data-panel] > .panel-header > .panel-fullscreen-button { flex: 0 0 40px; width: 40px; margin-left: auto; }
     #panel-recordings > .panel-header { border-bottom: 1px solid var(--color-border); }
     #panel-recordings .panel-header-actions button { min-height: 40px; padding: 5px 8px; font-size: 12px; }
     #panel-tablature > .panel-header > #tablature-actions { flex: 1 1 auto; justify-content: flex-end; }
@@ -355,7 +352,6 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     #history-workspace:not(.panel-fullscreen) .history-header { min-height: 44px; }
     #history-workspace:not(.panel-fullscreen) .history-heading { display: block; }
     #history-workspace:not(.panel-fullscreen) .history-heading :is(p, .history-emblem) { display: none; }
-    .history-header > .panel-fullscreen-button, #ideas-workspace > .workspace-header > .panel-fullscreen-button { margin-left: auto; }
     #mobile-dock { display: block; flex: 0 0 auto; padding: 0; border-bottom: 2px solid var(--workspace-outline); background: var(--color-shell); z-index: 20; }
     #bottom-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 56px; min-height: 56px; padding: 0; margin: 0; gap: 4px; background: none; border: 0; overflow: visible; }
     #bottom-nav button { position: relative; width: auto; min-width: 0; height: 55px; margin: 0; padding: 3px 0; border: 1px solid var(--color-border); border-bottom: 0; border-radius: 9px 9px 0 0; background: var(--color-shell); color: var(--color-text); font-size: 13px; font-weight: 700; }
@@ -414,7 +410,7 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     #panel-recordings #song-details { display: contents; }
     #panel-recordings .collection-heading-row { grid-row: 1; grid-column: 1; }
     #panel-recordings .collection-heading-row #collection-title { flex: 1 1 auto; width: 100%; }
-    #panel-recordings > .panel-header > .panel-fullscreen-button { grid-row: 1; grid-column: 2; justify-self: end; }
+    #panel-recordings > .panel-header > .panel-view-controls { grid-row: 1; grid-column: 2; justify-self: end; }
     #panel-recordings .song-details-line { grid-row: 2; grid-column: 1; min-width: 0; }
     #panel-recordings .song-details-music { min-width: 0; }
     #panel-recordings > .panel-header > .panel-header-actions { grid-row: 2; grid-column: 2; justify-self: end; max-width: none; margin-left: 0; }

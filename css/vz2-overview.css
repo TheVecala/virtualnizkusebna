@@ -67,7 +67,8 @@ html:has(body.overview-page) { scroll-behavior: smooth; }
     body[data-workspace=overview] :is(#app-shell, .layout, #workspace, #workspace-frame, .workspace-content, #workspace-surfaces, #overview-workspace, #overview-workspace > .panel-body) {
         display: block; height: auto; overflow: visible; margin: 0; padding: 0; border: 0; background: #fff;
     }
-    body[data-workspace=overview] :is(#topbar, #sidebar-slot, #player-shell, #mobile-dock, #message, #workspace > .notice, .utility-panel) { display: none; }
+    body[data-workspace=overview] :is(#topbar, #sidebar-slot, #player-shell, #mobile-dock, #message, #workspace > .notice, .utility-panel, .panel-view-controls) { display: none; }
+    #overview-workspace.panel-fullscreen { position: static; }
     #overview-workspace > .workspace-header { background: #fff; }
     .overview-collection { break-inside: avoid; border-color: #bbb; background: #fff; }
     .overview-entry-body, .overview-collection-heading a { color: #111; }

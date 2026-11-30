@@ -206,17 +206,20 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(rows[2] > rows[0]);
         assert.equal(await navigation.locator('#segments-reload').count(), 0);
     }
-    async function verifySegmentsReload() {
-        const reload = page.locator('#segments-workspace > .workspace-header > #segments-reload');
+    async function verifyPanelControls(panel) {
+        const controls = panel.locator(':scope > .panel-header > .panel-view-controls');
+        const reload = controls.getByRole('button', { name: 'Obnovit data', exact: true });
         assert(await reload.locator('svg').isVisible());
-        assert(await reload.evaluate(button => {
-            const header = button.parentElement.getBoundingClientRect(), icon = button.getBoundingClientRect();
-            const title = button.parentElement.querySelector('h2').getBoundingClientRect();
-            return icon.left > title.left && icon.right <= header.right && header.right - icon.right <= 12
-                && Math.abs((title.top + title.bottom) - (icon.top + icon.bottom)) <= 2;
-        }), 'The refresh icon sits at the right end of the Segments header');
+        assert(await controls.evaluate(group => {
+            const header = group.parentElement.getBoundingClientRect();
+            const reload = group.querySelector('.panel-refresh-button').getBoundingClientRect();
+            const fullscreen = group.querySelector('.panel-fullscreen-button').getBoundingClientRect();
+            return reload.right <= fullscreen.left && reload.top === fullscreen.top
+                && fullscreen.right <= header.right && header.right - fullscreen.right <= 14;
+        }), `The refresh and maximize buttons sit at the right of #${await panel.getAttribute('id')}`);
         return reload;
     }
+    const verifySegmentsReload = () => verifyPanelControls(page.locator('#segments-workspace'));
     async function checkDrawer(selector, position, content) {
         await page.waitForFunction(({ selector, position, content }) => {
             const rect = host => document.querySelector(host).getBoundingClientRect();
@@ -661,6 +664,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const crossed = sections.locator('#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, #segments-loop');
         assert.equal(await crossed.filter({ visible: true }).count(), 0);
         assert(await sections.getByRole('button', { name: 'Upravit úsek', exact: true }).isVisible());
+        await sections.locator('.panel-fullscreen-button').click();
+        assert(await sections.locator('#segments-controls').isVisible());
+        assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
+        await page.keyboard.press('Escape');
+        assert.equal(await settingsTab.getAttribute('aria-selected'), 'true');
         await layoutMatches();
 
         assert.equal(overviewRequests, 0, 'The overview waits until the workspace is opened');
@@ -681,10 +689,16 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await overview.locator('#overview-rehearsals').isVisible(), false);
         assert.equal(overviewRequests, 1);
         await layoutMatches();
+        const maximizeOverview = overview.locator('.panel-fullscreen-button');
+        await maximizeOverview.click();
         await page.emulateMedia({ media: 'print' });
         assert(await overview.getByText('Text z přehledu').isVisible());
         assert.equal(await page.locator('#player-shell').isVisible(), false);
+        assert.equal(await maximizeOverview.isVisible(), false);
+        assert.equal(await overview.evaluate(node => getComputedStyle(node).position), 'static');
         await page.emulateMedia({ media: 'screen' });
+        await maximizeOverview.click();
+        await layoutMatches();
         await overview.getByRole('link', { name: 'Nová skladba', exact: true }).click();
         await page.waitForFunction(() => document.body.dataset.workspace === 'songs');
         await layoutMatches();
@@ -844,10 +858,93 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: embedded workspaces, shared sidebar controls, mobile drawer at 320–767 px, catalogue selection, focus and tablet transition; Looper continues playing');
     }
+    async function verifySectionControls() {
+        page.setDefaultTimeout(8000);
+        await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
+        await page.locator('[data-desktop-panel="discussion"]').click();
+        async function reloadPanel(id, api, query = {}) {
+            const panel = page.locator('#' + id);
+            const reload = await verifyPanelControls(panel);
+            await Promise.all([
+                page.waitForResponse(response => {
+                    const url = new URL(response.url());
+                    return response.ok() && url.pathname === `/php/ajax/vz2${api}.php`
+                        && Object.entries(query).every(([key, value]) => url.searchParams.get(key) === value);
+                }),
+                reload.click()
+            ]);
+            await reload.and(page.locator(':enabled')).waitFor();
+        }
+        await reloadPanel('panel-recordings', '', { action: 'catalog' });
+        await reloadPanel('panel-lyrics', '_content', { kind: 'lyrics_chords' });
+        await reloadPanel('panel-tablature', '_content', { kind: 'song_map' });
+        const map = page.locator('#song-map-content');
+        const createMap = map.getByRole('button', { name: 'Vytvořit mapu', exact: true });
+        await createMap.click();
+        await map.getByRole('button', { name: 'Upravit', exact: true }).click();
+        await map.getByRole('button', { name: 'Vytvořit první pasáž' }).click();
+        await page.getByRole('textbox', { name: 'Název sekce' }).fill('Test rozpracované mapy');
+        await page.getByRole('button', { name: 'Vytvořit sekci' }).click();
+        await page.locator('#tablature-reload').click();
+        await page.getByRole('button', { name: 'Zůstat', exact: true }).click();
+        assert(await map.getByText('Test rozpracované mapy', { exact: true }).isVisible());
+        await Promise.all([
+            page.waitForResponse(response => response.url().includes('kind=song_map') && response.ok()),
+            (async () => {
+                await page.locator('#tablature-reload').click();
+                await page.getByRole('button', { name: 'Zahodit změny', exact: true }).click();
+            })()
+        ]);
+        await createMap.waitFor();
+        await reloadPanel('panel-discussion', '_content', { action: 'discussion' });
+        await switchTo('rehearsals');
+        await reloadPanel('panel-tablature', '_content', { kind: 'rehearsal_starts' });
+        await switchTo('ideas');
+        await page.locator('#ideas-write textarea').fill('Rozepsaný nápad');
+        await reloadPanel('ideas-workspace', '_content', { action: 'discussion' });
+        assert.equal(await page.locator('#ideas-write textarea').inputValue(), 'Rozepsaný nápad');
+        await switchTo('history');
+        await reloadPanel('history-workspace', '_history');
+        for (const [width, layout] of [[1440, 'desktop'], [1199, 'tablet'], [320, 'mobile']]) {
+            await page.setViewportSize({ width, height: 568 });
+            await page.waitForFunction(expected => document.body.dataset.layout === expected, layout);
+            for (const [key, api, query] of [['segments', '', { action: 'catalog' }], ['overview', '_overview', {}]]) {
+                await switchTo(key);
+                const panel = page.locator(`#${key}-workspace`);
+                await verifyPanelControls(panel);
+                const maximize = panel.locator('.panel-fullscreen-button');
+                await maximize.click();
+                assert.equal(await maximize.getAttribute('aria-pressed'), 'true');
+                assert(await panel.evaluate(node => {
+                    const box = node.getBoundingClientRect();
+                    return !document.fullscreenElement && box.top === 0 && box.left === 0 &&
+                        Math.abs(box.width - innerWidth) <= 1 && Math.abs(box.height - innerHeight) <= 1;
+                }));
+                assert(await panel.locator(`#${key}-controls`).isVisible());
+                await reloadPanel(`${key}-workspace`, api, query);
+                if (key === 'segments') await page.keyboard.press('Escape');
+                else await maximize.click();
+                assert.equal(await maximize.getAttribute('aria-pressed'), 'false');
+                const slot = page.locator(layout === 'tablet' ? `#${key}-controls-slot` : '#tool-sidebar-slot');
+                assert.equal(await slot.locator(`#${key}-controls`).count(), 1);
+            }
+        }
+        await switchTo('songs');
+        for (const key of ['recordings', 'lyrics', 'tablature', 'discussion']) {
+            await page.locator(`[data-mobile-panel="${key}"]`).click();
+            const panel = page.locator('#panel-' + key);
+            await verifyPanelControls(panel);
+            assert(await panel.locator(':scope > .panel-header').evaluate(header =>
+                header.getBoundingClientRect().height < 65 || header.parentElement.id === 'panel-recordings'));
+        }
+        assert.deepEqual(errors, []);
+        console.log('PASS: refresh in all eight sections; Segments and Overview maximize on desktop, tablet and mobile');
+    }
     try {
         if (mobileScroll) { await verifyMobileScroll(); return; }
         if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
         if (process.argv.includes('--embedded-workspaces')) { await verifyEmbeddedWorkspaces(); return; }
+        if (process.argv.includes('--section-controls')) { await verifySectionControls(); return; }
         await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
         assert.equal(await page.locator('#content-area > .panel:visible').count(), 3);
         assert.equal(await page.locator('#player-title').textContent(), '');

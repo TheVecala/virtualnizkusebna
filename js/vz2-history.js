@@ -270,14 +270,16 @@ async function addCandidate(fields,row){
  finally{addBusy=false;dialog.querySelectorAll('.history-candidate button').forEach(button=>button.disabled=false);}
 }
 document.querySelectorAll('[data-history-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+const reload = $('history-reload');
 let loading = false;
 async function loadHistory(){
  if(loading)return;
- loading=true;$('history-status').textContent='Načítám historii…';
+ loading=true;reload.disabled=true;$('history-status').textContent='Načítám historii…';
  try{data=await request();render();$('history-status').textContent='';}
  catch(e){$('history-status').textContent=e.message;}
- finally{loading=false;}
+ finally{loading=false;reload.disabled=false;}
 };
+reload.onclick=loadHistory;
 function syncControls(){
  const counts=[];
  if(selectedSongs.size)counts.push('Skladby: '+selectedSongs.size);

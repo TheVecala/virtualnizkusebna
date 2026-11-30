@@ -250,10 +250,18 @@
             body.focus();
             return;
         }
-        const list = make('div', undefined, 'content-posts'), reload = iconButton('Obnovit příspěvky', 'refresh', () => load()), older = button('Starší příspěvky', () => load(ctx.before)); older.hidden = true;
+        const list = make('div', undefined, 'content-posts'), older = button('Starší příspěvky', () => load(ctx.before)); older.hidden = true;
         const feed = isIdeas ? document.getElementById('ideas-shared') : ctx.dialog;
-        if (isIdeas) feed.append(make('h3', 'Společná fronta nápadů'));
-        feed.append(reload,list,older);
+        if (isIdeas) {
+            const reload = document.getElementById('ideas-reload');
+            reload.onclick = async () => {
+                reload.disabled = true;
+                try { await load(); }
+                finally { reload.disabled = false; }
+            };
+            feed.append(make('h3', 'Společná fronta nápadů'));
+        } else feed.append(iconButton('Obnovit příspěvky', 'refresh', () => load()));
+        feed.append(list,older);
         await load();
     }
     let previewCollection, previewSerial = 0;
@@ -265,6 +273,13 @@
         previewCollection = collection;
         const serial = ++previewSerial;
         const live = () => serial === previewSerial;
+        const reloads = {};
+        for (const id of ['lyrics', 'tablature', 'discussion']) {
+            const reload = document.getElementById(id + '-reload');
+            reload.onclick = null;
+            reload.disabled = !collection;
+            reloads[id] = reload;
+        }
         const rehearsalPanel = collection?.kind === 'rehearsal' || (!collection && document.body.dataset.collectionKind === 'rehearsal');
         document.getElementById('song-map-content').hidden = rehearsalPanel;
         document.getElementById('tablature-actions').hidden = rehearsalPanel;
@@ -281,13 +296,21 @@
         hosts.forEach(host => host.replaceChildren(make('p', collection ? 'Načítám…' : 'Vyberte skladbu nebo zkoušku.', 'muted')));
         if (!collection) return;
         const documents = [['lyrics_chords', hosts[0], actionHosts[0], 'lyrics']];
-        if (collection.kind === 'rehearsal') documents.push(['rehearsal_starts', document.getElementById('rehearsal-starts-content'), document.getElementById('rehearsal-starts-actions'), 'tablature']);
+        if (rehearsalPanel) documents.push(['rehearsal_starts', document.getElementById('rehearsal-starts-content'), document.getElementById('rehearsal-starts-actions'), 'tablature']);
+        else reloads.tablature.onclick = async () => {
+            reloads.tablature.disabled = true;
+            try { await window.Vz2SongMap.reload(); }
+            finally { if (live()) reloads.tablature.disabled = false; }
+        };
         documents.forEach(async ([kind, host, actions, scrollKey]) => {
             const edit = button('Otevřít', () => openDocument(collection, kind));
             const content = make('pre', '', 'document-preview'), status = make('p', 'Načítám…', 'muted');
+            const reload = reloads[scrollKey], scrollHost = scrollKey === 'tablature' ? host.parentElement : host;
             actions.replaceChildren(edit);
             host.replaceChildren(status, content);
-            async function load() {
+            async function load(scrollTop = scroll[scrollKey] || 0) {
+                if (reload.disabled) return;
+                reload.disabled = true;
                 try {
                     const result = await api({ action: 'document', collection_id: collection.id, kind });
                     if (!live()) return;
@@ -297,9 +320,11 @@
                         status.textContent = title ? title + ' · verze ' + result.document.current_revision : 'Verze ' + result.document.current_revision;
                     } else status.textContent = 'Zatím bez dokumentu.';
                     content.textContent = result.version?.body || '';
-                    (scrollKey === 'tablature' ? host.parentElement : host).scrollTop = scroll[scrollKey] || 0;
-                } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', load)); } }
+                    scrollHost.scrollTop = scrollTop;
+                } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', () => load(scrollTop))); } }
+                finally { if (live()) reload.disabled = false; }
             }
+            reload.onclick = () => load(scrollHost.scrollTop);
             await load();
         });
         const host = hosts[1], status = make('p', 'Načítám…', 'muted'), posts = make('div', '', 'content-posts');
@@ -310,15 +335,18 @@
         write.setAttribute('aria-haspopup', 'dialog');
         actionHosts[1].replaceChildren(write);
         host.replaceChildren(status, posts, older);
-        async function loadDiscussion(cursor) {
+        const reload = reloads.discussion;
+        reload.onclick = () => loadDiscussion(undefined, host.scrollTop);
+        async function loadDiscussion(cursor, scrollTop = scroll.discussion || 0) {
             if (loading) return;
-            loading = true; older.disabled = true;
+            loading = true; older.disabled = reload.disabled = true;
             try {
                 const result = await api({ action: 'discussion', ...scope, ...(cursor ? { before: cursor } : {}) });
                 if (!live()) return;
                 thread = result.thread;
                 write.hidden = !result.can_create;
                 status.textContent = !cursor && !result.posts.length ? 'Zatím žádné příspěvky.' : '';
+                if (!cursor) posts.replaceChildren();
                 result.posts.forEach(p => {
                     const item = make('article');
                     item.append(make('p', p.body), postAttribution(p));
@@ -349,9 +377,9 @@
                     posts.append(item);
                 });
                 before = result.next_before; older.hidden = !before;
-                if (!cursor) host.scrollTop = scroll.discussion || 0;
-            } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', () => loadDiscussion(cursor))); } }
-            finally { loading = false; older.disabled = false; }
+                if (!cursor) host.scrollTop = scrollTop;
+            } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', () => loadDiscussion(cursor, scrollTop))); } }
+            finally { loading = false; older.disabled = false; if (live()) reload.disabled = false; }
         }
         loadDiscussion();
     }

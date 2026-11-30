@@ -45,7 +45,8 @@
         const label = panel === player && desktop.matches
             ? (active ? 'Obnovit předchozí polohu' : 'Celá plocha')
             : (active ? 'Ukončit celou obrazovku' : 'Celá obrazovka');
-        control.setAttribute('aria-label', label + ': ' + panel.getAttribute('aria-label'));
+        const name = panel.getAttribute('aria-label') || $(panel.getAttribute('aria-labelledby'))?.textContent;
+        control.setAttribute('aria-label', name ? label + ': ' + name : label);
         control.setAttribute('aria-pressed', String(active));
         control.title = label;
         control.firstElementChild.className = active ? 'ti ti-minimize' : 'ti ti-maximize';
@@ -54,7 +55,7 @@
         const header = panel.querySelector(':scope > .panel-header, :scope > .player-header');
         if (!header) return;
         const existing = header.querySelector('.panel-fullscreen-button');
-        if (existing?.dataset.fullscreenBound) return;
+        if (existing?.dataset.fullscreenBound) return existing;
         const control = existing || document.createElement('button');
         control.type = 'button'; control.className = 'panel-fullscreen-button';
         const icon = document.createElement('i'); icon.className = 'ti ti-maximize'; icon.setAttribute('aria-hidden', 'true');
@@ -65,6 +66,22 @@
             header.append(control);
         }
         updateFullscreenButton(panel, false);
+        return control;
+    }
+    function addPanelControls(panel, key) {
+        const fullscreen = addFullscreenButton(panel);
+        const reload = document.createElement('button');
+        reload.id = key + '-reload';
+        reload.type = 'button';
+        reload.className = 'panel-refresh-button';
+        reload.title = 'Obnovit data';
+        reload.setAttribute('aria-label', reload.title);
+        reload.innerHTML = '<svg class="section-icon" aria-hidden="true"><use href="#section-icon-refresh"/></svg>';
+        const group = document.createElement('div');
+        group.className = 'panel-view-controls';
+        fullscreen.before(group);
+        group.append(reload, fullscreen);
+        return group;
     }
     const states = {
         song: {
@@ -267,7 +284,8 @@
             $('history-filter').open = historyInSidebar;
         }
         $('history-sidebar-slot').hidden = !historyInSidebar || activeWorkspace !== 'history';
-        const toolInSidebar = (desktop.matches || mobile.matches) && ['segments', 'overview'].includes(activeWorkspace);
+        const toolInSidebar = (desktop.matches || mobile.matches) && ['segments', 'overview'].includes(activeWorkspace)
+            && fullscreenPanel !== surfaces.get(activeWorkspace);
         placeSegmentsControls(toolInSidebar && activeWorkspace === 'segments');
         placeOverviewControls(toolInSidebar && activeWorkspace === 'overview');
         $('tool-sidebar-slot').hidden = !toolInSidebar;
@@ -300,7 +318,7 @@
         else updatePlayerPosition();
     }));
     ids.forEach(id => {
-        addFullscreenButton($('panel-' + id));
+        const controls = addPanelControls($('panel-' + id), id);
         const select = document.createElement('select');
         for (const [value, label] of Object.entries(names)) { const o = document.createElement('option'); o.value = value; o.textContent = label; select.append(o); }
         select.addEventListener('change', async () => {
@@ -311,7 +329,7 @@
             $('panel-' + next).querySelector('select').focus({ preventScroll: true });
         });
         const header = $('panel-' + id).querySelector('.panel-header');
-        header.insertBefore(select, header.querySelector('.panel-header-actions') || header.querySelector('.panel-fullscreen-button'));
+        header.insertBefore(select, header.querySelector('.panel-header-actions') || controls);
     });
     document.querySelectorAll('[data-desktop-panel]').forEach(b => b.addEventListener('click', async () => {
         const id = b.dataset.desktopPanel;
@@ -414,7 +432,7 @@
     });
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape' || e.defaultPrevented || !fullscreenPanel || document.querySelector('dialog[open]')) return;
-        const menu = fullscreenPanel.querySelector('details[open]:not(.vz2-timestamps)');
+        const menu = fullscreenPanel.querySelector('details[open]:not(.vz2-timestamps, #segments-sources)');
         if (menu) { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); return; }
         const control = fullscreenPanel.querySelector('.panel-fullscreen-button');
         setPanelFullscreen(fullscreenPanel); control.focus({ preventScroll: true }); e.preventDefault();
@@ -447,8 +465,7 @@
     }));
     window.addEventListener('resize', placeCatalog);
     window.visualViewport?.addEventListener('resize', placeCatalog);
-    addFullscreenButton($('history-workspace'));
-    addFullscreenButton($('ideas-workspace'));
+    for (const key of ['history', 'ideas', 'segments', 'overview']) addPanelControls(surfaces.get(key), key);
     window.Vz2Layout = {
         closeCatalog, hideIdeas, showWorkspace, isAuxiliaryWorkspace,
         getWorkspace: () => activeWorkspace,

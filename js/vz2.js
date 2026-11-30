@@ -275,6 +275,13 @@
         if (looper?.mode === 'looper' && !data.recordings.some(r => String(r.id) === looper.id && r.lifecycle === 'active' && r.files.some(f => f.url))) window.Vz2Player.closeLooper();
         await applyRoute(initial);
     }
+    const recordingsReload = $('recordings-reload');
+    recordingsReload.addEventListener('click', async () => {
+        recordingsReload.disabled = true;
+        try { await refresh(); }
+        catch (e) { message(e.message, true); }
+        finally { recordingsReload.disabled = false; }
+    });
     async function mutate(fields) { await api(fields); message('Uloženo.'); await refresh(); }
     function reorderControls(parent, list, item, params, afterReorder) {
         if (!cfg.write || !cfg.canReorder) return;

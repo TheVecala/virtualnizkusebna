@@ -4,6 +4,7 @@
     const filterPanel = $('overview-filters');
     if (!filterPanel) return;
     const workspace = $('overview-workspace'), generate = $('overview-generate');
+    const trigger = workspace ? $('overview-reload') : generate;
     const status = $('overview-status'), retry = $('overview-retry');
     const make = (tag, text, className) => {
         const element = document.createElement(tag);
@@ -162,7 +163,7 @@
     async function loadOverview() {
         if (loading) return;
         loading = true;
-        if (generate) generate.disabled = true;
+        trigger.disabled = true;
         retry.hidden = true;
         status.textContent = 'Sestavuji aktuální výpis…';
         try {
@@ -179,14 +180,15 @@
             retry.hidden = !workspace;
         } finally {
             loading = false;
-            if (generate) generate.disabled = false;
+            trigger.disabled = false;
         }
     }
+    trigger.addEventListener('click', loadOverview);
     if (workspace) {
         retry.addEventListener('click', loadOverview);
         document.addEventListener('vz2:workspace-changed', event => {
             if (event.detail.workspace === 'overview') void loadOverview();
         });
         if (!workspace.hidden) void loadOverview();
-    } else generate.addEventListener('click', loadOverview);
+    }
 })();

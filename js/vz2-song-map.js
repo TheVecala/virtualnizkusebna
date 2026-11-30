@@ -710,6 +710,12 @@
         if (live(ctx)) { ctx.detailDialog?.close(); ctx.draft.reset(ctx.response.version ? JSON.parse(ctx.response.version.body) : null); ctx.mode = 'map'; ctx.copy = null; ctx.notice = ''; render(ctx); }
         return true;
     }
+    async function reload() {
+        const ctx = current;
+        if (!ctx || !await canLeave() || !live(ctx)) return;
+        current = null;
+        await mount(ctx.collection);
+    }
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape' || !current?.menu?.matches(':popover-open')) return;
         event.preventDefault();
@@ -717,5 +723,5 @@
         current.menuButton.focus({ preventScroll: true });
     }, true);
     window.addEventListener('beforeunload', e => { if (current?.draft.dirty || current?.detailDirty || current?.editor?.dirty() || current?.busy) { e.preventDefault(); e.returnValue = ''; } });
-    window.Vz2SongMap = { mount, canLeave };
+    window.Vz2SongMap = { mount, canLeave, reload };
 }());
