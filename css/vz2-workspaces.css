@@ -4,12 +4,6 @@
 #sidebar-slot #workspace-navigation { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 #sidebar-slot #workspace-navigation > * { grid-column: span 2; }
 #sidebar-slot #workspace-navigation > :is([data-workspace-target=songs], [data-workspace-target=rehearsals]) { grid-column: span 3; }
-.segments-navigation { display: flex; min-width: 0; gap: 2px; }
-.segments-navigation > button { flex: 1 1 auto; }
-#segments-nav-reload-slot { display: flex; flex: none; }
-#segments-nav-reload-slot:empty { display: none; }
-#segments-reload .section-icon { width: 16px; height: 16px; }
-#workspace-navigation #segments-reload { display: grid; width: 22px; place-items: center; padding: 0; }
 .sidebar-toggle { display: none; }
 .section-icon-definitions { display: none; }
 .section-icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -155,6 +149,8 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
 .tool-workspace > .workspace-header { justify-content: space-between; }
 .tool-workspace > .workspace-header h2 { font-size: 16px; }
 .tool-workspace > .workspace-header button { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+#segments-workspace > .workspace-header #segments-reload { display: grid; flex: none; place-items: center; width: 32px; margin-inline-start: auto; padding: 0; }
+#segments-reload .section-icon { width: 16px; height: 16px; }
 .tool-workspace .segments-toolbar { padding: 8px; gap: 8px; }
 .tool-workspace .segments-toolbar label { margin: 0; }
 #history-sidebar-slot, #tool-sidebar-slot { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 8px; }
@@ -200,7 +196,6 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     #sidebar-slot { display: flex; flex-direction: column; border-right: 1px solid var(--color-border); background: var(--color-shell); }
     #workspace-navigation { flex: none; margin: 0; padding: 8px; }
     #workspace-navigation button { min-width: 0; min-height: 32px; padding: 4px 2px; font-size: 12px; }
-    #workspace-navigation .segments-navigation > button { padding-inline: 0; }
     #sidebar-slot > #sidebar { flex: 1; height: auto; border: 0; }
     #sidebar-slot #catalog-heading { display: none; }
 
@@ -252,6 +247,7 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     #ideas-workspace:not(.panel-fullscreen),
     .tool-workspace { margin: 0; border: 0; border-radius: 0; }
     .tool-workspace > .workspace-header button { min-height: 40px; }
+    #segments-workspace > .workspace-header #segments-reload { width: 40px; }
     #topbar { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto minmax(0, 1fr) 40px; min-height: 46px; padding: 3px 8px; gap: 6px; }
     #topbar > * { grid-row: 1; }
     #topbar #sidebar-open { grid-column: 1; }
@@ -304,7 +300,6 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     #catalog-dialog #sidebar-slot { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
     #catalog-dialog #workspace-navigation { gap: 4px; margin: 0; }
     #catalog-dialog #workspace-navigation button { min-width: 0; min-height: 40px; padding: 4px 2px; font-size: 12px; }
-    #catalog-dialog #workspace-navigation #segments-reload { width: 30px; padding: 0; }
     #catalog-dialog #sidebar-close { align-self: start; }
     @media (max-height: 420px) {
         #catalog-dialog #workspace-navigation button { min-height: 30px; }

@@ -196,7 +196,18 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const rows = await navigation.locator('[data-workspace-target]').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
         assert.deepEqual(rows, [rows[0], rows[0], rows[2], rows[2], rows[2]]);
         assert(rows[2] > rows[0]);
-        assert.equal(await navigation.getByRole('button', { name: 'Obnovit data', exact: true }).isVisible(), active === 'segments');
+        assert.equal(await navigation.locator('#segments-reload').count(), 0);
+    }
+    async function verifySegmentsReload() {
+        const reload = page.locator('#segments-workspace > .workspace-header > #segments-reload');
+        assert(await reload.locator('svg').isVisible());
+        assert(await reload.evaluate(button => {
+            const header = button.parentElement.getBoundingClientRect(), icon = button.getBoundingClientRect();
+            const title = button.parentElement.querySelector('h2').getBoundingClientRect();
+            return icon.left > title.left && icon.right <= header.right && header.right - icon.right <= 12
+                && Math.abs((title.top + title.bottom) - (icon.top + icon.bottom)) <= 2;
+        }), 'The refresh icon sits at the right end of the Segments header');
+        return reload;
     }
     async function checkDrawer(selector, position, content) {
         await page.waitForFunction(({ selector, position, content }) => {
@@ -231,13 +242,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     async function recordingPickerLayout() {
         const layout = await page.locator('#segments-recordings-pane').evaluate(pane => {
             const box = selector => pane.querySelector(selector).getBoundingClientRect();
-            const reload = document.getElementById('segments-reload').getBoundingClientRect();
             const search = box('#segments-search');
             const filter = box('#segments-collection');
             const list = box('#segments-recordings');
             return {
-                ordered: reload.height > 0 && reload.bottom <= search.top && search.bottom <= filter.top && filter.bottom <= list.top,
-                positions: [reload.top, search.top, filter.top, list.top],
+                ordered: search.height > 0 && search.bottom <= filter.top && filter.bottom <= list.top,
+                positions: [search.top, filter.top, list.top],
                 listHeight: list.height,
                 rowHeight: box('#segments-recordings label').height,
                 sidebarScroll: pane.closest('#tool-sidebar-slot').scrollTop
@@ -321,7 +331,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('#segments-recordings').evaluate(list => { list.scrollTop = 0; });
             const before = await recordingPickerLayout();
             await scrollToLast('#segments-recordings', '#segments-recordings label', 'label:last-child');
-            assert.deepEqual((await recordingPickerLayout()).positions, before.positions, 'Reload, search and filter stay fixed while recordings scroll');
+            assert.deepEqual((await recordingPickerLayout()).positions, before.positions, 'Search and filter stay fixed while recordings scroll');
         }
         await page.setViewportSize({ width: 390, height: 680 });
         await open();
@@ -341,9 +351,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.keyboard.press('Escape');
         await filter.waitFor({ state: 'hidden' });
         assert(await drawer.isVisible());
-        const reload = drawer.getByRole('button', { name: 'Obnovit data', exact: true });
+        await closer.click();
+        const reload = await verifySegmentsReload();
         await Promise.all([page.waitForResponse(response => response.url().includes('vz2.php?action=catalog')), reload.click()]);
         await page.waitForFunction(() => !document.getElementById('segments-reload').disabled);
+        await open();
         assert.deepEqual(await filteredIds(), ['13', '328']);
         await drawer.locator('#segments-collection').click();
         assert(await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).isChecked());
@@ -599,11 +611,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await verifySidebarNavigation('segments');
         assert.match(page.url(), /workspace=segments/);
         assert.equal(await sections.locator('#segments-downloads, .download-manager').count(), 0);
-        assert.equal(await sections.locator('#segments-controls, #segments-reload').count(), 0);
+        assert.equal(await sections.locator('#segments-controls').count(), 0);
         assert.equal(await recordingTab.getAttribute('aria-selected'), 'true');
         const pickerPane = sidebar.getByRole('tabpanel', { name: 'Výběr nahrávek', exact: true });
         assert.equal(await pickerPane.getByRole('button', { name: 'Obnovit data' }).count(), 0);
-        assert(await page.locator('#workspace-navigation #segments-reload svg').isVisible());
+        await verifySegmentsReload();
         assert.equal(await pickerPane.locator('#segments-sources summary').isVisible(), false);
         assert.equal(await segmentControls.locator('#segments-color').isVisible(), false);
         await pickerPane.locator('input[name=segment-recording][value="11"]:checked').waitFor();
@@ -709,7 +721,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await sections.locator('#segments-tabs').isVisible(), false);
         assert(await sections.locator('#segments-color').isVisible() && await sections.locator('#segments-search').isVisible());
         assert(await sections.locator('#segments-sources summary').isVisible());
-        assert(await sections.getByRole('button', { name: 'Obnovit data' }).isVisible());
+        await verifySegmentsReload();
         await page.setViewportSize({ width: 390, height: 844 });
         await switchTo('overview');
         assert(await overview.isVisible());
@@ -724,7 +736,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await close.click();
         await switchTo('segments');
         assert(await sections.isVisible());
-        assert.equal(await sections.locator('#segments-controls, #segments-reload').count(), 0);
+        assert.equal(await sections.locator('#segments-controls').count(), 0);
+        await verifySegmentsReload();
         await page.locator('#looper-play').click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
         for (const [width, height] of [[320, 568], [360, 800], [390, 844], [740, 390], [767, 320]]) {

@@ -147,12 +147,10 @@
         const sources = $('segments-sources'), sourceTools = $('segments-source-tools'), list = $('segments-recordings');
         sources.hidden = inSidebar;
         if (inSidebar) {
-            moveControls('segments-reload', 'segments-nav-reload-slot');
             moveControls('segments-count', 'segments-picker-count-slot');
             recordings.append(sourceTools, list);
             settings.append(toolbar, options);
         } else {
-            moveControls('segments-reload', 'segments-reload-slot');
             sources.querySelector('summary').append($('segments-count'));
             sources.append(sourceTools, list);
             recordings.before(toolbar);
