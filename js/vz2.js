@@ -970,12 +970,13 @@
         if ($('create-collection-open')) $('create-collection-open').textContent = kind === 'rehearsal' ? '+ Nová zkouška' : '+ Nová skladba';
         window.Vz2Layout.setCollectionKind(c?.kind || kind);
         const savedScroll = surfaceMemory.get(String(selected)) || {};
-        window.Vz2Content.mountPreviews(c, savedScroll);
+        const recordings = c ? data.recordings.filter(r => String(r.collection_id) === String(c.id)) : [];
+        window.Vz2Content.mountPreviews(c, savedScroll, c?.kind === 'rehearsal'
+            ? recordings.map(r => ({ id: r.id, name: recordingName(r) })) : []);
         $('collections').scrollTop = catalogMemory[kind].scroll;
         if (!c) content.append(node('h1', 'Zatím tu nic není'), node('p', 'Vytvořte skladbu nebo zkoušku. Audio můžete přidat později.'));
         else {
             content.append(node('small', 'Vytvořil/a ' + c.author, 'collection-attribution vz2-attribution'));
-            const recordings = data.recordings.filter(r => String(r.collection_id) === String(c.id));
             const linked = linkedRecordingRows(c);
             if (!recordings.length) content.append(node('p', linked.length ? 'V této složce nejsou vlastní nahrávky.' : 'Tento celek zatím nemá žádné nahrávky.'));
             recordings.forEach(r => content.append(recordingCard(r, recordings, c)));

@@ -234,7 +234,7 @@
         } else panel.shell.before(editor);
     }
     function syncEditorPlacement() {
-        if (!editor?.open || !activeEditor || activeEditor.panel.dead || !activeEditor.panel.shell) return;
+        if (!editor?.open || !activeEditor || activeEditor.panel.dead || !activeEditor.panel.shell || !activeEditor.panel.adapter) return;
         const mobile = matchMedia('(max-width: 767px)').matches;
         if (mobile && editor.classList.contains('ts-docked')) {
             const pairVisible = !editor.querySelector('.ts-pair-inline').hidden;
@@ -309,7 +309,7 @@
         }
         const mobile = matchMedia('(max-width: 767px)').matches;
         const inline = !row && mobile && panel.inlineHost;
-        const docked = !mobile && !!panel.shell;
+        const docked = !mobile && !!panel.shell && !!panel.adapter;
         if (inline && panel.containerId === 'mixer-timestamps') {
             const mixToggle = document.getElementById('mt-mixer-toggle');
             if (mixToggle?.getAttribute('aria-expanded') === 'true') mixToggle.click();

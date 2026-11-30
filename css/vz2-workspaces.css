@@ -111,6 +111,9 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
 .recording-card > .recording-timestamps { margin: 0 8px 7px; padding: 6px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-shell); }
 .recording-timestamps .vz2-timestamps { margin: 0; border: 0; }
 .recording-timestamps .vz2-timestamps > .ts-summary { display: none; }
+#rehearsal-timestamps .ts-heading { min-width: 0; overflow-wrap: anywhere; }
+#rehearsal-timestamps .ts-row-main { flex-wrap: wrap; }
+#rehearsal-timestamps .ts-time { display: inline-flex; align-items: center; }
 .vz2-inline-player > audio[hidden] { display: none !important; }
 .vz2-audio-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
 .vz2-audio-trigger .vz2-audio-icon { font-size: 15px; line-height: 1; }

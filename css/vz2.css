@@ -134,10 +134,9 @@ article { margin: 8px 0; }
 #song-map-content { flex: 1 1 0; min-height: 0; flex-direction: column; overflow: hidden; }
 #song-map-content:not([hidden]) { display: flex; }
 #song-map-content > .muted, #song-map-content > .error, #song-map-content > button { margin: 10px; }
-#rehearsal-starts-content { flex: 1 0 auto; min-height: 0; padding: 10px; }
-#rehearsal-starts-content:not([hidden]) { display: block; }
+#rehearsal-timestamps { flex: 1 0 auto; min-height: 0; padding: 8px; }
 body[data-collection-kind=rehearsal] #tablature-content { overflow-y: auto; }
-#tablature-actions[hidden], #rehearsal-starts-actions[hidden] { display: none; }
+#tablature-actions[hidden] { display: none; }
 .song-map-controls { flex: 0 1 auto; min-height: 0; max-height: 70%; overflow-y: auto; padding: 10px; border-bottom: 1px solid var(--color-border); background: var(--color-shell); }
 .song-map-scroll { flex: 1 1 0; min-height: 80px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 10px; }
 .song-map { min-width: 0; --song-map-icon-size: 28px; --song-map-spacing: 0; }

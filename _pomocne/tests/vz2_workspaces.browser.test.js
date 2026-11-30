@@ -64,7 +64,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const filename = ['old.jpg', 'active.jpg'].find(name => dialog.message().includes(name));
         await dialog.accept(filename);
     });
-    const savedMaps = new Map(), savedOverviews = new Map();
+    const savedMaps = new Map(), timestampFixtures = new Map();
     await context.route('https://cdn.jsdelivr.net/**', r => r.abort());
     await context.route('http://vz2-workspaces.test/**', async route => {
         const url = new URL(route.request().url()), json = value => route.fulfill({ json: value });
@@ -121,18 +121,6 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         }
         if (url.pathname === '/php/ajax/vz2_content.php') {
             const query = route.request().method() === 'POST' ? route.request().postDataJSON() : Object.fromEntries(url.searchParams);
-            if (query.action === 'draft_from_starts') return json({ ok: true, text: 'Nahrávka 1 — zkouška.wav\n  00:05  Písnička\n' });
-            if (query.kind === 'rehearsal_starts') {
-                const key = String(query.collection_id);
-                if (query.action === 'document_save') {
-                    const previous = savedOverviews.get(key);
-                    savedOverviews.set(key, { body: query.body, revision: (previous?.revision || 0) + 1 });
-                }
-                const saved = savedOverviews.get(key);
-                return json({ ok: true, can_edit: true,
-                    document: saved ? { id: 8, title: 'Začátky skladeb', current_revision: saved.revision, author: 'Petr', editor: 'Petr', updated_at: '2026-10-17T10:00:00Z' } : null,
-                    version: saved ? { body: saved.body } : null });
-            }
             if (query.kind === 'song_map') {
                 if (query.action === 'document_save') savedMaps.set(String(query.collection_id), query.body);
                 const body = savedMaps.get(String(query.collection_id));
@@ -162,7 +150,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     created_at: '2026-10-23 10:00:00', updated_at: '2026-10-23 10:00:00' });
                 carTimestampRevision++;
             }
-            return json({ ok: true, recording_id: recordingId, entries: [11, 12].includes(recordingId) ? [...timestampRows, ...carNotes.filter(row => row.recording_id === recordingId)] : [], duration_ms: 180000, timestamps_revision: carTimestampRevision, can_create: true, source_filename: 'zkouška.wav' });
+            const fixture = timestampFixtures.get(recordingId);
+            const entries = fixture?.entries || ([11, 12].includes(recordingId) ? timestampRows : []);
+            return json({ ok: true, recording_id: recordingId, entries: [...entries, ...carNotes.filter(row => row.recording_id === recordingId)], duration_ms: 180000, timestamps_revision: carTimestampRevision, can_create: fixture?.canCreate ?? true, source_filename: 'zkouška.wav' });
         }
         if (url.pathname === '/php/ajax/vz2_peaks.php') { peakRequests++; return json({ ok: true, peaks: [0.1, 0.6, 0.2, 0.8, 0.1], duration_ms: 180000 }); }
         return route.fulfill({ status: 204, body: '' });
@@ -919,7 +909,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await createMap.waitFor();
         await reloadPanel('panel-discussion', '_content', { action: 'discussion' });
         await switchTo('rehearsals');
-        await reloadPanel('panel-tablature', '_content', { kind: 'rehearsal_starts' });
+        await page.locator('#rehearsal-timestamps .ts-list li').first().waitFor();
+        await reloadPanel('panel-tablature', '_timestamps', { recording_id: '11' });
         await switchTo('ideas');
         await page.locator('#ideas-write textarea').fill('Rozepsaný nápad');
         await reloadPanel('ideas-workspace', '_content', { action: 'discussion' });
@@ -1136,6 +1127,71 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: rehearsal clips show their captions and open the whole standalone file in Looper and Segments');
     }
+    async function verifyRehearsalTimestamps() {
+        page.setDefaultTimeout(8000);
+        const [start, end] = timestampRows.map(row => ({ ...row, can_edit: true, can_delete: true }));
+        timestampFixtures.set(11, { entries: [start, end,
+            { ...start, id: 103, kind: 'passage', body: 'Sloka zkoušky', time_ms: 1250, end_time_ms: 1500, parent_timestamp_id: 101, passage_type: 'verse' },
+            { ...start, id: 104, kind: 'song_end', body: 'Nespárovaný konec zkoušky', time_ms: 3000 }] });
+        timestampFixtures.set(12, { entries: [], canCreate: false });
+        recordings[3].files[0] = { ...recordings[3].files[0], url: null, state: 'deleted' };
+        recordings[3].audio_state = 'deleted';
+        timestampFixtures.set(14, { entries: [{ ...start, id: 105, kind: 'note', body: 'Poznámka po smazání audia', time_ms: 4000 }] });
+        const mediaRequests = [];
+        page.on('request', request => {
+            if (['/sample.wav', '/php/ajax/vz2_peaks.php'].includes(new URL(request.url()).pathname)) mediaRequests.push(request.url());
+        });
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3'); await ready();
+        const panel = page.getByRole('region', { name: 'Časové značky', exact: true });
+        const groups = panel.locator('.vz2-timestamps');
+        assert.equal(await groups.count(), 3);
+        assert.equal(await groups.locator('summary').first().textContent(), 'zkouška.wav');
+        await groups.first().getByText('Sloka zkoušky', { exact: false }).waitFor();
+        await groups.first().getByText('Nespárovaný konec zkoušky', { exact: false }).waitFor();
+        await groups.last().getByText('Poznámka po smazání audia', { exact: true }).waitFor();
+        assert.equal(await groups.first().locator('.ts-song_start .ts-time').textContent(), '00:01 – 00:02');
+        assert.equal(await panel.locator('button[data-playback], audio, video').count(), 0);
+        await groups.nth(1).getByText('Zatím žádné časové značky.', { exact: true }).waitFor();
+        assert.equal(await groups.nth(1).getByRole('button', { name: 'poznámka', exact: true }).count(), 0);
+        assert.deepEqual(mediaRequests, []);
+        await page.setViewportSize({ width: 320, height: 720 });
+        await page.getByRole('button', { name: 'Časové značky', exact: true }).click();
+        assert(await panel.locator('.panel-body').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+        await groups.last().getByRole('button', { name: 'poznámka', exact: true }).click();
+        const editor = page.getByRole('dialog', { name: 'Nová poznámka', exact: true });
+        assert.equal(await editor.locator('.annotation-player, audio, video').count(), 0);
+        await editor.locator('[data-edit-time="start"]').click();
+        await editor.locator('[name=start]').fill('00:06');
+        await editor.getByRole('textbox', { name: 'Text poznámky' }).fill('Přidáno ručně bez audia');
+        await editor.getByRole('button', { name: 'Uložit poznámku', exact: true }).click();
+        await editor.getByText('✓ Uloženo · Nová značka', { exact: true }).waitFor();
+        await editor.getByRole('button', { name: 'Zavřít editor' }).click();
+        const added = groups.last().locator('li').filter({ hasText: 'Přidáno ručně bez audia' });
+        await added.waitFor();
+        assert.equal(await added.locator('.ts-time').textContent(), '00:06');
+        await groups.last().getByRole('button', { name: 'Export', exact: true }).click();
+        const exportDialog = page.getByRole('dialog', { name: 'Export časových značek' });
+        assert.match(await exportDialog.getByRole('link', { name: 'Stáhnout TXT' }).getAttribute('href'), /recording_id=14/);
+        await exportDialog.locator('.modal-close').click();
+        assert.deepEqual(mediaRequests, []);
+
+        await page.evaluate(() => window.Vz2App.openRecording(11));
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+        await page.locator('#looper-play').click();
+        const media = await page.locator('#looper-audio').elementHandle();
+        await page.getByRole('button', { name: 'Časové značky', exact: true }).click();
+        await groups.first().locator('.ts-song_start').getByRole('button', { name: 'Upravit', exact: true }).click();
+        const editTake = page.getByRole('dialog', { name: 'Upravit úsek', exact: true });
+        await editTake.waitFor();
+        assert.equal(await editTake.locator('.annotation-player').count(), 0);
+        await editTake.getByRole('button', { name: 'Zavřít editor' }).click();
+        assert(await media.evaluate(audio => audio === document.getElementById('looper-audio') && !audio.paused));
+        await switchTo('songs');
+        assert.equal(await page.locator('#rehearsal-timestamps .vz2-timestamps').count(), 0);
+        assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Mapa skladby');
+        assert.deepEqual(errors, []);
+        console.log('PASS: rehearsal timestamps by recording, audio-free viewing and editing, export, permissions and independent Looper');
+    }
     try {
         if (mobileScroll) { await verifyMobileScroll(); return; }
         if (mobileLooper) { await verifyMobileLooper(); return; }
@@ -1144,6 +1200,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         if (process.argv.includes('--section-controls')) { await verifySectionControls(); return; }
         if (process.argv.includes('--linked-segments')) { await verifyLinkedSegments(); return; }
         if (process.argv.includes('--rehearsal-clips')) { await verifyRehearsalClips(); return; }
+        if (process.argv.includes('--rehearsal-timestamps')) { await verifyRehearsalTimestamps(); return; }
         await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
         assert.equal(await page.locator('#content-area > .panel:visible').count(), 3);
         assert.equal(await page.locator('#player-title').textContent(), '');
@@ -1185,22 +1242,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('.song-map-add-bar').click();
         await switchTo('rehearsals');
         assert.equal(await page.locator('#panel-tablature').isVisible(), true);
-        assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Začátky skladeb');
+        assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Časové značky');
         assert.equal(await page.locator('#panel-lyrics h2').textContent(), 'Zápis ze zkoušky');
-        await page.locator('#rehearsal-starts-content').getByText('Zatím bez dokumentu.', { exact: true }).waitFor();
-        await page.locator('#rehearsal-starts-actions button').click();
-        const overviewEditor = page.locator('.vz2-content-dialog');
-        await overviewEditor.getByRole('button', { name: 'Předvyplnit ze začátků skladeb', exact: true }).click();
-        await overviewEditor.getByText('Návrh je v editoru. Upravte ho a uložte jako novou verzi.', { exact: true }).waitFor();
-        assert.equal(savedOverviews.size, 0, 'Prefill does not save a version');
-        assert.equal(await overviewEditor.locator('[name=document_body]').inputValue(), 'Nahrávka 1 — zkouška.wav\n  00:05  Písnička\n');
-        await overviewEditor.locator('[name=document_body]').fill('Ručně upravený přehled');
-        await overviewEditor.getByRole('button', { name: 'Uložit', exact: true }).click();
-        await overviewEditor.getByText('Nová verze uložena.', { exact: true }).waitFor();
-        assert.equal(savedOverviews.get('3').body, 'Ručně upravený přehled');
-        await overviewEditor.getByRole('button', { name: 'Uložit a zavřít', exact: true }).click();
-        await overviewEditor.waitFor({ state: 'detached' });
-        await page.locator('#rehearsal-starts-content .document-preview').getByText('Ručně upravený přehled', { exact: true }).waitFor();
+        await page.locator('#rehearsal-timestamps').getByText('Začátek výstřižku').first().waitFor();
         await page.locator('#collections .collection > button').filter({ hasText: 'Zkouška 1. října' }).click();
         await switchTo('songs');
         assert.equal(await page.locator('.song-map-bar').count(), 1, 'A rehearsal switch keeps the unfinished song map');

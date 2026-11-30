@@ -264,12 +264,12 @@
         feed.append(list,older);
         await load();
     }
-    let previewCollection, previewSerial = 0;
+    let previewCollection, previewSerial = 0, rehearsalPanels = [];
     function postAttribution(post) {
         return make('small', author(post.author, post.author_active) + ' · ' + date(post.created_at)
             + (post.revision > 1 ? ' · upravil/a ' + author(post.editor, post.editor_active) + ' · ' + date(post.updated_at) : ''), 'vz2-attribution');
     }
-    function mountPreviews(collection, scroll = {}) {
+    function mountPreviews(collection, scroll = {}, recordings) {
         previewCollection = collection;
         const serial = ++previewSerial;
         const live = () => serial === previewSerial;
@@ -283,50 +283,61 @@
         const rehearsalPanel = collection?.kind === 'rehearsal' || (!collection && document.body.dataset.collectionKind === 'rehearsal');
         document.getElementById('song-map-content').hidden = rehearsalPanel;
         document.getElementById('tablature-actions').hidden = rehearsalPanel;
-        document.getElementById('rehearsal-starts-content').hidden = !rehearsalPanel;
-        document.getElementById('rehearsal-starts-actions').hidden = !rehearsalPanel;
-        if (!rehearsalPanel) window.Vz2SongMap.mount(collection);
+        const timestamps = document.getElementById('rehearsal-timestamps');
+        timestamps.hidden = !rehearsalPanel;
+        if (recordings) {
+            rehearsalPanels.forEach(panel => panel.destroy());
+            timestamps.replaceChildren();
+            const panels = rehearsalPanels = recordings.map(({ id, name }) =>
+                window.Vz2Timestamps.mount(timestamps, id, null, { title: name, open: true }));
+            if (rehearsalPanel && !panels.length) timestamps.append(make('p', collection ? 'Tato zkouška zatím nemá žádné nahrávky.' : 'Vyberte zkoušku.', 'muted'));
+            if (scroll.tablature) void Promise.all(panels.map(panel => panel.ready)).then(() => {
+                if (panels === rehearsalPanels) timestamps.parentElement.scrollTop = scroll.tablature;
+            });
+        }
         if (rehearsalPanel) {
-            document.getElementById('rehearsal-starts-actions').replaceChildren();
-            document.getElementById('rehearsal-starts-content').replaceChildren(make('p', collection ? 'Načítám…' : 'Vyberte zkoušku.', 'muted'));
+            reloads.tablature.disabled = !rehearsalPanels.length;
+            reloads.tablature.onclick = async () => {
+                reloads.tablature.disabled = true;
+                try { await Promise.all(rehearsalPanels.map(panel => panel.load())); }
+                finally { if (live()) reloads.tablature.disabled = false; }
+            };
+        } else {
+            window.Vz2SongMap.mount(collection);
+            reloads.tablature.onclick = async () => {
+                reloads.tablature.disabled = true;
+                try { await window.Vz2SongMap.reload(); }
+                finally { if (live()) reloads.tablature.disabled = false; }
+            };
         }
         const hosts = ['lyrics', 'discussion'].map(id => document.getElementById(id + '-content'));
         const actionHosts = ['lyrics', 'discussion'].map(id => document.getElementById(id + '-actions'));
         actionHosts.forEach(host => host.replaceChildren());
         hosts.forEach(host => host.replaceChildren(make('p', collection ? 'Načítám…' : 'Vyberte skladbu nebo zkoušku.', 'muted')));
         if (!collection) return;
-        const documents = [['lyrics_chords', hosts[0], actionHosts[0], 'lyrics']];
-        if (rehearsalPanel) documents.push(['rehearsal_starts', document.getElementById('rehearsal-starts-content'), document.getElementById('rehearsal-starts-actions'), 'tablature']);
-        else reloads.tablature.onclick = async () => {
-            reloads.tablature.disabled = true;
-            try { await window.Vz2SongMap.reload(); }
-            finally { if (live()) reloads.tablature.disabled = false; }
-        };
-        documents.forEach(async ([kind, host, actions, scrollKey]) => {
-            const edit = button('Otevřít', () => openDocument(collection, kind));
-            const content = make('pre', '', 'document-preview'), status = make('p', 'Načítám…', 'muted');
-            const reload = reloads[scrollKey], scrollHost = scrollKey === 'tablature' ? host.parentElement : host;
-            actions.replaceChildren(edit);
-            host.replaceChildren(status, content);
-            async function load(scrollTop = scroll[scrollKey] || 0) {
-                if (reload.disabled) return;
-                reload.disabled = true;
-                try {
-                    const result = await api({ action: 'document', collection_id: collection.id, kind });
-                    if (!live()) return;
-                    edit.textContent = result.can_edit ? 'Upravit' : 'Otevřít';
-                    if (result.document) {
-                        const title = hasDocumentTitle(collection, kind) && result.document.title;
-                        status.textContent = title ? title + ' · verze ' + result.document.current_revision : 'Verze ' + result.document.current_revision;
-                    } else status.textContent = 'Zatím bez dokumentu.';
-                    content.textContent = result.version?.body || '';
-                    scrollHost.scrollTop = scrollTop;
-                } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', () => load(scrollTop))); } }
-                finally { if (live()) reload.disabled = false; }
-            }
-            reload.onclick = () => load(scrollHost.scrollTop);
-            await load();
-        });
+        const lyrics = hosts[0], lyricsKind = 'lyrics_chords', lyricsReload = reloads.lyrics;
+        const edit = button('Otevřít', () => openDocument(collection, lyricsKind));
+        const text = make('pre', '', 'document-preview'), lyricsStatus = make('p', 'Načítám…', 'muted');
+        actionHosts[0].replaceChildren(edit);
+        lyrics.replaceChildren(lyricsStatus, text);
+        async function loadLyrics(scrollTop = scroll.lyrics || 0) {
+            if (lyricsReload.disabled) return;
+            lyricsReload.disabled = true;
+            try {
+                const result = await api({ action: 'document', collection_id: collection.id, kind: lyricsKind });
+                if (!live()) return;
+                edit.textContent = result.can_edit ? 'Upravit' : 'Otevřít';
+                if (result.document) {
+                    const title = hasDocumentTitle(collection, lyricsKind) && result.document.title;
+                    lyricsStatus.textContent = title ? title + ' · verze ' + result.document.current_revision : 'Verze ' + result.document.current_revision;
+                } else lyricsStatus.textContent = 'Zatím bez dokumentu.';
+                text.textContent = result.version?.body || '';
+                lyrics.scrollTop = scrollTop;
+            } catch (e) { if (live()) { lyricsStatus.textContent = e.message; lyricsStatus.append(button('Zkusit znovu', () => loadLyrics(scrollTop))); } }
+            finally { if (live()) lyricsReload.disabled = false; }
+        }
+        lyricsReload.onclick = () => loadLyrics(lyrics.scrollTop);
+        void loadLyrics();
         const host = hosts[1], status = make('p', 'Načítám…', 'muted'), posts = make('div', '', 'content-posts');
         const scope = { collection_id: collection.id };
         let before, thread, loading = false;

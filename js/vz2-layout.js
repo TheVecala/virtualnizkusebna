@@ -15,7 +15,7 @@
     const isCollection = () => ['songs', 'rehearsals'].includes(activeWorkspace);
     const availableIds = () => ids;
     const panelName = id => collectionKind === 'rehearsal' && id === 'lyrics' ? 'Zápis ze zkoušky'
-        : collectionKind === 'rehearsal' && id === 'tablature' ? 'Začátky skladeb' : names[id];
+        : collectionKind === 'rehearsal' && id === 'tablature' ? 'Časové značky' : names[id];
     const surfaces = new Map([...document.querySelectorAll('[data-workspace]')].map(panel => [panel.dataset.workspace, panel]));
     const isAuxiliaryWorkspace = key => key !== 'panels' && surfaces.has(key);
     const fullscreenHandlers = new WeakMap();
@@ -236,7 +236,7 @@
             control.title = panelName('lyrics');
         });
         document.querySelectorAll('[data-desktop-panel="tablature"], [data-mobile-panel="tablature"]').forEach(control => {
-            const label = collectionKind === 'rehearsal' ? 'Začátky' : 'Mapa';
+            const label = collectionKind === 'rehearsal' ? 'Značky' : 'Mapa';
             const text = control.querySelector('.section-button-label');
             if (text) text.textContent = label;
             control.setAttribute('aria-label', panelName('tablature'));
