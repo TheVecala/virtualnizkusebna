@@ -194,7 +194,13 @@
         const route = { workspace: next.workspace, kind };
         if (params.listen === '1') route.listen = '1';
         if (selected != null) route.collection_id = String(selected);
-        if (next.workspace === 'segments' && params.recording_id) route.recording_id = params.recording_id;
+        if (next.workspace === 'segments' && params.recording_id) {
+            route.recording_id = params.recording_id;
+            if (params.segment_id) {
+                route.segment_id = params.segment_id;
+                if (params.keep_collection === '1') route.keep_collection = '1';
+            }
+        }
         const canOpenPlayer = !next.auxiliary || next.looperInSegments;
         if (target && canOpenPlayer) {
             route.recording_id = String(target.id);
@@ -221,6 +227,7 @@
         const rebuild = renderedCollection !== selected || renderedData !== data || nextMixer;
         if (rebuild) render();
         window.Vz2Layout.showWorkspace(next.workspace);
+        if (route.segment_id) document.dispatchEvent(new Event('vz2:segments-route'));
         if (rebuild && !next.auxiliary) {
             $('panel-recordings').querySelector('.panel-body').scrollTop = surfaceMemory.get(String(selected))?.recordings || 0;
             $('collections').scrollTop = catalogMemory[kind].scroll;
@@ -254,7 +261,11 @@
         if (mixerId) stopMixer();
         window.Vz2Player.closeLooper();
         const params = Object.fromEntries(qs);
-        delete params.recording_id; delete params.view; delete params.time_ms; delete params.keep_collection;
+        if (!params.segment_id) {
+            delete params.recording_id;
+            delete params.keep_collection;
+        }
+        delete params.view; delete params.time_ms;
         setRoute(params, true);
         if (data) { rememberSurface(); render(); }
     }
@@ -786,7 +797,7 @@
     function renderLinkedRecordings(host, collection, rows) {
         if (!rows.length) return;
         const section = node('section', undefined, 'linked-recordings');
-        section.append(node('h3', collection.kind === 'song' ? 'Ze zkoušek' : 'Nahrávky přiřazených skladeb'));
+        section.append(node('h3', collection.kind === 'song' ? 'Úseky ze zkoušek' : 'Nahrávky přiřazených skladeb'));
         const list = node('ul');
         function linkedCard({ link, recording, owner }, groupedInterval = false) {
             const name = recordingName(recording);
@@ -799,7 +810,7 @@
             const toggle = node('button', undefined, 'recording-toggle'); toggle.type = 'button';
             if (groupedInterval) {
                 const label = node('span', undefined, 'linked-interval-label');
-                label.append(node('span', 'Výstřížek ' + time(link.start_ms) + '–' + time(link.end_ms), 'recording-title'));
+                label.append(node('span', 'Úsek ' + time(link.start_ms) + '–' + time(link.end_ms), 'recording-title'));
                 if (link.start_body?.trim()) label.append(node('small', link.start_body.trim(), 'linked-interval-note'));
                 toggle.append(label);
             } else {
@@ -845,7 +856,8 @@
                 body.append(node('p', 'Přehrávání vícestopé nahrávky je v mixéru.', 'linked-recording-context'));
             }
             const actions = node('div', undefined, 'action-list linked-recording-actions');
-            const open = button(hasRange ? 'Otevřít úsek' : 'Otevřít', async () => {
+            const playerName = recording.kind === 'multitrack' ? 'mixéru' : 'looperu';
+            const open = button(groupedInterval ? 'Otevřít v ' + playerName : hasRange ? 'Otevřít úsek' : 'Otevřít', async () => {
                 await navigate({
                     workspace: collection.kind === 'rehearsal' ? 'rehearsals' : 'songs', kind: collection.kind,
                     collection_id: String(collection.id), keep_collection: '1',
@@ -854,7 +866,7 @@
                 });
             });
             open.disabled = !playable;
-            open.setAttribute('aria-label', (hasRange ? 'Otevřít úsek ' : 'Otevřít nahrávku ') + name + ' v ' + (recording.kind === 'multitrack' ? 'mixéru' : 'looperu'));
+            if (!groupedInterval) open.setAttribute('aria-label', (hasRange ? 'Otevřít úsek ' : 'Otevřít nahrávku ') + name + ' v ' + playerName);
             const source = button(owner.kind === 'rehearsal' ? 'Otevřít ve zkoušce' : 'Otevřít ve skladbě', async () => {
                 const changed = await navigate({ workspace: owner.kind === 'rehearsal' ? 'rehearsals' : 'songs', kind: owner.kind, collection_id: String(owner.id) });
                 if (!changed) return;
@@ -864,7 +876,17 @@
                 if (disclosure?.getAttribute('aria-expanded') === 'false') disclosure.click();
                 sourceCard?.scrollIntoView({ block: 'nearest' });
             });
-            actions.append(open, source); body.append(actions);
+            actions.append(open);
+            if (groupedInterval && link.start_timestamp_id != null) {
+                const segments = button('Otevřít v úsecích', () => navigate({
+                    workspace: 'segments', kind: collection.kind, collection_id: String(collection.id), keep_collection: '1',
+                    recording_id: String(recording.id), segment_id: 't' + link.start_timestamp_id
+                }));
+                segments.disabled = recording.lifecycle !== 'active';
+                const destinations = node('div', undefined, 'linked-recording-destinations');
+                destinations.append(source, segments); actions.append(destinations);
+            } else actions.append(source);
+            body.append(actions);
             if (!body.hidden) prepareAudio();
             item.append(body); return item;
         }

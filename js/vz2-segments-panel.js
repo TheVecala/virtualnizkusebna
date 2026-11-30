@@ -170,7 +170,13 @@
             setWaveform(id, data) { waves.set(String(id), data); render(); },
             clearWaveforms() { waves.clear(); },
             clearSelection() { selected = null; host.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false')); setPlayhead(null, null); },
-            select(id, segmentId, notify = true) { const model = models.find(m => String(m.id) === String(id)); const s = model?.segments.find(s => s.id === segmentId); if (s) choose(model, s, notify); },
+            select(id, segmentId, notify = true) {
+                const model = models.find(m => String(m.id) === String(id));
+                const s = model?.segments.find(s => s.id === segmentId);
+                if (!s) return false;
+                choose(model, s, notify);
+                return true;
+            },
             setPlayhead,
             destroy() { timeline.destroy(); host.replaceChildren(); host.classList.remove('segment-panel', 'segment-compact'); waves.clear(); }
         };

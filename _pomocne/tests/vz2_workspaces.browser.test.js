@@ -1031,12 +1031,70 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: mobile Looper grows upward from the bottom; timestamps, editor, menu, fullscreen and continuous audio');
     }
+    async function verifyLinkedSegments() {
+        page.setDefaultTimeout(8000);
+        const [later, first] = links;
+        recordings[0].timestamps = [first, later].flatMap((link, index) => {
+            const startId = 111 + index * 2;
+            link.start_timestamp_id = startId;
+            return [
+                { ...timestampRows[0], id: startId, song_collection_id: link.song_collection_id, time_ms: link.start_ms, body: link.start_body },
+                { ...timestampRows[1], id: startId + 1, paired_timestamp_id: startId, time_ms: link.end_ms }
+            ];
+        });
+        await page.setViewportSize({ width: 320, height: 720 });
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1'); await ready();
+        const group = page.locator('.linked-recordings');
+        const cards = group.locator('.linked-recording-card');
+        assert(await group.getByRole('heading', { name: 'Úseky ze zkoušek', exact: true }).isVisible());
+        assert.deepEqual(await cards.locator('.recording-title').allTextContents(), ['Úsek 00:05–00:10', 'Úsek 00:15–00:20']);
+        await cards.first().locator('.recording-toggle').click();
+        const source = cards.first().getByRole('button', { name: 'Otevřít ve zkoušce', exact: true });
+        const segments = card => card.getByRole('button', { name: 'Otevřít v úsecích', exact: true });
+        assert.equal((await source.boundingBox()).y, (await segments(cards.first()).boundingBox()).y);
+        await source.click();
+        await page.waitForFunction(() => document.body.dataset.workspace === 'rehearsals');
+        assert.equal(await page.locator('#recording-11 .recording-toggle').getAttribute('aria-expanded'), 'true');
+        await page.goBack();
+        await cards.first().getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready' && Math.abs(window.Vz2Player.getState().position - 5) < .1);
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
+        await page.locator('#looper-play').click();
+        const audio = await page.locator('#looper-audio').elementHandle();
+        const assertSelection = async (id, name, range) => {
+            await page.locator(`#segments-panel [data-segment-id="t${id}"][aria-pressed=true]`).waitFor();
+            assert.equal(await page.locator('#segments-selected-title').textContent(), name);
+            assert.equal(await page.locator('#segments-selected-time').textContent(), range);
+            assert.equal(await page.locator('body').getAttribute('data-workspace'), 'segments');
+        };
+        await cards.last().locator('.recording-toggle').click();
+        await segments(cards.last()).click();
+        await assertSelection(later.start_timestamp_id, 'Další pokus', '00:15 – 00:20');
+        assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused && node.currentTime < 15));
+        await page.locator('#sidebar-open').click();
+        await waitForMobileDrawer();
+        await page.locator('#segments-tab-settings').click();
+        await page.locator('#segments-view').selectOption('single');
+        await page.locator('#segments-tab-recordings').click();
+        await page.locator('#segments-recordings input[value="14"]').check();
+        await page.locator('#sidebar-close').click();
+        await page.goBack();
+        await segments(cards.first()).click();
+        await assertSelection(first.start_timestamp_id, 'Začátek skladby', '00:05 – 00:10');
+        assert.equal(await page.locator('#segments-panel .segment-recording').count(), 1);
+        await page.reload(); await ready();
+        await assertSelection(first.start_timestamp_id, 'Začátek skladby', '00:05 – 00:10');
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
+        assert.deepEqual(errors, []);
+        console.log('PASS: linked rehearsal segment labels, adjacent links, exact selection on cold and warm routes, reload and background audio');
+    }
     try {
         if (mobileScroll) { await verifyMobileScroll(); return; }
         if (mobileLooper) { await verifyMobileLooper(); return; }
         if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
         if (process.argv.includes('--embedded-workspaces')) { await verifyEmbeddedWorkspaces(); return; }
         if (process.argv.includes('--section-controls')) { await verifySectionControls(); return; }
+        if (process.argv.includes('--linked-segments')) { await verifyLinkedSegments(); return; }
         await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
         assert.equal(await page.locator('#content-area > .panel:visible').count(), 3);
         assert.equal(await page.locator('#player-title').textContent(), '');
@@ -1601,7 +1659,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await rehearsalGroup.locator('.recording-caption-text').textContent(), 'Celá zkouška');
         assert.equal(await rehearsalGroup.locator('.recording-author').count(), 1);
         assert.equal(await rehearsalGroup.locator('.linked-recording-group-source').textContent(), 'Zkouška: Zkouška 8. října');
-        assert.deepEqual(await rehearsalGroup.locator('.linked-interval-label .recording-title').allTextContents(), ['Výstřížek 00:05–00:10', 'Výstřížek 00:15–00:20'], 'Linked intervals are sorted by start time');
+        assert.deepEqual(await rehearsalGroup.locator('.linked-interval-label .recording-title').allTextContents(), ['Úsek 00:05–00:10', 'Úsek 00:15–00:20'], 'Linked intervals are sorted by start time');
         assert.deepEqual(await rehearsalGroup.locator('.linked-interval-note').allTextContents(), ['Začátek skladby', 'Další pokus']);
         assert.equal(await rehearsalGroup.locator('.linked-recording-card .recording-caption, .linked-recording-card .linked-recording-context').count(), 0, 'Interval details do not repeat source metadata');
         const rehearsalInterval = rehearsalGroup.locator('.linked-recording-card').first();
@@ -1632,7 +1690,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert((await page.locator('#move-links-info').textContent()).includes('matici'));
         assert.deepEqual(await page.locator('#move-form select option').allTextContents(), ['Nová skladba', 'Poslední vlak']);
         await page.locator('#move-cancel').click();
-        await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít úsek/ }).first().click();
+        await page.locator('.linked-recordings').getByRole('button', { name: 'Otevřít v looperu', exact: true }).first().click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         assert.equal(await page.locator('body').getAttribute('data-workspace'), 'songs');
         await verifyMobileNavigation('songs');

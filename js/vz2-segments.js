@@ -199,6 +199,30 @@
     });
     audio.addEventListener('error', () => { $('segments-audio-status').textContent = 'Audio se nepodařilo načíst. Zkuste ho otevřít v přehrávači.'; });
     $('segments-play').onclick = play;
+    function openLinkedSegment(refreshOnMissing = false) {
+        if (!workspace || workspace.hidden || !catalog) return false;
+        const params = new URLSearchParams(location.search);
+        const segmentId = params.get('segment_id'), recordingId = params.get('recording_id');
+        if (!segmentId || !recordingId) return false;
+        const recording = available().find(r => String(r.id) === recordingId);
+        if (recording) {
+            if ($('segments-view').value === 'single') selectedIds.clear();
+            selectedIds.add(recordingId);
+            render();
+            if (panel.select(recordingId, segmentId)) {
+                if ($('segments-status').classList.contains('is-error')) status('');
+                $('segments-selection').scrollIntoView({ block: 'nearest' });
+                return true;
+            }
+        }
+        if (refreshOnMissing && !$('segments-reload').disabled) {
+            void load();
+            return true;
+        }
+        clearSelection();
+        status('Odkazovaný úsek už není dostupný.', true);
+        return Boolean(recording);
+    }
     async function load() {
         const serial = ++loadSerial; $('segments-reload').disabled = true; status('Načítám nahrávky…');
         try {
@@ -213,7 +237,8 @@
                 if (first) selectedIds.add(String(first.id));
             }
             loadCollectionChoices(rows);
-            render(); status(rows.length ? 'Společné časové značky · ' + rows.length + ' nahrávek' : 'Zatím nejsou žádné nahrávky.');
+            status(rows.length ? 'Společné časové značky · ' + rows.length + ' nahrávek' : 'Zatím nejsou žádné nahrávky.');
+            if (!openLinkedSegment()) render();
         } catch (e) { if (serial === loadSerial) status(e.message + (catalog ? ' Zobrazená data jsou z předchozího načtení.' : ' Zkuste Obnovit data.'), true); }
         finally { if (serial === loadSerial) $('segments-reload').disabled = false; }
     }
@@ -302,7 +327,7 @@
     };
     document.addEventListener('vz2:timestamp-selected', e => {
         if (workspace?.hidden) return;
-        if (!e.detail || (selection?.recording_id === e.detail.recording_id && selection?.segment.id === e.detail.item_id)) return;
+        if (!e.detail || (String(selection?.recording_id) === String(e.detail.recording_id) && selection?.segment.id === e.detail.item_id)) return;
         panel.select(e.detail.recording_id, e.detail.item_id);
     });
     const downloadsDisclosure = $('segments-downloads');
@@ -313,6 +338,7 @@
     window.addEventListener('pagehide', () => { stop(); audioSource?.release(); });
     if (workspace) {
         document.addEventListener('vz2:segments-open-looper', stop);
+        document.addEventListener('vz2:segments-route', () => openLinkedSegment(true));
         document.addEventListener('vz2:workspace-changed', e => {
             if (e.detail.workspace === 'segments') {
                 if (!catalog && !$('segments-reload').disabled) void load();
