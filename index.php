@@ -145,11 +145,13 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </div></div></section>
 <header id="topbar"><button id="sidebar-open" class="sidebar-toggle" type="button" aria-label="Otevřít levý panel" title="Otevřít levý panel" aria-haspopup="dialog" aria-controls="catalog-dialog" aria-expanded="false"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-8h5m-2-2 2 2-2 2"/></svg></button><a class="brand" href="index.php?v=2">ZKUŠEBNA DK!</a>
 <nav id="workspace-navigation" aria-label="Pracovní plochy">
-<button type="button" data-workspace-target="songs" aria-pressed="true">Skladby</button>
-<button type="button" data-workspace-target="rehearsals" aria-pressed="false">Zkoušky</button>
-<button type="button" id="show-history" data-workspace-target="history" aria-pressed="false">Matice</button>
-<button type="button" data-workspace-target="segments" aria-pressed="false">Úseky</button>
-<button type="button" data-workspace-target="overview" aria-pressed="false">Přehled</button>
+<button type="button" data-workspace-target="songs" aria-pressed="true"><i class="ti ti-music workspace-nav-icon" aria-hidden="true"></i>Skladby</button>
+<button type="button" data-workspace-target="rehearsals" aria-pressed="false"><i class="ti ti-calendar-event workspace-nav-icon" aria-hidden="true"></i>Zkoušky</button>
+<div class="workspace-views" role="group" aria-label="Pohledy">
+<button type="button" id="show-history" data-workspace-target="history" aria-pressed="false"><i class="ti ti-table workspace-nav-icon" aria-hidden="true"></i>Matice</button>
+<button type="button" data-workspace-target="segments" aria-pressed="false"><i class="ti ti-wave-sine workspace-nav-icon" aria-hidden="true"></i>Úseky</button>
+<button type="button" data-workspace-target="overview" aria-pressed="false"><i class="ti ti-list-details workspace-nav-icon" aria-hidden="true"></i>Přehled</button>
+</div>
 <button type="button" id="show-ideas" data-workspace-target="ideas" aria-pressed="false">Nápady</button>
 </nav>
 <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>

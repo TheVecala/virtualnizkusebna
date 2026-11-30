@@ -185,6 +185,14 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     async function verifySidebarNavigation(active) {
         const navigation = page.locator('#sidebar-slot #workspace-navigation');
         assert.deepEqual(await navigation.locator('[data-workspace-target]').allTextContents(), sidebarWorkspaceLabels);
+        const views = navigation.getByRole('group', { name: 'Pohledy', exact: true });
+        assert.deepEqual(await views.getByRole('button').allTextContents(), sidebarWorkspaceLabels.slice(2));
+        assert.equal(await navigation.locator('button > .workspace-nav-icon[aria-hidden=true]:visible').count(), 5);
+        assert(await views.evaluate(group => {
+            const [first, ...rest] = group.querySelectorAll('button');
+            return getComputedStyle(group).borderTopWidth === '1px' && getComputedStyle(first).borderRadius === '0px'
+                && rest.every(button => getComputedStyle(button).borderInlineStartWidth === '1px');
+        }), 'The three views share one frame with dividers');
         assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
         assert(await navigation.evaluate(nav => {
             const bounds = nav.getBoundingClientRect();

@@ -1,9 +1,23 @@
 /* Workspace shell. The existing players, panels and editors keep their own styles. */
 #workspace-navigation { margin: 0 auto; gap: 5px; flex-wrap: nowrap; }
 #workspace-navigation button { padding-inline: 14px; white-space: nowrap; }
-#sidebar-slot #workspace-navigation { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-#sidebar-slot #workspace-navigation > * { grid-column: span 2; }
-#sidebar-slot #workspace-navigation > :is([data-workspace-target=songs], [data-workspace-target=rehearsals]) { grid-column: span 3; }
+#workspace-navigation button:has(.workspace-nav-icon) { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.workspace-nav-icon { display: grid; flex: none; place-items: center; width: 1em; height: 1em; font-size: 15px; line-height: 1; }
+#workspace-navigation > :is([data-workspace-target=songs], [data-workspace-target=rehearsals]) { font-weight: 700; }
+#workspace-navigation > button .workspace-nav-icon { font-size: 18px; }
+#workspace-navigation [data-workspace-target=songs] .workspace-nav-icon { color: var(--color-song-title); }
+#workspace-navigation [data-workspace-target=rehearsals] .workspace-nav-icon { color: var(--color-rehearsal-title); }
+#workspace-navigation > :is([data-workspace-target=songs], [data-workspace-target=rehearsals])[aria-pressed=false] { border-color: var(--color-navigation-border); }
+.workspace-views { display: flex; align-items: stretch; min-width: 0; overflow: hidden; border: 1px solid var(--color-navigation-border); border-radius: 7px; background: var(--color-shell); }
+#workspace-navigation .workspace-views > button { border: 0; border-radius: 0; background: transparent; }
+#workspace-navigation .workspace-views > button + button { border-inline-start: 1px solid var(--color-navigation-border); }
+#workspace-navigation .workspace-views > button:hover { background: var(--color-surface-expanded); }
+#workspace-navigation .workspace-views > button:focus-visible { outline-offset: -2px; }
+#workspace-navigation .workspace-views > button[aria-pressed=true] { color: var(--color-control-selected-text); background: var(--color-control-selected-bg); box-shadow: inset 0 -2px var(--color-control-selected-border); font-weight: 700; }
+#sidebar-slot #workspace-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#sidebar-slot .workspace-views { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#sidebar-slot #workspace-navigation > button { min-height: 42px; }
+#sidebar-slot #workspace-navigation .workspace-views > button { flex-direction: column; gap: 2px; min-height: 38px; padding-block: 3px; line-height: 1.2; }
 .sidebar-toggle { display: none; }
 .section-icon-definitions { display: none; }
 .section-icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -302,7 +316,8 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     #catalog-dialog #workspace-navigation button { min-width: 0; min-height: 40px; padding: 4px 2px; font-size: 12px; }
     #catalog-dialog #sidebar-close { align-self: start; }
     @media (max-height: 420px) {
-        #catalog-dialog #workspace-navigation button { min-height: 30px; }
+        #catalog-dialog #sidebar-slot #workspace-navigation > button { min-height: 30px; }
+        #catalog-dialog #sidebar-slot #workspace-navigation .workspace-views > button { flex-direction: row; gap: 4px; min-height: 28px; padding-block: 2px; }
         #catalog-dialog #tool-sidebar-slot .sidebar-tabs button { min-height: 32px; }
         #catalog-dialog #tool-sidebar-slot:has(#segments-recordings-pane:not([hidden])) { padding-bottom: 4px; }
     }
