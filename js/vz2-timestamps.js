@@ -161,17 +161,26 @@
     }
     api.openIntervalEditor = openIntervalEditor;
     api.edit = options => root.Vz2TimestampEditor.open(options);
-    api.mount = function (container, id, adapter, { title = 'Časové značky', open = false } = {}) {
-        const shell = el('details'); shell.className = 'vz2-timestamps';
-        shell.open = open;
-        const summary = el('summary'), heading = el('span', title), chevron = el('i');
+    api.mount = function (container, id, adapter, { title = 'Časové značky', onEdit } = {}) {
+        const shell = el(onEdit ? 'section' : 'details'); shell.className = 'vz2-timestamps';
+        const summary = el(onEdit ? 'div' : 'summary'), heading = el('span', title), chevron = el('i');
         summary.className = 'ts-summary'; heading.className = 'ts-heading';
         chevron.className = 'ti ti-chevron-right'; chevron.setAttribute('aria-hidden', 'true');
-        summary.append(heading, chevron);
+        summary.append(heading);
         const content = el('div'), status = el('p', adapter ? '' : 'Načítám značky…'), toolbar = el('div'), list = el('ol');
         content.className = 'ts-content'; toolbar.className = 'toolbar';
         list.className = 'ts-list';
         status.setAttribute('role', 'status'); status.className = 'error';
+        let openingEditor = false;
+        const edit = onEdit ? button('Edit', async () => {
+            openingEditor = true; edit.disabled = true;
+            try { await onEdit(); }
+            catch (e) { status.textContent = e.message; }
+            finally { openingEditor = false; if (!panel.dead) edit.disabled = !canEdit(); }
+        }) : null;
+        const canEdit = () => panel.list?.can_create || panel.list?.entries.some(row => row.can_edit || row.can_delete);
+        if (edit) { edit.className = 'ts-open-editor'; edit.disabled = true; }
+        summary.append(edit || chevron);
         const add = button('Přidat značku', () => openEditor(panel, null)); add.disabled = true;
         const addPassage = button('pasáž', () => openIntervalEditor(panel, 'passage'));
         const addNote = button('poznámka', () => openIntervalEditor(panel, 'note'));
@@ -185,7 +194,9 @@
         const stop = button('Vypnout smyčku', api.stopLoop); stop.hidden = true;
         const exportButton = button('Export', () => openExport(panel)); exportButton.disabled = true;
         toolbar.append(add, addPassage, addNote, ...(adapter ? [quickUp, quickDown] : []), reload, stop, exportButton);
-        content.append(status, toolbar, list); shell.append(summary, content); container.append(shell);
+        content.append(status);
+        if (!onEdit) content.append(toolbar);
+        content.append(list); shell.append(summary, content); container.append(shell);
         let mobileActions, mobileAdd, mobilePassage, mobileNote, mobileQuickUp, mobileQuickDown, mobileToggle, resizeObserver, playerObserver, mobileMedia;
         const looperPanel = container.id === 'looper-timestamps';
         const mixerPanel = container.id === 'mixer-timestamps';
@@ -282,6 +293,7 @@
             update(value) {
                 if (this.list && value.timestamps_revision < this.list.timestamps_revision) return;
                 this.list = value; list.replaceChildren();
+                if (edit) edit.disabled = openingEditor || !canEdit();
                 for (const control of [add, addPassage, addNote]) { control.hidden = !value.can_create; control.disabled = !value.can_create; }
                 exportButton.disabled = false;
                 for (const control of [quickUp, quickDown]) { control.hidden = !value.can_create; control.disabled = !value.can_create || this.quickBusy; }
@@ -319,8 +331,9 @@
                     if (annotation.kind === 'take') {
                         const description = String(row.body || '').trim().replace(/^[↑↓]$/, '');
                         const custom = /^Úsek\s+\d+$/i.test(description) ? '' : description;
+                        const duration = annotation.end_ms == null ? '—' : compactFormat(annotation.end_ms - annotation.start_ms);
                         caption = [String(++takeNumber), annotation.song_title || '—', custom,
-                            annotation.end_ms == null ? 'délka —' : 'délka ' + compactFormat(annotation.end_ms - annotation.start_ms)].filter(Boolean).join(' · ');
+                            onEdit ? duration : 'délka ' + duration].filter(Boolean).join(' · ');
                     }
                     const text = el('p', caption), authors = el('small', row.author + (row.updated_by !== row.created_by || row.revision > 1 ? ' · upravil/a ' + row.editor : ''));
                     const boundary = row.kind === 'song_end' ? boundaryIcon(row.kind) : null;
@@ -342,11 +355,11 @@
                         repeat.title = end == null ? 'Konec úseku není známý.' : format(row.time_ms) + ' – ' + format(end); actions.append(repeat);
                     }
                     const interval = ['take', 'passage'].includes(annotation.kind);
-                    if (annotation.can_edit) {
+                    if (!onEdit && annotation.can_edit) {
                         actions.append(iconButton('Upravit', 'pencil', () => interval ? openIntervalEditor(this, annotation.kind, annotation) : openEditor(this, row)));
                         if (interval && end === null) actions.append(iconButton(annotation.kind === 'take' ? 'Ukončit úsek' : 'Ukončit pasáž', 'flag-check', () => openIntervalEditor(this, annotation.kind, annotation, true)));
                     }
-                    if (annotation.can_delete) actions.append(iconButton('Smazat', 'trash', async () => {
+                    if (!onEdit && annotation.can_delete) actions.append(iconButton('Smazat', 'trash', async () => {
                         if (!confirm((interval ? 'Smazat časové značky vybraného úseku? Nahrávka zůstane zachovaná.' : 'Smazat tuto časovou značku?') + '\n' + row.body)) return;
                         try { const result = await Store.removeWithHistory(id, annotation, value.timestamps_revision); if (result) { publish(result); status.textContent = 'Značka odstraněna.'; } }
                         catch (e) { status.textContent = e.message; }

@@ -289,7 +289,8 @@
             rehearsalPanels.forEach(panel => panel.destroy());
             timestamps.replaceChildren();
             const panels = rehearsalPanels = recordings.map(({ id, name }) =>
-                window.Vz2Timestamps.mount(timestamps, id, null, { title: name, open: true }));
+                window.Vz2Timestamps.mount(timestamps, id, null, { title: name,
+                    onEdit: () => window.Vz2App.openTimestampEditor(id) }));
             if (rehearsalPanel && !panels.length) timestamps.append(make('p', collection ? 'Tato zkouška zatím nemá žádné nahrávky.' : 'Vyberte zkoušku.', 'muted'));
             if (scroll.tablature) void Promise.all(panels.map(panel => panel.ready)).then(() => {
                 if (panels === rehearsalPanels) timestamps.parentElement.scrollTop = scroll.tablature;

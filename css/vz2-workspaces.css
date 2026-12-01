@@ -112,6 +112,7 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
 .recording-timestamps .vz2-timestamps { margin: 0; border: 0; }
 .recording-timestamps .vz2-timestamps > .ts-summary { display: none; }
 #rehearsal-timestamps .ts-heading { min-width: 0; overflow-wrap: anywhere; }
+#rehearsal-timestamps .ts-open-editor { flex: 0 0 auto; min-width: 64px; min-height: 40px; padding: 5px 12px; color: var(--color-primary-hover); background: var(--color-primary-bg); border-color: var(--color-primary); }
 #rehearsal-timestamps .ts-row-main { flex-wrap: wrap; }
 #rehearsal-timestamps .ts-time { display: inline-flex; align-items: center; }
 .vz2-inline-player > audio[hidden] { display: none !important; }

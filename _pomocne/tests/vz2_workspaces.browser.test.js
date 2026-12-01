@@ -1145,19 +1145,31 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const panel = page.getByRole('region', { name: 'Časové značky', exact: true });
         const groups = panel.locator('.vz2-timestamps');
         assert.equal(await groups.count(), 3);
-        assert.equal(await groups.locator('summary').first().textContent(), 'zkouška.wav');
+        assert.equal(await groups.locator('.ts-heading').first().textContent(), 'zkouška.wav');
         await groups.first().getByText('Sloka zkoušky', { exact: false }).waitFor();
         await groups.first().getByText('Nespárovaný konec zkoušky', { exact: false }).waitFor();
         await groups.last().getByText('Poznámka po smazání audia', { exact: true }).waitFor();
         assert.equal(await groups.first().locator('.ts-song_start .ts-time').textContent(), '00:01 – 00:02');
+        assert.match(await groups.first().locator('.ts-song_start p').evaluate(node => node.firstChild.textContent), /· 00:01$/);
+        assert(!/délka/.test(await groups.first().locator('.ts-song_start p').textContent()));
         assert.equal(await panel.locator('button[data-playback], audio, video').count(), 0);
         await groups.nth(1).getByText('Zatím žádné časové značky.', { exact: true }).waitFor();
-        assert.equal(await groups.nth(1).getByRole('button', { name: 'poznámka', exact: true }).count(), 0);
+        const edit = group => group.getByRole('button', { name: 'Edit', exact: true });
+        assert.deepEqual(await groups.getByRole('button').allTextContents(), ['Edit', 'Edit', 'Edit']);
+        assert(await edit(groups.nth(1)).isDisabled());
         assert.deepEqual(mediaRequests, []);
         await page.setViewportSize({ width: 320, height: 720 });
         await page.getByRole('button', { name: 'Časové značky', exact: true }).click();
         assert(await panel.locator('.panel-body').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
-        await groups.last().getByRole('button', { name: 'poznámka', exact: true }).click();
+        const maximize = panel.locator('.panel-fullscreen-button');
+        await maximize.click();
+        await edit(groups.last()).click();
+        const drawer = page.locator('#looper-timestamps.ts-drawer-open');
+        await drawer.getByText('Poznámka po smazání audia', { exact: true }).waitFor();
+        assert.equal(await maximize.getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.evaluate(() => Vz2Player.getState()?.id), '14');
+        assert.equal(await page.locator('#looper-audio').count(), 0);
+        await page.locator('#looper-action-row').getByRole('button', { name: 'poznámka', exact: true }).click();
         const editor = page.getByRole('dialog', { name: 'Nová poznámka', exact: true });
         assert.equal(await editor.locator('.annotation-player, audio, video').count(), 0);
         await editor.locator('[data-edit-time="start"]').click();
@@ -1169,28 +1181,46 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const added = groups.last().locator('li').filter({ hasText: 'Přidáno ručně bez audia' });
         await added.waitFor();
         assert.equal(await added.locator('.ts-time').textContent(), '00:06');
-        await groups.last().getByRole('button', { name: 'Export', exact: true }).click();
-        const exportDialog = page.getByRole('dialog', { name: 'Export časových značek' });
-        assert.match(await exportDialog.getByRole('link', { name: 'Stáhnout TXT' }).getAttribute('href'), /recording_id=14/);
-        await exportDialog.locator('.modal-close').click();
+        await page.keyboard.press('Escape');
+        timestampFixtures.get(12).canCreate = true;
+        await panel.locator('#tablature-reload').click();
+        await edit(groups.nth(1)).click();
+        await drawer.getByText('Zatím žádné časové značky.', { exact: true }).waitFor();
+        assert.deepEqual(await page.evaluate(() => {
+            const player = Vz2Player.getState(); return [player.mode, player.id, player.phase];
+        }), ['looper', '12', 'archived']);
+        await page.keyboard.press('Escape');
         assert.deepEqual(mediaRequests, []);
 
-        await page.evaluate(() => window.Vz2App.openRecording(11));
+        await page.evaluate(() => window.Vz2App.openRecording(11, 20000));
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         await page.locator('#looper-play').click();
+        await page.waitForFunction(() => {
+            const audio = document.getElementById('looper-audio');
+            return audio && !audio.paused && audio.currentTime >= 19.9;
+        });
         const media = await page.locator('#looper-audio').elementHandle();
         await page.getByRole('button', { name: 'Časové značky', exact: true }).click();
-        await groups.first().locator('.ts-song_start').getByRole('button', { name: 'Upravit', exact: true }).click();
+        await page.locator('#player-collapse').click();
+        const beforeEdit = await media.evaluate(audio => audio.currentTime);
+        await edit(groups.first()).click();
+        await drawer.waitFor();
+        const playback = await media.evaluate(audio => ({ same: audio === document.getElementById('looper-audio'), paused: audio.paused, position: audio.currentTime }));
+        assert(playback.same && !playback.paused && playback.position >= beforeEdit - .1, JSON.stringify({ beforeEdit, playback }));
+        await drawer.locator('.ts-song_start').getByRole('button', { name: 'Upravit', exact: true }).click();
         const editTake = page.getByRole('dialog', { name: 'Upravit úsek', exact: true });
         await editTake.waitFor();
         assert.equal(await editTake.locator('.annotation-player').count(), 0);
         await editTake.getByRole('button', { name: 'Zavřít editor' }).click();
+        await editTake.waitFor({ state: 'detached' });
         assert(await media.evaluate(audio => audio === document.getElementById('looper-audio') && !audio.paused));
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'hidden' });
         await switchTo('songs');
         assert.equal(await page.locator('#rehearsal-timestamps .vz2-timestamps').count(), 0);
         assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Mapa skladby');
         assert.deepEqual(errors, []);
-        console.log('PASS: rehearsal timestamps by recording, audio-free viewing and editing, export, permissions and independent Looper');
+        console.log('PASS: audio-free rehearsal preview, only Edit per recording, active Looper handoff without seeking, and manual editing in Looper');
     }
     try {
         if (mobileScroll) { await verifyMobileScroll(); return; }
