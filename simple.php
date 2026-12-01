@@ -100,7 +100,7 @@ try {
         </div>
         <button type="button" id="fullscreen" class="quiet-button" hidden>Celá obrazovka</button>
       </div>
-      <a class="quiet-button edit-link" href="index.php">Editovat</a>
+      <a class="quiet-button edit-link" href="index.php">Zpět do zkušebny</a>
     </div>
   </header>
   <main id="main" tabindex="-1">

@@ -127,11 +127,11 @@ body[data-distance="wall"] #song-overview :is(.overview-entry-body, .overview-en
 .simple-map-options input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; accent-color: var(--accent); }
 .simple-map { display: grid; gap: var(--gap); }
 .simple-bars { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .35rem; }
-.simple-bar { --song-map-icon-background: var(--bg); display: grid; place-items: center; min-height: 48px; min-width: 0; padding: .2rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); }
+.simple-bar { --song-map-icon-background: var(--surface); display: grid; place-items: center; min-height: 48px; min-width: 0; }
 .simple-bar[data-base="ride"] { color: var(--accent); }
-.simple-bar.has-detail { border-color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
+.simple-bar.has-detail .simple-bar-number { color: var(--accent); font-weight: 650; }
 .simple-bar-number { color: var(--muted); font-size: .75rem; }
-.simple-bar strong { font-size: var(--score-size); }
+.simple-bar .song-map-symbol { max-width: 100%; }
 .simple-bars:not([hidden]) + .simple-bar-details { margin-top: 1rem; }
 .simple-bar-details { display: grid; gap: .75rem; }
 .simple-bar-detail { padding-top: .75rem; border-top: 1px solid var(--line); }
@@ -184,7 +184,6 @@ body[data-distance="wall"] #song-overview :is(.overview-entry-body, .overview-en
   .song-recordings { font-size: .875rem; color: var(--muted); }
   .recordings-label { display: inline; }
   .song-content, body[data-distance="wall"] .song-content { grid-template-columns: minmax(0, 1fr); }
-  .simple-bars { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .song-navigation { gap: .6rem; padding-top: .65rem; }
   .song-navigation button { min-width: 0; width: 50%; padding: .75rem .65rem; }
   body[data-layout="large"] .song-navigation button { padding: .9rem .65rem; font-size: 1rem; }
