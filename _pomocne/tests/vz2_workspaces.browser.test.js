@@ -23,7 +23,7 @@ const collections = ['Nová skladba', 'Poslední vlak', 'Zkouška 8. října', '
 const file = id => ({ id, url: '/sample.wav', state: 'available', original_name: 'zkouška.wav', title: 'zkouška', sha256: hash, byte_size: wav.length, duration_ms: 180000, mime: 'audio/wav' });
 const recordings = [
     { id: 11, collection_id: 3, kind: 'single', lifecycle: 'active', audio_state: 'available', title: 'Celá zkouška', revision: 1, author: 'Petr', duration_ms: 180000, files: [file(1)], can_edit: true, can_move: true },
-    { id: 12, collection_id: 3, kind: 'multitrack', lifecycle: 'active', audio_state: 'available', title: 'Společný mix', revision: 1, author: 'Klára', duration_ms: 180000, files: [file(2)] },
+    { id: 12, collection_id: 3, kind: 'multitrack', lifecycle: 'active', audio_state: 'available', title: 'Společný mix', revision: 1, author: 'Klára', duration_ms: 180000, files: [file(2), { ...file(5), original_name: 'basa.wav', title: 'basa' }] },
     { id: 13, collection_id: 1, kind: 'single', lifecycle: 'active', audio_state: 'available', title: 'Domácí nahrávka', revision: 1, author: 'Petr', duration_ms: 180000, files: [file(3)], can_move: true },
     { id: 14, collection_id: 3, kind: 'single', lifecycle: 'active', audio_state: 'available', title: '', revision: 1, author: 'Petr', duration_ms: 180000, files: [{ ...file(4), original_name: 'bez-popisku.wav', title: 'bez-popisku' }], can_edit: true }
 ];
@@ -117,7 +117,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 mixerRequested?.release(); if (holdMixer) await holdMixer.promise;
                 return json({ ok: true, multitracks: [{ id: 12, name: 'Společný mix' }] });
             }
-            return json({ ok: true, multitrack: { version: 1, id: 12, name: 'Společný mix', created: '2026-10-08', tracks: [{ file: 'sample.wav', originalName: 'zkouška.wav', fileId: 2, sha256: hash, name: 'Kapela', order: 1, url: '/sample.wav' }] } });
+            return json({ ok: true, multitrack: { version: 1, id: 12, name: 'Společný mix', created: '2026-10-08', tracks: [
+                { file: 'sample.wav', originalName: 'zkouška.wav', fileId: 2, sha256: hash, name: 'Kapela', order: 1, url: '/sample.wav' },
+                { file: 'basa.wav', originalName: 'basa.wav', fileId: 5, sha256: hash, name: 'Basa', order: 2, url: '/sample.wav' }
+            ] } });
         }
         if (url.pathname === '/php/ajax/vz2_content.php') {
             const query = route.request().method() === 'POST' ? route.request().postDataJSON() : Object.fromEntries(url.searchParams);
@@ -445,24 +448,25 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await plainTitle.getByText('Zkouška 1. října', { exact: true }).waitFor();
         await choose('Zkouška 8. října');
         await page.locator('#song-details').getByText('Pracovní poznámka ke zkoušce', { exact: true }).waitFor();
-        const openPlayer = async (id, label, mode) => {
-            const recording = page.locator('#recording-' + id);
-            await recording.locator('.recording-toggle').click();
-            await recording.getByRole('button', { name: label }).click();
-            await page.waitForFunction(mode => {
-                const state = window.Vz2Player.getState();
-                return state?.mode === mode && state.phase === 'ready';
-            }, mode);
-        };
-        await openPlayer(11, /Otevřít v looperu/i, 'looper');
+        const looperRecording = page.locator('#recording-11');
+        await looperRecording.locator('.recording-toggle').click();
+        await looperRecording.getByRole('button', { name: /Otevřít v looperu/i }).click();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         await page.locator('#looper-view-wave').click();
         const normalWaveHeight = (await page.locator('#looper-wave').boundingBox()).height;
         const controls = page.locator('#looper-action-row .looper-timestamp-actions');
         const positionButton = position => page.locator(`#player-shell [data-player-position="${position}"]`);
+        const collapse = page.locator('#player-collapse');
+        const checkCollapseDirection = async (position, expanded) => {
+            assert.equal(await collapse.getAttribute('aria-expanded'), String(expanded));
+            assert(await collapse.locator(expanded ? '.ti-chevron-up' : '.ti-chevron-down').count());
+            assert.equal(await collapse.locator('i').evaluate(icon => getComputedStyle(icon).rotate), position === 'bottom' ? '180deg' : 'none');
+        };
         const visiblePanels = page.locator('#content-area > .panel:visible');
         const panelBoxes = () => visiblePanels.evaluateAll(panels => panels.map(panel => panel.getBoundingClientRect().toJSON()));
         assert.equal(await visiblePanels.count(), 4);
         assert.equal(await positionButton('bottom').getAttribute('aria-pressed'), 'true');
+        await checkCollapseDirection('bottom', true);
         assert(await page.locator('#player-shell').evaluate(player => player.getBoundingClientRect().top >= document.getElementById('workspace-frame').getBoundingClientRect().bottom));
         assert.equal(await page.locator('#mixer-beta').isVisible(), false);
         assert(await page.locator('#player-shell .player-header').evaluate(header => {
@@ -472,6 +476,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 && Math.abs(up.y - maximize.y) < 1 && Math.abs(down.y - maximize.y) < 1;
         }), 'Docking arrows and the maximize button are grouped at the right edge');
         await positionButton('top').click();
+        await checkCollapseDirection('top', true);
         const topPanels = await panelBoxes();
         await controls.getByRole('button', { name: 'Otevřít časové značky' }).click();
         await checkDrawer('#looper-timestamps', 'top', '#content-area');
@@ -499,7 +504,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const beforeDock = await page.evaluate(() => window.testAudio.currentTime);
         await positionButton('top').click();
         await positionButton('bottom').click();
-        await page.locator('#player-collapse').click();
+        await collapse.click();
+        await checkCollapseDirection('bottom', false);
         assert(await positionButton('top').isVisible() && await positionButton('bottom').isVisible());
         await page.locator('#player-fullscreen').click();
         assert.deepEqual(await page.locator('#player-shell').boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
@@ -517,6 +523,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.waitForFunction(width => document.getElementById('looper-wave').width < width, waveWidth);
         await switchTo('history');
         await page.locator('.history-table').waitFor();
+        await checkCollapseDirection('bottom', false);
+        assert(await page.evaluate(() => document.getElementById('looper-audio') === window.testAudio && !window.testAudio.paused));
+        await collapse.click();
         assert(await page.locator('#history-matrix').evaluate(matrix => {
             matrix.scrollTo(matrix.scrollWidth, matrix.scrollHeight);
             const scrolled = matrix.scrollTop > 0 && matrix.scrollLeft > 0;
@@ -564,31 +573,61 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#looper-options > summary').click();
         await page.locator('#looper-close').click();
         await switchTo('rehearsals');
-        await openPlayer(12, /Otevřít v Mixéru/i, 'mixer');
+        holdMixer = gate(); mixerRequested = gate();
+        const mixerRecording = page.locator('#recording-12');
+        const maximize = page.locator('#player-fullscreen');
+        const mixer = page.locator('#mt-mixer'), mixToggle = page.locator('#mt-mixer-toggle');
+        await mixerRecording.locator('.recording-toggle').click();
+        await mixerRecording.getByRole('button', { name: /Otevřít v Mixéru/i }).click();
+        await mixerRequested.promise;
+        await maximize.click();
+        holdMixer.release(); holdMixer = null;
+        await mixer.waitFor();
+        assert.equal(await mixer.locator('.mt-channel').count(), 2);
+        await maximize.click();
+        assert.equal(await mixer.isVisible(), false);
         const beta = page.locator('.player-mode-label #mixer-beta');
         assert(await beta.isVisible());
         assert.equal(await beta.textContent(), 'beta');
         assert.equal(await beta.evaluate(node => node.previousElementSibling.textContent), 'Mixér');
+        await checkCollapseDirection('top', true);
         await page.locator('#mixer-action-row').getByRole('button', { name: 'Otevřít časové značky' }).click();
         await checkDrawer('#mixer-timestamps', 'top', '#content-area');
         await page.locator('#looper-play').click();
         await page.waitForFunction(() => window.MultitrackApp.getState()?.playing);
         const mixerTime = await page.evaluate(() => window.MultitrackApp.getState().position);
         await positionButton('bottom').click();
+        await checkCollapseDirection('bottom', true);
         await checkDrawer('#mixer-timestamps', 'bottom', '#content-area');
-        await page.locator('#player-fullscreen').click();
+        assert.equal(await mixer.isVisible(), false);
+        await maximize.click();
         assert.deepEqual(await page.locator('#player-shell').boundingBox(), await page.locator('#workspace').boundingBox());
+        assert(await mixer.isVisible());
+        assert.equal(await mixToggle.getAttribute('aria-expanded'), 'true');
         assert(await page.locator('#mixer-timestamps .ts-song_start').isVisible());
-        await page.locator('#player-fullscreen').click();
+        await maximize.click();
+        assert.equal(await mixer.isVisible(), false);
         await checkDrawer('#mixer-timestamps', 'bottom', '#content-area');
         await positionButton('top').click();
         assert(await page.evaluate(time => {
             const state = window.MultitrackApp.getState();
             return state.id === '12' && state.playing && state.position >= time;
         }, mixerTime));
-        await page.locator('#looper-play').click();
-
         await page.locator('#mixer-action-row').getByRole('button', { name: 'Zavřít časové značky' }).click();
+        await positionButton('bottom').click();
+        await collapse.click();
+        await checkCollapseDirection('bottom', false);
+        await maximize.click();
+        assert(await mixer.isVisible());
+        for (const workspace of ['songs', 'rehearsals', 'history', 'segments', 'overview', 'overview']) {
+            await switchTo(workspace);
+            await page.locator('#player-shell.player-collapsed:not(.player-fullscreen)').waitFor();
+            await checkCollapseDirection('bottom', false);
+            assert(await page.evaluate(() => window.MultitrackApp.getState()?.playing));
+            await collapse.click();
+        }
+        await switchTo('rehearsals');
+        await collapse.click();
         for (const [width, height] of [[1440, 900], [1200, 600], [1199, 600], [1024, 768], [768, 600], [740, 390], [390, 844], [320, 520]]) {
             await page.setViewportSize({ width, height });
             await page.waitForFunction(layout => document.body.dataset.layout === layout, width >= 1200 ? 'desktop' : width >= 768 ? 'tablet' : 'mobile');
@@ -597,8 +636,19 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await catalogPicker.isVisible(), width < 1200);
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.documentElement.scrollHeight <= innerHeight + 1));
         }
+        await checkCollapseDirection('top', true);
+        await maximize.click();
+        assert(await mixer.isVisible());
+        const muteTrack = mixer.locator('.mt-channel').first().getByRole('button', { name: /Mute/ });
+        await muteTrack.click();
+        assert((await page.evaluate(() => window.MultitrackApp.getState())).tracks[0].muted);
+        await maximize.click();
+        assert.equal(await mixer.isVisible(), false);
+        await switchTo('songs');
+        await checkCollapseDirection('top', false);
+        assert(await page.evaluate(() => window.MultitrackApp.getState()?.playing));
         assert.deepEqual(errors, []);
-        console.log('PASS: desktop navigation, descriptions, panel toggles, matrix filters and dialogs; Mixer stays live across positions; desktop, tablet and mobile fit');
+        console.log('PASS: main navigation collapses live players; docking chevrons point the right way; fullscreen opens Mixer controls on desktop and mobile');
     }
     async function verifyEmbeddedWorkspaces() {
         page.setDefaultTimeout(8000);
@@ -612,7 +662,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#looper-timestamps').getByRole('button', { name: 'Smyčka' }).click();
         await page.waitForFunction(() => window.Vz2TimestampPlayback.state()?.repeat);
         await page.locator('#looper-action-row button[aria-controls="looper-timestamps"]').click();
-        const playerBounds = await page.locator('#player-shell').boundingBox();
+        const expandedPlayerBounds = await page.locator('#player-shell').boundingBox();
         await page.evaluate(() => {
             window.workspaceAudio = document.getElementById('looper-audio');
             window.workspaceLoop = window.Vz2TimestampPlayback.state();
@@ -627,13 +677,16 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const overviewSettings = sidebar.getByRole('group', { name: 'Nastavení přehledu', exact: true });
         const overviewPresets = overviewSettings.getByRole('tab', { name: 'Předvolby', exact: true });
         const overviewCustom = overviewSettings.getByRole('tab', { name: 'Vlastní výběr', exact: true });
+        await switchTo('segments');
+        await page.locator('#player-shell.player-collapsed').waitFor();
+        const playerBounds = await page.locator('#player-shell').boundingBox();
+        assert(playerBounds.height < expandedPlayerBounds.height);
         const layoutMatches = async () => {
             assert.deepEqual(await page.locator('#player-shell').boundingBox(), playerBounds);
             assert(await page.locator('#topbar').isVisible() && await page.locator('#workspace-navigation').isVisible());
             assert(await page.evaluate(() => window.workspaceAudio === document.getElementById('looper-audio')
                 && !window.workspaceAudio.paused && window.workspaceLoop === window.Vz2TimestampPlayback.state()));
         };
-        await switchTo('segments');
         await verifySidebarNavigation('segments');
         assert.match(page.url(), /workspace=segments/);
         assert.equal(await sections.locator('#segments-downloads, .download-manager').count(), 0);
@@ -984,9 +1037,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await dockedBelowContent();
             await collapse.click();
             assert.equal(await body.isVisible(), false);
+            assert.equal(await collapse.locator('.ti-chevron-down').evaluate(icon => getComputedStyle(icon).rotate), '180deg');
             const collapsed = await player.boundingBox();
             await collapse.click();
             assert(await body.isVisible());
+            assert.equal(await collapse.locator('.ti-chevron-up').evaluate(icon => getComputedStyle(icon).rotate), '180deg');
             const expanded = await player.boundingBox();
             assert(expanded.y < collapsed.y);
             assert(Math.abs(expanded.y + expanded.height - collapsed.y - collapsed.height) <= 1);
@@ -1026,6 +1081,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(await timestamps.isVisible());
         await player.locator('#player-fullscreen').click();
         await dockedBelowContent();
+        await switchTo('history');
+        assert.equal(await body.isVisible(), false);
         assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused));
         assert.deepEqual(errors, []);
         console.log('PASS: mobile and tablet Looper grow upward from the bottom; timestamps, editor, menu, fullscreen and continuous audio');
@@ -1752,6 +1809,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await mixerRequested.promise; await switchTo('songs'); holdMixer.release(); holdMixer = null;
         await page.waitForFunction(() => window.Vz2Player.getState()?.mode === 'mixer' && window.Vz2Player.getState()?.phase === 'ready');
         await page.setViewportSize({ width: 1440, height: 900 });
+        await page.locator('#player-collapse').click();
         const mixerTimestamps = page.locator('#mixer-action-row').getByRole('button', { name: 'Otevřít časové značky' });
         await mixerTimestamps.click();
         await page.waitForFunction(() => {

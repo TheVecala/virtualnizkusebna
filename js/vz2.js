@@ -1038,11 +1038,13 @@
     }
     document.addEventListener('vz2:workspace-request', e => {
         if (!data) return;
-        const workspace = e.detail.workspace;
+        const { workspace, collapsePlayer } = e.detail;
         const nextKind = workspace === 'rehearsals' ? 'rehearsal' : workspace === 'songs' ? 'song' : kind;
         const params = { workspace, kind: nextKind };
         if (collectionMemory[nextKind]) params.collection_id = collectionMemory[nextKind];
-        navigate(params).catch(e => message(e.message, true));
+        navigate(params).then(changed => {
+            if (changed && collapsePlayer) window.Vz2Player.collapse();
+        }).catch(e => message(e.message, true));
     });
     $('workspace-surfaces').addEventListener('click', e => {
         const link = e.target.closest('#segments-open[href], #overview-workspace .overview-collection-heading a[href]');

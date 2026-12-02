@@ -470,9 +470,14 @@
         apply();
         if (changed) document.dispatchEvent(new CustomEvent('vz2:workspace-changed', { detail: { workspace: key } }));
     }
-    function requestWorkspace(key) { document.dispatchEvent(new CustomEvent('vz2:workspace-request', { detail: { workspace: key } })); }
+    function requestWorkspace(workspace, collapsePlayer = false) {
+        document.dispatchEvent(new CustomEvent('vz2:workspace-request', { detail: { workspace, collapsePlayer } }));
+    }
     function hideIdeas() { requestWorkspace(collectionKind === 'rehearsal' ? 'rehearsals' : 'songs'); }
-    document.querySelectorAll('[data-workspace-target]').forEach(control => control.addEventListener('click', () => requestWorkspace(control.dataset.workspaceTarget)));
+    document.querySelectorAll('[data-workspace-target]').forEach(control => control.addEventListener('click', () => {
+        const workspace = control.dataset.workspaceTarget;
+        requestWorkspace(workspace, workspace !== 'ideas');
+    }));
     document.querySelectorAll('[data-idea-section]').forEach(control => control.addEventListener('click', () => {
         ideaSection = control.dataset.ideaSection;
         try { localStorage.setItem(prefix + 'ideas:section', JSON.stringify(ideaSection)); } catch (_) { /* Keep the in-memory choice. */ }

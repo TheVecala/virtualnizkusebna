@@ -25,11 +25,15 @@
     $('mixer-menu-actions').prepend($('mt-offline'), $('mixer-copy-link'));
     const copy = $('looper-copy-link'), offline = $('looper-offline'), download = $('looper-export');
     const looperMenu = $('looper-options');
-    const mixerMedia = matchMedia('(max-width: 767px)');
+    const mixerMedia = matchMedia('(max-width: 767px)'), mixToggle = $('mt-mixer-toggle');
+    const isMixExpanded = () => mixToggle.getAttribute('aria-expanded') === 'true';
+    function setMixExpanded(expanded) {
+        if (!mixToggle.hidden && isMixExpanded() !== expanded) mixToggle.click();
+    }
     function positionMixerDrawer() {
         if (mode !== 'mixer' || !mixerMedia.matches || $('mt-mixer').hidden) return;
         const notesActions = mixer.querySelector('.looper-timestamp-actions');
-        const anchor = notesActions?.getBoundingClientRect().height ? notesActions : $('mt-mixer-toggle');
+        const anchor = notesActions?.getBoundingClientRect().height ? notesActions : mixToggle;
         mixer.style.setProperty('--mt-drawer-top', Math.max(0, anchor.getBoundingClientRect().bottom + 8) + 'px');
     }
     function offlineLabel(cached) {
@@ -136,6 +140,7 @@
         const previous = fullscreen; fullscreen = null;
         shell.classList.remove('player-fullscreen'); collapsed = previous.collapsed;
         layout(); body.scrollTop = previous.scroll; $('looper-wave-scroll').scrollLeft = previous.waveScroll;
+        if (mode === 'mixer') setMixExpanded(previous.mixExpanded);
     }
     function resetShell() {
         exitFullscreen(); mode = 'empty'; id = null; collapsed = false; mixerPending = false;
@@ -413,18 +418,21 @@
     $('player-collapse').onclick = () => { collapsed = !collapsed; layout(); };
     window.Vz2Layout.registerFullscreen(shell, {
         enter() {
-            fullscreen = { collapsed, scroll: body.scrollTop, waveScroll: $('looper-wave-scroll').scrollLeft };
+            fullscreen = { collapsed, scroll: body.scrollTop, waveScroll: $('looper-wave-scroll').scrollLeft, mixExpanded: isMixExpanded() };
             collapsed = false; shell.classList.add('player-fullscreen');
             layout();
+            if (mode === 'mixer') setMixExpanded(true);
         },
         exit: restoreFullscreen
     });
     $('looper-close').onclick = () => { looperMenu.open = false; $('player-close').click(); };
     $('player-close').onclick = () => document.dispatchEvent(new Event('vz2:player-close'));
-    $('mt-mixer-toggle').addEventListener('click', () => queueMicrotask(() => {
-        if ($('mt-mixer-toggle').getAttribute('aria-expanded') !== 'true') return;
-        const notesToggle = mixer.querySelector('.looper-timestamp-actions > button:first-child');
-        if (notesToggle?.getAttribute('aria-expanded') === 'true') notesToggle.click();
+    mixToggle.addEventListener('click', () => queueMicrotask(() => {
+        if (!isMixExpanded()) return;
+        if (!fullscreen || mixerMedia.matches) {
+            const notesToggle = mixer.querySelector('.looper-timestamp-actions > button:first-child');
+            if (notesToggle?.getAttribute('aria-expanded') === 'true') notesToggle.click();
+        }
         positionMixerDrawer();
     }));
     document.addEventListener('vz2:timestamp-actions-changed', positionMixerDrawer);
@@ -432,7 +440,7 @@
     new ResizeObserver(positionMixerDrawer).observe(mixer);
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape' || mode !== 'mixer' || !mixerMedia.matches || $('mt-mixer').hidden || document.querySelector('dialog[open]')) return;
-        $('mt-mixer-toggle').click(); $('mt-mixer-toggle').focus(); e.preventDefault(); e.stopPropagation();
+        mixToggle.click(); mixToggle.focus(); e.preventDefault(); e.stopPropagation();
     }, true);
     $('player-title').onclick = () => document.dispatchEvent(new Event('vz2:player-source'));
     $('player-play').onclick = async () => {
@@ -514,6 +522,7 @@
             String(e.detail?.recording_id === Number(looper?.recording.id) && e.detail?.item_id === marker.dataset.annotationId)));
     });
     document.addEventListener('multitrack:selected', () => { mixerPending = false; });
+    document.addEventListener('multitrack:ready', () => { if (mode === 'mixer' && fullscreen) setMixExpanded(true); });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && looperMenu.open) { looperMenu.open = false; e.preventDefault(); return; }
     });
@@ -529,6 +538,12 @@
     setInterval(update, 100);
     window.Vz2Player = {
         getState, openLooper, closeLooper,
+        collapse() {
+            if (mode === 'empty') return;
+            exitFullscreen();
+            if (collapsed) return;
+            collapsed = true; layout();
+        },
         openTimestamps() {
             if (!looper) return;
             collapsed = false; layout();

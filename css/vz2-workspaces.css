@@ -27,7 +27,7 @@
 .workspace-content { display: flex; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 #player-shell { flex-shrink: 0; }
 #workspace[data-player-position=bottom] > #player-shell:not(.player-fullscreen) { order: 1; }
-#workspace[data-player-position=bottom] > #player-shell[data-mode=looper]:not(.player-fullscreen) #player-collapse .ti { rotate: 180deg; }
+#workspace[data-player-position=bottom] > #player-shell:not(.player-fullscreen) #player-collapse .ti { rotate: 180deg; }
 .player-position-button { display: none; }
 .player-layout-controls { display: flex; flex: none; align-items: center; gap: 5px; margin-inline-start: auto; }
 #player-shell[data-mode=empty] .player-layout-controls { display: none; }
