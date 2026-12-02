@@ -104,7 +104,7 @@
                 if (!rows.length) plot.append(el('p', model.segments.length ? 'Tento výběr neobsahuje viditelné úseky.' : 'Nahrávka zatím nemá časové značky.', 'segment-empty'));
                 for (const row of rows) { const lane = el('div', undefined, 'segment-lane'); for (const s of row) lane.append(segment(model, s, view)); plot.append(lane); }
                 const baseline = el('div', undefined, 'segment-lane segment-baseline');
-                if (model.duration_ms !== null && model.duration_ms > 0) baseline.append(segment(model, { id: 'recording', kind: 'recording', label: 'Celá nahrávka', start_ms: 0, end_ms: model.duration_ms }, view));
+                if (model.duration_ms > 0) baseline.append(segment(model, M.wholeRecording(model.duration_ms), view));
                 else baseline.append(el('span', 'Konec nahrávky není známý', 'segment-unknown-end'));
                 plot.append(baseline);
                 const cursor = el('div', undefined, 'segment-playhead'); cursor.hidden = true; plot.append(cursor);
@@ -153,7 +153,7 @@
             setRange(range) {
                 if (config.onViewportChange) { config.onViewportChange(range); return; }
                 viewportRange = range; options.zoom = 1 / (range.end - range.start);
-                render(); config.onZoomChange?.(options.zoom);
+                render();
             }
         });
         if (config.controls !== false) host.append(root.Vz2Timeline.controls(timeline));
@@ -170,7 +170,14 @@
             setWaveform(id, data) { waves.set(String(id), data); render(); },
             clearWaveforms() { waves.clear(); },
             clearSelection() { selected = null; host.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false')); setPlayhead(null, null); },
-            select(id, segmentId, notify = true) { const model = models.find(m => String(m.id) === String(id)); const s = model?.segments.find(s => s.id === segmentId); if (s) choose(model, s, notify); },
+            select(id, segmentId, notify = true) {
+                const model = models.find(m => String(m.id) === String(id));
+                if (!model) return false;
+                const s = segmentId === 'recording' ? M.wholeRecording(model.duration_ms) : model.segments.find(s => s.id === segmentId);
+                if (!s) return false;
+                choose(model, s, notify);
+                return true;
+            },
             setPlayhead,
             destroy() { timeline.destroy(); host.replaceChildren(); host.classList.remove('segment-panel', 'segment-compact'); waves.clear(); }
         };

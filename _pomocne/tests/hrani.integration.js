@@ -70,6 +70,12 @@ module.exports = async ({ clients, request, good, upload, wav, db, check }) => {
     assert.equal((await request(clients.guest, 'hrani.php?data=1&song=../etc')).status, 400);
     assert.equal((await request(clients.guest, 'hrani.php?data=1&song=4294967295')).status, 404);
     assert.equal((await request(clients.alice, 'hrani.php?data=1', { action: 'delete_collection', id: song.id })).status, 405);
+    const simple = await request(clients.guest, 'simple.php');
+    assert.equal(simple.status, 200, simple.text);
+    assert.deepEqual(catalog(simple).map(row => String(row.id)), [String(empty.id), String(song.id)]);
+    assert.match(simple.text, /<title>Simple<\/title>/);
+    assert.doesNotMatch(simple.text, /id="(?:rehearsal-data|rehearsal-view|show-rehearsals)"/);
+    assert.equal((await request(clients.guest, `simple.php?data=1&rehearsal=${rehearsal.id}`)).status, 400);
     const info = await request(clients.guest, `simple.php?data=1&song=${song.id}&content=info`);
     assert.equal(info.status, 200, info.text);
     const snapshot = info.json();

@@ -17,16 +17,28 @@
 .segments-page :focus-visible, .segment-panel :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .segments-page input[type="checkbox"], .segments-page input[type="radio"] { accent-color: var(--color-primary); width: 15px; height: 15px; flex: 0 0 auto; }
 .segments-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 20px; border: 1px solid var(--color-border); border-radius: 8px; padding: 17px; background: var(--color-panel); }
-.segments-toolbar > label, .segments-source-tools > label { display: grid; gap: 6px; font-size: 11px; color: var(--color-text-muted); }
+.segments-toolbar > label, .segments-source-tools > :is(label, .segments-collection-field) { display: grid; gap: 6px; font-size: 11px; color: var(--color-text-muted); }
 .segments-toolbar select { font-size: 12px; min-width: 150px; }
-.segments-switches { display: grid; gap: 6px; margin-left: auto; }
+.segments-switches { display: flex; flex: 0 0 100%; flex-wrap: wrap; grid-column: 1 / -1; gap: 14px; }
 .segments-switches label, .segments-display-options label, .segments-player-actions label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
 .segments-sources { margin: 16px 0 10px; border-bottom: 1px solid var(--color-border); }
 .segments-sources summary { cursor: pointer; padding: 9px 0 12px; font-weight: 600; }
 #segments-count { font-size: 11px; color: var(--color-text-muted); font-weight: 400; margin-left: 8px; }
 .segments-source-tools { display: flex; align-items: end; gap: 12px; padding: 5px 0 12px; flex-wrap: wrap; }
-.segments-source-tools input, .segments-source-tools select { width: 260px; max-width: 100%; }
+.segments-source-tools :is(input, .segments-collection-field) { width: 260px; max-width: 100%; }
 .segments-source-tools button { font-size: 12px; }
+#segments-collection-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#segments-collection-dialog { width: min(460px, calc(100% - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0 12px 12px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--color-dialog-border); border-radius: 10px; background: var(--color-dialog-bg); color: var(--color-dialog-text); }
+#segments-collection-dialog::backdrop { background: var(--color-overlay-light); }
+.segments-collection-dialog-header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; background: var(--color-dialog-bg); }
+.segments-collection-dialog-header h2 { margin: 0; font-size: 16px; }
+#segments-collection-close { width: 38px; padding: 2px; font-size: 20px; }
+.segments-collection-presets { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 10px; }
+#segments-collection-dialog button[aria-pressed=true] { color: var(--color-control-selected-text); background: var(--color-control-selected-bg); border-color: var(--color-control-selected-border); }
+.segments-collection-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; align-items: start; }
+.segments-collection-lists fieldset { min-width: 0; margin: 0; padding: 4px 6px; border: 1px solid var(--color-divider); border-radius: 5px; }
+.segments-collection-lists label { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px; cursor: pointer; overflow-wrap: anywhere; }
+.segments-collection-lists input { margin: 0; }
 .segments-recordings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 7px; max-height: 205px; overflow: auto; padding: 0 3px 14px; }
 .segments-recording-option { display: flex; align-items: center; gap: 9px; padding: 8px 10px; background: var(--color-panel); border: 1px solid var(--color-border); border-radius: 5px; cursor: pointer; min-width: 0; }
 .segments-recording-option:has(input:checked) { border-color: var(--color-primary); background: var(--color-control-selected-bg); }
@@ -93,6 +105,7 @@
 #segments-selected-time { font: 16px ui-monospace, monospace; white-space: nowrap; }
 #segments-selected-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 .segments-player-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; margin-top: 15px; }
+#segments-workspace :is(#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, label:has(#segments-loop)) { display: none; }
 #segments-play { background: var(--color-primary-bg); color: var(--color-primary-text); border-color: var(--color-primary); }
 .segments-player-actions a { font-size: 12px; margin-left: auto; }
 #segments-audio { display: block; margin-top: 18px; width: min(100%, 620px); height: 36px; }
@@ -105,9 +118,8 @@
     .segments-intro > button { font-size: 11px; flex-shrink: 0; }
     .segments-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
     .segments-toolbar select { min-width: 0; width: 100%; }
-    .segments-switches { grid-column: 1 / -1; display: flex; flex-wrap: wrap; margin: 0; gap: 14px; }
-    .segments-source-tools > label { flex: 1 1 140px; min-width: 0; }
-    .segments-source-tools input, .segments-source-tools select { width: 100%; }
+    .segments-source-tools > :is(label, .segments-collection-field) { flex: 1 1 140px; min-width: 0; }
+    .segments-source-tools :is(input, .segments-collection-field) { width: 100%; }
     .segments-recordings { max-height: 190px; }
     .segments-display-options { gap: 8px 12px; }
     .segment-recording { padding: 14px 14px 8px; }

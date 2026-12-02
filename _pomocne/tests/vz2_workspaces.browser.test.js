@@ -10,6 +10,9 @@ const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const config = { csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
 const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
+    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:overview|segments)_view\.php)'; \?>/g,
+        (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
+    .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
 const wav = Buffer.alloc(44 + 8000 * 180 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -20,7 +23,7 @@ const collections = ['Nová skladba', 'Poslední vlak', 'Zkouška 8. října', '
 const file = id => ({ id, url: '/sample.wav', state: 'available', original_name: 'zkouška.wav', title: 'zkouška', sha256: hash, byte_size: wav.length, duration_ms: 180000, mime: 'audio/wav' });
 const recordings = [
     { id: 11, collection_id: 3, kind: 'single', lifecycle: 'active', audio_state: 'available', title: 'Celá zkouška', revision: 1, author: 'Petr', duration_ms: 180000, files: [file(1)], can_edit: true, can_move: true },
-    { id: 12, collection_id: 3, kind: 'multitrack', lifecycle: 'active', audio_state: 'available', title: 'Společný mix', revision: 1, author: 'Klára', duration_ms: 180000, files: [file(2)] },
+    { id: 12, collection_id: 3, kind: 'multitrack', lifecycle: 'active', audio_state: 'available', title: 'Společný mix', revision: 1, author: 'Klára', duration_ms: 180000, files: [file(2), { ...file(5), original_name: 'basa.wav', title: 'basa' }] },
     { id: 13, collection_id: 1, kind: 'single', lifecycle: 'active', audio_state: 'available', title: 'Domácí nahrávka', revision: 1, author: 'Petr', duration_ms: 180000, files: [file(3)], can_move: true },
     { id: 14, collection_id: 3, kind: 'single', lifecycle: 'active', audio_state: 'available', title: '', revision: 1, author: 'Petr', duration_ms: 180000, files: [{ ...file(4), original_name: 'bez-popisku.wav', title: 'bez-popisku' }], can_edit: true }
 ];
@@ -46,9 +49,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     const errors = [], confirmations = [], deletionDialogs = [], recordingDeletions = [];
     const carNotes = [];
     let carTimestampRevision = 1;
-    let peakRequests = 0;
-    let holdMixer = null, mixerRequested = null;
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    let peakRequests = 0, overviewRequests = 0, overviewFailure = false;
+    let holdMixer = null, mixerRequested = null, holdAudio = null;
+    const mobileScroll = process.argv.includes('--mobile-scroll');
+    const mobileLooper = process.argv.includes('--mobile-looper');
+    const context = await browser.newContext(mobileScroll || mobileLooper
+        ? { viewport: { width: 390, height: 680 }, isMobile: true, hasTouch: true }
+        : { viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', async dialog => {
@@ -57,7 +64,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const filename = ['old.jpg', 'active.jpg'].find(name => dialog.message().includes(name));
         await dialog.accept(filename);
     });
-    const savedMaps = new Map(), savedOverviews = new Map();
+    const savedMaps = new Map(), timestampFixtures = new Map();
     await context.route('https://cdn.jsdelivr.net/**', r => r.abort());
     await context.route('http://vz2-workspaces.test/**', async route => {
         const url = new URL(route.request().url()), json = value => route.fulfill({ json: value });
@@ -67,6 +74,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             return route.fulfill({ contentType: url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.js') ? 'text/javascript' : 'image/png', body: fs.readFileSync(target) });
         }
         if (url.pathname === '/sample.wav') {
+            if (holdAudio) await holdAudio.promise;
             const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '');
             if (range) {
                 const start = Number(range[1]), end = range[2] ? Math.min(Number(range[2]), wav.length - 1) : wav.length - 1;
@@ -109,22 +117,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 mixerRequested?.release(); if (holdMixer) await holdMixer.promise;
                 return json({ ok: true, multitracks: [{ id: 12, name: 'Společný mix' }] });
             }
-            return json({ ok: true, multitrack: { version: 1, id: 12, name: 'Společný mix', created: '2026-10-08', tracks: [{ file: 'sample.wav', originalName: 'zkouška.wav', fileId: 2, sha256: hash, name: 'Kapela', order: 1, url: '/sample.wav' }] } });
+            return json({ ok: true, multitrack: { version: 1, id: 12, name: 'Společný mix', created: '2026-10-08', tracks: [
+                { file: 'sample.wav', originalName: 'zkouška.wav', fileId: 2, sha256: hash, name: 'Kapela', order: 1, url: '/sample.wav' },
+                { file: 'basa.wav', originalName: 'basa.wav', fileId: 5, sha256: hash, name: 'Basa', order: 2, url: '/sample.wav' }
+            ] } });
         }
         if (url.pathname === '/php/ajax/vz2_content.php') {
             const query = route.request().method() === 'POST' ? route.request().postDataJSON() : Object.fromEntries(url.searchParams);
-            if (query.action === 'draft_from_starts') return json({ ok: true, text: 'Nahrávka 1 — zkouška.wav\n  00:05  Písnička\n' });
-            if (query.kind === 'rehearsal_starts') {
-                const key = String(query.collection_id);
-                if (query.action === 'document_save') {
-                    const previous = savedOverviews.get(key);
-                    savedOverviews.set(key, { body: query.body, revision: (previous?.revision || 0) + 1 });
-                }
-                const saved = savedOverviews.get(key);
-                return json({ ok: true, can_edit: true,
-                    document: saved ? { id: 8, title: 'Začátky skladeb', current_revision: saved.revision, author: 'Petr', editor: 'Petr', updated_at: '2026-10-17T10:00:00Z' } : null,
-                    version: saved ? { body: saved.body } : null });
-            }
             if (query.kind === 'song_map') {
                 if (query.action === 'document_save') savedMaps.set(String(query.collection_id), query.body);
                 const body = savedMaps.get(String(query.collection_id));
@@ -134,6 +133,15 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             return json({ ok: true, can_create: true, thread: { id: 9, global_key: query.scope === 'ideas' ? 'ideas' : null, title: 'Diskuse' }, posts: [], next_before: null });
         }
         if (url.pathname === '/php/ajax/vz2_history.php') return json(matrix);
+        if (url.pathname === '/php/ajax/vz2_overview.php') {
+            overviewRequests++;
+            if (overviewFailure) return json({ ok: false, error: 'Výpis se nepodařilo načíst.' });
+            return json({ ok: true, generated_at: '2026-10-25T10:00:00Z',
+                rehearsals: [{ ...collections[2], entries: [], played_songs: [] },
+                    ...(mobileScroll ? matrix.rehearsals.slice(2).map(item => ({ ...item, entries: [], played_songs: [] })) : [])],
+                songs: [{ ...collections[0], entries: [{ type: 'document', kind: 'lyrics_chords', label: 'Text', body: 'Text z přehledu' }], played_songs: [] },
+                    ...(mobileScroll ? matrix.songs.slice(2).map(item => ({ ...item, entries: [], played_songs: [] })) : [])] });
+        }
         if (url.pathname === '/php/ajax/vz2_timestamps.php') {
             const input = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
             const recordingId = Number(input?.recording_id || url.searchParams.get('recording_id'));
@@ -145,27 +153,1162 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     created_at: '2026-10-23 10:00:00', updated_at: '2026-10-23 10:00:00' });
                 carTimestampRevision++;
             }
-            return json({ ok: true, recording_id: recordingId, entries: [11, 12].includes(recordingId) ? [...timestampRows, ...carNotes.filter(row => row.recording_id === recordingId)] : [], duration_ms: 180000, timestamps_revision: carTimestampRevision, can_create: true, source_filename: 'zkouška.wav' });
+            const fixture = timestampFixtures.get(recordingId);
+            const entries = fixture?.entries || ([11, 12].includes(recordingId) ? timestampRows : []);
+            return json({ ok: true, recording_id: recordingId, entries: [...entries, ...carNotes.filter(row => row.recording_id === recordingId)], duration_ms: 180000, timestamps_revision: carTimestampRevision, can_create: fixture?.canCreate ?? true, source_filename: 'zkouška.wav' });
         }
         if (url.pathname === '/php/ajax/vz2_peaks.php') { peakRequests++; return json({ ok: true, peaks: [0.1, 0.6, 0.2, 0.8, 0.1], duration_ms: 180000 }); }
         return route.fulfill({ status: 204, body: '' });
     });
     const nav = name => page.locator(`[data-workspace-target="${name}"]:visible`);
-    async function switchTo(name) { await nav(name).click(); await page.waitForFunction(workspace => document.body.dataset.workspace === workspace, name); }
+    const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Matice', 'Úseky', 'Přehled'];
+    async function switchTo(name) {
+        if (await page.locator(`.shell-menu:not([open]) [data-workspace-target="${name}"]`).count()) {
+            await page.locator('.shell-menu > summary').click();
+        }
+        await nav(name).click();
+        await page.waitForFunction(workspace => document.body.dataset.workspace === workspace, name);
+    }
+    async function verifySidebarNavigation(active) {
+        const navigation = page.locator('#sidebar-slot #workspace-navigation');
+        assert.deepEqual(await navigation.locator('[data-workspace-target]').allTextContents(), sidebarWorkspaceLabels);
+        const views = navigation.getByRole('group', { name: 'Pohledy', exact: true });
+        assert.deepEqual(await views.getByRole('button').allTextContents(), sidebarWorkspaceLabels.slice(2));
+        assert.equal(await navigation.locator('button > .workspace-nav-icon[aria-hidden=true]:visible').count(), 5);
+        assert(await views.evaluate(group => {
+            const [first, ...rest] = group.querySelectorAll('button');
+            return getComputedStyle(group).borderTopWidth === '1px' && getComputedStyle(first).borderRadius === '0px'
+                && rest.every(button => getComputedStyle(button).borderInlineStartWidth === '1px');
+        }), 'The three views share one frame with dividers');
+        assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
+        assert(await navigation.evaluate(nav => {
+            const bounds = nav.getBoundingClientRect();
+            return [...nav.querySelectorAll('button')].every(button => {
+                const box = button.getBoundingClientRect();
+                return box.width > 0 && box.right <= bounds.right + 1 && button.scrollWidth <= button.clientWidth + 1;
+            });
+        }), 'All five buttons and labels fit the sidebar navigation');
+        const rows = await navigation.locator('[data-workspace-target]').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
+        assert.deepEqual(rows, [rows[0], rows[0], rows[2], rows[2], rows[2]]);
+        assert(rows[2] > rows[0]);
+        assert.equal(await navigation.locator('#segments-reload').count(), 0);
+    }
+    async function verifyMobileNavigation(active) {
+        const navigation = page.locator('#mobile-dock #workspace-navigation');
+        assert.deepEqual(await navigation.locator('button').allTextContents(), sidebarWorkspaceLabels);
+        assert.equal(await navigation.locator('.workspace-views button').count(), 3);
+        assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
+        assert.equal(await page.locator('#catalog-dialog [data-workspace-target]').count(), 0);
+        assert(await navigation.evaluate(nav => {
+            const box = nav.getBoundingClientRect();
+            return [...nav.querySelectorAll('button')].every(button => {
+                const card = button.getBoundingClientRect(), icon = button.querySelector('.workspace-nav-icon').getBoundingClientRect();
+                return Math.abs(card.top - box.top) < 1 && Math.abs(card.bottom - box.bottom) < 1
+                    && card.left >= box.left && card.right <= box.right + 1 && button.scrollWidth <= button.clientWidth + 1
+                    && icon.height > 0 && getComputedStyle(button).flexDirection === 'column';
+            });
+        }), 'The five cards with icons fit in one row above the content');
+    }
+    async function verifyPanelControls(panel) {
+        const controls = panel.locator(':scope > .panel-header > .panel-view-controls');
+        const reload = controls.getByRole('button', { name: 'Obnovit data', exact: true });
+        assert(await reload.locator('svg').isVisible());
+        assert(await controls.evaluate(group => {
+            const header = group.parentElement.getBoundingClientRect();
+            const reload = group.querySelector('.panel-refresh-button').getBoundingClientRect();
+            const fullscreen = group.querySelector('.panel-fullscreen-button').getBoundingClientRect();
+            return reload.right <= fullscreen.left && reload.top === fullscreen.top
+                && fullscreen.right <= header.right && header.right - fullscreen.right <= 14;
+        }), `The refresh and maximize buttons sit at the right of #${await panel.getAttribute('id')}`);
+        return reload;
+    }
+    const verifySegmentsReload = () => verifyPanelControls(page.locator('#segments-workspace'));
+    async function checkDrawer(selector, position, content) {
+        await page.waitForFunction(({ selector, position, content }) => {
+            const rect = host => document.querySelector(host).getBoundingClientRect();
+            const drawer = rect(selector), workspace = rect('#workspace'), player = rect('#player-shell');
+            const topbar = rect('#topbar'), sidebar = rect('#sidebar-slot');
+            const top = position === 'top' ? player.bottom : workspace.top;
+            const bottom = position === 'top' ? workspace.bottom : player.top;
+            const targets = content === '#content-area'
+                ? [...document.querySelectorAll('#content-area > .panel:not([hidden])')].map(panel => panel.getBoundingClientRect())
+                : [rect(content)];
+            const layered = targets.every(box => {
+                const visibleTop = Math.max(drawer.top, box.top), visibleBottom = Math.min(drawer.bottom, box.bottom);
+                const point = document.elementFromPoint((box.left + box.right) / 2, (visibleTop + visibleBottom) / 2);
+                return visibleBottom > visibleTop && !!point?.closest(selector);
+            });
+            return drawer.top >= top && drawer.top >= topbar.bottom && drawer.top <= top + 8 &&
+                drawer.bottom <= bottom && drawer.bottom >= bottom - 8 &&
+                drawer.left >= sidebar.right && drawer.right <= workspace.right &&
+                drawer.width >= workspace.width - 16 && layered;
+        }, { selector, position, content });
+    }
     async function ready() { await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting')); }
+    async function waitForMobileDrawer() {
+        await page.waitForFunction(() => {
+            const drawer = document.querySelector('#catalog-dialog');
+            return drawer.open && drawer.getBoundingClientRect().left === 0
+                && drawer.getAnimations().every(animation => animation.playState === 'finished');
+        });
+    }
     async function shot(name) { if (process.env.WORKSPACE_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.WORKSPACE_SCREENSHOT_DIR, name + '.png') }); }
+    async function recordingPickerLayout() {
+        const layout = await page.locator('#segments-recordings-pane').evaluate(pane => {
+            const box = selector => pane.querySelector(selector).getBoundingClientRect();
+            const search = box('#segments-search');
+            const filter = box('#segments-collection');
+            const list = box('#segments-recordings');
+            return {
+                ordered: search.height > 0 && search.bottom <= filter.top && filter.bottom <= list.top,
+                positions: [search.top, filter.top, list.top],
+                listHeight: list.height,
+                rowHeight: box('#segments-recordings label').height,
+                sidebarScroll: pane.closest('#tool-sidebar-slot').scrollTop
+            };
+        });
+        assert(layout.ordered && layout.listHeight >= layout.rowHeight && layout.sidebarScroll === 0, JSON.stringify(layout));
+        return layout;
+    }
+    async function verifyMobileScroll() {
+        page.setDefaultTimeout(5000);
+        for (let i = 1; i <= 28; i++) {
+            const song = { ...collections[0], id: 100 + i, title: `Skladba ${i}` };
+            const rehearsal = { ...collections[2], id: 200 + i, title: `Zkouška ${i}` };
+            collections.push(song, rehearsal);
+            matrix.songs.push(song);
+            matrix.rehearsals.push(rehearsal);
+            recordings.push({ ...recordings[0], id: 300 + i, collection_id: rehearsal.id, title: `Nahrávka ${i}`, files: [file(300 + i)] });
+        }
+        const input = await context.newCDPSession(page);
+        const drawer = page.locator('#catalog-dialog');
+        const opener = page.locator('#sidebar-open'), closer = drawer.locator('#sidebar-close');
+        const open = async () => {
+            await opener.click();
+            await waitForMobileDrawer();
+        };
+        async function swipeUp(x, y, distance) {
+            await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+            for (let step = 1; step <= 5; step++) {
+                await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - Math.round(distance * step / 5) }] });
+            }
+            await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        }
+        async function scrollToLast(scrollSelector, startSelector, lastSelector) {
+            const start = page.locator(startSelector).first();
+            await start.waitFor();
+            const box = await start.boundingBox();
+            const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+            const distance = Math.min(y - 55, 150);
+            assert(distance >= 30 && y < page.viewportSize().height, `The initial touch hits ${startSelector}`);
+            await swipeUp(x, y, distance);
+            await page.waitForFunction(selector => document.querySelector(selector).scrollTop > 0, scrollSelector,
+                { timeout: 2500 }).catch(() => assert.fail(`Touch on ${startSelector} must scroll ${scrollSelector}`));
+            const scroller = page.locator(scrollSelector), scrollBox = await scroller.boundingBox();
+            const reachedLast = () => scroller.evaluate((node, selector) => {
+                const last = node.querySelector(selector), bounds = node.getBoundingClientRect(), row = last.getBoundingClientRect();
+                return row.height > 0 && row.top >= bounds.top && row.bottom <= bounds.bottom + 1
+                    && last.contains(document.elementFromPoint(row.x + row.width / 2, row.y + row.height / 2));
+            }, lastSelector);
+            for (let step = 0; step < 12 && !await reachedLast(); step++) {
+                const startY = Math.round(scrollBox.y + scrollBox.height * .65);
+                const travel = Math.min(startY - 24, Math.max(140, Math.round(scrollBox.height * .6)));
+                await swipeUp(Math.round(scrollBox.x + scrollBox.width / 2), startY, travel);
+            }
+            assert(await reachedLast(), `Touch scrolling must reach ${lastSelector}`);
+            if (await drawer.isVisible()) {
+                assert((await closer.boundingBox()).y - (await drawer.boundingBox()).y < 15, 'Close stays at the top of the drawer after scrolling');
+            }
+        }
+        await page.goto('http://vz2-workspaces.test/index.php?v=2');
+        await ready();
+        await open();
+        await scrollToLast('#collections', '#collections .collection', '#collections .collection:last-child');
+        await closer.click();
+        await switchTo('history');
+        await open();
+        await scrollToLast('#history-sidebar-slot', '#history-song-filter label', '#history-rehearsal-filter label:last-child');
+        await closer.click();
+        await switchTo('segments');
+        await verifyMobileNavigation('segments');
+        await open();
+        await drawer.locator('#segments-recordings label').first().waitFor();
+        assert.equal(await drawer.locator('#segments-sources summary').isVisible(), false);
+        for (const viewport of [{ width: 390, height: 680 }, { width: 767, height: 320 }, { width: 1200, height: 480 }]) {
+            await page.setViewportSize(viewport);
+            await page.waitForFunction(width => document.body.dataset.layout === (width < 768 ? 'mobile' : 'desktop'), viewport.width);
+            if (viewport.height === 320) {
+                await drawer.getByRole('tab', { name: 'Nastavení', exact: true }).click();
+                assert.equal(await drawer.locator('#segments-view').inputValue(), 'stack');
+                assert.equal(await drawer.locator('#segments-color').inputValue(), 'song');
+                assert.equal(await drawer.locator('#segments-scale').inputValue(), 'fit');
+                assert.equal(await drawer.locator('#segments-zoom').count(), 0);
+                await drawer.getByRole('tab', { name: 'Výběr nahrávek', exact: true }).click();
+                assert(await drawer.getByRole('button', { name: 'Vybrat zobrazené', exact: true }).isVisible());
+            }
+            await page.locator('#segments-recordings').evaluate(list => { list.scrollTop = 0; });
+            const before = await recordingPickerLayout();
+            await scrollToLast('#segments-recordings', '#segments-recordings label', 'label:last-child');
+            assert.deepEqual((await recordingPickerLayout()).positions, before.positions, 'Search and filter stay fixed while recordings scroll');
+        }
+        await page.setViewportSize({ width: 390, height: 680 });
+        await open();
+        await drawer.locator('#segments-collection').click();
+        const filter = page.getByRole('dialog', { name: 'Skladby a zkoušky', exact: true });
+        const filteredIds = () => drawer.locator('#segments-recordings input').evaluateAll(inputs => inputs.map(input => input.value));
+        await filter.getByRole('button', { name: 'Všechny skladby', exact: true }).click();
+        assert.deepEqual(await filteredIds(), ['13']);
+        await filter.getByRole('button', { name: 'Všechny zkoušky', exact: true }).click();
+        const rehearsalIds = await filteredIds();
+        assert(rehearsalIds.includes('328') && !rehearsalIds.includes('13'));
+        await filter.getByRole('button', { name: 'Všechny', exact: true }).click();
+        assert.equal((await filteredIds()).length, rehearsalIds.length + 1);
+        await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).check();
+        await filter.getByRole('checkbox', { name: 'Zkouška 28', exact: true }).check();
+        assert.deepEqual(await filteredIds(), ['13', '328']);
+        await page.keyboard.press('Escape');
+        await filter.waitFor({ state: 'hidden' });
+        assert(await drawer.isVisible());
+        await closer.click();
+        const reload = await verifySegmentsReload();
+        await Promise.all([page.waitForResponse(response => response.url().includes('vz2.php?action=catalog')), reload.click()]);
+        await page.waitForFunction(() => !document.getElementById('segments-reload').disabled);
+        await open();
+        assert.deepEqual(await filteredIds(), ['13', '328']);
+        await drawer.locator('#segments-collection').click();
+        assert(await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).isChecked());
+        assert(await filter.getByRole('checkbox', { name: 'Zkouška 28', exact: true }).isChecked());
+        await filter.getByRole('button', { name: 'Zavřít filtr nahrávek', exact: true }).click();
+        await drawer.getByRole('tab', { name: 'Nastavení', exact: true }).click();
+        await drawer.getByRole('checkbox', { name: 'Popisky', exact: true }).uncheck();
+        await closer.click();
+        await switchTo('overview');
+        await page.locator('#overview-output').waitFor();
+        await verifyMobileNavigation('overview');
+        await open();
+        await drawer.getByRole('tab', { name: 'Vlastní výběr', exact: true }).click();
+        await scrollToLast('#tool-sidebar-slot', '#overview-filters .overview-filter-group label', '#overview-song-options label:last-child');
+        await closer.click();
+        await page.setViewportSize({ width: 740, height: 390 });
+        await switchTo('rehearsals');
+        await open();
+        await scrollToLast('#collections', '#collections .collection', '#collections .collection:last-child');
+        await drawer.getByRole('button', { name: 'Zkouška 28', exact: true }).click();
+        await drawer.waitFor({ state: 'hidden' });
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 28');
+        assert.deepEqual(errors, []);
+        console.log('PASS: mobile touch scrolling reaches the last catalog item, Matrix filters, Sections options and Overview filters');
+    }
+    async function verifyDesktopLayout() {
+        page.setDefaultTimeout(8000);
+        collections[0].song_description = 'Zkušební popis skladby';
+        collections[2].song_description = 'Pracovní poznámka ke zkoušce';
+        for (let i = 0; i < 16; i++) {
+            matrix.songs.push({ id: 100 + i, title: 'Skladba ' + i });
+            matrix.rehearsals.push({ id: 200 + i, title: 'Zkouška ' + i });
+        }
+        await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
+        await verifySidebarNavigation('songs');
+        assert.equal(await page.locator('#topbar #workspace-navigation').count(), 0);
+        assert.equal(await page.locator('.shell-menu [data-workspace-target="segments"], .shell-menu [data-workspace-target="overview"]').count(), 0);
+        await switchTo('ideas');
+        assert(await page.locator('#ideas-controls').isVisible());
+        await switchTo('songs');
+        const choose = title => page.locator('#collections .collection > button').filter({ hasText: title }).click();
+        await choose('Poslední vlak');
+        const catalogPicker = page.locator('#catalog-picker'), catalogDialog = page.locator('#catalog-dialog');
+        const plainTitle = page.locator('#collection-title > #collection-title-name');
+        await page.getByRole('heading', { name: 'Poslední vlak', exact: true }).waitFor();
+        await plainTitle.click();
+        assert.equal(await catalogDialog.isVisible(), false);
+        assert.equal(await catalogPicker.isVisible(), false);
+        await page.setViewportSize({ width: 1199, height: 900 });
+        await catalogPicker.getByText('Poslední vlak', { exact: true }).click();
+        await catalogDialog.waitFor({ state: 'visible' });
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await catalogDialog.waitFor({ state: 'hidden' });
+        await plainTitle.waitFor();
+        await choose('Nová skladba');
+        await page.locator('#song-details').getByText('Zkušební popis skladby', { exact: true }).waitFor();
+        await page.locator('#lyrics-content .document-preview').waitFor();
+        const discussion = page.locator('[data-desktop-panel="discussion"]');
+        const recordingsWidth = (await page.locator('#panel-recordings').boundingBox()).width;
+        await discussion.click();
+        assert(await page.locator('#panel-discussion').isVisible());
+        assert((await page.locator('#panel-recordings').boundingBox()).width < recordingsWidth);
+        for (const panel of ['recordings', 'lyrics', 'tablature', 'discussion']) {
+            const toggle = page.locator(`[data-desktop-panel="${panel}"]`);
+            await toggle.click();
+            assert.equal(await page.locator('#panel-' + panel).isVisible(), false);
+            await toggle.click();
+            assert(await page.locator('#panel-' + panel).isVisible());
+        }
+        await switchTo('rehearsals');
+        await choose('Zkouška 1. října');
+        await plainTitle.getByText('Zkouška 1. října', { exact: true }).waitFor();
+        await choose('Zkouška 8. října');
+        await page.locator('#song-details').getByText('Pracovní poznámka ke zkoušce', { exact: true }).waitFor();
+        const looperRecording = page.locator('#recording-11');
+        await looperRecording.locator('.recording-toggle').click();
+        await looperRecording.getByRole('button', { name: /Otevřít v looperu/i }).click();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+        await page.locator('#looper-view-wave').click();
+        const normalWaveHeight = (await page.locator('#looper-wave').boundingBox()).height;
+        const controls = page.locator('#looper-action-row .looper-timestamp-actions');
+        const positionButton = position => page.locator(`#player-shell [data-player-position="${position}"]`);
+        const collapse = page.locator('#player-collapse');
+        const checkCollapseDirection = async (position, expanded) => {
+            assert.equal(await collapse.getAttribute('aria-expanded'), String(expanded));
+            assert(await collapse.locator(expanded ? '.ti-chevron-up' : '.ti-chevron-down').count());
+            assert.equal(await collapse.locator('i').evaluate(icon => getComputedStyle(icon).rotate), position === 'bottom' ? '180deg' : 'none');
+        };
+        const visiblePanels = page.locator('#content-area > .panel:visible');
+        const panelBoxes = () => visiblePanels.evaluateAll(panels => panels.map(panel => panel.getBoundingClientRect().toJSON()));
+        assert.equal(await visiblePanels.count(), 4);
+        assert.equal(await positionButton('bottom').getAttribute('aria-pressed'), 'true');
+        await checkCollapseDirection('bottom', true);
+        assert(await page.locator('#player-shell').evaluate(player => player.getBoundingClientRect().top >= document.getElementById('workspace-frame').getBoundingClientRect().bottom));
+        assert.equal(await page.locator('#mixer-beta').isVisible(), false);
+        assert(await page.locator('#player-shell .player-header').evaluate(header => {
+            const bounds = node => node.getBoundingClientRect();
+            const [up, down, maximize] = [...header.querySelectorAll('.player-position-button, #player-fullscreen')].map(bounds);
+            return up.right < down.left && down.right < maximize.left && bounds(header).right - maximize.right <= 11
+                && Math.abs(up.y - maximize.y) < 1 && Math.abs(down.y - maximize.y) < 1;
+        }), 'Docking arrows and the maximize button are grouped at the right edge');
+        await positionButton('top').click();
+        await checkCollapseDirection('top', true);
+        const topPanels = await panelBoxes();
+        await controls.getByRole('button', { name: 'Otevřít časové značky' }).click();
+        await checkDrawer('#looper-timestamps', 'top', '#content-area');
+        assert.deepEqual(await panelBoxes(), topPanels, 'Opening timestamps leaves all four panels in place');
+        await page.locator('#looper-timestamps .ts-song_start').getByRole('button', { name: 'Smyčka' }).click();
+        await page.waitForFunction(() => window.Vz2TimestampPlayback.state()?.repeat);
+        await page.evaluate(() => {
+            window.testAudio = document.getElementById('looper-audio');
+            window.testLoop = window.Vz2TimestampPlayback.state();
+            window.testTimestampList = document.querySelector('#looper-timestamps .ts-list');
+        });
+        await positionButton('bottom').click();
+        await checkDrawer('#looper-timestamps', 'bottom', '#content-area');
+        assert(await page.evaluate(() => document.getElementById('looper-audio') === window.testAudio && !window.testAudio.paused &&
+            window.Vz2TimestampPlayback.state() === window.testLoop && !!window.testLoop?.repeat &&
+            document.querySelector('#looper-timestamps .ts-list') === window.testTimestampList));
+        await page.locator('#looper-timestamps .ts-song_start').getByRole('button', { name: 'Smyčka' }).click();
+        await page.waitForFunction(() => window.Vz2TimestampPlayback.state()?.repeat);
+        const bottomPanels = await panelBoxes();
+        await controls.getByRole('button', { name: 'Zavřít časové značky' }).click();
+        assert.deepEqual(await panelBoxes(), bottomPanels, 'Closing the bottom drawer leaves panels in place');
+        await page.locator('#looper-play').click();
+        await page.locator('#looper-forward').click();
+        await page.locator('#looper-play').click();
+        const beforeDock = await page.evaluate(() => window.testAudio.currentTime);
+        await positionButton('top').click();
+        await positionButton('bottom').click();
+        await collapse.click();
+        await checkCollapseDirection('bottom', false);
+        assert(await positionButton('top').isVisible() && await positionButton('bottom').isVisible());
+        await page.locator('#player-fullscreen').click();
+        assert.deepEqual(await page.locator('#player-shell').boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
+        assert(await page.evaluate(() => !document.fullscreenElement && !!document.elementFromPoint(10, 10)?.closest('#player-shell')));
+        assert(await page.locator('#looper-timestamps .ts-song_start').isVisible());
+        assert((await page.locator('#looper-wave').boundingBox()).height > normalWaveHeight);
+        await page.keyboard.press('Escape');
+        assert.equal(await positionButton('bottom').getAttribute('aria-pressed'), 'true');
+        assert((await page.evaluate(() => window.Vz2Player.getState())).collapsed);
+        assert(await page.evaluate(time => document.getElementById('looper-audio') === window.testAudio &&
+            !window.testAudio.paused && window.testAudio.currentTime >= time, beforeDock));
+        await page.locator('#player-collapse').click();
+        const waveWidth = await page.locator('#looper-wave').evaluate(wave => wave.width);
+        await page.setViewportSize({ width: 1200, height: 380 });
+        await page.waitForFunction(width => document.getElementById('looper-wave').width < width, waveWidth);
+        await switchTo('history');
+        await page.locator('.history-table').waitFor();
+        await checkCollapseDirection('bottom', false);
+        assert(await page.evaluate(() => document.getElementById('looper-audio') === window.testAudio && !window.testAudio.paused));
+        await collapse.click();
+        assert(await page.locator('#history-matrix').evaluate(matrix => {
+            matrix.scrollTo(matrix.scrollWidth, matrix.scrollHeight);
+            const scrolled = matrix.scrollTop > 0 && matrix.scrollLeft > 0;
+            matrix.scrollTo(0, 0);
+            return scrolled;
+        }));
+        await controls.getByRole('button', { name: 'Otevřít časové značky' }).click();
+        await checkDrawer('#looper-timestamps', 'bottom', '#history-matrix');
+        await positionButton('top').click();
+        await checkDrawer('#looper-timestamps', 'top', '#history-matrix');
+        const matrixBounds = await page.locator('#history-matrix').boundingBox();
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await page.locator('#history-matrix').boundingBox(), matrixBounds);
+        console.log('PASS: Looper position changes preserve live audio, waveform, loop and timestamps; drawers cover panels and matrix within the desktop workspace');
+
+        await page.locator('#history-sidebar-slot #history-orientation').click();
+        assert.equal(await page.locator('#history-orientation').getAttribute('aria-pressed'), 'true');
+        await page.locator('#history-audio-filter').check();
+        assert(await page.locator('#history-sidebar-slot #history-song-filter').isVisible());
+        assert(await page.locator('#history-sidebar-slot #history-rehearsal-filter').isVisible());
+        await page.locator('#history-song-filter input[value="1"]').check();
+        await page.locator('#history-rehearsal-filter input[value="3"]').check();
+        const cells = page.locator('#history-matrix td');
+        assert.equal(await cells.count(), 1);
+        assert.equal(await cells.first().getAttribute('data-song-id'), '1');
+        assert.equal(await cells.first().getAttribute('data-rehearsal-id'), '3');
+        await page.locator('#history-orientation').click();
+        assert.equal(await cells.count(), 1);
+        assert.equal(await cells.first().getAttribute('data-rehearsal-id'), '3');
+        await page.locator('td[data-song-id="1"][data-rehearsal-id="3"] .history-count').click();
+        await page.locator('#history-list').waitFor();
+        await page.locator('#history-list [data-history-close]').click();
+        await switchTo('songs'); await switchTo('history');
+        assert(await page.locator('#history-audio-filter').isChecked());
+        assert.equal(await cells.count(), 1);
+        assert(await page.locator('#history-sidebar-slot #history-filter').evaluate(filter => filter.open));
+        await page.locator('#history-sidebar-slot').getByRole('button', { name: 'Nezařazené', exact: true }).click();
+        await page.locator('#history-unassigned').waitFor();
+        await page.locator('#history-unassigned [data-history-close]').click();
+        await page.locator('#history-rehearsal-filter-all').click();
+        assert.equal(await cells.count(), matrix.rehearsals.length);
+        assert(await page.locator('#history-song-filter input[value="1"]').isChecked());
+
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.locator('#looper-options > summary').click();
+        await page.locator('#looper-close').click();
+        await switchTo('rehearsals');
+        holdMixer = gate(); mixerRequested = gate();
+        const mixerRecording = page.locator('#recording-12');
+        const maximize = page.locator('#player-fullscreen');
+        const mixer = page.locator('#mt-mixer'), mixToggle = page.locator('#mt-mixer-toggle');
+        await mixerRecording.locator('.recording-toggle').click();
+        await mixerRecording.getByRole('button', { name: /Otevřít v Mixéru/i }).click();
+        await mixerRequested.promise;
+        await maximize.click();
+        holdMixer.release(); holdMixer = null;
+        await mixer.waitFor();
+        assert.equal(await mixer.locator('.mt-channel').count(), 2);
+        await maximize.click();
+        assert.equal(await mixer.isVisible(), false);
+        const beta = page.locator('.player-mode-label #mixer-beta');
+        assert(await beta.isVisible());
+        assert.equal(await beta.textContent(), 'beta');
+        assert.equal(await beta.evaluate(node => node.previousElementSibling.textContent), 'Mixér');
+        await checkCollapseDirection('top', true);
+        await page.locator('#mixer-action-row').getByRole('button', { name: 'Otevřít časové značky' }).click();
+        await checkDrawer('#mixer-timestamps', 'top', '#content-area');
+        await page.locator('#looper-play').click();
+        await page.waitForFunction(() => window.MultitrackApp.getState()?.playing);
+        const mixerTime = await page.evaluate(() => window.MultitrackApp.getState().position);
+        await positionButton('bottom').click();
+        await checkCollapseDirection('bottom', true);
+        await checkDrawer('#mixer-timestamps', 'bottom', '#content-area');
+        assert.equal(await mixer.isVisible(), false);
+        await maximize.click();
+        assert.deepEqual(await page.locator('#player-shell').boundingBox(), await page.locator('#workspace').boundingBox());
+        assert(await mixer.isVisible());
+        assert.equal(await mixToggle.getAttribute('aria-expanded'), 'true');
+        assert(await page.locator('#mixer-timestamps .ts-song_start').isVisible());
+        await maximize.click();
+        assert.equal(await mixer.isVisible(), false);
+        await checkDrawer('#mixer-timestamps', 'bottom', '#content-area');
+        await positionButton('top').click();
+        assert(await page.evaluate(time => {
+            const state = window.MultitrackApp.getState();
+            return state.id === '12' && state.playing && state.position >= time;
+        }, mixerTime));
+        await page.locator('#mixer-action-row').getByRole('button', { name: 'Zavřít časové značky' }).click();
+        await positionButton('bottom').click();
+        await collapse.click();
+        await checkCollapseDirection('bottom', false);
+        await maximize.click();
+        assert(await mixer.isVisible());
+        for (const workspace of ['songs', 'rehearsals', 'history', 'segments', 'overview', 'overview']) {
+            await switchTo(workspace);
+            await page.locator('#player-shell.player-collapsed:not(.player-fullscreen)').waitFor();
+            await checkCollapseDirection('bottom', false);
+            assert(await page.evaluate(() => window.MultitrackApp.getState()?.playing));
+            await collapse.click();
+        }
+        await switchTo('rehearsals');
+        await collapse.click();
+        for (const [width, height] of [[1440, 900], [1200, 600], [1199, 600], [1024, 768], [768, 600], [740, 390], [390, 844], [320, 520]]) {
+            await page.setViewportSize({ width, height });
+            await page.waitForFunction(layout => document.body.dataset.layout === layout, width >= 1200 ? 'desktop' : width >= 768 ? 'tablet' : 'mobile');
+            assert.equal(await page.locator('#sidebar-slot').isVisible(), width >= 1200);
+            assert.equal(await page.locator('#mobile-dock').isVisible(), width < 768);
+            assert.equal(await catalogPicker.isVisible(), width < 1200);
+            assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.documentElement.scrollHeight <= innerHeight + 1));
+        }
+        await checkCollapseDirection('top', true);
+        await maximize.click();
+        assert(await mixer.isVisible());
+        const muteTrack = mixer.locator('.mt-channel').first().getByRole('button', { name: /Mute/ });
+        await muteTrack.click();
+        assert((await page.evaluate(() => window.MultitrackApp.getState())).tracks[0].muted);
+        await maximize.click();
+        assert.equal(await mixer.isVisible(), false);
+        await switchTo('songs');
+        await checkCollapseDirection('top', false);
+        assert(await page.evaluate(() => window.MultitrackApp.getState()?.playing));
+        assert.deepEqual(errors, []);
+        console.log('PASS: main navigation collapses live players; docking chevrons point the right way; fullscreen opens Mixer controls on desktop and mobile');
+    }
+    async function verifyEmbeddedWorkspaces() {
+        page.setDefaultTimeout(8000);
+        timestampRows.push({ ...timestampRows[0], id: 103, time_ms: 8000, kind: 'note', body: 'Poznámka pro druhý výběr' });
+        for (const row of timestampRows) row.can_edit = row.can_delete = true;
+        recordings[0].timestamps = timestampRows;
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper');
+        await ready();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+        await page.locator('#looper-action-row button[aria-controls="looper-timestamps"]').click();
+        await page.locator('#looper-timestamps').getByRole('button', { name: 'Smyčka' }).click();
+        await page.waitForFunction(() => window.Vz2TimestampPlayback.state()?.repeat);
+        await page.locator('#looper-action-row button[aria-controls="looper-timestamps"]').click();
+        const expandedPlayerBounds = await page.locator('#player-shell').boundingBox();
+        await page.evaluate(() => {
+            window.workspaceAudio = document.getElementById('looper-audio');
+            window.workspaceLoop = window.Vz2TimestampPlayback.state();
+        });
+        const main = page.getByRole('region', { name: 'Hlavní panel', exact: true });
+        const sections = main.getByRole('region', { name: 'Úseky nahrávek', exact: true });
+        const overview = main.getByRole('region', { name: 'Kompaktní přehled', exact: true });
+        const sidebar = page.locator('#tool-sidebar-slot');
+        const segmentControls = sidebar.getByRole('group', { name: 'Ovládání úseků', exact: true });
+        const recordingTab = sidebar.getByRole('tab', { name: 'Výběr nahrávek', exact: true });
+        const settingsTab = sidebar.getByRole('tab', { name: 'Nastavení', exact: true });
+        const overviewSettings = sidebar.getByRole('group', { name: 'Nastavení přehledu', exact: true });
+        const overviewPresets = overviewSettings.getByRole('tab', { name: 'Předvolby', exact: true });
+        const overviewCustom = overviewSettings.getByRole('tab', { name: 'Vlastní výběr', exact: true });
+        await switchTo('segments');
+        await page.locator('#player-shell.player-collapsed').waitFor();
+        const playerBounds = await page.locator('#player-shell').boundingBox();
+        assert(playerBounds.height < expandedPlayerBounds.height);
+        const layoutMatches = async () => {
+            assert.deepEqual(await page.locator('#player-shell').boundingBox(), playerBounds);
+            assert(await page.locator('#topbar').isVisible() && await page.locator('#workspace-navigation').isVisible());
+            assert(await page.evaluate(() => window.workspaceAudio === document.getElementById('looper-audio')
+                && !window.workspaceAudio.paused && window.workspaceLoop === window.Vz2TimestampPlayback.state()));
+        };
+        await verifySidebarNavigation('segments');
+        assert.match(page.url(), /workspace=segments/);
+        assert.equal(await sections.locator('#segments-downloads, .download-manager').count(), 0);
+        assert.equal(await sections.locator('#segments-controls').count(), 0);
+        assert.equal(await recordingTab.getAttribute('aria-selected'), 'true');
+        const pickerPane = sidebar.getByRole('tabpanel', { name: 'Výběr nahrávek', exact: true });
+        assert.equal(await pickerPane.getByRole('button', { name: 'Obnovit data' }).count(), 0);
+        await verifySegmentsReload();
+        assert.equal(await pickerPane.locator('#segments-sources summary').isVisible(), false);
+        assert.equal(await segmentControls.locator('#segments-color').isVisible(), false);
+        await pickerPane.locator('input[name=segment-recording][value="11"]:checked').waitFor();
+        await recordingPickerLayout();
+        await pickerPane.locator('#segments-search').fill('Celá zkouška');
+        assert.equal(await pickerPane.locator('#segments-recordings label').count(), 1);
+        await recordingTab.press('ArrowRight');
+        assert.equal(await settingsTab.getAttribute('aria-selected'), 'true');
+        assert.equal(await pickerPane.isVisible(), false);
+        assert.equal(await segmentControls.locator('#segments-view').inputValue(), 'stack');
+        assert.equal(await segmentControls.locator('#segments-color').inputValue(), 'song');
+        assert.equal(await segmentControls.locator('#segments-scale').inputValue(), 'fit');
+        assert.equal(await segmentControls.locator('#segments-zoom').count(), 0);
+        const switches = await segmentControls.locator('.segments-switches').boundingBox();
+        const view = await segmentControls.locator('label:has(#segments-view)').boundingBox();
+        assert(switches.y + switches.height <= view.y, 'Wave and Kompaktní are above the other settings');
+        await segmentControls.locator('#segments-color').selectOption('recording');
+        await segmentControls.getByRole('checkbox', { name: 'Popisky', exact: true }).uncheck();
+        await settingsTab.press('Home');
+        assert.equal(await pickerPane.locator('#segments-search').inputValue(), 'Celá zkouška');
+        assert(await pickerPane.locator('input[name=segment-recording][value="11"]').isChecked());
+        await recordingTab.press('End');
+        await page.evaluate(() => { window.segmentTabsBeforeResize = document.getElementById('segments-tabs'); });
+        await page.locator('.shell-menu > summary').click();
+        await page.getByRole('button', { name: 'Správa offline souborů', exact: true }).click();
+        const offlineFiles = page.getByRole('region', { name: 'Offline soubory', exact: true });
+        await offlineFiles.getByRole('heading', { name: 'Soubory v zařízení', exact: true }).waitFor();
+        await offlineFiles.getByRole('button', { name: 'Zavřít offline soubory' }).click();
+        assert(await sections.isVisible());
+        const segment = sections.locator('[data-segment-id="t101"]');
+        await segment.click();
+        assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
+        const openLooper = sections.getByRole('link', { name: 'Otevřít v looperu', exact: true });
+        assert.match(await openLooper.getAttribute('href'), /recording_id=11.*view=looper.*time_ms=1000.*workspace=segments/);
+        const crossed = sections.locator('#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, #segments-loop');
+        assert.equal(await crossed.filter({ visible: true }).count(), 0);
+        assert(await sections.getByRole('button', { name: 'Upravit úsek', exact: true }).isVisible());
+        await sections.locator('.panel-fullscreen-button').click();
+        assert(await sections.locator('#segments-controls').isVisible());
+        assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
+        await page.keyboard.press('Escape');
+        assert.equal(await settingsTab.getAttribute('aria-selected'), 'true');
+        await layoutMatches();
+
+        assert.equal(overviewRequests, 0, 'The overview waits until the workspace is opened');
+        await switchTo('overview');
+        await verifySidebarNavigation('overview');
+        assert.equal(await overview.locator('#overview-controls').count(), 0);
+        assert.equal(await segmentControls.isVisible(), false);
+        assert.equal(await page.locator('#overview-generate').count(), 0);
+        assert.equal(await overviewPresets.getAttribute('aria-selected'), 'true');
+        await overview.getByText('Text z přehledu', { exact: true }).waitFor();
+        await overviewPresets.press('ArrowRight');
+        assert.equal(await overviewCustom.getAttribute('aria-selected'), 'true');
+        assert.equal(await overviewSettings.locator('#overview-filters summary').isVisible(), false);
+        await overviewSettings.locator('input[data-filter="show_author"]').uncheck();
+        await overviewPresets.click();
+        await overviewSettings.getByRole('button', { name: 'Jen texty' }).click();
+        assert.equal(await overview.locator('#overview-rehearsals').count(), 1);
+        assert.equal(await overview.locator('#overview-rehearsals').isVisible(), false);
+        assert.equal(overviewRequests, 1);
+        await layoutMatches();
+        const maximizeOverview = overview.locator('.panel-fullscreen-button');
+        await maximizeOverview.click();
+        await page.emulateMedia({ media: 'print' });
+        assert(await overview.getByText('Text z přehledu').isVisible());
+        assert.equal(await page.locator('#player-shell').isVisible(), false);
+        assert.equal(await maximizeOverview.isVisible(), false);
+        assert.equal(await overview.evaluate(node => getComputedStyle(node).position), 'static');
+        await page.emulateMedia({ media: 'screen' });
+        await maximizeOverview.click();
+        await layoutMatches();
+        await overview.getByRole('link', { name: 'Nová skladba', exact: true }).click();
+        await page.waitForFunction(() => document.body.dataset.workspace === 'songs');
+        await layoutMatches();
+        await Promise.all([
+            page.waitForResponse(response => response.url().includes('/php/ajax/vz2_overview.php') && response.ok()),
+            page.goBack()
+        ]);
+        await overview.getByText('Text z přehledu', { exact: true }).waitFor();
+        assert.equal(overviewRequests, 2, 'Returning to the overview refreshes the snapshot');
+        assert.equal(await overviewSettings.getByRole('button', { name: 'Jen texty' }).getAttribute('aria-pressed'), 'true');
+        await page.goBack();
+        await sections.locator('#segments-selected-title').waitFor();
+        await layoutMatches();
+        await page.locator('#looper-play').click();
+        await sections.locator('#segments-play').click();
+        await page.waitForFunction(() => !document.getElementById('segments-audio').paused);
+        await openLooper.click();
+        await page.waitForFunction(() => {
+            const player = window.Vz2Player.getState();
+            return document.body.dataset.workspace === 'segments' && player?.mode === 'looper' && player.id === '11'
+                && Math.abs(player.position - 1) < .1 && document.getElementById('segments-audio').paused;
+        });
+        assert(await page.evaluate(() => window.workspaceAudio === document.getElementById('looper-audio')));
+        assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
+        await sections.locator('#segments-play').click();
+        await page.waitForFunction(() => !document.getElementById('segments-audio').paused);
+        await switchTo('overview');
+        assert(await page.locator('#segments-audio').evaluate(audio => audio.paused));
+
+        await page.setViewportSize({ width: 1200, height: 480 });
+        await overviewCustom.click();
+        assert(await sidebar.evaluate(node => {
+            node.scrollTop = node.scrollHeight;
+            return node.scrollTop > 0 && node.scrollWidth <= node.clientWidth + 1;
+        }));
+        await page.setViewportSize({ width: 1199, height: 650 });
+        await overview.getByRole('button', { name: 'Jen texty' }).waitFor();
+        assert.equal(await overview.locator('#overview-tabs').isVisible(), false);
+        assert(await overview.locator('#overview-filters summary').isVisible());
+        assert.equal(await overview.locator('input[data-filter="show_author"]').isChecked(), false);
+        await switchTo('segments');
+        assert.equal(await sections.locator('#segments-tabs').isVisible(), false);
+        assert(await sections.locator('#segments-color').isVisible() && await sections.locator('#segments-search').isVisible());
+        assert(await sections.locator('#segments-sources summary').isVisible());
+        await verifySegmentsReload();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await switchTo('overview');
+        assert(await overview.isVisible());
+        const opener = page.locator('#sidebar-open'), drawer = page.locator('#catalog-dialog');
+        const close = drawer.locator('#sidebar-close');
+        await opener.click();
+        assert.equal(await overview.locator('#overview-controls').count(), 0);
+        assert.equal(await overviewCustom.getAttribute('aria-selected'), 'true');
+        assert.equal(await overviewSettings.locator('input[data-filter="show_author"]').isChecked(), false);
+        await overviewPresets.click();
+        assert.equal(await overviewSettings.getByRole('button', { name: 'Jen texty' }).getAttribute('aria-pressed'), 'true');
+        await close.click();
+        await switchTo('segments');
+        assert(await sections.isVisible());
+        assert.equal(await sections.locator('#segments-controls').count(), 0);
+        await verifySegmentsReload();
+        await page.locator('#looper-play').click();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
+        for (const [width, height] of [[320, 568], [360, 800], [390, 844], [740, 390], [767, 320]]) {
+            await page.setViewportSize({ width, height });
+            await opener.click();
+            await waitForMobileDrawer();
+            const box = await drawer.boundingBox();
+            const brand = await page.locator('#topbar .brand').boundingBox();
+            const hamburger = await page.locator('#topbar .shell-menu').boundingBox();
+            assert.deepEqual(box, { x: 0, y: 16, width: width - 16, height: height - 32 }, 'Drawer leaves equal gaps at the top, bottom and right');
+            assert(Math.abs(brand.x + brand.width / 2 - width / 2) < 1 && hamburger.x > brand.x + brand.width);
+            await verifyMobileNavigation('segments');
+            assert(await page.evaluate(() => window.segmentTabsBeforeResize === document.getElementById('segments-tabs')));
+            assert.equal(await settingsTab.getAttribute('aria-selected'), 'true');
+            assert.equal(await segmentControls.locator('#segments-color').inputValue(), 'recording');
+            assert.equal(await segmentControls.getByRole('checkbox', { name: 'Popisky', exact: true }).isChecked(), false);
+            await recordingTab.click();
+            assert.equal(await pickerPane.locator('#segments-search').inputValue(), 'Celá zkouška');
+            assert(await pickerPane.locator('input[name=segment-recording][value="11"]').isChecked());
+            await settingsTab.click();
+            assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            assert(await sidebar.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+            if (width === 320) await page.keyboard.press('Escape');
+            else if (width === 390) await page.mouse.click(width / 2, 8);
+            else if (width === 740) await page.mouse.click(width - 4, height / 2);
+            else await page.mouse.click(width / 2, height - 8);
+            await drawer.waitFor({ state: 'hidden' });
+            await page.waitForFunction(() => document.activeElement?.id === 'sidebar-open'
+                && document.activeElement.getAttribute('aria-expanded') === 'false');
+        }
+        await switchTo('ideas');
+        assert(await page.locator('#ideas-workspace').isVisible());
+        assert.equal(await page.locator('#sidebar-open').isVisible(), false);
+        assert.equal(await page.locator('#mobile-dock [aria-pressed=true]').count(), 0);
+        assert.equal(await page.locator('.shell-menu #show-ideas').getAttribute('aria-pressed'), 'true');
+        await switchTo('songs');
+        await opener.click();
+        await drawer.locator('#collections').getByRole('button', { name: 'Poslední vlak', exact: true }).click();
+        await drawer.waitFor({ state: 'hidden' });
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Poslední vlak');
+        await switchTo('rehearsals');
+        await opener.click();
+        await drawer.locator('#collections .collection > button').filter({ hasText: 'Zkouška 1. října' }).click();
+        await drawer.waitFor({ state: 'hidden' });
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 1. října');
+        assert(await page.evaluate(() => window.workspaceAudio === document.getElementById('looper-audio') && !window.workspaceAudio.paused));
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator('#catalog-picker').click();
+        await drawer.getByRole('button', { name: /Nová zkouška/ }).click();
+        await page.getByRole('dialog', { name: 'Nová zkouška' }).waitFor();
+        await page.locator('#create-collection-cancel').click();
+        assert(await drawer.isVisible());
+        await close.click();
+        await opener.click();
+        await page.setViewportSize({ width: 768, height: 650 });
+        await drawer.waitFor({ state: 'hidden' });
+        assert.equal(await opener.isVisible(), false);
+        const tabletNav = page.locator('#topbar #workspace-navigation');
+        assert(await tabletNav.getByRole('button', { name: 'Úseky', exact: true }).isVisible());
+        assert(await tabletNav.getByRole('button', { name: 'Přehled', exact: true }).isVisible());
+        assert(await page.locator('#topbar').evaluate(topbar => topbar.scrollWidth <= topbar.clientWidth + 1));
+        await page.locator('#catalog-picker').click();
+        assert(await drawer.locator('#collections').isVisible());
+        assert.equal(await drawer.locator('#workspace-navigation').count(), 0);
+        await page.locator('#catalog-close').click();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&workspace=segments&recording_id=13');
+        await ready();
+        await opener.click();
+        await segmentControls.locator('input[name=segment-recording][value="13"]:checked').waitFor();
+        assert.equal(await page.evaluate(() => window.Vz2Player.getState()), null);
+        await segmentControls.locator('input[name=segment-recording][value="11"]').check();
+        await close.click();
+        holdAudio = gate();
+        try {
+            await segment.click();
+            await openLooper.click();
+            await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'loading');
+            await sections.locator('[data-segment-id="t103"]').click();
+            await openLooper.click();
+            await page.waitForFunction(() => new URLSearchParams(location.search).get('time_ms') === '8000');
+        } finally { holdAudio.release(); holdAudio = null; }
+        const looperAtSelectedNote = () => page.waitForFunction(() => {
+            const player = window.Vz2Player.getState();
+            return document.body.dataset.workspace === 'segments' && player?.mode === 'looper' && player.id === '11'
+                && player.phase === 'ready' && Math.abs(player.position - 8) < .1;
+        });
+        await looperAtSelectedNote();
+        assert.equal(await sections.locator('#segments-selected-title').textContent(), 'Poznámka pro druhý výběr');
+        await page.reload();
+        await ready();
+        await looperAtSelectedNote();
+        overviewFailure = true;
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&workspace=overview');
+        await ready();
+        await page.getByText('Výpis se nepodařilo načíst.', { exact: true }).waitFor();
+        overviewFailure = false;
+        await overview.getByRole('button', { name: 'Zkusit znovu', exact: true }).click();
+        await overview.getByText('Text z přehledu', { exact: true }).waitFor();
+        assert.equal(await page.locator('#overview-retry').isVisible(), false);
+        assert.deepEqual(errors, []);
+        console.log('PASS: embedded workspaces, shared sidebar controls, mobile drawer at 320–767 px, catalogue selection, focus and tablet transition; Looper continues playing');
+    }
+    async function verifySectionControls() {
+        page.setDefaultTimeout(8000);
+        await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
+        await page.locator('[data-desktop-panel="discussion"]').click();
+        async function reloadPanel(id, api, query = {}) {
+            const panel = page.locator('#' + id);
+            const reload = await verifyPanelControls(panel);
+            await Promise.all([
+                page.waitForResponse(response => {
+                    const url = new URL(response.url());
+                    return response.ok() && url.pathname === `/php/ajax/vz2${api}.php`
+                        && Object.entries(query).every(([key, value]) => url.searchParams.get(key) === value);
+                }),
+                reload.click()
+            ]);
+            await reload.and(page.locator(':enabled')).waitFor();
+        }
+        await reloadPanel('panel-recordings', '', { action: 'catalog' });
+        await reloadPanel('panel-lyrics', '_content', { kind: 'lyrics_chords' });
+        await reloadPanel('panel-tablature', '_content', { kind: 'song_map' });
+        const map = page.locator('#song-map-content');
+        const createMap = map.getByRole('button', { name: 'Vytvořit mapu', exact: true });
+        await createMap.click();
+        await map.getByRole('button', { name: 'Upravit', exact: true }).click();
+        await map.getByRole('button', { name: 'Vytvořit první pasáž' }).click();
+        await page.getByRole('textbox', { name: 'Název sekce' }).fill('Test rozpracované mapy');
+        await page.getByRole('button', { name: 'Vytvořit sekci' }).click();
+        await page.locator('#tablature-reload').click();
+        await page.getByRole('button', { name: 'Zůstat', exact: true }).click();
+        assert(await map.getByText('Test rozpracované mapy', { exact: true }).isVisible());
+        await Promise.all([
+            page.waitForResponse(response => response.url().includes('kind=song_map') && response.ok()),
+            (async () => {
+                await page.locator('#tablature-reload').click();
+                await page.getByRole('button', { name: 'Zahodit změny', exact: true }).click();
+            })()
+        ]);
+        await createMap.waitFor();
+        await reloadPanel('panel-discussion', '_content', { action: 'discussion' });
+        await switchTo('rehearsals');
+        await page.locator('#rehearsal-timestamps .ts-list li').first().waitFor();
+        await reloadPanel('panel-tablature', '_timestamps', { recording_id: '11' });
+        await switchTo('ideas');
+        await page.locator('#ideas-write textarea').fill('Rozepsaný nápad');
+        await reloadPanel('ideas-workspace', '_content', { action: 'discussion' });
+        assert.equal(await page.locator('#ideas-write textarea').inputValue(), 'Rozepsaný nápad');
+        await switchTo('history');
+        await reloadPanel('history-workspace', '_history');
+        for (const [width, layout] of [[1440, 'desktop'], [1199, 'tablet'], [320, 'mobile']]) {
+            await page.setViewportSize({ width, height: 568 });
+            await page.waitForFunction(expected => document.body.dataset.layout === expected, layout);
+            for (const [key, api, query] of [['segments', '', { action: 'catalog' }], ['overview', '_overview', {}]]) {
+                await switchTo(key);
+                const panel = page.locator(`#${key}-workspace`);
+                await verifyPanelControls(panel);
+                const maximize = panel.locator('.panel-fullscreen-button');
+                await maximize.click();
+                assert.equal(await maximize.getAttribute('aria-pressed'), 'true');
+                assert(await panel.evaluate(node => {
+                    const box = node.getBoundingClientRect();
+                    return !document.fullscreenElement && box.top === 0 && box.left === 0 &&
+                        Math.abs(box.width - innerWidth) <= 1 && Math.abs(box.height - innerHeight) <= 1;
+                }));
+                assert(await panel.locator(`#${key}-controls`).isVisible());
+                await reloadPanel(`${key}-workspace`, api, query);
+                if (key === 'segments') await page.keyboard.press('Escape');
+                else await maximize.click();
+                assert.equal(await maximize.getAttribute('aria-pressed'), 'false');
+                const slot = page.locator(layout === 'tablet' ? `#${key}-controls-slot` : '#tool-sidebar-slot');
+                assert.equal(await slot.locator(`#${key}-controls`).count(), 1);
+            }
+        }
+        await switchTo('songs');
+        for (const key of ['recordings', 'lyrics', 'tablature', 'discussion']) {
+            await page.locator(`[data-mobile-panel="${key}"]`).click();
+            const panel = page.locator('#panel-' + key);
+            await verifyPanelControls(panel);
+            assert(await panel.locator(':scope > .panel-header').evaluate(header =>
+                header.getBoundingClientRect().height < 65 || header.parentElement.id === 'panel-recordings'));
+        }
+        assert.deepEqual(errors, []);
+        console.log('PASS: refresh in all eight sections; Segments and Overview maximize on desktop, tablet and mobile');
+    }
+    async function verifyMobileLooper() {
+        page.setDefaultTimeout(8000);
+        const player = page.locator('#player-shell'), collapse = player.locator('#player-collapse');
+        const body = player.locator('#player-body'), timestamps = player.locator('#looper-timestamps');
+        const toggle = player.locator('button[aria-controls="looper-timestamps"]');
+        const dockedBelowContent = () => page.waitForFunction(() => {
+            const player = document.querySelector('#player-shell').getBoundingClientRect();
+            const frame = document.querySelector('#workspace-frame').getBoundingClientRect();
+            return player.top >= frame.bottom && player.bottom >= innerHeight - 8 && player.bottom <= innerHeight
+                && document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight;
+        });
+        await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
+        await dockedBelowContent();
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper'); await ready();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+        await player.locator('#looper-play').click();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
+        const audio = await page.locator('#looper-audio').elementHandle();
+        for (const [width, height] of [[390, 844], [320, 568], [740, 390], [767, 320], [768, 600], [1199, 650]]) {
+            await page.setViewportSize({ width, height });
+            await dockedBelowContent();
+            await collapse.click();
+            assert.equal(await body.isVisible(), false);
+            assert.equal(await collapse.locator('.ti-chevron-down').evaluate(icon => getComputedStyle(icon).rotate), '180deg');
+            const collapsed = await player.boundingBox();
+            await collapse.click();
+            assert(await body.isVisible());
+            assert.equal(await collapse.locator('.ti-chevron-up').evaluate(icon => getComputedStyle(icon).rotate), '180deg');
+            const expanded = await player.boundingBox();
+            assert(expanded.y < collapsed.y);
+            assert(Math.abs(expanded.y + expanded.height - collapsed.y - collapsed.height) <= 1);
+            await player.locator('#looper-view-wave').click();
+            assert(await player.locator('#looper-wave').isVisible());
+            await toggle.click();
+            await page.waitForFunction(() => {
+                const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+                const drawer = bounds('#looper-timestamps'), bar = bounds('#player-shell');
+                const hit = document.elementFromPoint(drawer.left + 4, drawer.top + drawer.height / 2);
+                return drawer.top >= bounds('#topbar').bottom && drawer.height > 60 && drawer.bottom <= bar.top
+                    && bar.top - drawer.bottom <= 8 && hit?.closest('#looper-timestamps');
+            });
+            await timestamps.locator('.ts-song_start').waitFor();
+            if (width === 390) {
+                await player.locator('#looper-action-row').getByRole('button', { name: 'poznámka', exact: true }).click();
+                const editor = timestamps.locator('.vz2-annotation-editor');
+                await editor.locator('[name=label]').waitFor();
+                await editor.locator('.annotation-close').click();
+            }
+            await player.locator('#looper-options summary').click();
+            const menu = player.locator('#looper-menu');
+            assert(await menu.evaluate(node => {
+                const box = node.getBoundingClientRect(), anchor = node.previousElementSibling.getBoundingClientRect();
+                const topbar = document.getElementById('topbar').getBoundingClientRect();
+                return box.bottom < anchor.top && box.top >= topbar.bottom
+                    && node.contains(document.elementFromPoint(box.left + 8, box.top + 8));
+            }), 'The Looper menu opens above its toggle and stays usable over the timestamp drawer');
+            await player.locator('#looper-options summary').click();
+            await page.keyboard.press('Escape');
+            assert.equal(await timestamps.isVisible(), false);
+            assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused && node.currentTime > 0));
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await player.locator('#player-fullscreen').click();
+        assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
+        assert(await timestamps.isVisible());
+        await player.locator('#player-fullscreen').click();
+        await dockedBelowContent();
+        await switchTo('history');
+        assert.equal(await body.isVisible(), false);
+        assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused));
+        assert.deepEqual(errors, []);
+        console.log('PASS: mobile and tablet Looper grow upward from the bottom; timestamps, editor, menu, fullscreen and continuous audio');
+    }
+    async function verifyLinkedSegments() {
+        page.setDefaultTimeout(8000);
+        const [later, first] = links;
+        recordings[0].timestamps = [first, later].flatMap((link, index) => {
+            const startId = 111 + index * 2;
+            link.start_timestamp_id = startId;
+            return [
+                { ...timestampRows[0], id: startId, song_collection_id: link.song_collection_id, time_ms: link.start_ms, body: link.start_body },
+                { ...timestampRows[1], id: startId + 1, paired_timestamp_id: startId, time_ms: link.end_ms }
+            ];
+        });
+        await page.setViewportSize({ width: 320, height: 720 });
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1'); await ready();
+        const group = page.locator('.linked-recordings');
+        const cards = group.locator('.linked-recording-card');
+        assert(await group.getByRole('heading', { name: 'Úseky ze zkoušek', exact: true }).isVisible());
+        assert.deepEqual(await cards.locator('.recording-title').allTextContents(), ['Úsek 00:05–00:10', 'Úsek 00:15–00:20']);
+        await cards.first().locator('.recording-toggle').click();
+        const source = cards.first().getByRole('button', { name: 'Otevřít ve zkoušce', exact: true });
+        const segments = card => card.getByRole('button', { name: 'Otevřít v úsecích', exact: true });
+        assert.equal((await source.boundingBox()).y, (await segments(cards.first()).boundingBox()).y);
+        await source.click();
+        await page.waitForFunction(() => document.body.dataset.workspace === 'rehearsals');
+        assert.equal(await page.locator('#recording-11 .recording-toggle').getAttribute('aria-expanded'), 'true');
+        await page.goBack();
+        await cards.first().getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready' && Math.abs(window.Vz2Player.getState().position - 5) < .1);
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
+        await page.locator('#looper-play').click();
+        const audio = await page.locator('#looper-audio').elementHandle();
+        const assertSelection = async (id, name, range) => {
+            await page.locator(`#segments-panel [data-segment-id="t${id}"][aria-pressed=true]`).waitFor();
+            assert.equal(await page.locator('#segments-selected-title').textContent(), name);
+            assert.equal(await page.locator('#segments-selected-time').textContent(), range);
+            assert.equal(await page.locator('body').getAttribute('data-workspace'), 'segments');
+        };
+        await cards.last().locator('.recording-toggle').click();
+        await segments(cards.last()).click();
+        await assertSelection(later.start_timestamp_id, 'Další pokus', '00:15 – 00:20');
+        assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused && node.currentTime < 15));
+        await page.locator('#sidebar-open').click();
+        await waitForMobileDrawer();
+        await page.locator('#segments-tab-settings').click();
+        await page.locator('#segments-view').selectOption('single');
+        await page.locator('#segments-tab-recordings').click();
+        await page.locator('#segments-recordings input[value="14"]').check();
+        await page.locator('#sidebar-close').click();
+        await page.goBack();
+        await segments(cards.first()).click();
+        await assertSelection(first.start_timestamp_id, 'Začátek skladby', '00:05 – 00:10');
+        assert.equal(await page.locator('#segments-panel .segment-recording').count(), 1);
+        await page.reload(); await ready();
+        await assertSelection(first.start_timestamp_id, 'Začátek skladby', '00:05 – 00:10');
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
+        assert.deepEqual(errors, []);
+        console.log('PASS: linked rehearsal segment labels, adjacent links, exact selection on cold and warm routes, reload and background audio');
+    }
+    async function verifyRehearsalClips() {
+        page.setDefaultTimeout(8000);
+        recordings[2].duration_ms = null;
+        recordings.push({ ...recordings[2], id: 15, collection_id: 2, title: 'Samostatný soubor druhého pokusu', duration_ms: 180000,
+            files: [{ ...file(5), title: 'druhý-pokus', original_name: 'druhý-pokus.wav' }] });
+        links.push({ ...links[0], id: 4, song_collection_id: 2, clip_recording_id: 15, start_timestamp_id: 115 });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3'); await ready();
+        const group = page.locator('.linked-recordings');
+        assert(await group.getByRole('heading', { name: 'Výstřižky ze zkoušky (samostatný soubor)', exact: true }).isVisible());
+        assert.deepEqual(await group.locator('.linked-interval-note').allTextContents(), ['Domácí nahrávka', 'Další pokus']);
+        const cards = group.locator('.linked-recording-card');
+        const assertFullClip = async (id, range) => {
+            await page.getByRole('region', { name: 'Vybraný úsek', exact: true }).waitFor();
+            assert.equal(await page.locator('#segments-selected-title').textContent(), 'Celá nahrávka');
+            assert.equal(await page.locator('#segments-selected-time').textContent(), range);
+            assert.match(await page.locator('#segments-open').getAttribute('href'), new RegExp(`recording_id=${id}.*time_ms=0`));
+            assert.equal(await page.locator('body').getAttribute('data-workspace'), 'segments');
+        };
+        const detached = cards.first();
+        await detached.locator('.recording-toggle').click();
+        await detached.getByRole('button', { name: 'Otevřít v úsecích', exact: true }).click();
+        await assertFullClip(13, 'Délka neznámá');
+        await page.goBack();
+        const paired = cards.last();
+        await paired.locator('.recording-toggle').click();
+        await page.waitForFunction(() => {
+            const audio = [...document.querySelectorAll('.linked-recording-card audio')].at(-1);
+            return audio?.readyState >= 1 && audio.currentTime < .1;
+        });
+        assert.equal(await paired.locator('.vz2-audio-transport input').getAttribute('max'), '180');
+        await paired.getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await page.waitForFunction(() => {
+            const player = window.Vz2Player.getState();
+            return player?.id === '15' && player.phase === 'ready' && player.position < .1;
+        });
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října');
+        await paired.getByRole('button', { name: 'Otevřít v úsecích', exact: true }).click();
+        await assertFullClip(15, '00:00 – 03:00');
+        const baseline = page.locator('#segments-panel [data-recording-id="15"][data-segment-id="recording"][aria-pressed=true]');
+        await baseline.waitFor();
+        await page.reload(); await ready();
+        await assertFullClip(15, '00:00 – 03:00');
+        await baseline.waitFor();
+        assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října');
+        assert.deepEqual(errors, []);
+        console.log('PASS: rehearsal clips show their captions and open the whole standalone file in Looper and Segments');
+    }
+    async function verifyRehearsalTimestamps() {
+        page.setDefaultTimeout(8000);
+        const [start, end] = timestampRows.map(row => ({ ...row, can_edit: true, can_delete: true }));
+        timestampFixtures.set(11, { entries: [start, end,
+            { ...start, id: 103, kind: 'passage', body: 'Sloka zkoušky', time_ms: 1250, end_time_ms: 1500, parent_timestamp_id: 101, passage_type: 'verse' },
+            { ...start, id: 104, kind: 'song_end', body: 'Nespárovaný konec zkoušky', time_ms: 3000 }] });
+        timestampFixtures.set(12, { entries: [], canCreate: false });
+        recordings[3].files[0] = { ...recordings[3].files[0], url: null, state: 'deleted' };
+        recordings[3].audio_state = 'deleted';
+        timestampFixtures.set(14, { entries: [{ ...start, id: 105, kind: 'note', body: 'Poznámka po smazání audia', time_ms: 4000 }] });
+        const mediaRequests = [];
+        page.on('request', request => {
+            if (['/sample.wav', '/php/ajax/vz2_peaks.php'].includes(new URL(request.url()).pathname)) mediaRequests.push(request.url());
+        });
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3'); await ready();
+        const panel = page.getByRole('region', { name: 'Časové značky', exact: true });
+        const groups = panel.locator('.vz2-timestamps');
+        assert.equal(await groups.count(), 3);
+        assert.equal(await groups.locator('.ts-heading').first().textContent(), 'zkouška.wav');
+        await groups.first().getByText('Sloka zkoušky', { exact: false }).waitFor();
+        await groups.first().getByText('Nespárovaný konec zkoušky', { exact: false }).waitFor();
+        await groups.last().getByText('Poznámka po smazání audia', { exact: true }).waitFor();
+        assert.equal(await groups.first().locator('.ts-song_start .ts-time').textContent(), '00:01 – 00:02');
+        assert.match(await groups.first().locator('.ts-song_start p').evaluate(node => node.firstChild.textContent), /· 00:01$/);
+        assert(!/délka/.test(await groups.first().locator('.ts-song_start p').textContent()));
+        assert.equal(await panel.locator('button[data-playback], audio, video').count(), 0);
+        await groups.nth(1).getByText('Zatím žádné časové značky.', { exact: true }).waitFor();
+        const edit = group => group.getByRole('button', { name: 'Edit', exact: true });
+        assert.deepEqual(await groups.getByRole('button').allTextContents(), ['Edit', 'Edit', 'Edit']);
+        assert(await edit(groups.nth(1)).isDisabled());
+        assert.deepEqual(mediaRequests, []);
+        await page.setViewportSize({ width: 320, height: 720 });
+        await page.getByRole('button', { name: 'Časové značky', exact: true }).click();
+        assert(await panel.locator('.panel-body').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+        const maximize = panel.locator('.panel-fullscreen-button');
+        await maximize.click();
+        await edit(groups.last()).click();
+        const drawer = page.locator('#looper-timestamps.ts-drawer-open');
+        await drawer.getByText('Poznámka po smazání audia', { exact: true }).waitFor();
+        assert.equal(await maximize.getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.evaluate(() => Vz2Player.getState()?.id), '14');
+        assert.equal(await page.locator('#looper-audio').count(), 0);
+        await page.locator('#looper-action-row').getByRole('button', { name: 'poznámka', exact: true }).click();
+        const editor = page.getByRole('dialog', { name: 'Nová poznámka', exact: true });
+        assert.equal(await editor.locator('.annotation-player, audio, video').count(), 0);
+        await editor.locator('[data-edit-time="start"]').click();
+        await editor.locator('[name=start]').fill('00:06');
+        await editor.getByRole('textbox', { name: 'Text poznámky' }).fill('Přidáno ručně bez audia');
+        await editor.getByRole('button', { name: 'Uložit poznámku', exact: true }).click();
+        await editor.getByText('✓ Uloženo · Nová značka', { exact: true }).waitFor();
+        await editor.getByRole('button', { name: 'Zavřít editor' }).click();
+        const added = groups.last().locator('li').filter({ hasText: 'Přidáno ručně bez audia' });
+        await added.waitFor();
+        assert.equal(await added.locator('.ts-time').textContent(), '00:06');
+        await page.keyboard.press('Escape');
+        timestampFixtures.get(12).canCreate = true;
+        await panel.locator('#tablature-reload').click();
+        await edit(groups.nth(1)).click();
+        await drawer.getByText('Zatím žádné časové značky.', { exact: true }).waitFor();
+        assert.deepEqual(await page.evaluate(() => {
+            const player = Vz2Player.getState(); return [player.mode, player.id, player.phase];
+        }), ['looper', '12', 'archived']);
+        await page.keyboard.press('Escape');
+        assert.deepEqual(mediaRequests, []);
+
+        await page.evaluate(() => window.Vz2App.openRecording(11, 20000));
+        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+        await page.locator('#looper-play').click();
+        await page.waitForFunction(() => {
+            const audio = document.getElementById('looper-audio');
+            return audio && !audio.paused && audio.currentTime >= 19.9;
+        });
+        const media = await page.locator('#looper-audio').elementHandle();
+        await page.getByRole('button', { name: 'Časové značky', exact: true }).click();
+        await page.locator('#player-collapse').click();
+        const beforeEdit = await media.evaluate(audio => audio.currentTime);
+        await edit(groups.first()).click();
+        await drawer.waitFor();
+        const playback = await media.evaluate(audio => ({ same: audio === document.getElementById('looper-audio'), paused: audio.paused, position: audio.currentTime }));
+        assert(playback.same && !playback.paused && playback.position >= beforeEdit - .1, JSON.stringify({ beforeEdit, playback }));
+        await drawer.locator('.ts-song_start').getByRole('button', { name: 'Upravit', exact: true }).click();
+        const editTake = page.getByRole('dialog', { name: 'Upravit úsek', exact: true });
+        await editTake.waitFor();
+        assert.equal(await editTake.locator('.annotation-player').count(), 0);
+        await editTake.getByRole('button', { name: 'Zavřít editor' }).click();
+        await editTake.waitFor({ state: 'detached' });
+        assert(await media.evaluate(audio => audio === document.getElementById('looper-audio') && !audio.paused));
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'hidden' });
+        await switchTo('songs');
+        assert.equal(await page.locator('#rehearsal-timestamps .vz2-timestamps').count(), 0);
+        assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Mapa skladby');
+        assert.deepEqual(errors, []);
+        console.log('PASS: audio-free rehearsal preview, only Edit per recording, active Looper handoff without seeking, and manual editing in Looper');
+    }
     try {
+        if (mobileScroll) { await verifyMobileScroll(); return; }
+        if (mobileLooper) { await verifyMobileLooper(); return; }
+        if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
+        if (process.argv.includes('--embedded-workspaces')) { await verifyEmbeddedWorkspaces(); return; }
+        if (process.argv.includes('--section-controls')) { await verifySectionControls(); return; }
+        if (process.argv.includes('--linked-segments')) { await verifyLinkedSegments(); return; }
+        if (process.argv.includes('--rehearsal-clips')) { await verifyRehearsalClips(); return; }
+        if (process.argv.includes('--rehearsal-timestamps')) { await verifyRehearsalTimestamps(); return; }
         await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
         assert.equal(await page.locator('#content-area > .panel:visible').count(), 3);
         assert.equal(await page.locator('#player-title').textContent(), '');
         for (const width of [320, 390, 767, 1440]) {
             await page.setViewportSize({ width, height: 900 });
+            await page.waitForFunction(layout => document.body.dataset.layout === layout, width < 768 ? 'mobile' : 'desktop');
             const emptyPlayer = await page.evaluate(() => {
                 const shell = document.querySelector('#player-shell').getBoundingClientRect();
                 const label = document.querySelector('#player-mode').getBoundingClientRect();
                 const controls = document.querySelector('.looper-header-controls').getBoundingClientRect();
                 return { height: shell.height, sameRow: Math.abs(label.y + label.height / 2 - controls.y - controls.height / 2) < 3,
-                    inside: controls.right <= shell.right - 1, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
+                    inside: controls.right <= shell.right - 1, overflow: document.documentElement.scrollWidth > innerWidth + 1,
+                    playerRight: shell.right, controlsRight: controls.right };
             });
             assert(emptyPlayer.sameRow && emptyPlayer.inside && !emptyPlayer.overflow && emptyPlayer.height < 70, `Empty player fits in one row at ${width}: ${JSON.stringify(emptyPlayer)}`);
         }
@@ -186,28 +1329,17 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#player-help-close').click();
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.waitForFunction(() => document.querySelectorAll('#content-area > .panel:not([hidden])').length === 3);
-        const playerBounds = await page.locator('#player-shell').boundingBox(), sidebarBounds = await page.locator('#sidebar').boundingBox();
-        assert(sidebarBounds.y >= playerBounds.y + playerBounds.height, 'The catalog starts below the global player');
+        const playerBounds = await page.locator('#player-shell').boundingBox(), sidebarBounds = await page.locator('#sidebar-slot').boundingBox();
+        const topbarBounds = await page.locator('#topbar').boundingBox();
+        assert(sidebarBounds.x + sidebarBounds.width <= playerBounds.x && sidebarBounds.y === topbarBounds.y + topbarBounds.height,
+            'The desktop sidebar starts under the topbar, alongside the player');
         await page.locator('#tablature-content').getByRole('button', { name: 'Vytvořit mapu', exact: true }).click();
         await page.locator('.song-map-add-bar').click();
         await switchTo('rehearsals');
         assert.equal(await page.locator('#panel-tablature').isVisible(), true);
-        assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Začátky skladeb');
+        assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Časové značky');
         assert.equal(await page.locator('#panel-lyrics h2').textContent(), 'Zápis ze zkoušky');
-        await page.locator('#rehearsal-starts-content').getByText('Zatím bez dokumentu.', { exact: true }).waitFor();
-        await page.locator('#rehearsal-starts-actions button').click();
-        const overviewEditor = page.locator('.vz2-content-dialog');
-        await overviewEditor.getByRole('button', { name: 'Předvyplnit ze začátků skladeb', exact: true }).click();
-        await overviewEditor.getByText('Návrh je v editoru. Upravte ho a uložte jako novou verzi.', { exact: true }).waitFor();
-        assert.equal(savedOverviews.size, 0, 'Prefill does not save a version');
-        assert.equal(await overviewEditor.locator('[name=document_body]').inputValue(), 'Nahrávka 1 — zkouška.wav\n  00:05  Písnička\n');
-        await overviewEditor.locator('[name=document_body]').fill('Ručně upravený přehled');
-        await overviewEditor.getByRole('button', { name: 'Uložit', exact: true }).click();
-        await overviewEditor.getByText('Nová verze uložena.', { exact: true }).waitFor();
-        assert.equal(savedOverviews.get('3').body, 'Ručně upravený přehled');
-        await overviewEditor.getByRole('button', { name: 'Uložit a zavřít', exact: true }).click();
-        await overviewEditor.waitFor({ state: 'detached' });
-        await page.locator('#rehearsal-starts-content .document-preview').getByText('Ručně upravený přehled', { exact: true }).waitFor();
+        await page.locator('#rehearsal-timestamps').getByText('Začátek výstřižku').first().waitFor();
         await page.locator('#collections .collection > button').filter({ hasText: 'Zkouška 1. října' }).click();
         await switchTo('songs');
         assert.equal(await page.locator('.song-map-bar').count(), 1, 'A rehearsal switch keeps the unfinished song map');
@@ -229,9 +1361,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     return { overflow: document.documentElement.scrollWidth > innerWidth + 1,
                         height: document.documentElement.scrollHeight > innerHeight + 1,
                         dockHeight: rect('#mobile-dock').height,
-                        topMenuBelowPlayer: rect('#mobile-dock').top >= rect('#player-shell').bottom - 1,
-                        topMenuAboveContent: rect('#mobile-dock').bottom <= rect('.layout').top + 1,
-                        bottomMenuBelowContent: rect('#mobile-sections-dock').top >= rect('.layout').bottom - 1,
+                        playerBelowFrame: rect('#player-shell').top >= rect('#workspace-frame').bottom - 1,
+                        topMenuAboveContent: rect('#mobile-dock').bottom <= rect('.workspace-content').top + 1,
+                        bottomMenuBelowContent: rect('#mobile-sections-dock').top >= rect('.workspace-content').bottom - 1,
                         menusInsideFrame: rect('#mobile-dock').top >= rect('#workspace-frame').top - 1 &&
                             rect('#mobile-sections-dock').bottom <= rect('#workspace-frame').bottom + 1,
                         frameBorder: getComputedStyle(document.querySelector('#workspace-frame')).borderBottomColor,
@@ -239,7 +1371,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 });
                 assert(!geometry.overflow && !geometry.height, `${workspace}: viewport overflow at ${width}`);
                 if (width < 768) {
-                    assert(geometry.topMenuBelowPlayer && geometry.topMenuAboveContent, `${workspace}: main navigation belongs below the player at ${width} px`);
+                    assert(geometry.playerBelowFrame && geometry.topMenuAboveContent, `${workspace}: the empty player belongs below the navigation frame at ${width} px`);
                     if (workspace === 'songs' || workspace === 'rehearsals') {
                         assert(await page.locator('#mobile-panels').isVisible());
                         assert(geometry.bottomMenuBelowContent && geometry.menusInsideFrame && geometry.frameBorder === geometry.menuBorder,
@@ -247,13 +1379,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                         const labelsFit = await page.locator('#mobile-panels button:visible .section-button-label').evaluateAll(labels => labels.every(label => label.getBoundingClientRect().width > 0 && label.scrollWidth <= label.clientWidth + 1));
                         assert(labelsFit, `${workspace}: section tab labels fit at ${width} px`);
                     }
-                    else {
-                        const header = workspace === 'history' ? '#history-workspace .workspace-header' : '#ideas-workspace .workspace-header';
-                        const controls = workspace === 'history' ? '#history-controls' : '#ideas-controls';
-                        const headerBox = await page.locator(header).boundingBox(), controlsBox = await page.locator(controls).boundingBox();
+                    else if (workspace === 'ideas') {
+                        const headerBox = await page.locator('#ideas-workspace .workspace-header').boundingBox();
+                        const controlsBox = await page.locator('#ideas-controls').boundingBox();
                         assert(controlsBox.y >= headerBox.y && controlsBox.y + controlsBox.height <= headerBox.y + headerBox.height + 1, `${workspace}: controls fit in one header row`);
-                    }
-                    assert(geometry.dockHeight < 80, `${workspace}: main navigation fits below the player`);
+                    } else assert.equal(await page.locator('#history-controls').isVisible(), false);
+                    assert(geometry.dockHeight < 80, `${workspace}: main navigation stays compact`);
                 }
                 if (width === 390 || width === 1440) await shot(`${workspace}-${width}`);
             }
@@ -366,16 +1497,18 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.setViewportSize({ width: 320, height: 900 });
         await switchTo('songs');
         await page.locator('#catalog-picker').click();
+        await waitForMobileDrawer();
         const compactCatalog = await page.locator('#catalog-dialog').boundingBox();
         const compactHeading = await page.locator('#catalog-heading-mobile').boundingBox();
         const compactCreate = await page.locator('#create-collection-open').boundingBox();
-        const compactClose = await page.locator('#catalog-close').boundingBox();
+        const compactClose = await page.locator('#sidebar-close').boundingBox();
         assert.equal(await page.locator('#catalog-heading-mobile').textContent(), 'Skladby');
-        assert(compactCatalog.width < 320 - 16 && compactHeading.x >= compactCatalog.x + 9
+        assert.equal(compactCatalog.width, 320 - 16);
+        assert(compactHeading.x >= compactCatalog.x + 8
             && compactClose.x + compactClose.width <= compactCatalog.x + compactCatalog.width - 9,
             'Catalog header has padding and fits at 320 px');
         assert(Math.abs(compactHeading.y + compactHeading.height / 2 - compactCreate.y - compactCreate.height / 2) < 2, 'Song title and creation button share one row at 320 px');
-        await page.locator('#catalog-close').click();
+        await page.locator('#sidebar-close').click();
 
         await page.setViewportSize({ width: 320, height: 900 });
         await switchTo('songs');
@@ -426,37 +1559,41 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.setViewportSize({ width: 1200, height: 900 });
         assert.equal(await page.locator('#catalog-search').count(), 0);
         for (const [workspace, control, slot] of [
-            ['songs', '#desktop-panels', 'sidebar'],
-            ['rehearsals', '#desktop-panels', 'sidebar'],
-            ['history', '#history-controls', 'history-controls-slot'],
+            ['songs', '#desktop-panels', 'collection-header'],
+            ['rehearsals', '#desktop-panels', 'collection-header'],
+            ['history', '#history-controls', 'history-sidebar-slot'],
             ['ideas', '#ideas-controls', 'ideas-controls-slot']
         ]) {
             await switchTo(workspace);
             assert.equal(await page.locator(control).evaluate(node => node.parentElement.id), slot);
             assert(await page.locator(control).isVisible(), `${workspace} controls should be visible`);
-            assert.equal(await page.locator('#collection-header').isVisible(), workspace === 'songs');
+            assert.equal(await page.locator('#collection-header').isVisible(), ['songs', 'rehearsals'].includes(workspace));
+            assert.deepEqual(await page.locator('#sidebar-slot #workspace-navigation [data-workspace-target]').allTextContents(), sidebarWorkspaceLabels);
+            assert.equal(await page.locator('#topbar #workspace-navigation').count(), 0);
+            assert.equal(await page.locator('#topbar .shell-menu #show-ideas').count(), 1);
             const topbar = await page.evaluate(() => {
                 const navigation = document.querySelector('#workspace-navigation');
-                const menu = document.querySelector('#topbar .shell-menu');
+                const sidebar = document.querySelector('#sidebar-slot');
                 return { fits: navigation.scrollWidth <= navigation.clientWidth + 1,
-                    separate: navigation.getBoundingClientRect().right <= menu.getBoundingClientRect().left + 1 };
+                    inside: navigation.getBoundingClientRect().right <= sidebar.getBoundingClientRect().right };
             });
-            assert(topbar.fits && topbar.separate, `${workspace} submenu overlaps the desktop topbar at 1200 px`);
+            assert(topbar.fits && topbar.inside, `${workspace} navigation fits in the sidebar at 1200 px`);
             if (workspace === 'songs' || workspace === 'rehearsals') {
-                const sidebar = await page.evaluate(() => {
-                    const top = selector => document.querySelector(selector).getBoundingClientRect().top;
-                    return { ordered: top('#desktop-panels') < top('#catalog-heading') && top('#catalog-heading') < top('.catalog-header') && top('.catalog-header') < top('#collections'),
-                        buttonWidth: document.querySelector('#desktop-panels button').getBoundingClientRect().width,
+                const header = await page.evaluate(() => {
+                    const rect = selector => document.querySelector(selector).getBoundingClientRect();
+                    const center = selector => { const box = rect(selector); return box.y + box.height / 2; };
+                    return { ordered: rect('#workspace-navigation').bottom <= rect('#collections').top,
+                        sameRow: Math.abs(center('#collection-title-name') - center('#desktop-panels')) < 2,
                         sameIcon: document.querySelector('#desktop-panels [data-desktop-panel=recordings] use').getAttribute('href') === document.querySelector('#panel-recordings .panel-header use').getAttribute('href') };
                 });
-                assert(sidebar.ordered && sidebar.buttonWidth >= 40 && sidebar.sameIcon, `${workspace} sidebar section controls should stay above the scrolling list`);
+                assert(header.ordered && header.sameRow && header.sameIcon, `${workspace} panel controls share the information row`);
             }
         }
         await switchTo('songs');
         await page.locator('#desktop-panels [data-desktop-panel=discussion]').click();
         assert(await page.locator('#panel-discussion').isVisible());
         await page.locator('#desktop-panels [data-desktop-panel=discussion]').click();
-        console.log('PASS: icon controls stay above the desktop catalog and toggle panels; matrix and ideas controls stay in their headers');
+        console.log('PASS: desktop mode navigation and matrix controls are in the sidebar; panel toggles are in the information row');
 
         await page.setViewportSize({ width: 390, height: 844 });
         await switchTo('ideas');
@@ -472,33 +1609,33 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.getByText('Příspěvek uložen.', { exact: true }).waitFor();
         await page.setViewportSize({ width: 390, height: 844 });
         await switchTo('history');
+        await page.locator('#sidebar-open').click();
         await page.locator('#history-orientation').click(); await page.locator('#history-audio-filter').check();
-        await page.locator('#history-filter summary').click();
-        const popup = await page.locator('.history-filter-menu').boundingBox(), header = await page.locator('#history-workspace .workspace-header').boundingBox(), mainNavigation = await page.locator('#bottom-nav').boundingBox();
-        assert(header.y >= mainNavigation.y + mainNavigation.height - 1 && popup.y >= header.y + header.height - 1 && popup.y + popup.height < 844,
-            `Filter opens below the header within the viewport: ${JSON.stringify({popup, header, mainNavigation})}`);
-        assert(popup.x >= 0 && popup.x + popup.width <= 390, 'Filter fits inside the mobile viewport');
+        const filterMenu = await page.locator('#catalog-dialog .history-filter-menu').boundingBox();
+        assert(filterMenu.x >= 0 && filterMenu.x + filterMenu.width <= 390, 'Filters fit inside the mobile drawer');
         assert(await page.locator('#history-song-filter label').evaluateAll(labels => labels.every(label => { const box = label.querySelector('input').getBoundingClientRect(); const rect = label.getBoundingClientRect(); return box.left - rect.left < 12 && box.width <= 22; })), 'Checkboxes align at the start of each song row');
         await page.locator('#history-song-filter input[value="1"]').check();
         await page.locator('#history-song-filter input[value="2"]').check();
         assert.equal(await page.locator('#history-song-filter input:checked').count(), 2);
-        const fixedActions = await page.evaluate(() => {
-            const list = document.querySelector('#history-song-filter'), actions = document.querySelector('.history-filter-actions');
+        const fixedNavigation = await page.evaluate(() => {
+            const list = document.querySelector('#history-song-filter'), close = document.querySelector('#sidebar-close');
             for (let i = 0; i < 20; i++) { const row = list.firstElementChild.cloneNode(true); row.classList.add('test-extra'); list.append(row); }
-            const before = actions.getBoundingClientRect().top; list.scrollTop = list.scrollHeight;
-            return { scrolled: list.scrollTop > 0, before, after: actions.getBoundingClientRect().top };
+            const settings = document.querySelector('#history-sidebar-slot');
+            const before = close.getBoundingClientRect().top;
+            settings.scrollTop = settings.scrollHeight;
+            return { scrolled: settings.scrollTop > 0 && list.scrollTop === 0, before, after: close.getBoundingClientRect().top };
         });
-        assert(fixedActions.scrolled && fixedActions.before === fixedActions.after, 'Only the song list scrolls while both filter actions stay fixed');
+        assert(fixedNavigation.scrolled && fixedNavigation.before === fixedNavigation.after, 'Matrix settings scroll together below the fixed navigation');
         await page.evaluate(() => document.querySelectorAll('#history-song-filter .test-extra').forEach(row => row.remove()));
-        await page.locator('#history-song-filter-close').click();
-        assert.equal(await page.locator('#history-filter').getAttribute('open'), null);
-        await page.locator('#history-filter summary').click();
+        await page.locator('#sidebar-close').click();
+        await page.locator('#sidebar-open').click();
         assert.equal(await page.locator('#history-song-filter input:checked').count(), 2, 'Closing the filter preserves the selection');
         await page.locator('#history-song-filter input[value="2"]').uncheck();
-        await page.locator('#history-options summary').click();
-        const optionsMenu = await page.locator('#history-menu').boundingBox();
-        assert(optionsMenu.x >= 0 && optionsMenu.x + optionsMenu.width <= 390, 'Matrix options fit inside the mobile viewport');
-        await page.locator('#history-options summary').click();
+        await page.locator('#history-unassigned-open').click();
+        const unassigned = page.locator('#history-unassigned');
+        assert((await unassigned.boundingBox()).width <= 390, 'Unassigned items fit inside the mobile viewport');
+        await unassigned.locator('[data-history-close]').click();
+        await page.locator('#sidebar-close').click();
         await switchTo('songs'); await switchTo('history');
         assert.equal(await page.locator('#history-orientation').getAttribute('aria-pressed'), 'true');
         assert(await page.locator('#history-audio-filter').isChecked());
@@ -506,13 +1643,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#history-workspace .panel-fullscreen-button').click();
         await page.locator('#history-controls-slot #history-orientation').waitFor({ state: 'visible' });
         await page.keyboard.press('Escape');
-        assert(await page.locator('#history-controls-slot #history-orientation').isVisible());
+        assert.equal(await page.locator('#history-controls-slot #history-orientation').count(), 0);
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.locator('#history-controls-slot #history-orientation').waitFor({ state: 'visible' });
+        await page.locator('#history-sidebar-slot #history-orientation').waitFor({ state: 'visible' });
         assert(await page.locator('#history-audio-filter').isChecked());
-        await page.locator('#history-filter summary').click();
-        assert(await page.locator('#history-song-filter').isVisible(), 'Desktop song filter opens inside its details menu');
-        await page.locator('#history-filter summary').click();
+        assert(await page.locator('#history-sidebar-slot #history-song-filter').isVisible());
+        assert(await page.locator('#history-sidebar-slot #history-rehearsal-filter').isVisible());
         console.log('PASS: ideas draft and selected section persist; matrix filters persist and use the same controls on mobile, desktop and fullscreen');
 
         await page.setViewportSize({ width: 390, height: 844 });
@@ -520,12 +1656,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 1. října');
         await page.locator('#catalog-picker').click();
         assert.equal(await page.locator('#catalog-picker').getAttribute('aria-expanded'), 'true');
-        const title = await page.locator('#catalog-picker').boundingBox(), dropdown = await page.locator('#catalog-dialog').boundingBox();
-        assert(dropdown.y >= title.y + title.height, 'Catalog drops down from the large title');
+        await waitForMobileDrawer();
+        const dropdown = await page.locator('#catalog-dialog').boundingBox();
+        assert.equal(dropdown.y, 16, 'The title also opens the inset mobile drawer');
         const heading = await page.locator('#catalog-heading-mobile').boundingBox(), create = await page.locator('#create-collection-open').boundingBox();
         assert(Math.abs(heading.y + heading.height / 2 - create.y - create.height / 2) < 2, 'Catalog title and creation button share one row');
-        assert(heading.x >= dropdown.x + 9, 'Catalog heading is inset from the dialog border');
-        assert(dropdown.width < 390 - 16, 'Mobile catalog uses less than the full viewport width');
+        assert(heading.x >= dropdown.x + 8, 'Catalog heading is inset from the dialog border');
+        assert.equal(dropdown.width, 390 - 16);
         await shot('catalog-rehearsals-390');
         assert.equal(await page.locator('#collections .collection:visible').count(), 2);
         await page.locator('#collections .collection > button').filter({ hasText: 'Zkouška 8. října' }).click();
@@ -672,7 +1809,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await mixerRequested.promise; await switchTo('songs'); holdMixer.release(); holdMixer = null;
         await page.waitForFunction(() => window.Vz2Player.getState()?.mode === 'mixer' && window.Vz2Player.getState()?.phase === 'ready');
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.locator('#mixer-timestamps .ts-summary').click();
+        await page.locator('#player-collapse').click();
+        const mixerTimestamps = page.locator('#mixer-action-row').getByRole('button', { name: 'Otevřít časové značky' });
+        await mixerTimestamps.click();
         await page.waitForFunction(() => {
             const button = document.querySelector('#mixer-timestamps .ts-song_start .ts-action');
             return button && !button.disabled;
@@ -709,7 +1848,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await rehearsalGroup.locator('.recording-caption-text').textContent(), 'Celá zkouška');
         assert.equal(await rehearsalGroup.locator('.recording-author').count(), 1);
         assert.equal(await rehearsalGroup.locator('.linked-recording-group-source').textContent(), 'Zkouška: Zkouška 8. října');
-        assert.deepEqual(await rehearsalGroup.locator('.linked-interval-label .recording-title').allTextContents(), ['Výstřížek 00:05–00:10', 'Výstřížek 00:15–00:20'], 'Linked intervals are sorted by start time');
+        assert.deepEqual(await rehearsalGroup.locator('.linked-interval-label .recording-title').allTextContents(), ['Úsek 00:05–00:10', 'Úsek 00:15–00:20'], 'Linked intervals are sorted by start time');
         assert.deepEqual(await rehearsalGroup.locator('.linked-interval-note').allTextContents(), ['Začátek skladby', 'Další pokus']);
         assert.equal(await rehearsalGroup.locator('.linked-recording-card .recording-caption, .linked-recording-card .linked-recording-context').count(), 0, 'Interval details do not repeat source metadata');
         const rehearsalInterval = rehearsalGroup.locator('.linked-recording-card').first();
@@ -740,11 +1879,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert((await page.locator('#move-links-info').textContent()).includes('matici'));
         assert.deepEqual(await page.locator('#move-form select option').allTextContents(), ['Nová skladba', 'Poslední vlak']);
         await page.locator('#move-cancel').click();
-        await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít úsek/ }).first().click();
+        await page.locator('.linked-recordings').getByRole('button', { name: 'Otevřít v looperu', exact: true }).first().click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         assert.equal(await page.locator('body').getAttribute('data-workspace'), 'songs');
-        assert.equal(await page.locator('#bn-skladby').getAttribute('aria-pressed'), 'true', 'The mobile dock stays on Songs while the interval plays');
-        assert.equal(await page.locator('#bn-zkousky').getAttribute('aria-pressed'), 'false');
+        await verifyMobileNavigation('songs');
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
         await page.waitForFunction(() => window.Vz2Player.getState()?.position >= 4.9);
         assert.equal(await page.evaluate(() => window.Vz2Player.getState()?.id), '11');
@@ -764,7 +1902,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const songClip = page.locator('.linked-recordings .linked-recording-card');
         await songClip.locator('.recording-toggle').click();
         assert.equal(await songClip.locator('audio').count(), 1, 'The song clip has a full inline player');
-        await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít nahrávku/ }).click();
+        await songClip.getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.id === '13');
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října', 'Opening the player keeps the rehearsal folder');
         await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít ve skladbě/ }).click();

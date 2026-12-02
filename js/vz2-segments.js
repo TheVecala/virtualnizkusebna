@@ -4,17 +4,15 @@
     const make = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     let catalog = null, selectedIds = new Set(), selection = null, loadedAudio = null, loadSerial = 0, playSerial = 0, animation = null;
     let audioSource = null;
-    const audio = $('segments-audio');
+    const audio = $('segments-audio'), workspace = $('segments-workspace');
+    if (!audio) return;
+    const collectionDialog = $('segments-collection-dialog');
+    const filterKinds = collectionDialog.querySelectorAll('[data-collection-filter-kind]');
+    const selectedCollectionIds = new Set();
+    let collections = new Map(), collectionKind = 'all';
     const panel = window.Vz2SegmentsPanel.mount($('segments-panel'), {
         onSelect: value => select(value, false, true),
         onSeek: seekPosition,
-        onZoomChange(zoom) {
-            const select = $('segments-zoom');
-            select.querySelector('[data-custom]')?.remove();
-            const existing = [...select.options].find(o => Math.abs(Number(o.value) - zoom) < .001);
-            if (existing) select.value = existing.value;
-            else { const option = new Option(zoom.toFixed(1) + '×', String(zoom)); option.dataset.custom = ''; select.add(option); select.value = option.value; }
-        },
         onActivate(value) { select(value); if (!$('segments-play').disabled) play(); }
     });
     function status(text, error = false) { $('segments-status').textContent = text; $('segments-status').classList.toggle('is-error', error); }
@@ -25,15 +23,48 @@
         return data;
     }
     function available() {
-        return (catalog?.recordings || []).filter(r => r.lifecycle === 'active' && catalog.collections.some(c => String(c.id) === String(r.collection_id) && ['active', 'archived'].includes(c.lifecycle)));
+        return (catalog?.recordings || []).filter(r => r.lifecycle === 'active' && ['active', 'archived'].includes(collections.get(String(r.collection_id))?.lifecycle));
     }
-    function collectionName(r) { return catalog.collections.find(c => String(c.id) === String(r.collection_id))?.title || ''; }
     function matches(r) {
+        const id = String(r.collection_id), collection = collections.get(id);
+        const matchesCollection = selectedCollectionIds.size ? selectedCollectionIds.has(id)
+            : collectionKind === 'all' || collection?.kind === collectionKind;
         const query = $('segments-search').value.trim().toLocaleLowerCase('cs');
-        return (!$('segments-collection').value || String(r.collection_id) === $('segments-collection').value)
-            && (!query || (M.name(r) + ' ' + r.title + ' ' + collectionName(r)).toLocaleLowerCase('cs').includes(query));
+        return matchesCollection && (!query || [M.name(r), r.title, collection?.title].join(' ').toLocaleLowerCase('cs').includes(query));
     }
-    function stop() { window.Vz2TimestampPlayback.stop(); ++playSerial; audio.pause(); cancelAnimationFrame(animation); animation = null; }
+    function updateCollectionFilter() {
+        let label;
+        for (const button of filterKinds) {
+            const active = !selectedCollectionIds.size && button.dataset.collectionFilterKind === collectionKind;
+            button.setAttribute('aria-pressed', String(active));
+            if (active) label = button.textContent;
+        }
+        if (selectedCollectionIds.size === 1) label = collections.get([...selectedCollectionIds][0])?.title;
+        else if (selectedCollectionIds.size > 1) label = 'Vybráno ' + selectedCollectionIds.size;
+        $('segments-collection-value').textContent = label;
+        for (const input of collectionDialog.querySelectorAll('input[type=checkbox]')) input.checked = selectedCollectionIds.has(input.value);
+    }
+    function loadCollectionChoices(rows) {
+        const ids = new Set(rows.map(r => String(r.collection_id)));
+        for (const id of selectedCollectionIds) if (!ids.has(id)) selectedCollectionIds.delete(id);
+        const groups = { song: $('segments-song-choices'), rehearsal: $('segments-rehearsal-choices') };
+        Object.values(groups).forEach(group => group.replaceChildren());
+        for (const [id, collection] of collections) {
+            if (!ids.has(id) || !groups[collection.kind]) continue;
+            const label = make('label'), input = make('input');
+            input.type = 'checkbox'; input.value = id;
+            label.append(input, make('span', collection.title));
+            groups[collection.kind].append(label);
+        }
+        for (const group of Object.values(groups)) {
+            if (!group.childElementCount) group.append(make('p', 'Žádné položky s nahrávkami.'));
+        }
+        updateCollectionFilter();
+    }
+    function stopRange() {
+        if (window.Vz2TimestampPlayback.state()?.adapter === adapter) window.Vz2TimestampPlayback.stop();
+    }
+    function stop() { stopRange(); ++playSerial; audio.pause(); cancelAnimationFrame(animation); animation = null; }
     function clearSelection() {
         stop(); selection = null; loadedAudio = null; audioSource?.release(); audioSource = null; audio.removeAttribute('src'); audio.load();
         $('segments-selection').hidden = true; panel.clearSelection();
@@ -51,14 +82,14 @@
                 if (selection && !selectedIds.has(String(selection.recording_id))) clearSelection();
                 render();
             };
-            const text = make('span'); text.append(make('strong', M.name(r)), make('small', collectionName(r) + ' · ' + (r.duration_ms == null ? 'délka neznámá' : M.format(r.duration_ms))));
+            const text = make('span'); text.append(make('strong', M.name(r)), make('small', (collections.get(String(r.collection_id))?.title || '') + ' · ' + (r.duration_ms == null ? 'délka neznámá' : M.format(r.duration_ms))));
             label.append(input, text); host.append(label);
         }
         if (!host.childElementCount) host.append(make('p', 'Žádná nahrávka neodpovídá filtru.'));
         $('segments-count').textContent = selectedIds.size + ' vybráno / ' + available().length;
     }
     function options() {
-        return { color: $('segments-color').value, scale: $('segments-scale').value, zoom: Number($('segments-zoom').value),
+        return { color: $('segments-color').value, scale: $('segments-scale').value,
             wave: $('segments-wave').checked, compact: $('segments-compact').checked,
             labels: $('segments-labels').checked, takes: $('segments-takes').checked, passages: $('segments-passages').checked, notes: $('segments-notes').checked };
     }
@@ -97,7 +128,7 @@
     function selectedFile() { return selection?.recording.kind === 'single' ? selection.recording.files?.[0] : null; }
     function select(value, refresh = false, keepPlayback = false) {
         if (!refresh) {
-            if (keepPlayback && String(selection?.recording_id) === String(value.recording_id)) window.Vz2TimestampPlayback.stop();
+            if (keepPlayback && String(selection?.recording_id) === String(value.recording_id)) stopRange();
             else stop();
         } selection = value; const { recording: r, segment: s } = value;
         const file = selectedFile();
@@ -106,11 +137,13 @@
         $('segments-selection').hidden = false;
         $('segments-selected-title').textContent = s.label;
         $('segments-selected-info').textContent = [M.name(r), s.song_title].filter(Boolean).join(' · ');
-        $('segments-selected-time').textContent = M.format(s.start_ms) + (s.end_ms === null ? ' · bod' : ' – ' + M.format(s.end_ms));
+        $('segments-selected-time').textContent = s.kind === 'recording' && s.end_ms === null
+            ? 'Délka neznámá' : M.format(s.start_ms) + (s.end_ms === null ? ' · bod' : ' – ' + M.format(s.end_ms));
         $('segments-selected-body').textContent = s.boundary === 'derived' ? 'Pasáž končí na následující hranici nebo na konci úseku či nahrávky.' : s.boundary === 'open' ? 'Začátek zatím nemá spárovaný konec.' : '';
         $('segments-play').disabled = !file?.url; audio.hidden = !file?.url;
         $('segments-loop').disabled = s.end_ms === null; if (s.end_ms === null) $('segments-loop').checked = false;
         const params = new URLSearchParams({ v: '2', collection_id: r.collection_id, recording_id: r.id, view: r.kind === 'multitrack' ? 'mixer' : 'looper', time_ms: Math.round(s.start_ms) });
+        if (workspace && r.kind === 'single') params.set('workspace', 'segments');
         $('segments-open').href = 'index.php?' + params;
         $('segments-open').textContent = r.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v looperu';
         $('segments-audio-status').textContent = r.kind === 'multitrack' ? 'Vícestopou nahrávku přehrajete v mixéru.' : file?.url ? loadedAudio ? 'Připraveno k přehrávání od vybrané značky.' : 'Audio se načte až po spuštění přehrávání.' : 'Audio není dostupné; značky zůstávají zobrazené.';
@@ -128,10 +161,10 @@
         const { recording_id, recording, time_ms, segment_id } = value;
         const segment = selection?.segment;
         if (String(selection?.recording_id) !== String(recording_id) || !segment || !segment_id && (time_ms < segment.start_ms || segment.end_ms != null && time_ms >= segment.end_ms)) {
-            select({ recording_id, recording, segment: { id: 'recording', kind: 'recording', label: 'Celá nahrávka', start_ms: 0, end_ms: recording.duration_ms ?? null } }, false, true);
+            select({ recording_id, recording, segment: M.wholeRecording(recording.duration_ms) }, false, true);
         }
         selection.time_ms = time_ms;
-        window.Vz2TimestampPlayback.stop();
+        stopRange();
         if (loadedAudio === selectedFile()?.url && audio.readyState > 0) audio.currentTime = time_ms / 1000;
         panel.setPlayhead(recording_id, time_ms);
     }
@@ -153,7 +186,7 @@
             await window.Vz2TimestampPlayback.play(adapter, { ...value.segment, recording_id: value.recording_id }, {
                 repeat: $('segments-loop').checked, onError: text => { $('segments-audio-status').textContent = text; }
             });
-            if (token !== playSerial) return;
+            if (token !== playSerial) { if (audio.paused) stopRange(); return; }
             if (value.time_ms != null) audio.currentTime = value.time_ms / 1000;
             $('segments-audio-status').textContent = value.segment.end_ms === null ? 'Přehrávání od vybrané značky.' : 'Přehrávání vybraného úseku.';
             $('segments-audio-status').textContent += audioSource?.local ? ' Ze zařízení.' : ' Ze sítě.';
@@ -167,22 +200,46 @@
     });
     audio.addEventListener('error', () => { $('segments-audio-status').textContent = 'Audio se nepodařilo načíst. Zkuste ho otevřít v přehrávači.'; });
     $('segments-play').onclick = play;
+    function openLinkedSegment(refreshOnMissing = false) {
+        if (!workspace || workspace.hidden || !catalog) return false;
+        const params = new URLSearchParams(location.search);
+        const segmentId = params.get('segment_id'), recordingId = params.get('recording_id');
+        if (!segmentId || !recordingId) return false;
+        const recording = available().find(r => String(r.id) === recordingId);
+        if (recording) {
+            if ($('segments-view').value === 'single') selectedIds.clear();
+            selectedIds.add(recordingId);
+            render();
+            if (panel.select(recordingId, segmentId)) {
+                if ($('segments-status').classList.contains('is-error')) status('');
+                $('segments-selection').scrollIntoView({ block: 'nearest' });
+                return true;
+            }
+        }
+        if (refreshOnMissing && !$('segments-reload').disabled) {
+            void load();
+            return true;
+        }
+        clearSelection();
+        status('Odkazovaný úsek už není dostupný.', true);
+        return Boolean(recording);
+    }
     async function load() {
         const serial = ++loadSerial; $('segments-reload').disabled = true; status('Načítám nahrávky…');
         try {
             const data = await get('php/ajax/vz2.php?action=catalog');
             if (serial !== loadSerial) return;
             clearSelection(); catalog = data; panel.clearWaveforms();
+            collections = new Map(data.collections.map(collection => [String(collection.id), collection]));
             const rows = available(); selectedIds = new Set([...selectedIds].filter(id => rows.some(r => String(r.id) === id)));
             const requested = new URLSearchParams(location.search).get('recording_id');
             if (!selectedIds.size) {
                 const first = rows.find(r => String(r.id) === requested) || rows.find(r => r.timestamps?.some(t => t.kind === 'song_start')) || rows[0];
                 if (first) selectedIds.add(String(first.id));
             }
-            const filter = $('segments-collection'), old = filter.value; filter.replaceChildren(new Option('Všechny', ''));
-            catalog.collections.filter(c => rows.some(r => String(r.collection_id) === String(c.id))).forEach(c => filter.append(new Option(c.title, c.id)));
-            filter.value = [...filter.options].some(o => o.value === old) ? old : '';
-            render(); status(rows.length ? 'Společné časové značky · ' + rows.length + ' nahrávek' : 'Zatím nejsou žádné nahrávky.');
+            loadCollectionChoices(rows);
+            status(rows.length ? 'Společné časové značky · ' + rows.length + ' nahrávek' : 'Zatím nejsou žádné nahrávky.');
+            if (!openLinkedSegment()) render();
         } catch (e) { if (serial === loadSerial) status(e.message + (catalog ? ' Zobrazená data jsou z předchozího načtení.' : ' Zkuste Obnovit data.'), true); }
         finally { if (serial === loadSerial) $('segments-reload').disabled = false; }
     }
@@ -191,8 +248,29 @@
         if ($('segments-view').value === 'single' && selectedIds.size > 1) selectedIds = new Set([[...selectedIds][0]]);
         if (selection && !selectedIds.has(String(selection.recording_id))) clearSelection(); render();
     };
-    for (const key of ['color', 'scale', 'zoom', 'wave', 'compact', 'labels', 'takes', 'passages', 'notes']) $('segments-' + key).onchange = render;
-    $('segments-search').oninput = list; $('segments-collection').onchange = list;
+    for (const key of ['color', 'scale', 'wave', 'compact', 'labels', 'takes', 'passages', 'notes']) $('segments-' + key).onchange = render;
+    $('segments-search').oninput = list;
+    $('segments-collection').onclick = () => collectionDialog.showModal();
+    $('segments-collection-close').onclick = () => collectionDialog.close();
+    collectionDialog.addEventListener('click', e => {
+        const button = e.target.closest('[data-collection-filter-kind]');
+        if (button) {
+            collectionKind = button.dataset.collectionFilterKind;
+            selectedCollectionIds.clear();
+            updateCollectionFilter(); list();
+        } else if (e.target === collectionDialog) {
+            const { left, right, top, bottom } = collectionDialog.getBoundingClientRect();
+            if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) collectionDialog.close();
+        }
+    });
+    collectionDialog.addEventListener('change', e => {
+        const input = e.target;
+        if (!input.matches('input[type=checkbox]')) return;
+        collectionKind = 'all';
+        if (input.checked) selectedCollectionIds.add(input.value);
+        else selectedCollectionIds.delete(input.value);
+        updateCollectionFilter(); list();
+    });
     $('segments-select-all').onclick = () => { available().filter(matches).forEach(r => selectedIds.add(String(r.id))); render(); };
     $('segments-select-none').onclick = () => { selectedIds.clear(); clearSelection(); render(); };
     document.addEventListener('vz2:timestamps-updated', e => {
@@ -231,7 +309,7 @@
     };
     $('segments-loop').onchange = () => {
         const state = window.Vz2TimestampPlayback.state();
-        if (state && selection) state.repeat = $('segments-loop').checked && selection.segment.end_ms !== null;
+        if (state?.adapter === adapter && selection) state.repeat = $('segments-loop').checked && selection.segment.end_ms !== null;
     };
     $('segments-edit').onclick = () => edit(selection?.segment.kind, true);
     $('segments-finish').onclick = () => edit(selection?.segment.kind, true, true);
@@ -249,11 +327,27 @@
         } catch (e) { status(e.message, true); }
     };
     document.addEventListener('vz2:timestamp-selected', e => {
-        if (!e.detail || (selection?.recording_id === e.detail.recording_id && selection?.segment.id === e.detail.item_id)) return;
+        if (workspace?.hidden) return;
+        if (!e.detail || (String(selection?.recording_id) === String(e.detail.recording_id) && selection?.segment.id === e.detail.item_id)) return;
         panel.select(e.detail.recording_id, e.detail.item_id);
     });
-    const downloads = window.Vz2DownloadsPanel.mount($('segments-downloads').querySelector('div'), () => catalog);
-    $('segments-downloads').addEventListener('toggle', () => { if ($('segments-downloads').open) downloads.open(); });
+    const downloadsDisclosure = $('segments-downloads');
+    if (downloadsDisclosure) {
+        const downloads = window.Vz2DownloadsPanel.mount(downloadsDisclosure.querySelector('div'), () => catalog);
+        downloadsDisclosure.addEventListener('toggle', () => { if (downloadsDisclosure.open) downloads.open(); });
+    }
     window.addEventListener('pagehide', () => { stop(); audioSource?.release(); });
-    void load();
+    if (workspace) {
+        document.addEventListener('vz2:segments-open-looper', stop);
+        document.addEventListener('vz2:segments-route', () => openLinkedSegment(true));
+        document.addEventListener('vz2:workspace-changed', e => {
+            if (e.detail.workspace === 'segments') {
+                if (!catalog && !$('segments-reload').disabled) void load();
+            } else {
+                if (collectionDialog.open) collectionDialog.close();
+                if (!audio.paused || selection) stop();
+            }
+        });
+        if (!workspace.hidden) void load();
+    } else void load();
 })();
