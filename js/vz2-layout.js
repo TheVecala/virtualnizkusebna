@@ -15,9 +15,17 @@
     const isCollection = () => ['songs', 'rehearsals'].includes(activeWorkspace);
     const availableIds = () => ids;
     const panelName = id => collectionKind === 'rehearsal' && id === 'lyrics' ? 'Zápis ze zkoušky'
-        : collectionKind === 'rehearsal' && id === 'tablature' ? 'Začátky skladeb' : names[id];
+        : collectionKind === 'rehearsal' && id === 'tablature' ? 'Časové značky' : names[id];
     const surfaces = new Map([...document.querySelectorAll('[data-workspace]')].map(panel => [panel.dataset.workspace, panel]));
+    const isAuxiliaryWorkspace = key => key !== 'panels' && surfaces.has(key);
     const fullscreenHandlers = new WeakMap();
+    const player = $('player-shell'), workspace = $('workspace');
+    const sidebar = $('sidebar-slot'), catalogDialog = $('catalog-dialog'), dialogSlot = $('catalog-dialog-slot');
+    const catalogOpeners = [$('catalog-picker'), $('sidebar-open')];
+    const playerPositions = player.querySelectorAll('.player-position-button');
+    const playerPosition = { looper: workspace.dataset.playerPosition, mixer: 'top' };
+    const playerKind = () => player.dataset.mode === 'mixer' ? 'mixer' : 'looper';
+    const mixerInWorkspace = () => desktop.matches && playerKind() === 'mixer';
     function setPanelFullscreen(panel) {
         if (fullscreenPanel === panel) panel = null;
         if (fullscreenPanel) {
@@ -27,7 +35,7 @@
         }
         fullscreenPanel = panel;
         if (panel) {
-            document.querySelectorAll('#looper-options[open], #history-options[open], .shell-menu[open], .actions-menu[open], .collection-menu[open]').forEach(menu => menu.open = false);
+            document.querySelectorAll('#looper-options[open], .shell-menu[open], .actions-menu[open], .collection-menu[open]').forEach(menu => menu.open = false);
             panel.classList.add('panel-fullscreen');
             updateFullscreenButton(panel, true);
             fullscreenHandlers.get(panel)?.enter?.();
@@ -37,8 +45,11 @@
     function updateFullscreenButton(panel, active) {
         const control = panel.querySelector('.panel-fullscreen-button');
         if (!control) return;
-        const label = active ? 'Ukončit celou obrazovku' : 'Celá obrazovka';
-        control.setAttribute('aria-label', label + ': ' + panel.getAttribute('aria-label'));
+        const label = panel === player && mixerInWorkspace()
+            ? (active ? 'Obnovit předchozí polohu' : 'Celá plocha')
+            : (active ? 'Ukončit celou obrazovku' : 'Celá obrazovka');
+        const name = panel.getAttribute('aria-label') || $(panel.getAttribute('aria-labelledby'))?.textContent;
+        control.setAttribute('aria-label', name ? label + ': ' + name : label);
         control.setAttribute('aria-pressed', String(active));
         control.title = label;
         control.firstElementChild.className = active ? 'ti ti-minimize' : 'ti ti-maximize';
@@ -47,7 +58,7 @@
         const header = panel.querySelector(':scope > .panel-header, :scope > .player-header');
         if (!header) return;
         const existing = header.querySelector('.panel-fullscreen-button');
-        if (existing?.dataset.fullscreenBound) return;
+        if (existing?.dataset.fullscreenBound) return existing;
         const control = existing || document.createElement('button');
         control.type = 'button'; control.className = 'panel-fullscreen-button';
         const icon = document.createElement('i'); icon.className = 'ti ti-maximize'; icon.setAttribute('aria-hidden', 'true');
@@ -58,6 +69,22 @@
             header.append(control);
         }
         updateFullscreenButton(panel, false);
+        return control;
+    }
+    function addPanelControls(panel, key) {
+        const fullscreen = addFullscreenButton(panel);
+        const reload = document.createElement('button');
+        reload.id = key + '-reload';
+        reload.type = 'button';
+        reload.className = 'panel-refresh-button';
+        reload.title = 'Obnovit data';
+        reload.setAttribute('aria-label', reload.title);
+        reload.innerHTML = '<svg class="section-icon" aria-hidden="true"><use href="#section-icon-refresh"/></svg>';
+        const group = document.createElement('div');
+        group.className = 'panel-view-controls';
+        fullscreen.before(group);
+        group.append(reload, fullscreen);
+        return group;
     }
     const states = {
         song: {
@@ -74,37 +101,132 @@
     let state = states.song;
     function save(mode) { try { localStorage.setItem(prefix + collectionKind + ':' + mode, JSON.stringify(state[mode])); } catch (_) { /* Keep the in-memory choice. */ } }
     function mode() { return desktop.matches ? 'desktop' : mobile.matches ? 'mobile' : 'tablet'; }
-    let catalogOpenedOnDesktop = false;
+    function setCatalogExpanded(open) {
+        catalogOpeners.forEach(control => control.setAttribute('aria-expanded', String(open)));
+    }
     function closeCatalog() {
-        catalogOpenedOnDesktop = false;
-        if ($('catalog-dialog').open) $('catalog-dialog').close();
-        $('catalog-picker').setAttribute('aria-expanded', 'false');
+        if (catalogDialog.open) catalogDialog.close();
+        setCatalogExpanded(false);
     }
     function placeCatalog() {
-        if (!$('catalog-dialog').open) return;
+        if (!catalogDialog.open || mobile.matches) return;
         const anchor = $('catalog-picker').getBoundingClientRect();
         const viewportTop = window.visualViewport?.offsetTop || 0;
         const height = window.visualViewport?.height || innerHeight;
-        const lower = viewportTop + height - (mobile.matches && height > 500 ? $('mobile-sections-dock').offsetHeight + 8 : 8);
+        const lower = viewportTop + height - 8;
         const top = Math.max(viewportTop + 8, Math.min(anchor.bottom + 6, lower - 120));
         const available = Math.max(40, lower - top);
-        $('catalog-dialog').style.setProperty('--catalog-top', top + 'px');
-        $('catalog-dialog').style.setProperty('--catalog-height', available + 'px');
-        $('catalog-dialog').style.setProperty('--catalog-left', Math.max(8, Math.min(anchor.left, innerWidth - 428)) + 'px');
+        catalogDialog.style.setProperty('--catalog-top', top + 'px');
+        catalogDialog.style.setProperty('--catalog-height', available + 'px');
+        catalogDialog.style.setProperty('--catalog-left', Math.max(8, Math.min(anchor.left, innerWidth - 428)) + 'px');
     }
     function openCatalog() {
-        if (!isCollection()) return;
-        if ($('catalog-dialog').open) { closeCatalog(); return; }
-        catalogOpenedOnDesktop = desktop.matches;
-        $('catalog-dialog-slot').append($('sidebar'));
-        $('catalog-dialog').showModal();
-        $('catalog-picker').setAttribute('aria-expanded', 'true');
+        if (desktop.matches || (!mobile.matches && !isCollection())) return;
+        if (catalogDialog.open) { closeCatalog(); return; }
+        catalogDialog.showModal();
+        setCatalogExpanded(true);
         placeCatalog();
-        ($('collections').querySelector('.collection > button') || $('create-collection-open') || $('catalog-close')).focus();
+        const focus = mobile.matches ? $('sidebar-close')
+            : $('collections').querySelector('.collection > button') || $('create-collection-open') || $('catalog-close');
+        focus.focus({ preventScroll: true });
     }
-    function moveControls(id, slot) { const control = $(id), target = $(slot); if (control.parentElement !== target) target.append(control); }
+    function moveControls(id, slot) {
+        const control = $(id), target = $(slot);
+        if (control && control.parentElement !== target) target.append(control);
+    }
+    function selectSidebarTab(tabList, selected) {
+        for (const tab of tabList.querySelectorAll('[role=tab]')) {
+            const active = tab === selected;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            $(tab.getAttribute('aria-controls')).hidden = !active;
+        }
+        $('tool-sidebar-slot').scrollTop = 0;
+    }
+    function setSidebarTabs(tabList, enabled) {
+        for (const tab of tabList.querySelectorAll('[role=tab]')) {
+            const panel = $(tab.getAttribute('aria-controls'));
+            if (enabled) {
+                panel.setAttribute('role', 'tabpanel');
+                panel.setAttribute('aria-labelledby', tab.id);
+            } else {
+                panel.removeAttribute('role');
+                panel.removeAttribute('aria-labelledby');
+                panel.hidden = false;
+            }
+        }
+        if (enabled) selectSidebarTab(tabList, tabList.querySelector('[aria-selected=true]'));
+        tabList.hidden = !enabled;
+    }
+    function placeSegmentsControls(inSidebar) {
+        moveControls('segments-controls', inSidebar ? 'tool-sidebar-slot' : 'segments-controls-slot');
+        const tabs = $('segments-tabs');
+        if (tabs.hidden === !inSidebar) return;
+        const recordings = $('segments-recordings-pane'), settings = $('segments-settings-pane');
+        const toolbar = $('segments-toolbar'), options = $('segments-display-options');
+        const sources = $('segments-sources'), sourceTools = $('segments-source-tools'), list = $('segments-recordings');
+        sources.hidden = inSidebar;
+        if (inSidebar) {
+            moveControls('segments-count', 'segments-picker-count-slot');
+            recordings.append(sourceTools, list);
+            settings.append(toolbar, options);
+        } else {
+            sources.querySelector('summary').append($('segments-count'));
+            sources.append(sourceTools, list);
+            recordings.before(toolbar);
+            recordings.after(options);
+        }
+        setSidebarTabs(tabs, inSidebar);
+        if (!inSidebar) settings.hidden = true;
+    }
+    function placeOverviewControls(inSidebar) {
+        moveControls('overview-controls', inSidebar ? 'tool-sidebar-slot' : 'overview-controls-slot');
+        const tabs = $('overview-tabs');
+        if (tabs.hidden === !inSidebar) return;
+        $('overview-filters').open = inSidebar;
+        setSidebarTabs(tabs, inSidebar);
+    }
+    function placeSidebar() {
+        if (mobile.matches && sidebar.parentElement !== dialogSlot) {
+            closeCatalog();
+            dialogSlot.append(sidebar);
+        } else if (!mobile.matches && sidebar.parentElement === dialogSlot) {
+            closeCatalog();
+            workspace.before(sidebar);
+        }
+        const asideSlot = desktop.matches || mobile.matches ? sidebar : dialogSlot;
+        if ($('sidebar').parentElement !== asideSlot) {
+            closeCatalog();
+            asideSlot.append($('sidebar'));
+        }
+        sidebar.hidden = !desktop.matches && !mobile.matches;
+        const catalogHeader = $('catalog-heading-mobile').parentElement;
+        if (mobile.matches && catalogHeader.parentElement !== $('sidebar-drawer-header')) $('sidebar-close').before(catalogHeader);
+        else if (!mobile.matches && catalogHeader.parentElement !== $('sidebar')) $('sidebar').prepend(catalogHeader);
+        const navigation = $('workspace-navigation');
+        const ideas = $('show-ideas');
+        if (desktop.matches || mobile.matches) {
+            const slot = mobile.matches ? $('mobile-dock') : sidebar;
+            const menu = document.querySelector('.shell-menu nav');
+            if (ideas.parentElement !== menu) menu.prepend(ideas);
+            if (navigation.parentElement !== slot) slot.prepend(navigation);
+        } else if (navigation.parentElement !== $('topbar')) {
+            navigation.append(ideas);
+            document.querySelector('.topbar-account').before(navigation);
+        }
+    }
+    function updatePlayerPosition() {
+        const full = fullscreenPanel === player;
+        const kind = playerKind();
+        const position = desktop.matches ? playerPosition[kind] : kind === 'looper' ? 'bottom' : 'top';
+        if (workspace.dataset.playerPosition !== position) workspace.dataset.playerPosition = position;
+        $('workspace-frame').inert = full && mixerInWorkspace();
+        updateFullscreenButton(player, full);
+        playerPositions.forEach(button => button.setAttribute('aria-pressed',
+            String(!full && button.dataset.playerPosition === workspace.dataset.playerPosition)));
+    }
     function apply() {
-        if (desktop.matches && $('catalog-dialog').open && !catalogOpenedOnDesktop) closeCatalog();
+        if (desktop.matches && catalogDialog.open) closeCatalog();
         const current = mode(), shown = current === 'mobile' ? [state.mobile] : state[current], collection = isCollection();
         $('panel-lyrics').setAttribute('aria-label', panelName('lyrics'));
         $('panel-lyrics').querySelector('.panel-header h2').textContent = panelName('lyrics');
@@ -120,7 +242,7 @@
             control.title = panelName('lyrics');
         });
         document.querySelectorAll('[data-desktop-panel="tablature"], [data-mobile-panel="tablature"]').forEach(control => {
-            const label = collectionKind === 'rehearsal' ? 'Začátky' : 'Mapa';
+            const label = collectionKind === 'rehearsal' ? 'Značky' : 'Mapa';
             const text = control.querySelector('.section-button-label');
             if (text) text.textContent = label;
             control.setAttribute('aria-label', panelName('tablature'));
@@ -130,7 +252,7 @@
             option.textContent = panelName(option.value);
             option.hidden = option.disabled = !availableIds().includes(option.value);
         });
-        if (fullscreenPanel && fullscreenPanel.id !== 'player-shell') {
+        if (fullscreenPanel && fullscreenPanel !== player) {
             const surface = fullscreenPanel.closest('[data-workspace]')?.dataset.workspace;
             if ((surface === 'panels' ? !collection : surface !== activeWorkspace) ||
                 (fullscreenPanel.dataset.panel && !shown.includes(fullscreenPanel.dataset.panel))) setPanelFullscreen(null);
@@ -140,16 +262,25 @@
         document.body.dataset.collectionKind = collectionKind;
         surfaces.forEach((panel, key) => panel.hidden = key === 'panels' ? !collection : key !== activeWorkspace);
         $('collection-header').hidden = !collection;
-        $('sidebar-slot').hidden = !collection;
+        $('desktop-panels').hidden = !desktop.matches;
+        $('sidebar').hidden = !collection;
         $('song-workspace').setAttribute('aria-label', collectionKind === 'rehearsal' ? 'Pracovní plocha zkoušky' : 'Pracovní plocha skladby');
         document.querySelectorAll('[data-workspace-target]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.workspaceTarget === activeWorkspace)));
         const label = collectionKind === 'rehearsal' ? 'Zkoušky' : 'Skladby';
         $('catalog-heading').textContent = $('collection-kind-label').textContent = label;
-        $('catalog-heading-mobile').textContent = label;
+        const surface = surfaces.get(activeWorkspace);
+        $('catalog-heading-mobile').textContent = collection ? label : $(surface.getAttribute('aria-labelledby')).textContent;
+        const create = $('create-collection-open');
+        if (create) create.hidden = !collection;
+        $('sidebar-open').hidden = ideasOpen;
         $('collection-kind-inline').textContent = collectionKind === 'rehearsal' ? 'Zkouška:' : 'Skladba:';
         $('collection-kind-icon').className = 'ti ' + (collectionKind === 'rehearsal' ? 'ti-microphone' : 'ti-music');
-        $('catalog-dialog').setAttribute('aria-label', label);
-        $('catalog-picker').title = collectionKind === 'rehearsal' ? 'Vybrat zkoušku' : 'Vybrat skladbu';
+        catalogDialog.setAttribute('aria-label', mobile.matches ? 'Levý panel' : label);
+        const picker = $('catalog-picker'), titleName = $('collection-title-name');
+        picker.title = collectionKind === 'rehearsal' ? 'Vybrat zkoušku' : 'Vybrat skladbu';
+        picker.hidden = desktop.matches;
+        if (desktop.matches && titleName.parentElement === picker) picker.before(titleName);
+        else if (!desktop.matches && titleName.parentElement !== picker) picker.querySelector('.catalog-chevron').before(titleName);
         const mobilePanels = $('mobile-panels');
         mobilePanels.hidden = !collection || !mobile.matches;
         $('mobile-sections-dock').hidden = mobilePanels.hidden;
@@ -159,12 +290,20 @@
             const header = $('panel-' + state.mobile).querySelector('.panel-header');
             if (collectionHeading.parentElement !== header) header.prepend(collectionHeading);
         } else if (collectionHeading.parentElement !== collectionHeader) collectionHeader.prepend(collectionHeading);
-        // Move the existing controls, preserving values and listeners at every breakpoint.
-        moveControls('desktop-panels', 'sidebar');
-        moveControls('history-controls', 'history-controls-slot');
-        moveControls('ideas-controls', 'ideas-controls-slot');
-        $('history-controls').hidden = activeWorkspace !== 'history';
-        $('ideas-controls').hidden = activeWorkspace !== 'ideas';
+        placeSidebar();
+        updatePlayerPosition();
+        const historyInSidebar = (desktop.matches || mobile.matches) && fullscreenPanel !== $('history-workspace');
+        const historySlot = historyInSidebar ? 'history-sidebar-slot' : 'history-controls-slot';
+        if ($('history-controls').parentElement !== $(historySlot)) {
+            moveControls('history-controls', historySlot);
+            $('history-filter').open = historyInSidebar;
+        }
+        $('history-sidebar-slot').hidden = !historyInSidebar || activeWorkspace !== 'history';
+        const toolInSidebar = (desktop.matches || mobile.matches) && ['segments', 'overview'].includes(activeWorkspace)
+            && fullscreenPanel !== surfaces.get(activeWorkspace);
+        placeSegmentsControls(toolInSidebar && activeWorkspace === 'segments');
+        placeOverviewControls(toolInSidebar && activeWorkspace === 'overview');
+        $('tool-sidebar-slot').hidden = !toolInSidebar;
         document.querySelectorAll('[data-idea-section]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.ideaSection === ideaSection)));
         document.querySelectorAll('[data-idea-panel]').forEach(panel => panel.hidden = panel.dataset.ideaPanel !== ideaSection);
         ids.forEach(id => {
@@ -186,12 +325,15 @@
             b.hidden = !availableIds().includes(b.dataset.mobilePanel);
             b.setAttribute('aria-pressed', String(b.dataset.mobilePanel === state.mobile));
         });
-        const slot = $(desktop.matches && !$('catalog-dialog').open ? 'sidebar-slot' : 'catalog-dialog-slot');
-        if ($('sidebar').parentElement !== slot) { closeCatalog(); slot.append($('sidebar')); }
         placeCatalog();
     }
+    playerPositions.forEach(button => button.addEventListener('click', () => {
+        playerPosition[playerKind()] = button.dataset.playerPosition;
+        if (fullscreenPanel === player) setPanelFullscreen(null);
+        else updatePlayerPosition();
+    }));
     ids.forEach(id => {
-        addFullscreenButton($('panel-' + id));
+        const controls = addPanelControls($('panel-' + id), id);
         const select = document.createElement('select');
         for (const [value, label] of Object.entries(names)) { const o = document.createElement('option'); o.value = value; o.textContent = label; select.append(o); }
         select.addEventListener('change', async () => {
@@ -202,7 +344,7 @@
             $('panel-' + next).querySelector('select').focus({ preventScroll: true });
         });
         const header = $('panel-' + id).querySelector('.panel-header');
-        header.insertBefore(select, header.querySelector('.panel-header-actions') || header.querySelector('.panel-fullscreen-button'));
+        header.insertBefore(select, header.querySelector('.panel-header-actions') || controls);
     });
     document.querySelectorAll('[data-desktop-panel]').forEach(b => b.addEventListener('click', async () => {
         const id = b.dataset.desktopPanel;
@@ -214,14 +356,32 @@
         state.mobile = b.dataset.mobilePanel; save('mobile'); apply();
         b.focus({ preventScroll: true });
     }));
-    $('catalog-picker').addEventListener('click', openCatalog);
+    catalogOpeners.forEach(control => control.addEventListener('click', openCatalog));
     $('catalog-close').addEventListener('click', closeCatalog);
-    $('catalog-dialog').addEventListener('click', e => {
-        if (e.target !== $('catalog-dialog')) return;
+    $('sidebar-close').addEventListener('click', closeCatalog);
+    for (const tabList of document.querySelectorAll('.sidebar-tabs')) {
+        const tabs = [...tabList.querySelectorAll('[role=tab]')];
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => selectSidebarTab(tabList, tab));
+            tab.addEventListener('keydown', e => {
+                let target;
+                if (e.key === 'Home') target = tabs[0];
+                else if (e.key === 'End') target = tabs.at(-1);
+                else if (e.key === 'ArrowLeft') target = tabs[(index + tabs.length - 1) % tabs.length];
+                else if (e.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
+                else return;
+                e.preventDefault();
+                selectSidebarTab(tabList, target);
+                target.focus({ preventScroll: true });
+            });
+        });
+    }
+    catalogDialog.addEventListener('click', e => {
+        if (e.target !== catalogDialog) return;
         const rect = e.target.getBoundingClientRect();
         if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) closeCatalog();
     });
-    $('catalog-dialog').addEventListener('close', () => { $('catalog-picker').setAttribute('aria-expanded', 'false'); apply(); });
+    catalogDialog.addEventListener('close', () => { if (!catalogDialog.open) setCatalogExpanded(false); });
     $('create-collection-open')?.addEventListener('click', () => {
         const rehearsal = collectionKind === 'rehearsal';
         $('create-collection-title').textContent = rehearsal ? 'Nová zkouška' : 'Nová skladba';
@@ -238,7 +398,7 @@
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.shell-menu').open = false; });
     document.addEventListener('click', e => { if (!e.target.closest('.shell-menu')) document.querySelector('.shell-menu').open = false; });
-    const menuSelector = '.actions-menu, .collection-menu, #history-options';
+    const menuSelector = '.actions-menu, .collection-menu';
     function placeCollectionMenu(menu) {
         const popover = menu.querySelector('.collection-menu-popover');
         if (!popover || !menu.open) return;
@@ -274,7 +434,7 @@
     window.visualViewport?.addEventListener('resize', () => {
         document.querySelectorAll('.collection-menu[open]').forEach(placeCollectionMenu);
     });
-    $('catalog-dialog').addEventListener('animationend', () => {
+    catalogDialog.addEventListener('animationend', () => {
         document.querySelectorAll('.collection-menu[open]').forEach(placeCollectionMenu);
     });
     document.addEventListener('click', e => {
@@ -282,18 +442,18 @@
     });
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape' || document.querySelector('dialog[open]') || document.querySelector('.player-fullscreen')) return;
-        const menu = document.querySelector('.actions-menu[open], .collection-menu[open], #history-options[open]');
+        const menu = document.querySelector('.actions-menu[open], .collection-menu[open]');
         if (menu) { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); }
     });
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape' || e.defaultPrevented || !fullscreenPanel || document.querySelector('dialog[open]')) return;
-        const menu = fullscreenPanel.querySelector('details[open]:not(.vz2-timestamps)');
+        const menu = fullscreenPanel.querySelector('details[open]:not(.vz2-timestamps, #segments-sources)');
         if (menu) { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); return; }
         const control = fullscreenPanel.querySelector('.panel-fullscreen-button');
         setPanelFullscreen(fullscreenPanel); control.focus({ preventScroll: true }); e.preventDefault();
     });
     document.addEventListener('keydown', e => {
-        if (e.key !== 'Tab' || !fullscreenPanel || document.querySelector('dialog[open]')) return;
+        if (e.key !== 'Tab' || !fullscreenPanel || (fullscreenPanel === player && mixerInWorkspace()) || document.querySelector('dialog[open]')) return;
         const controls = [...fullscreenPanel.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex]')]
             .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
         const first = controls[0], last = controls.at(-1);
@@ -303,15 +463,21 @@
     desktop.addEventListener('change', apply); mobile.addEventListener('change', apply);
     function showWorkspace(key) {
         if (key === 'panels') key = collectionKind === 'rehearsal' ? 'rehearsals' : 'songs';
-        if (!['songs', 'rehearsals', 'history', 'ideas'].includes(key)) return;
+        if (!['songs', 'rehearsals'].includes(key) && !isAuxiliaryWorkspace(key)) return;
         const changed = key !== activeWorkspace;
         activeWorkspace = key; ideasOpen = key === 'ideas';
-        closeCatalog(); apply();
+        if (changed || !mobile.matches) closeCatalog();
+        apply();
         if (changed) document.dispatchEvent(new CustomEvent('vz2:workspace-changed', { detail: { workspace: key } }));
     }
-    function requestWorkspace(key) { document.dispatchEvent(new CustomEvent('vz2:workspace-request', { detail: { workspace: key } })); }
+    function requestWorkspace(workspace, collapsePlayer = false) {
+        document.dispatchEvent(new CustomEvent('vz2:workspace-request', { detail: { workspace, collapsePlayer } }));
+    }
     function hideIdeas() { requestWorkspace(collectionKind === 'rehearsal' ? 'rehearsals' : 'songs'); }
-    document.querySelectorAll('[data-workspace-target]').forEach(control => control.addEventListener('click', () => requestWorkspace(control.dataset.workspaceTarget)));
+    document.querySelectorAll('[data-workspace-target]').forEach(control => control.addEventListener('click', () => {
+        const workspace = control.dataset.workspaceTarget;
+        requestWorkspace(workspace, workspace !== 'ideas');
+    }));
     document.querySelectorAll('[data-idea-section]').forEach(control => control.addEventListener('click', () => {
         ideaSection = control.dataset.ideaSection;
         try { localStorage.setItem(prefix + 'ideas:section', JSON.stringify(ideaSection)); } catch (_) { /* Keep the in-memory choice. */ }
@@ -319,16 +485,16 @@
     }));
     window.addEventListener('resize', placeCatalog);
     window.visualViewport?.addEventListener('resize', placeCatalog);
-    addFullscreenButton($('history-workspace'));
-    addFullscreenButton($('ideas-workspace'));
+    for (const key of ['history', 'ideas', 'segments', 'overview']) addPanelControls(surfaces.get(key), key);
     window.Vz2Layout = {
-        closeCatalog, hideIdeas, showWorkspace,
+        closeCatalog, hideIdeas, showWorkspace, isAuxiliaryWorkspace, updatePlayerPosition,
         getWorkspace: () => activeWorkspace,
         setCollectionKind(kind) { collectionKind = kind === 'rehearsal' ? 'rehearsal' : 'song'; state = states[collectionKind]; apply(); },
         registerFullscreen(panel, handlers = {}) { fullscreenHandlers.set(panel, handlers); addFullscreenButton(panel); },
         exitFullscreen(panel) { if (fullscreenPanel === panel) setPanelFullscreen(null); },
         showIdeas() { showWorkspace('ideas'); },
         revealRecording() {
+            if (desktop.matches && fullscreenPanel === player) setPanelFullscreen(null);
             showWorkspace(collectionKind === 'rehearsal' ? 'rehearsals' : 'songs');
             const current = mode();
             if (current === 'mobile') state.mobile = 'recordings';

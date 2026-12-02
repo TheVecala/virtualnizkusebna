@@ -20,9 +20,7 @@ try {
     $db->begin_transaction(MYSQLI_TRANS_START_READ_ONLY | MYSQLI_TRANS_START_WITH_CONSISTENT_SNAPSHOT);
     try {
         if (!$isData) {
-            $result = ['songs'=>hrani_catalog($db), 'rehearsals'=>hrani_rehearsals($db)];
-        } elseif (isset($_GET['rehearsal'])) {
-            $result = hrani_rehearsal_detail($db, vz2_id($_GET['rehearsal']));
+            $result = hrani_catalog($db);
         } else {
             $songId = vz2_id($_GET['song'] ?? null);
             if (($_GET['content'] ?? '') === 'info') {
@@ -47,8 +45,7 @@ try {
         echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         exit;
     }
-    $songs = $result['songs'];
-    $rehearsals = $result['rehearsals'];
+    $songs = $result;
 } catch (Throwable $error) {
     $status = $error instanceof Vz2Error ? $error->status : 500;
     if (!$isData && $status === 401) {
@@ -68,7 +65,7 @@ try {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10171d">
-  <title>Simple · Virtuální zkušebna</title>
+  <title>Simple</title>
   <link rel="stylesheet" href="css/vz2-song-map-symbol.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-song-map-symbol.css')?>">
   <link rel="stylesheet" href="css/vz2-overview-render.css?v=<?=filemtime(__DIR__.'/css/vz2-overview-render.css')?>">
   <link rel="stylesheet" href="css/hrani.css?v=<?=filemtime(__DIR__.'/css/hrani.css')?>">
@@ -81,25 +78,16 @@ try {
 <body data-layout="overview" data-distance="normal">
   <a class="skip-link" href="#main">Přejít na obsah</a>
   <header class="app-header">
-    <div class="header-leading">
-      <a class="brand" href="simple.php" aria-label="SimpleZkušebna – seznam skladeb"><span class="brand-mark" aria-hidden="true">≋</span> SimpleZkušebna</a>
-      <div class="header-navigation">
-        <span class="header-divider" aria-hidden="true">/</span>
-        <nav class="segmented playing-lists" aria-label="Skladby a zkoušky">
-          <a href="#" id="show-songs" aria-current="page">Skladby</a>
-          <a href="#rehearsals" id="show-rehearsals">Zkoušky</a>
-        </nav>
-      </div>
+    <a class="brand" href="simple.php" aria-label="Simple – seznam skladeb"><span class="brand-mark" aria-hidden="true">≋</span> Simple</a>
+    <div id="song-view-controls" class="segmented content-control" role="group" aria-label="Obsah skladby" hidden>
+      <button type="button" data-song-view="default" aria-pressed="true">Text</button>
+      <button type="button" data-song-view="info" aria-pressed="false">Nahrávky</button>
+      <button type="button" data-song-view="map" aria-pressed="false">Mapa</button>
     </div>
     <button type="button" id="header-menu-toggle" class="header-menu-toggle quiet-button" aria-label="Otevřít menu" aria-controls="header-menu" aria-expanded="false">
       <span aria-hidden="true">☰</span>
     </button>
     <div id="header-menu" class="header-menu">
-      <div id="song-view-controls" class="segmented content-control" role="group" aria-label="Obsah skladby" hidden>
-        <button type="button" data-song-view="default" aria-pressed="true">Text a poznámky</button>
-        <button type="button" data-song-view="info" aria-pressed="false">Všechny informace</button>
-        <button type="button" data-song-view="map" aria-pressed="false">Mapa skladby</button>
-      </div>
       <div class="segmented layout-control" role="group" aria-label="Kompaktnost zobrazení">
         <button type="button" data-layout="compact" aria-pressed="false">Kompaktní</button>
         <button type="button" data-layout="overview" aria-pressed="true">Přehled</button>
@@ -112,7 +100,7 @@ try {
         </div>
         <button type="button" id="fullscreen" class="quiet-button" hidden>Celá obrazovka</button>
       </div>
-      <a class="quiet-button edit-link" href="index.php">Editovat</a>
+      <a class="quiet-button edit-link" href="index.php">Zpět do zkušebny</a>
     </div>
   </header>
   <main id="main" tabindex="-1">
@@ -121,33 +109,6 @@ try {
       <div class="list-columns" aria-hidden="true"><span>Skladba</span><span>Info</span><span>Nahrávky</span></div>
       <div id="song-list" class="song-list"></div>
       <p id="list-empty" class="empty-state" hidden></p>
-    </section>
-    <section id="rehearsal-view" class="rehearsal-list" aria-labelledby="rehearsal-title" hidden>
-      <div class="list-heading"><h1 id="rehearsal-title">Zkoušky</h1><span id="rehearsal-count" class="count"></span></div>
-      <div class="list-columns" aria-hidden="true"><span>Zkouška</span><span>Nahrávky</span></div>
-      <div id="rehearsal-list" class="song-list"></div>
-      <p id="rehearsal-empty" class="empty-state" hidden>Zatím tu nejsou žádné zkoušky.</p>
-    </section>
-    <section id="rehearsal-player" class="rehearsal-player" aria-labelledby="rehearsal-player-title" hidden>
-      <a href="#rehearsals" class="quiet-button">Seznam zkoušek</a>
-      <h1 id="rehearsal-player-title" tabindex="-1"></h1>
-      <p id="rehearsal-player-status" class="empty-state" role="status" hidden></p>
-      <button type="button" id="retry-rehearsal" hidden>Zkusit znovu</button>
-      <div id="rehearsal-transport" class="panel rehearsal-transport" hidden>
-        <label for="rehearsal-recording">Nahrávka</label>
-        <select id="rehearsal-recording"></select>
-        <audio id="rehearsal-audio" preload="metadata"></audio>
-        <div class="rehearsal-timeline">
-          <input type="range" id="rehearsal-seek" aria-label="Pozice v nahrávce" min="0" max="0" value="0" step="0.1" disabled>
-          <div class="rehearsal-times"><span id="rehearsal-elapsed">0:00</span><span id="rehearsal-duration">0:00</span></div>
-        </div>
-        <div class="rehearsal-controls">
-          <button type="button" id="rehearsal-backward" aria-label="Zpět o 10 sekund" disabled>−10 s</button>
-          <button type="button" id="rehearsal-play">Přehrát</button>
-          <button type="button" id="rehearsal-forward" aria-label="Vpřed o 10 sekund" disabled>+10 s</button>
-        </div>
-        <p id="rehearsal-audio-status" role="status" hidden></p>
-      </div>
     </section>
     <section id="detail-view" aria-labelledby="song-title" hidden>
       <div class="song-heading">
@@ -164,7 +125,7 @@ try {
         </div>
         <section class="panel"><h2>Poznámky ke skladbě</h2><p class="section-caption">Posledních až 20 poznámek</p><div id="song-notes"></div></section>
       </div>
-      <section id="song-info" class="song-content" aria-label="Všechny informace o skladbě" hidden>
+      <section id="song-info" class="song-content" aria-label="Nahrávky a další podklady" hidden>
         <div class="reference-column">
           <section class="panel"><h2>Nahrávky <span id="recording-count" class="count"></span></h2><div id="recordings"></div></section>
           <section class="panel" id="documents-panel"><h2>Další podklady</h2><div id="documents"></div></section>
@@ -177,6 +138,5 @@ try {
     <noscript><p class="empty-state">Pro hráčské zobrazení zapněte JavaScript. <a href="index.php">Otevřít běžnou zkušebnu</a></p></noscript>
   </main>
   <script type="application/json" id="song-data"><?php echo json_encode($songs, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?></script>
-  <script type="application/json" id="rehearsal-data"><?php echo json_encode($rehearsals, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?></script>
 </body>
 </html>

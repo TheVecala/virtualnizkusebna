@@ -139,8 +139,7 @@ module.exports = async function ({ base, clients, good, request, db, check, temp
         await page.setViewportSize({width:1440,height:1000}); await page.screenshot({path:path.join(temp,'stage4-discussion-desktop.png')});
         await dlg.getByRole('button',{name:'Zavřít',exact:true}).click();
         const rehearsalDocuments = [
-            {kind:'lyrics_chords', panel:'lyrics', host:'lyrics', title:'Starý název zápisu'},
-            {kind:'rehearsal_starts', panel:'tablature', host:'rehearsal-starts', title:'Starý název začátků'}
+            {kind:'lyrics_chords', panel:'lyrics', host:'lyrics', title:'Starý název zápisu'}
         ];
         for (const doc of rehearsalDocuments) {
             const result = await post('admin', { action:'document_save', collection_id:second.id, kind:doc.kind,

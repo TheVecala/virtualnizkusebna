@@ -250,58 +250,95 @@
             body.focus();
             return;
         }
-        const list = make('div', undefined, 'content-posts'), reload = iconButton('Obnovit příspěvky', 'refresh', () => load()), older = button('Starší příspěvky', () => load(ctx.before)); older.hidden = true;
+        const list = make('div', undefined, 'content-posts'), older = button('Starší příspěvky', () => load(ctx.before)); older.hidden = true;
         const feed = isIdeas ? document.getElementById('ideas-shared') : ctx.dialog;
-        if (isIdeas) feed.append(make('h3', 'Společná fronta nápadů'));
-        feed.append(reload,list,older);
+        if (isIdeas) {
+            const reload = document.getElementById('ideas-reload');
+            reload.onclick = async () => {
+                reload.disabled = true;
+                try { await load(); }
+                finally { reload.disabled = false; }
+            };
+            feed.append(make('h3', 'Společná fronta nápadů'));
+        } else feed.append(iconButton('Obnovit příspěvky', 'refresh', () => load()));
+        feed.append(list,older);
         await load();
     }
-    let previewCollection, previewSerial = 0;
+    let previewCollection, previewSerial = 0, rehearsalPanels = [];
     function postAttribution(post) {
         return make('small', author(post.author, post.author_active) + ' · ' + date(post.created_at)
             + (post.revision > 1 ? ' · upravil/a ' + author(post.editor, post.editor_active) + ' · ' + date(post.updated_at) : ''), 'vz2-attribution');
     }
-    function mountPreviews(collection, scroll = {}) {
+    function mountPreviews(collection, scroll = {}, recordings) {
         previewCollection = collection;
         const serial = ++previewSerial;
         const live = () => serial === previewSerial;
+        const reloads = {};
+        for (const id of ['lyrics', 'tablature', 'discussion']) {
+            const reload = document.getElementById(id + '-reload');
+            reload.onclick = null;
+            reload.disabled = !collection;
+            reloads[id] = reload;
+        }
         const rehearsalPanel = collection?.kind === 'rehearsal' || (!collection && document.body.dataset.collectionKind === 'rehearsal');
         document.getElementById('song-map-content').hidden = rehearsalPanel;
         document.getElementById('tablature-actions').hidden = rehearsalPanel;
-        document.getElementById('rehearsal-starts-content').hidden = !rehearsalPanel;
-        document.getElementById('rehearsal-starts-actions').hidden = !rehearsalPanel;
-        if (!rehearsalPanel) window.Vz2SongMap.mount(collection);
+        const timestamps = document.getElementById('rehearsal-timestamps');
+        timestamps.hidden = !rehearsalPanel;
+        if (recordings) {
+            rehearsalPanels.forEach(panel => panel.destroy());
+            timestamps.replaceChildren();
+            const panels = rehearsalPanels = recordings.map(({ id, name }) =>
+                window.Vz2Timestamps.mount(timestamps, id, null, { title: name,
+                    onEdit: () => window.Vz2App.openTimestampEditor(id) }));
+            if (rehearsalPanel && !panels.length) timestamps.append(make('p', collection ? 'Tato zkouška zatím nemá žádné nahrávky.' : 'Vyberte zkoušku.', 'muted'));
+            if (scroll.tablature) void Promise.all(panels.map(panel => panel.ready)).then(() => {
+                if (panels === rehearsalPanels) timestamps.parentElement.scrollTop = scroll.tablature;
+            });
+        }
         if (rehearsalPanel) {
-            document.getElementById('rehearsal-starts-actions').replaceChildren();
-            document.getElementById('rehearsal-starts-content').replaceChildren(make('p', collection ? 'Načítám…' : 'Vyberte zkoušku.', 'muted'));
+            reloads.tablature.disabled = !rehearsalPanels.length;
+            reloads.tablature.onclick = async () => {
+                reloads.tablature.disabled = true;
+                try { await Promise.all(rehearsalPanels.map(panel => panel.load())); }
+                finally { if (live()) reloads.tablature.disabled = false; }
+            };
+        } else {
+            window.Vz2SongMap.mount(collection);
+            reloads.tablature.onclick = async () => {
+                reloads.tablature.disabled = true;
+                try { await window.Vz2SongMap.reload(); }
+                finally { if (live()) reloads.tablature.disabled = false; }
+            };
         }
         const hosts = ['lyrics', 'discussion'].map(id => document.getElementById(id + '-content'));
         const actionHosts = ['lyrics', 'discussion'].map(id => document.getElementById(id + '-actions'));
         actionHosts.forEach(host => host.replaceChildren());
         hosts.forEach(host => host.replaceChildren(make('p', collection ? 'Načítám…' : 'Vyberte skladbu nebo zkoušku.', 'muted')));
         if (!collection) return;
-        const documents = [['lyrics_chords', hosts[0], actionHosts[0], 'lyrics']];
-        if (collection.kind === 'rehearsal') documents.push(['rehearsal_starts', document.getElementById('rehearsal-starts-content'), document.getElementById('rehearsal-starts-actions'), 'tablature']);
-        documents.forEach(async ([kind, host, actions, scrollKey]) => {
-            const edit = button('Otevřít', () => openDocument(collection, kind));
-            const content = make('pre', '', 'document-preview'), status = make('p', 'Načítám…', 'muted');
-            actions.replaceChildren(edit);
-            host.replaceChildren(status, content);
-            async function load() {
-                try {
-                    const result = await api({ action: 'document', collection_id: collection.id, kind });
-                    if (!live()) return;
-                    edit.textContent = result.can_edit ? 'Upravit' : 'Otevřít';
-                    if (result.document) {
-                        const title = hasDocumentTitle(collection, kind) && result.document.title;
-                        status.textContent = title ? title + ' · verze ' + result.document.current_revision : 'Verze ' + result.document.current_revision;
-                    } else status.textContent = 'Zatím bez dokumentu.';
-                    content.textContent = result.version?.body || '';
-                    (scrollKey === 'tablature' ? host.parentElement : host).scrollTop = scroll[scrollKey] || 0;
-                } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', load)); } }
-            }
-            await load();
-        });
+        const lyrics = hosts[0], lyricsKind = 'lyrics_chords', lyricsReload = reloads.lyrics;
+        const edit = button('Otevřít', () => openDocument(collection, lyricsKind));
+        const text = make('pre', '', 'document-preview'), lyricsStatus = make('p', 'Načítám…', 'muted');
+        actionHosts[0].replaceChildren(edit);
+        lyrics.replaceChildren(lyricsStatus, text);
+        async function loadLyrics(scrollTop = scroll.lyrics || 0) {
+            if (lyricsReload.disabled) return;
+            lyricsReload.disabled = true;
+            try {
+                const result = await api({ action: 'document', collection_id: collection.id, kind: lyricsKind });
+                if (!live()) return;
+                edit.textContent = result.can_edit ? 'Upravit' : 'Otevřít';
+                if (result.document) {
+                    const title = hasDocumentTitle(collection, lyricsKind) && result.document.title;
+                    lyricsStatus.textContent = title ? title + ' · verze ' + result.document.current_revision : 'Verze ' + result.document.current_revision;
+                } else lyricsStatus.textContent = 'Zatím bez dokumentu.';
+                text.textContent = result.version?.body || '';
+                lyrics.scrollTop = scrollTop;
+            } catch (e) { if (live()) { lyricsStatus.textContent = e.message; lyricsStatus.append(button('Zkusit znovu', () => loadLyrics(scrollTop))); } }
+            finally { if (live()) lyricsReload.disabled = false; }
+        }
+        lyricsReload.onclick = () => loadLyrics(lyrics.scrollTop);
+        void loadLyrics();
         const host = hosts[1], status = make('p', 'Načítám…', 'muted'), posts = make('div', '', 'content-posts');
         const scope = { collection_id: collection.id };
         let before, thread, loading = false;
@@ -310,15 +347,18 @@
         write.setAttribute('aria-haspopup', 'dialog');
         actionHosts[1].replaceChildren(write);
         host.replaceChildren(status, posts, older);
-        async function loadDiscussion(cursor) {
+        const reload = reloads.discussion;
+        reload.onclick = () => loadDiscussion(undefined, host.scrollTop);
+        async function loadDiscussion(cursor, scrollTop = scroll.discussion || 0) {
             if (loading) return;
-            loading = true; older.disabled = true;
+            loading = true; older.disabled = reload.disabled = true;
             try {
                 const result = await api({ action: 'discussion', ...scope, ...(cursor ? { before: cursor } : {}) });
                 if (!live()) return;
                 thread = result.thread;
                 write.hidden = !result.can_create;
                 status.textContent = !cursor && !result.posts.length ? 'Zatím žádné příspěvky.' : '';
+                if (!cursor) posts.replaceChildren();
                 result.posts.forEach(p => {
                     const item = make('article');
                     item.append(make('p', p.body), postAttribution(p));
@@ -349,9 +389,9 @@
                     posts.append(item);
                 });
                 before = result.next_before; older.hidden = !before;
-                if (!cursor) host.scrollTop = scroll.discussion || 0;
-            } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', () => loadDiscussion(cursor))); } }
-            finally { loading = false; older.disabled = false; }
+                if (!cursor) host.scrollTop = scrollTop;
+            } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', () => loadDiscussion(cursor, scrollTop))); } }
+            finally { loading = false; older.disabled = false; if (live()) reload.disabled = false; }
         }
         loadDiscussion();
     }

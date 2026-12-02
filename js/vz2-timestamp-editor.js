@@ -7,7 +7,7 @@
     const make = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
     let active = null, opening = false;
     const panels = new Set();
-    function mount({ recording_id, list, adapter, kind, item, finish, draft, parent_id, panel }) {
+    function mount({ recording_id, list, adapter, kind, item, finish, draft, parent_id, panel, playback }) {
         const dialog = make('dialog', null, 'vz2-annotation-editor vz2-interval-editor');
         dialog.setAttribute('aria-labelledby', 'annotation-title');
         dialog.dataset.kind = kind;
@@ -48,9 +48,9 @@
         if (kind === 'take') dialog.querySelector('.annotation-top-row').append(dialog.querySelector('.annotation-captures'));
         if (kind === 'note') dialog.querySelector('.annotation-top-row').append(dialog.querySelector('.annotation-caption-row'));
         (panel?.editorHost || document.body).append(dialog);
+        if (panel || !playback) dialog.querySelector('.annotation-player').remove();
         if (panel) {
             panel.editorHost.hidden = false; panel.container.classList.add('ts-editing'); panel.openDrawer();
-            dialog.querySelector('.annotation-player').remove();
             dialog.querySelector('.annotation-reference').remove();
         }
         const form = dialog.querySelector('form'), error = dialog.querySelector('.annotation-error'), timeError = dialog.querySelector('.annotation-time-error');
@@ -107,6 +107,7 @@
             const point = kind === 'note';
             dialog.querySelector('#annotation-title').textContent = selected ? 'Upravit ' + names[kind] : kind === 'take' ? 'Nový úsek' : kind === 'passage' ? 'Nová pasáž' : 'Nová poznámka';
             dialog.querySelectorAll('.annotation-end').forEach(e => e.hidden = point);
+            if (!playback) dialog.querySelectorAll('[data-capture]').forEach(control => control.hidden = true);
             dialog.querySelector('.annotation-time-dash').hidden = point;
             dialog.querySelector('.annotation-time-values').setAttribute('aria-label', point ? 'Čas poznámky' : 'Časový rozsah');
             dialog.querySelector('[data-capture=start]').setAttribute('aria-label', point ? 'vložit čas' : 'vložit začátek');
@@ -194,13 +195,13 @@
         }
         populate(item, true);
         dialog.querySelector('.interval-context').textContent = latestList.source_filename || latestList.title || 'Nahrávka';
-        const player = panel ? {
+        const player = !playback ? null : panel ? {
             seek: ms => { root.Vz2TimestampPlayback?.stop(); adapter?.seek(ms); },
             fitRange: (from, to) => adapter?.fitRange?.(from, to),
             destroy: () => adapter?.setAnnotationRange?.(null)
         } : controls.transport(dialog.querySelector('.annotation-player'), adapter, latestList, () => ({ start, end: kind === 'note' ? null : end }), report);
         if (panel) adapter?.showWave?.();
-        if (kind === 'passage' && parentTake()) player.fitRange(parentTake().start_ms, parentTake().end_ms);
+        if (kind === 'passage' && parentTake()) player?.fitRange(parentTake().start_ms, parentTake().end_ms);
         const readiness = setInterval(() => {
             const ready = !!adapter?.canPlay?.();
             dialog.querySelectorAll('[data-capture]').forEach(b => b.disabled = busy || !ready);
@@ -236,8 +237,8 @@
             if (parent) {
                 if (start == null || start < parent.start_ms || start >= parent.end_ms) start = parent.start_ms;
                 end = null; invalidTimes.clear(); timeError.textContent = ''; report('');
-                player.seek(start);
-                player.fitRange(parent.start_ms, parent.end_ms);
+                player?.seek(start);
+                player?.fitRange(parent.start_ms, parent.end_ms);
             }
             update(); reference();
         });
@@ -272,7 +273,7 @@
             disposed = true;
             if (panel) { panel.editorHost.hidden = true; panel.container.classList.remove('ts-editing'); }
             noteDialog?.close();
-            clearInterval(readiness); unsubscribe(); player.destroy(); Object.values(choices).forEach(c => c.destroy());
+            clearInterval(readiness); unsubscribe(); player?.destroy(); Object.values(choices).forEach(c => c.destroy());
             root.visualViewport?.removeEventListener('resize', resize); root.visualViewport?.removeEventListener('scroll', resize); root.removeEventListener('resize', resize);
             dialog.remove(); if (active?.dialog === dialog) active = null;
         };
@@ -302,7 +303,7 @@
         const enterPassages = async take => {
             if (!take || take.end_ms == null) { report('Úsek je uložený, ale pro pasáže je potřeba načíst jeho začátek a konec.'); return; }
             await new Promise(resolve => { dialog.addEventListener('close', resolve, { once: true }); dialog.close(); });
-            await root.Vz2TimestampEditor.open({ recording_id, kind: 'passage', adapter, list: latestList, parent_id: take.timestamp_id });
+            await root.Vz2TimestampEditor.open({ recording_id, kind: 'passage', adapter, playback, list: latestList, parent_id: take.timestamp_id });
         };
         const submit = async (e, toPassages = false) => {
             e.preventDefault();
@@ -367,10 +368,10 @@
             if (editor?.panel === panel) { editor.dialog.close(); editor.destroy(); }
         },
         canLeave() { return !active?.panel || !active.dialog.open || !active.busy() && (!active.dirty() || confirm('Zahodit rozepsané změny?')); },
-        async open({ recording_id, kind = 'take', item_id = null, adapter = null, finish = false, draft = {}, list = null, parent_id = null }) {
+        async open({ recording_id, kind = 'take', item_id = null, adapter = null, finish = false, draft = {}, list = null, parent_id = null, playback = true }) {
             if (opening) return;
-            const panel = [...panels].find(p => !p.dead && Number(p.id) === Number(recording_id) && (!adapter || adapter === p.adapter));
-            adapter = panel?.adapter || adapter;
+            const panel = playback ? [...panels].find(p => !p.dead && Number(p.id) === Number(recording_id) && (!adapter || adapter === p.adapter)) : null;
+            adapter = playback ? panel?.adapter || adapter : null;
             // Capture the opening position before loading data; explicit selection drafts take precedence.
             draft = { time_ms: Math.max(0, Math.round(adapter?.currentTimeMs?.() ?? 0)), ...draft };
             opening = true;
@@ -387,7 +388,7 @@
                 kind = item?.kind || kind;
                 if (!['take', 'passage', 'note'].includes(kind)) throw Error('Vyberte úsek, pasáž nebo poznámku.');
                 if (parent_id != null && !Model.items(list).some(i => i.kind === 'take' && i.timestamp_id === Number(parent_id) && i.end_ms != null)) throw Error('Vybraný úsek již nemá platný začátek a konec.');
-                mount({ recording_id, list, adapter, kind, item, finish, draft, parent_id, panel });
+                mount({ recording_id, list, adapter, kind, item, finish, draft, parent_id, panel, playback });
             } finally { opening = false; }
         }
     };
