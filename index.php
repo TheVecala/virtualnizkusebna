@@ -181,11 +181,11 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button id="catalog-close" type="button" aria-label="Zavřít výběr" title="Zavřít výběr">×</button></div>
 <h2 id="catalog-heading">Skladby</h2>
 <div id="collections"></div>
-</aside><div id="history-sidebar-slot" hidden></div><div id="tool-sidebar-slot" hidden></div></div><div id="workspace" role="region" aria-label="Hlavní panel" data-player-position="top">
+</aside><div id="history-sidebar-slot" hidden></div><div id="tool-sidebar-slot" hidden></div></div><div id="workspace" role="region" aria-label="Hlavní panel" data-player-position="bottom">
 <p id="message" role="status" aria-live="polite"></p><p id="connection-status" class="notice" role="status" aria-live="polite" hidden></p>
 <?php if(!$write):?><p class="notice">Režim pouze pro čtení.</p><?php endif;?>
 <section id="player-shell" aria-label="Looper a Mixér" data-mode="empty">
-<div class="player-header"><div class="player-ident"><svg class="player-emblem" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 18c5 0 5-10 10-10s5 20 10 20 5-10 8-10"/></svg><strong id="player-mode">Přehrávač</strong><button id="player-title" type="button" title="Přejít ke zdroji nahrávky" disabled><span id="player-title-full"></span><span id="player-title-mobile"></span></button></div>
+<div class="player-header"><div class="player-ident"><svg class="player-emblem" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 18c5 0 5-10 10-10s5 20 10 20 5-10 8-10"/></svg><span class="player-mode-label"><strong id="player-mode">Přehrávač</strong><small id="mixer-beta" hidden>beta</small></span><button id="player-title" type="button" title="Přejít ke zdroji nahrávky" disabled><span id="player-title-full"></span><span id="player-title-mobile"></span></button></div>
 <div class="looper-header-controls" role="group" aria-label="Ovládání přehrávání">
 <button id="looper-restart" type="button" title="Na začátek" aria-label="Na začátek"><i class="ti ti-player-track-prev" aria-hidden="true"></i></button>
 <button id="looper-back" type="button" title="Zpět o 5 sekund" aria-label="Zpět o 5 sekund"><i class="ti ti-player-skip-back" aria-hidden="true"></i></button>
@@ -195,15 +195,17 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div class="looper-volume-control"><button id="looper-mute" type="button" title="Ztlumit zvuk" aria-label="Ztlumit zvuk" aria-pressed="false"><i class="ti ti-volume" aria-hidden="true"></i></button><input id="looper-volume" aria-label="Hlasitost" type="range" min="0" max="1" step="0.01" value="1"><output id="looper-volume-value">100%</output></div>
 </div>
 <button id="player-play" type="button" aria-label="Přehrát" disabled>▶</button>
+<div class="player-layout-controls">
 <button id="player-collapse" type="button" aria-label="Sbalit přehrávač" aria-expanded="true" disabled><i class="ti ti-chevron-up" aria-hidden="true"></i></button>
-<button class="player-position-button" type="button" data-player-position="top" aria-label="Nahoře" title="Nahoře" aria-pressed="true"><span aria-hidden="true">↑</span></button>
-<button class="player-position-button" type="button" data-player-position="bottom" aria-label="Dole" title="Dole" aria-pressed="false"><span aria-hidden="true">↓</span></button>
-<button id="player-fullscreen" class="panel-fullscreen-button" type="button" aria-label="Celá obrazovka: Looper a Mixér" title="Celá obrazovka" aria-pressed="false" disabled><i class="ti ti-maximize" aria-hidden="true"></i></button>
 <details id="looper-options"><summary aria-label="Otevřít menu Looperu" title="Další možnosti" aria-controls="looper-menu"><i class="ti ti-dots-vertical" aria-hidden="true"></i></summary><div id="looper-menu">
 <div id="looper-menu-actions" class="looper-menu-section"><button id="looper-offline" type="button"><i id="looper-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="looper-offline-label">Uložit pro offline</span></span></button><button id="looper-copy-link" type="button"><i class="ti ti-link" aria-hidden="true"></i><span>Vytvořit odkaz na pozici</span></button><a id="looper-export"><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></a></div>
 <div id="mixer-menu-actions" class="looper-menu-section" hidden><button id="mixer-export" type="button" disabled><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></button></div>
 <div class="looper-menu-section"><button id="looper-close" class="looper-menu-danger" type="button"><i class="ti ti-x" aria-hidden="true"></i><span>Zavřít looper</span></button></div>
 </div></details>
+<button class="player-position-button" type="button" data-player-position="top" aria-label="Nahoře" title="Nahoře" aria-pressed="false"><span aria-hidden="true">↑</span></button>
+<button class="player-position-button" type="button" data-player-position="bottom" aria-label="Dole" title="Dole" aria-pressed="true"><span aria-hidden="true">↓</span></button>
+<button id="player-fullscreen" class="panel-fullscreen-button" type="button" aria-label="Celá obrazovka: Looper a Mixér" title="Celá obrazovka" aria-pressed="false" disabled><i class="ti ti-maximize" aria-hidden="true"></i></button>
+</div>
 <button id="player-close" type="button" aria-label="Zavřít přehrávač" disabled>×</button></div>
 <div id="player-body" hidden>
 <section id="looper-panel" hidden aria-label="Looper">

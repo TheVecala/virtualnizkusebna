@@ -319,7 +319,7 @@ dialog form { margin-top: 0; }
 #player-mode { color: var(--color-primary-text); font-size: 11px; letter-spacing: .05em; }
 #player-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 #player-title-mobile { display: none; }
-.player-header > button { width: 32px; flex: 0 0 32px; padding: 3px; }
+:is(.player-header, .player-layout-controls) > button { width: 32px; flex: 0 0 32px; padding: 3px; }
 #player-play { color: var(--color-primary); background: var(--color-primary-bg); }
 #player-body { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 8px; scrollbar-width: thin; }
 #player-shell[data-mode=looper] #player-body { display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
@@ -448,7 +448,7 @@ dialog form { margin-top: 0; }
 @media (max-width: 767px) {
     #player-shell { max-height: 42vh; max-height: 42dvh; }
     .player-header { gap: 2px; padding: 3px 4px; }
-    .player-header > button { flex-basis: 40px; width: 40px; min-height: 40px; }
+    :is(.player-header, .player-layout-controls) > button { flex-basis: 40px; width: 40px; min-height: 40px; }
     #player-mode { font-size: 10px; }
     #player-title { font-size: 11px; }
     #player-body .mt-channel-button { width: 40px; height: 40px; }
@@ -721,8 +721,8 @@ input[type=checkbox], input[type=range], progress { accent-color: var(--color-pr
 .history-unassigned-items strong{font-size:13px}
 .history-unassigned-items small{margin-top:3px;color:var(--color-text-muted);font-size:12px}
 .history-unassigned-items .history-candidate-note{margin-top:5px}
-#player-shell .player-header > .panel-fullscreen-button{width:28px;flex:0 0 28px;min-height:28px;padding:0}
-@media(max-width:1199px){#player-shell .player-header > .panel-fullscreen-button{width:40px;flex-basis:40px;min-height:40px}}
+#player-shell .player-layout-controls > .panel-fullscreen-button{width:28px;flex:0 0 28px;min-height:28px;margin:0;padding:0}
+@media(max-width:1199px){#player-shell .player-layout-controls > .panel-fullscreen-button{width:40px;flex-basis:40px;min-height:40px}}
 
 /* Compact matrix: one count per cell, then list and attempt detail. */
 .history-table{table-layout:fixed;width:100%}

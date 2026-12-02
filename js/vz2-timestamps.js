@@ -220,7 +220,7 @@
                 const bottom = atBottom ? bar.top : area.bottom;
                 container.style.setProperty('--ts-workspace-inset',
                     [top + gap, innerWidth - area.right + gap, innerHeight - bottom + gap, area.left + gap].map(px => px + 'px').join(' '));
-            } else if (workspaceFrame && mobileMedia.matches) {
+            } else if (workspaceFrame) {
                 const top = workspaceFrame.getBoundingClientRect().top + 6;
                 const bottom = innerHeight - player.getBoundingClientRect().top + 6;
                 container.style.setProperty('--ts-workspace-inset', `${top}px 8px ${bottom}px`);

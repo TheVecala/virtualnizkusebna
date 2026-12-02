@@ -462,6 +462,16 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const visiblePanels = page.locator('#content-area > .panel:visible');
         const panelBoxes = () => visiblePanels.evaluateAll(panels => panels.map(panel => panel.getBoundingClientRect().toJSON()));
         assert.equal(await visiblePanels.count(), 4);
+        assert.equal(await positionButton('bottom').getAttribute('aria-pressed'), 'true');
+        assert(await page.locator('#player-shell').evaluate(player => player.getBoundingClientRect().top >= document.getElementById('workspace-frame').getBoundingClientRect().bottom));
+        assert.equal(await page.locator('#mixer-beta').isVisible(), false);
+        assert(await page.locator('#player-shell .player-header').evaluate(header => {
+            const bounds = node => node.getBoundingClientRect();
+            const [up, down, maximize] = [...header.querySelectorAll('.player-position-button, #player-fullscreen')].map(bounds);
+            return up.right < down.left && down.right < maximize.left && bounds(header).right - maximize.right <= 11
+                && Math.abs(up.y - maximize.y) < 1 && Math.abs(down.y - maximize.y) < 1;
+        }), 'Docking arrows and the maximize button are grouped at the right edge');
+        await positionButton('top').click();
         const topPanels = await panelBoxes();
         await controls.getByRole('button', { name: 'Otevřít časové značky' }).click();
         await checkDrawer('#looper-timestamps', 'top', '#content-area');
@@ -492,13 +502,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#player-collapse').click();
         assert(await positionButton('top').isVisible() && await positionButton('bottom').isVisible());
         await page.locator('#player-fullscreen').click();
-        assert.deepEqual(await page.locator('#player-shell').boundingBox(), await page.locator('#workspace').boundingBox());
-        assert(await page.locator('#sidebar-slot #workspace-navigation').isVisible());
-        assert(await page.locator('#topbar').isVisible());
-        await page.locator('.shell-menu > summary').click();
-        assert(await page.locator('.shell-menu #show-ideas').isVisible());
-        await page.locator('.shell-menu > summary').click();
-        assert.equal(await visiblePanels.count(), 0);
+        assert.deepEqual(await page.locator('#player-shell').boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
+        assert(await page.evaluate(() => !document.fullscreenElement && !!document.elementFromPoint(10, 10)?.closest('#player-shell')));
         assert(await page.locator('#looper-timestamps .ts-song_start').isVisible());
         assert((await page.locator('#looper-wave').boundingBox()).height > normalWaveHeight);
         await page.keyboard.press('Escape');
@@ -560,6 +565,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#looper-close').click();
         await switchTo('rehearsals');
         await openPlayer(12, /Otevřít v Mixéru/i, 'mixer');
+        const beta = page.locator('.player-mode-label #mixer-beta');
+        assert(await beta.isVisible());
+        assert.equal(await beta.textContent(), 'beta');
+        assert.equal(await beta.evaluate(node => node.previousElementSibling.textContent), 'Mixér');
         await page.locator('#mixer-action-row').getByRole('button', { name: 'Otevřít časové značky' }).click();
         await checkDrawer('#mixer-timestamps', 'top', '#content-area');
         await page.locator('#looper-play').click();
@@ -970,7 +979,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await player.locator('#looper-play').click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
         const audio = await page.locator('#looper-audio').elementHandle();
-        for (const [width, height] of [[390, 844], [320, 568], [740, 390], [767, 320]]) {
+        for (const [width, height] of [[390, 844], [320, 568], [740, 390], [767, 320], [768, 600], [1199, 650]]) {
             await page.setViewportSize({ width, height });
             await dockedBelowContent();
             await collapse.click();
@@ -1011,16 +1020,15 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await timestamps.isVisible(), false);
             assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused && node.currentTime > 0));
         }
+        await page.setViewportSize({ width: 390, height: 844 });
         await player.locator('#player-fullscreen').click();
+        assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
         assert(await timestamps.isVisible());
         await player.locator('#player-fullscreen').click();
         await dockedBelowContent();
-        await page.setViewportSize({ width: 768, height: 600 });
-        await page.waitForFunction(() => document.body.dataset.layout === 'tablet');
-        assert((await player.boundingBox()).y < (await page.locator('#workspace-frame').boundingBox()).y);
         assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused));
         assert.deepEqual(errors, []);
-        console.log('PASS: mobile Looper grows upward from the bottom; timestamps, editor, menu, fullscreen and continuous audio');
+        console.log('PASS: mobile and tablet Looper grow upward from the bottom; timestamps, editor, menu, fullscreen and continuous audio');
     }
     async function verifyLinkedSegments() {
         page.setDefaultTimeout(8000);

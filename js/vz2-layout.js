@@ -23,6 +23,9 @@
     const sidebar = $('sidebar-slot'), catalogDialog = $('catalog-dialog'), dialogSlot = $('catalog-dialog-slot');
     const catalogOpeners = [$('catalog-picker'), $('sidebar-open')];
     const playerPositions = player.querySelectorAll('.player-position-button');
+    const playerPosition = { looper: workspace.dataset.playerPosition, mixer: 'top' };
+    const playerKind = () => player.dataset.mode === 'mixer' ? 'mixer' : 'looper';
+    const mixerInWorkspace = () => desktop.matches && playerKind() === 'mixer';
     function setPanelFullscreen(panel) {
         if (fullscreenPanel === panel) panel = null;
         if (fullscreenPanel) {
@@ -42,7 +45,7 @@
     function updateFullscreenButton(panel, active) {
         const control = panel.querySelector('.panel-fullscreen-button');
         if (!control) return;
-        const label = panel === player && desktop.matches
+        const label = panel === player && mixerInWorkspace()
             ? (active ? 'Obnovit předchozí polohu' : 'Celá plocha')
             : (active ? 'Ukončit celou obrazovku' : 'Celá obrazovka');
         const name = panel.getAttribute('aria-label') || $(panel.getAttribute('aria-labelledby'))?.textContent;
@@ -214,7 +217,10 @@
     }
     function updatePlayerPosition() {
         const full = fullscreenPanel === player;
-        $('workspace-frame').inert = desktop.matches && full;
+        const kind = playerKind();
+        const position = desktop.matches ? playerPosition[kind] : kind === 'looper' ? 'bottom' : 'top';
+        if (workspace.dataset.playerPosition !== position) workspace.dataset.playerPosition = position;
+        $('workspace-frame').inert = full && mixerInWorkspace();
         updateFullscreenButton(player, full);
         playerPositions.forEach(button => button.setAttribute('aria-pressed',
             String(!full && button.dataset.playerPosition === workspace.dataset.playerPosition)));
@@ -322,7 +328,7 @@
         placeCatalog();
     }
     playerPositions.forEach(button => button.addEventListener('click', () => {
-        workspace.dataset.playerPosition = button.dataset.playerPosition;
+        playerPosition[playerKind()] = button.dataset.playerPosition;
         if (fullscreenPanel === player) setPanelFullscreen(null);
         else updatePlayerPosition();
     }));
@@ -447,7 +453,7 @@
         setPanelFullscreen(fullscreenPanel); control.focus({ preventScroll: true }); e.preventDefault();
     });
     document.addEventListener('keydown', e => {
-        if (e.key !== 'Tab' || !fullscreenPanel || (desktop.matches && fullscreenPanel === player) || document.querySelector('dialog[open]')) return;
+        if (e.key !== 'Tab' || !fullscreenPanel || (fullscreenPanel === player && mixerInWorkspace()) || document.querySelector('dialog[open]')) return;
         const controls = [...fullscreenPanel.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex]')]
             .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
         const first = controls[0], last = controls.at(-1);
@@ -476,7 +482,7 @@
     window.visualViewport?.addEventListener('resize', placeCatalog);
     for (const key of ['history', 'ideas', 'segments', 'overview']) addPanelControls(surfaces.get(key), key);
     window.Vz2Layout = {
-        closeCatalog, hideIdeas, showWorkspace, isAuxiliaryWorkspace,
+        closeCatalog, hideIdeas, showWorkspace, isAuxiliaryWorkspace, updatePlayerPosition,
         getWorkspace: () => activeWorkspace,
         setCollectionKind(kind) { collectionKind = kind === 'rehearsal' ? 'rehearsal' : 'song'; state = states[collectionKind]; apply(); },
         registerFullscreen(panel, handlers = {}) { fullscreenHandlers.set(panel, handlers); addFullscreenButton(panel); },
