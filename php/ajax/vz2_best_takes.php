@@ -14,7 +14,8 @@ try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($method === 'GET') {
         $songId = isset($_GET['song_id']) ? vz2_id($_GET['song_id']) : null;
-        $result = vz2_best_takes_read(vz2_db(), $songId);
+        $db = vz2_db();
+        $result = ($_GET['view'] ?? null) === 'overview' ? vz2_best_takes_overview($db) : vz2_best_takes_read($db, $songId);
     } elseif ($method === 'POST') {
         try { auth_check_csrf(['csrf'=>$_SERVER['HTTP_X_CSRF_TOKEN'] ?? null]); }
         catch (InvalidArgumentException $e) { throw new Vz2Error('Neplatný bezpečnostní token.', 403); }

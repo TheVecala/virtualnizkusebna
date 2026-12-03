@@ -35,32 +35,43 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
 <body class="segments-page best-takes-page">
 <header class="segments-topbar">
     <a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a>
-    <nav aria-label="Navigace"><a href="useky.php">Úseky nahrávek</a><a href="index.php?v=2">← Zpět do zkušebny</a></nav>
+    <nav aria-label="Navigace"><a href="index.php?v=2">← Zpět do zkušebny</a></nav>
 </header>
 <main>
     <header class="segments-intro"><h1>Nejlepší zahrání</h1></header>
-    <div class="best-toolbar">
-        <label for="best-song">Skladba</label>
-        <select id="best-song" disabled></select>
-        <div class="best-edit-controls">
-            <button type="button" id="best-edit" hidden>Upravit pořadí</button>
-            <button type="button" id="best-cancel" hidden>Zrušit úpravy</button>
-            <button type="button" id="best-save" hidden>Uložit pořadí</button>
-        </div>
-    </div>
     <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
-    <section class="best-panel" aria-labelledby="best-ranking-title">
-        <header class="best-panel-header"><h2 id="best-ranking-title">Nejlepší celkově</h2><span>Sdílený výběr</span></header>
-        <p id="best-empty" class="best-empty" hidden>Výběr zatím neobsahuje žádné zahrání.</p>
-        <ol id="best-ranking" class="best-list"></ol>
+    <section id="best-overview" aria-label="Přehled skladeb" hidden>
+        <div class="best-toolbar">
+            <input id="best-song-search" type="search" aria-label="Hledat skladbu" placeholder="Hledat skladbu">
+            <label id="best-compare-label" for="best-compare" hidden>Porovnat s výběrem</label>
+            <select id="best-compare" hidden><option value="">Bez srovnání</option></select>
+        </div>
+        <div class="best-panel best-overview-panel">
+            <table class="best-overview-table" id="best-song-table">
+                <thead><tr><th scope="col">Skladba</th><th scope="col">Nejlepší celkově</th><th id="best-compare-heading" scope="col" hidden></th></tr></thead>
+                <tbody id="best-songs"></tbody>
+            </table>
+            <p id="best-no-songs" class="best-empty" hidden></p>
+        </div>
     </section>
-    <section id="best-candidates-panel" class="best-panel" aria-labelledby="best-candidates-title" hidden>
-        <header class="best-panel-header">
-            <h2 id="best-candidates-title">Ostatní zahrání</h2>
-            <input id="best-search" type="search" aria-label="Hledat v ostatních zahráních" placeholder="Hledat zahrání">
-        </header>
-        <p id="best-no-candidates" class="best-empty" hidden></p>
-        <ul id="best-candidates" class="best-list"></ul>
+    <section id="best-detail" aria-labelledby="best-song-title" hidden>
+        <div class="best-toolbar best-detail-toolbar">
+            <a href="nejlepsi.php">← Všechny skladby</a>
+            <h2 id="best-song-title"></h2>
+            <div class="best-edit-controls" id="best-edit-controls" hidden>
+                <button type="button" id="best-cancel">Zrušit úpravy</button>
+                <button type="button" id="best-save">Uložit pořadí</button>
+            </div>
+        </div>
+        <div id="best-boards" class="best-boards"></div>
+        <section id="best-candidates-panel" class="best-panel" aria-labelledby="best-candidates-title" hidden>
+            <header class="best-panel-header">
+                <h3 id="best-candidates-title">Ostatní zahrání</h3>
+                <input id="best-search" type="search" aria-label="Hledat v ostatních zahráních" placeholder="Hledat zahrání">
+            </header>
+            <p id="best-no-candidates" class="best-empty" hidden></p>
+            <ul id="best-candidates" class="best-list"></ul>
+        </section>
     </section>
     <noscript>Pro zobrazení nejlepších zahrání je potřeba JavaScript.</noscript>
 </main>
