@@ -48,8 +48,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar best-overview-toolbar">
-            <label id="best-order-view" class="best-picker best-desktop-view"><span>Pořadí skladeb</span><select id="best-order-user"></select></label>
-            <label id="best-mobile-view" class="best-picker best-mobile-view"><span>Výběr podle:</span><select id="best-mobile-user"></select></label>
+            <div class="best-mobile-views" id="best-mobile-views" role="group" aria-label="Výběr playlistu"></div>
             <button type="button" id="best-order-edit" hidden>Upravit pořadí</button>
             <div class="best-edit-controls" id="best-order-controls" hidden>
                 <button type="button" id="best-order-cancel">Zrušit úpravy</button>
@@ -64,7 +63,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
             <p id="best-no-songs" class="best-empty" hidden>V katalogu zatím nejsou žádné skladby.</p>
         </div>
         <section id="best-order-panel" class="best-panel best-order-panel" aria-labelledby="best-order-title" hidden>
-            <header class="best-panel-header"><h2 id="best-order-title">Moje pořadí skladeb</h2></header>
+            <header class="best-panel-header"><h2 id="best-order-title"></h2></header>
             <ol id="best-order-list" class="best-list"></ol>
         </section>
     </section>
