@@ -27,6 +27,7 @@
 .best-position { align-self: start; font-variant-numeric: tabular-nums; color: var(--color-primary); font-weight: 650; }
 .best-caption-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
 .best-rehearsal { color: var(--color-recording-title); font-size: 13px; font-weight: 650; }
+.best-attempt { color: var(--color-primary); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .best-label, .best-rehearsal, .best-file { overflow-wrap: anywhere; }
 .best-label { font-size: 12px; font-weight: 400; }
 .best-file { display: block; font-size: 11px; }

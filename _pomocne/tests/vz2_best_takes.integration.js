@@ -33,9 +33,11 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
             timestamps_revision: initial.json().timestamps_revision, kind: 'song_start', time_ms: start, end_time_ms: end,
             body: label, song_collection_id: song.id });
         assert(interval.status < 300, interval.text);
-        return Number(db('SELECT id FROM vz2_rehearsal_plays WHERE source_recording_id=?', [recordingId])[0].id);
+        return Number(db('SELECT p.id FROM vz2_rehearsal_plays p JOIN vz2_timestamps t ON t.id=p.start_timestamp_id WHERE p.source_recording_id=? AND t.time_ms=?',
+            [recordingId, start])[0].id);
     }
     const first = await addInterval(sourceId, 'První <zahrání>');
+    const earlier = await addInterval(sourceId, 'První <zahrání>', 250, 750);
     const mixer = await addInterval(mixerId, 'Vícestopá verze', 1500, 3000);
     async function addClip(songId, clipId) {
         const response = await call('alice', history, { action: 'create', song_collection_id: songId,
@@ -57,6 +59,8 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     assert.deepEqual(empty.play_ids, []);
     assert.equal(empty.songs.length, 3);
     const intervalRow = empty.plays.find(play => play.id === first);
+    assert.deepEqual(empty.plays.filter(play => play.attempt_number !== null).map(play => [play.id, play.attempt_number]),
+        [[earlier, 1], [first, 2], [mixer, 3]]);
     assert.deepEqual([intervalRow.rehearsal_title, intervalRow.file_name, intervalRow.label],
         ['Úterní zkouška', 'dlouha-zkouska.wav', 'První <zahrání>']);
     assert.deepEqual([intervalRow.audio.start_ms, intervalRow.audio.end_ms], [1000, 3500]);
@@ -109,6 +113,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     assert.deepEqual(sharedOverview.winners.map(item => [item.song_id, item.owner_id, item.play_id]),
         [[song.id, null, second], [song.id, bob, first]]);
     assert.equal(sharedOverview.plays.length, 2);
+    assert.equal(sharedOverview.plays.find(play => play.id === first).attempt_number, 2);
     check(true, 'only members can edit rankings and only member selections are displayed');
 
     const bobOrder = { action: 'song_order', revision: 1, song_ids: [other.id, unrecorded.id, song.id] };
@@ -210,6 +215,8 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         const saveRank = editor.getByRole('button', { name: 'Uložit pořadí' });
         await sharedEdit.click();
         await candidates.waitFor();
+        assert.equal(await candidates.locator(`[data-play-id="${earlier}"] .best-attempt`).textContent(), 'Pokus 1');
+        assert.equal(await editableRank.locator(`[data-play-id="${first}"] .best-attempt`).textContent(), 'Pokus 2');
         assert.equal(await editor.getAttribute('aria-labelledby'), 'best-edit-title');
         assert.equal(await editor.locator('#best-edit-title').textContent(), 'Dohodnuté pořadí');
         assert((await editableRank.boundingBox()).x < (await candidates.boundingBox()).x);
@@ -272,6 +279,8 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert.deepEqual(await rows.evaluateAll(items => items.map(item => +item.dataset.playId)), [first, second]);
         assert.deepEqual((await read('bob')).play_ids, [first, second]);
         await mine.getByRole('button', { name: /Upravit pořadí/ }).click();
+        await candidates.getByRole('searchbox').fill('Pokus 2');
+        assert.deepEqual(await candidates.locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [first]);
         await candidates.getByRole('searchbox').fill('Neshoda');
         await candidates.getByText('Hledání neodpovídá žádné zahrání.').waitFor();
         await candidates.getByRole('searchbox').fill('Výstřižek');

@@ -116,12 +116,20 @@ function vz2_best_take_plays(mysqli $db, ?int $songId, array $ids = []): array {
     if ($songId === null && !$ids) return [];
     $filter = $songId !== null ? 'p.song_collection_id=?' : 'p.id IN ('.implode(',', array_fill(0, count($ids), '?')).')';
     $plays = vz2_rows($db, "SELECT p.id,p.source_recording_id,p.clip_recording_id,
-        COALESCE(h.title,p.rehearsal_title_snapshot) rehearsal_title,st.body start_body,st.time_ms start_ms,et.time_ms end_ms
+        COALESCE(h.title,p.rehearsal_title_snapshot) rehearsal_title,st.body start_body,st.time_ms start_ms,et.time_ms end_ms,
+        CASE WHEN p.source_recording_id IS NOT NULL THEN (
+            SELECT COUNT(*) + 1 FROM vz2_rehearsal_plays earlier
+            JOIN vz2_recordings earlier_recording ON earlier_recording.id=earlier.source_recording_id
+            JOIN vz2_timestamps earlier_start ON earlier_start.id=earlier.start_timestamp_id
+            WHERE earlier.song_collection_id=p.song_collection_id AND earlier.rehearsal_collection_id=p.rehearsal_collection_id
+                AND (earlier_recording.sort_order,earlier_recording.id,earlier_start.time_ms,earlier.id) < (r.sort_order,r.id,st.time_ms,p.id)
+        ) END attempt_number
         FROM vz2_rehearsal_plays p
         JOIN vz2_collections h ON h.id=p.rehearsal_collection_id
+        LEFT JOIN vz2_recordings r ON r.id=p.source_recording_id
         LEFT JOIN vz2_timestamps st ON st.id=p.start_timestamp_id
         LEFT JOIN vz2_timestamps et ON et.id=p.end_timestamp_id
-        WHERE $filter ORDER BY h.sort_order,h.id,st.time_ms,p.id", $songId !== null ? [$songId] : $ids);
+        WHERE $filter ORDER BY h.sort_order,h.id,r.sort_order,r.id,st.time_ms,p.id", $songId !== null ? [$songId] : $ids);
     $recordingIds = array_values(array_unique(array_filter(array_merge(
         array_column($plays, 'source_recording_id'), array_column($plays, 'clip_recording_id')
     ))));
@@ -151,6 +159,7 @@ function vz2_best_take_plays(mysqli $db, ?int $songId, array $ids = []): array {
         if ($label === '↑') $label = '';
         $result[] = [
             'id'=>(int)$play['id'], 'rehearsal_title'=>$play['rehearsal_title'],
+            'attempt_number'=>$play['attempt_number'] === null ? null : (int)$play['attempt_number'],
             'file_name'=>$audio['file_name'] ?? vz2_best_take_filename($original),
             'label'=>$label ?: (trim($clip['title'] ?? '') ?: trim($source['title'] ?? '')),
             'audio'=>$audio,

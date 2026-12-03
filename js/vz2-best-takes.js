@@ -195,10 +195,16 @@
         return { button, panel };
     }
 
+    function attemptLabel(play) {
+        return play.attempt_number == null ? '' : 'Pokus ' + play.attempt_number;
+    }
+
     function takeDetails(play, showLabel = true) {
         const text = node('div', 'best-details');
         const caption = node('div', 'best-caption-line');
         caption.append(node('strong', 'best-rehearsal', play.rehearsal_title));
+        const attempt = attemptLabel(play);
+        if (attempt) caption.append(node('span', 'best-attempt', attempt));
         if (showLabel && play.label) caption.append(node('span', 'best-label', play.label));
         text.append(caption, node('span', 'best-file', play.file_name || 'Soubor není dostupný'));
         return text;
@@ -212,7 +218,7 @@
         li.append(preview?.button ?? node('span', 'best-audio-unavailable', 'Bez audia'), takeDetails(play));
         if (editing) {
             const controls = node('div', 'best-actions');
-            const label = play.label || play.file_name || play.rehearsal_title;
+            const label = [play.label || play.file_name || play.rehearsal_title, attemptLabel(play)].filter(Boolean).join(' · ');
             if (position == null) {
                 controls.append(action('Přidat', 'Přidat do výběru: ' + label, 'add', () => updateDraft(play.id, 'add')));
             } else {
@@ -238,7 +244,8 @@
         const included = new Set(draft.ids);
         const query = search.value.trim().toLocaleLowerCase('cs');
         const others = data.plays.filter(play => !included.has(play.id));
-        const visible = others.filter(play => [play.rehearsal_title, play.label, play.file_name].join(' ').toLocaleLowerCase('cs').includes(query));
+        const visible = others.filter(play => [play.rehearsal_title, attemptLabel(play), play.label, play.file_name]
+            .join(' ').toLocaleLowerCase('cs').includes(query));
         $('no-candidates').hidden = visible.length > 0;
         $('no-candidates').textContent = others.length ? 'Hledání neodpovídá žádné zahrání.' : 'Všechna zahrání už jsou ve výběru.';
         candidates.append(...visible.map(play => row(play, null, 'candidates', true)));
