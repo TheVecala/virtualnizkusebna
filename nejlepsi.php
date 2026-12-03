@@ -9,7 +9,12 @@ try {
     vz2_ready();
     vz2_login();
 } catch (Vz2Error $e) {
-    if ($e->status === 401) { header('Location: index.php?v=2', true, 302); exit; }
+    if ($e->status === 401) {
+        $loginQuery = ['v'=>'2', 'continue'=>'nejlepsi'];
+        if (is_string($_GET['song_id'] ?? null)) $loginQuery['song_id'] = $_GET['song_id'];
+        header('Location: index.php?'.http_build_query($loginQuery), true, 302);
+        exit;
+    }
     http_response_code($e->status);
     echo '<p>'.auth_h($e->getMessage()).'</p><a href="index.php?v=2">Zpět do zkušebny</a>';
     exit;
@@ -45,7 +50,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
         <div class="best-toolbar">
             <label id="best-order-view" class="best-picker best-desktop-view">Pořadí skladeb<select id="best-order-user"></select></label>
             <label id="best-mobile-view" class="best-picker best-mobile-view">Zobrazit výběr<select id="best-mobile-user">
-                <option value="shared">Nejlepší celkově</option>
+                <option value="shared">Dohodnuté pořadí</option>
             </select></label>
             <button type="button" id="best-order-edit" hidden>Upravit pořadí skladeb</button>
             <div class="best-edit-controls" id="best-order-controls" hidden>
@@ -69,20 +74,33 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
         <div class="best-toolbar best-detail-toolbar">
             <a href="nejlepsi.php">← Všechny skladby</a>
             <h2 id="best-song-title"></h2>
-            <div class="best-edit-controls" id="best-edit-controls" hidden>
-                <button type="button" id="best-cancel">Zrušit úpravy</button>
-                <button type="button" id="best-save">Uložit pořadí</button>
-            </div>
         </div>
         <div id="best-boards" class="best-boards"></div>
-        <section id="best-candidates-panel" class="best-panel" aria-labelledby="best-candidates-title" hidden>
-            <header class="best-panel-header">
-                <h3 id="best-candidates-title">Ostatní zahrání</h3>
-                <input id="best-search" type="search" aria-label="Hledat v ostatních zahráních" placeholder="Hledat zahrání">
+        <dialog id="best-edit-dialog" class="best-ranking-dialog" aria-labelledby="best-edit-title">
+            <header class="best-dialog-header">
+                <h2 id="best-edit-title"></h2>
+                <div class="best-edit-controls">
+                    <button type="button" id="best-cancel">Zrušit úpravy</button>
+                    <button type="button" id="best-save">Uložit pořadí</button>
+                </div>
             </header>
-            <p id="best-no-candidates" class="best-empty" hidden></p>
-            <ul id="best-candidates" class="best-list"></ul>
-        </section>
+            <p id="best-edit-status" class="segments-status best-dialog-status" role="status"></p>
+            <div id="best-edit-scroll" class="best-dialog-columns">
+                <section class="best-panel" aria-labelledby="best-selected-title">
+                    <header class="best-panel-header"><h3 id="best-selected-title">Vybraná zahrání</h3></header>
+                    <p id="best-no-selected" class="best-empty" hidden>Výběr zatím neobsahuje žádné zahrání.</p>
+                    <ol id="best-selected" class="best-list"></ol>
+                </section>
+                <section class="best-panel" aria-labelledby="best-candidates-title">
+                    <header class="best-panel-header">
+                        <h3 id="best-candidates-title">Zahrání k přidání</h3>
+                        <input id="best-search" type="search" aria-label="Hledat v ostatních zahráních" placeholder="Hledat zahrání">
+                    </header>
+                    <p id="best-no-candidates" class="best-empty" hidden></p>
+                    <ul id="best-candidates" class="best-list"></ul>
+                </section>
+            </div>
+        </dialog>
     </section>
     <noscript>Pro zobrazení nejlepších zahrání je potřeba JavaScript.</noscript>
 </main>

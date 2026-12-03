@@ -48,7 +48,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     assert.match((await call('alice', 'useky.php')).text, /href="nejlepsi\.php"/);
     const page = await call('alice', 'nejlepsi.php');
     assert.equal(page.status, 200, page.text);
-    assert.match(page.text, /Nejlepší celkově/);
+    assert.match(page.text, /Dohodnuté pořadí/);
     assert.match(page.text, /class="topbar-account" title="Přihlášený účet: Alice">Alice</);
     assert.doesNotMatch(page.text, /href="useky\.php"/);
 
@@ -126,15 +126,42 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     assert.deepEqual((await overview('alice')).owners.find(owner => owner.id === bob).song_ids, bobOrder.song_ids);
     check(true, 'song order is scoped to the signed-in user and stale writes do not replace newer preferences');
 
+    const normalLogin = {};
+    const recordingQuery = `collection_id=${rehearsal.id}&recording_id=${sourceId}&time_ms=1000&view=audio&listen=1`;
+    const normalPage = await request(normalLogin, 'index.php?' + recordingQuery);
+    assert.equal(normalPage.status, 200, normalPage.text);
+    const normalResult = await request(normalLogin, 'index.php', { submit_single: '1', username: 'alice', heslo: 'alice-test' }, { form: true });
+    assert.equal(normalResult.status, 302, normalResult.text);
+    assert.equal(normalResult.headers.get('location'), '/index.php?v=2&' + recordingQuery);
+    check(true, 'the regular login still preserves the recording link and listening mode');
+
     const { chromium } = require('playwright');
     const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
     try {
         const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-        const equals = clients.alice.cookie.indexOf('=');
-        await context.addCookies([{ name: clients.alice.cookie.slice(0, equals), value: clients.alice.cookie.slice(equals + 1), url: base }]);
         const tab = await context.newPage();
         const errors = [];
         tab.on('pageerror', error => errors.push(error.message));
+        async function signIn(password = 'alice-test') {
+            await tab.getByLabel('Uživatelské jméno').fill('alice');
+            await tab.getByLabel('Heslo', { exact: true }).fill(password);
+            await tab.getByRole('button', { name: 'Vstoupit do zkušebny' }).click();
+        }
+        await tab.goto(base + 'nejlepsi.php');
+        await signIn();
+        await tab.waitForURL(base + 'nejlepsi.php');
+        await context.clearCookies();
+        const songLink = base + 'nejlepsi.php?song_id=' + song.id;
+        await tab.goto(songLink);
+        const indexTab = await context.newPage();
+        await indexTab.goto(base + 'index.php');
+        await indexTab.close();
+        await signIn('wrong-password');
+        await tab.getByRole('alert').getByText('Nesprávné uživatelské jméno nebo heslo.').waitFor();
+        await signIn();
+        await tab.waitForURL(songLink);
+        await tab.getByRole('heading', { name: 'Skladba ve výběru', exact: true }).waitFor();
+        check(true, 'signed-out overview and song links return after login, including after a retry in the original tab');
         await tab.goto(base + 'nejlepsi.php');
         const songs = tab.locator('#best-songs tr');
         await songs.nth(2).waitFor();
@@ -148,7 +175,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         }));
         assert.equal(titleStyle.decoration, 'none');
         assert.equal(titleStyle.cue, '1px');
-        assert.deepEqual(await tab.locator('#best-winner-head th').allTextContents(), ['Skladba', 'Nejlepší celkově', 'Alice', 'Bob']);
+        assert.deepEqual(await tab.locator('#best-winner-head th').allTextContents(), ['Skladba', 'Dohodnuté pořadí', 'Alice', 'Bob']);
         assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [second, first]);
         assert.equal(await songs.first().getByText('Bez výběru', { exact: true }).count(), 1);
         assert.equal(await tab.locator('.vz2-inline-player').count(), 0);
@@ -164,8 +191,8 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         await tab.setViewportSize({ width: 1920, height: 900 });
         assert.equal((await tab.locator('#best-winner-head th').nth(1).boundingBox()).width, winnerWidth);
         assert(winnerWidth <= 170);
-        await tab.getByRole('link', { name: 'Skladba ve výběru' }).click();
-        const shared = tab.getByRole('region', { name: 'Nejlepší celkově' });
+        await songs.first().locator('td').nth(1).click();
+        const shared = tab.getByRole('region', { name: 'Dohodnuté pořadí' });
         const mine = tab.getByRole('region', { name: 'Můj výběr' });
         const bobs = tab.getByRole('region', { name: 'Bob' });
         await bobs.waitFor();
@@ -176,6 +203,20 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         }
         assert.equal(await tab.getByRole('region', { name: 'Admin' }).count(), 0);
         assert.equal(await bobs.getByRole('button', { name: /Upravit pořadí/ }).count(), 0);
+        const sharedEdit = shared.getByRole('button', { name: /Upravit pořadí/ });
+        const editor = tab.getByRole('dialog');
+        const editableRank = editor.getByRole('region', { name: 'Vybraná zahrání' });
+        const candidates = editor.getByRole('region', { name: 'Zahrání k přidání' });
+        const saveRank = editor.getByRole('button', { name: 'Uložit pořadí' });
+        await sharedEdit.click();
+        await candidates.waitFor();
+        assert.equal(await editor.getAttribute('aria-labelledby'), 'best-edit-title');
+        assert.equal(await editor.locator('#best-edit-title').textContent(), 'Dohodnuté pořadí');
+        assert((await editableRank.boundingBox()).x < (await candidates.boundingBox()).x);
+        assert(await saveRank.isVisible());
+        await tab.keyboard.press('Escape');
+        await editor.waitFor({ state: 'hidden' });
+        assert(await sharedEdit.evaluate(button => button === document.activeElement));
         await tab.setViewportSize({ width: 390, height: 800 });
         assert((await mine.boundingBox()).y > (await shared.boundingBox()).y);
         const rows = shared.locator('.best-row');
@@ -211,28 +252,38 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         await mix.getByRole('button', { name: 'Zastavit', exact: true }).click();
         assert.equal(await tab.locator('.vz2-inline-player').count(), 0);
         assert.equal(await tab.evaluate(() => window.MultitrackApp.getState()), null);
-        await shared.getByRole('button', { name: /Upravit pořadí/ }).click();
-        await source.getByRole('button', { name: /Posunout výš/ }).click();
-        await mix.getByRole('button', { name: /Odebrat z výběru/ }).click();
-        await tab.getByRole('button', { name: 'Uložit pořadí' }).click();
+        await sharedEdit.click();
+        await editableRank.getByRole('button', { name: /Posunout výš: První/ }).click();
+        await editableRank.getByRole('button', { name: /Odebrat z výběru: Vícestopá verze/ }).click();
+        await candidates.getByRole('button', { name: /Přidat do výběru: Vícestopá verze/ }).waitFor();
+        assert((await candidates.boundingBox()).y > (await editableRank.boundingBox()).y);
+        await tab.setViewportSize({ width: 390, height: 320 });
+        const savedTop = (await saveRank.boundingBox()).y;
+        const scroll = editor.locator('#best-edit-scroll');
+        const scrolled = await scroll.evaluate(el => { el.scrollTop = el.scrollHeight; return el.scrollTop; });
+        assert(scrolled > 0);
+        assert.equal((await saveRank.boundingBox()).y, savedTop);
+        await saveRank.click();
+        await editor.waitFor({ state: 'hidden' });
         await tab.getByText('Pořadí uloženo.').waitFor();
+        await tab.setViewportSize({ width: 390, height: 800 });
         await tab.reload();
         await rows.nth(1).waitFor();
         assert.deepEqual(await rows.evaluateAll(items => items.map(item => +item.dataset.playId)), [first, second]);
         assert.deepEqual((await read('bob')).play_ids, [first, second]);
         await mine.getByRole('button', { name: /Upravit pořadí/ }).click();
-        await tab.getByRole('searchbox').fill('Neshoda');
-        await tab.getByText('Hledání neodpovídá žádné zahrání.').waitFor();
-        await tab.getByRole('searchbox').fill('Výstřižek');
-        await tab.getByRole('button', { name: /Přidat do výběru/ }).click();
-        await tab.getByRole('button', { name: 'Uložit pořadí' }).click();
+        await candidates.getByRole('searchbox').fill('Neshoda');
+        await candidates.getByText('Hledání neodpovídá žádné zahrání.').waitFor();
+        await candidates.getByRole('searchbox').fill('Výstřižek');
+        await candidates.getByRole('button', { name: /Přidat do výběru/ }).click();
+        await saveRank.click();
         await tab.getByText('Pořadí uloženo.').waitFor();
         assert.equal(await mine.locator('[data-play-id]').getAttribute('data-play-id'), String(second));
         assert.deepEqual((await read('bob')).lists.find(list => list.owner_id === bob).play_ids, [first, mixer]);
         await tab.getByRole('link', { name: /Všechny skladby/ }).click();
         await songs.nth(2).waitFor();
         const mobileOptions = tab.getByRole('combobox', { name: 'Zobrazit výběr' });
-        assert.deepEqual(await mobileOptions.locator('option').allTextContents(), ['Nejlepší celkově', 'Můj výběr', 'Bob', 'Všichni']);
+        assert.deepEqual(await mobileOptions.locator('option').allTextContents(), ['Dohodnuté pořadí', 'Můj výběr', 'Bob', 'Všichni']);
         assert.equal(await mobileOptions.inputValue(), 'shared');
         assert.equal(await songs.first().locator('td').count(), 1);
         assert.equal(await songs.first().locator('[data-play-id]').getAttribute('data-play-id'), String(first));
@@ -261,7 +312,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert.equal(await songs.first().getByRole('link').textContent(), 'Druhá skladba');
         assert.deepEqual(await overviewIds('alice'), [other.id, song.id, unrecorded.id]);
         assert.deepEqual(await overviewIds('bob'), bobOrder.song_ids);
-        await tab.getByRole('link', { name: 'Skladba bez zahrání' }).click();
+        await songs.last().locator('td').first().click();
         await shared.getByText('Výběr zatím neobsahuje žádné zahrání.').waitFor();
         assert.deepEqual(errors, []);
     } finally { await browser.close(); }

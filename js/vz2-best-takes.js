@@ -2,8 +2,10 @@
     'use strict';
     const $ = id => document.getElementById('best-' + id);
     const endpoint = 'php/ajax/vz2_best_takes.php';
+    const sharedTitle = 'Dohodnuté pořadí';
     const status = $('status'), cancel = $('cancel'), save = $('save');
-    const boards = $('boards'), candidates = $('candidates'), search = $('search');
+    const boards = $('boards'), candidates = $('candidates'), selected = $('selected'), search = $('search');
+    const editor = $('edit-dialog'), editStatus = $('edit-status'), editorScroll = $('edit-scroll');
     const overviewRows = $('songs');
     const orderUser = $('order-user'), mobileUser = $('mobile-user');
     const mobile = window.matchMedia('(max-width: 680px)');
@@ -19,9 +21,9 @@
         return element;
     }
 
-    function message(text, error = false) {
-        status.textContent = text;
-        status.classList.toggle('is-error', error);
+    function message(text, error = false, target = status) {
+        target.textContent = text;
+        target.classList.toggle('is-error', error);
     }
 
     async function request(url, options) {
@@ -59,8 +61,8 @@
             const next = index + (operation === 'up' ? -1 : 1);
             [ids[index], ids[next]] = [ids[next], ids[index]];
         }
-        render();
-        const list = operation === 'remove' ? candidates : boardFor(draft.list);
+        renderDraft();
+        const list = operation === 'remove' ? candidates : selected;
         const row = list.querySelector(`[data-play-id="${id}"]`);
         const target = row?.querySelector(`[data-action="${operation}"]:not(:disabled)`)
             || row?.querySelector('.best-actions button:not(:disabled)') || (save.disabled ? search : save);
@@ -233,8 +235,6 @@
 
     function renderCandidates() {
         clear(candidates);
-        $('candidates-panel').hidden = !draft;
-        if (!draft) return;
         const included = new Set(draft.ids);
         const query = search.value.trim().toLocaleLowerCase('cs');
         const others = data.plays.filter(play => !included.has(play.id));
@@ -244,30 +244,51 @@
         candidates.append(...visible.map(play => row(play, null, 'candidates', true)));
     }
 
-    function syncControls() {
-        const editing = draft !== null;
-        const original = draft?.list.play_ids;
-        const changed = editing && (draft.ids.length !== original.length || draft.ids.some((id, i) => id !== original[i]));
-        $('edit-controls').hidden = !editing;
+    function syncRankingControls() {
+        const original = draft.list.play_ids;
+        const changed = draft.ids.length !== original.length || draft.ids.some((id, i) => id !== original[i]);
         cancel.disabled = saving;
         save.disabled = saving || stale || !changed;
-        boards.inert = candidates.inert = saving;
-        search.disabled = saving;
+        editorScroll.inert = saving;
+    }
+
+    function renderDraft() {
+        clear(selected);
+        const byId = new Map(data.plays.map(play => [play.id, play]));
+        const ranked = draft.ids.map(id => byId.get(id)).filter(Boolean);
+        $('no-selected').hidden = ranked.length > 0;
+        selected.append(...ranked.map((play, position) => row(play, position, 'selected', true)));
+        renderCandidates();
+        syncRankingControls();
     }
 
     const boardFor = list => $('board-' + (list.owner_id ?? 0));
 
     function listTitle(list) {
-        if (list.owner_id === null) return 'Nejlepší celkově';
+        if (list.owner_id === null) return sharedTitle;
         return list.owner_id === data.viewer_id ? 'Můj výběr' : list.owner_name;
     }
 
     function beginEdit(list) {
+        closePreview();
         draft = { list, ids: [...list.play_ids] };
         search.value = '';
-        message('Upravuji pořadí · ' + listTitle(list));
-        render();
+        $('edit-title').textContent = listTitle(list);
+        message('', false, editStatus);
+        message('');
+        renderDraft();
+        editor.showModal();
+        editorScroll.scrollTop = 0;
         cancel.focus();
+    }
+
+    function endEdit() {
+        const list = draft.list;
+        clear(selected);
+        clear(candidates);
+        draft = null;
+        editor.close();
+        boardFor(list)?.querySelector('[data-action="edit"]')?.focus();
     }
 
     function render() {
@@ -275,38 +296,36 @@
         const byId = new Map(data.plays.map(play => [play.id, play]));
         for (const list of data.lists) {
             const title = listTitle(list), key = list.owner_id ?? 0;
-            const editing = draft?.list === list;
             const panel = node('section', 'best-panel best-board');
             panel.id = 'best-board-' + key;
-            panel.classList.toggle('is-editing', editing);
             const heading = node('h3', '', title);
             heading.id = 'best-board-title-' + key;
             panel.setAttribute('aria-labelledby', heading.id);
             const header = node('header', 'best-panel-header');
             header.append(heading);
-            if (!draft && data.can_edit && data.plays.length && (list.owner_id === null || list.owner_id === data.viewer_id)) {
-                header.append(action('Upravit pořadí', 'Upravit pořadí · ' + title, 'edit', () => beginEdit(list)));
+            if (data.can_edit && data.plays.length && (list.owner_id === null || list.owner_id === data.viewer_id)) {
+                const button = action('Upravit pořadí', 'Upravit pořadí · ' + title, 'edit', () => beginEdit(list));
+                button.setAttribute('aria-haspopup', 'dialog');
+                header.append(button);
             }
             panel.append(header);
-            const ranked = (editing ? draft.ids : list.play_ids).map(id => byId.get(id)).filter(Boolean);
+            const ranked = list.play_ids.map(id => byId.get(id)).filter(Boolean);
             if (ranked.length) {
                 const ordered = node('ol', 'best-list');
-                ordered.append(...ranked.map((play, position) => row(play, position, 'boards', editing)));
+                ordered.append(...ranked.map((play, position) => row(play, position, 'boards')));
                 panel.append(ordered);
             } else {
                 panel.append(node('p', 'best-empty', 'Výběr zatím neobsahuje žádné zahrání.'));
             }
             boards.append(panel);
         }
-        renderCandidates();
-        syncControls();
     }
 
     function renderOverview() {
         clear(overviewRows);
         const byId = new Map(data.plays.map(play => [play.id, play]));
         const winners = new Map(data.winners.map(item => [item.song_id + ':' + (item.owner_id ?? 0), byId.get(item.play_id)]));
-        const shared = { id: 0, name: 'Nejlepší celkově' };
+        const shared = { id: 0, name: sharedTitle };
         const selection = mobile.matches ? mobileUser.value : orderUser.value;
         const selectedOwner = data.owners.find(owner => String(owner.id) === selection);
         const columns = !mobile.matches || selection === 'all' ? [shared, ...data.owners] : [selectedOwner ?? shared];
@@ -423,7 +442,6 @@
             message(error.message, true);
             if (songId !== null) {
                 $('detail').hidden = false;
-                renderCandidates();
             }
         }
     }
@@ -431,6 +449,11 @@
     orderUser.addEventListener('change', renderOverview);
     mobileUser.addEventListener('change', renderOverview);
     mobile.addEventListener('change', () => { if (data && songId === null && songOrder === null) renderOverview(); });
+    overviewRows.addEventListener('click', event => {
+        const target = event.target;
+        if (event.defaultPrevented || !(target instanceof Element) || target.closest('a, button, .best-player-slot')) return;
+        target.closest('tr')?.querySelector('.best-song-link')?.click();
+    });
     orderEdit.addEventListener('click', () => {
         songOrder = [...data.songs];
         clear(overviewRows);
@@ -469,30 +492,35 @@
         }
     });
     search.addEventListener('input', renderCandidates);
-    cancel.addEventListener('click', () => {
+    function cancelEdit() {
+        if (saving) return;
         if (stale) { location.reload(); return; }
-        const list = draft.list;
-        draft = null;
-        message('');
-        render();
-        boardFor(list).querySelector('[data-action="edit"]')?.focus();
+        endEdit();
+    }
+    cancel.addEventListener('click', cancelEdit);
+    editor.addEventListener('cancel', event => {
+        event.preventDefault();
+        cancelEdit();
     });
     save.addEventListener('click', async () => {
         const list = draft.list;
         saving = true;
-        syncControls();
+        syncRankingControls();
         try {
             const result = await write({ song_id: data.song_id, owner_id: list.owner_id, revision: list.revision, play_ids: draft.ids });
             Object.assign(list, { revision: result.revision, play_ids: result.play_ids });
-            draft = null;
+            render();
+            endEdit();
             message('Pořadí uloženo.');
         } catch (error) {
             stale = error.status === 409;
-            message(stale ? error.message + ' Použijte Zrušit úpravy pro načtení aktuálního pořadí.' : error.message, true);
+            message(stale ? error.message + ' Použijte Zrušit úpravy pro načtení aktuálního pořadí.' : error.message, true, editStatus);
         } finally {
             saving = false;
-            render();
-            (draft ? cancel : boardFor(list).querySelector('[data-action="edit"]'))?.focus();
+            if (draft) {
+                syncRankingControls();
+                cancel.focus();
+            }
         }
     });
     void load();

@@ -51,6 +51,9 @@
 .best-overview-table th, .best-overview-table td { vertical-align: top; }
 .best-overview-table tbody :is(th, td) { border-top: 1px solid var(--color-divider); }
 .best-overview-table tr > :nth-child(n+3) { border-inline-start: 1px solid var(--color-divider); }
+#best-songs tr { cursor: pointer; }
+#best-songs tr:is(:hover, :focus-within) > :is(th, td) { background: var(--color-primary-bg); }
+#best-songs .best-player-slot { cursor: auto; }
 .best-overview-table tbody th { padding: 3px 7px; }
 .best-song-heading { display: flex; align-items: center; gap: 4px; }
 .best-song-number { flex: 0 0 auto; min-width: var(--song-number-width); color: var(--color-text-muted); text-align: end; font-size: 11px; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -70,7 +73,14 @@
 .best-order-row strong { overflow-wrap: anywhere; }
 .best-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 256px)); align-items: start; gap: 8px; margin-bottom: 12px; }
 .best-board { min-width: 0; margin: 0; }
-.best-board.is-editing { border-color: var(--color-primary); }
+.best-ranking-dialog { width: min(900px, calc(100% - 24px)); max-height: min(780px, calc(100dvh - 24px)); padding: 0; overflow: hidden; }
+.best-ranking-dialog[open] { display: flex; flex-direction: column; }
+.best-dialog-header { flex: 0 0 auto; justify-content: space-between; gap: 6px 12px; padding: 8px 10px; }
+.best-dialog-header h2 { margin: 0; }
+.best-dialog-status { flex: 0 0 auto; margin: 6px 10px; }
+.best-dialog-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px; }
+.best-dialog-columns .best-panel { min-width: 0; margin: 0; }
+.best-dialog-columns input[type="search"] { max-width: 100%; }
 @media (max-width: 680px) {
     .best-takes-page main { padding-inline: 12px; }
     .best-edit-controls { margin-inline-start: 0; }
@@ -90,6 +100,7 @@
     .best-overview-table .best-empty { padding: 0 6px 2px; }
     .best-overview-table.has-single-winner tr { grid-template-columns: minmax(0, 1fr); }
     .best-overview-table.has-single-winner tr:has(.best-song-heading .best-play-toggle) .best-primary-winner { padding-inline-start: calc(47px + var(--song-number-width)); }
+    .best-dialog-columns { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 330px) {
     .best-overview-table tr { grid-template-columns: minmax(0, 1fr); }
