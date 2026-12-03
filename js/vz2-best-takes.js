@@ -4,6 +4,7 @@
     const endpoint = 'php/ajax/vz2_best_takes.php';
     const sharedTitle = 'Dohodnuté pořadí';
     const catalogTitle = 'Původní pořadí';
+    const emptyTake = 'Bez výběru nahrávky';
     const status = $('status'), cancel = $('cancel'), save = $('save');
     const boards = $('boards'), candidates = $('candidates'), selected = $('selected'), search = $('search');
     const editor = $('edit-dialog'), editStatus = $('edit-status'), editorScroll = $('edit-scroll');
@@ -326,7 +327,7 @@
                 ordered.append(...ranked.map((play, position) => row(play, position, 'boards')));
                 panel.append(ordered);
             } else {
-                panel.append(node('p', 'best-empty', 'Výběr zatím neobsahuje žádné zahrání.'));
+                panel.append(node('p', 'best-empty', emptyTake));
             }
             boards.append(panel);
         }
@@ -373,7 +374,7 @@
                     title.append(' ', details);
                     if (!winner.audio) title.append(' ', node('span', 'best-audio-unavailable', 'Bez audia'));
                 } else {
-                    title.append(' ', node('span', 'best-empty', 'Bez výběru'));
+                    title.append(' ', node('span', 'best-empty', emptyTake));
                 }
             }
             if (preview) headingRow.append(preview.button);
@@ -395,7 +396,7 @@
     function winnerCell(play, title, { primary = false, panel = null } = {}) {
         const cell = node('td');
         cell.append(node('span', 'best-winner-label', title));
-        if (!play) cell.append(node('p', 'best-empty', 'Bez výběru'));
+        if (!play) cell.append(node('p', 'best-empty', emptyTake));
         else if (!primary) cell.append(row(play, null, 'overview'));
         else {
             const winner = node('div', 'best-row best-primary-winner');

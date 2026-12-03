@@ -47,9 +47,10 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     }
     const second = await addClip(song.id, clipId);
     const foreign = await addClip(other.id, foreignId);
-    assert.match((await call('alice', 'useky.php')).text, /href="nejlepsi\.php"/);
+    assert.match((await call('alice', 'useky.php')).text, /href="nejlepsi\.php">Ladění playlistu<\/a>/);
     const page = await call('alice', 'nejlepsi.php');
     assert.equal(page.status, 200, page.text);
+    assert.match(page.text, /<title>Ladění playlistu · Zkušebna DK!<\/title>/);
     assert.match(page.text, /class="topbar-account" title="Přihlášený účet: Alice">Alice</);
     assert.doesNotMatch(page.text, /href="useky\.php"/);
 
@@ -181,7 +182,8 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert.equal(titleStyle.cue, '1px');
         assert.deepEqual(await tab.locator('#best-winner-head th').allTextContents(), ['Skladba', 'Alice', 'Bob', 'Dohodnuté pořadí']);
         assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [first, second]);
-        assert.equal(await songs.first().getByText('Bez výběru', { exact: true }).count(), 1);
+        assert.equal(await tab.getByRole('heading', { name: 'Ladění playlistu', level: 1 }).count(), 1);
+        assert.equal(await songs.first().getByText('Bez výběru nahrávky', { exact: true }).count(), 1);
         assert.equal(await tab.locator('.vz2-inline-player').count(), 0);
         const desktopHeading = songs.first().locator('th');
         await desktopHeading.getByRole('button', { name: 'Přehrát', exact: true }).click();
@@ -316,6 +318,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
             return rects.length === fields.length && rects.every(rect => Math.abs(rect.bottom - rects[0].bottom) < 4);
         }, selectors);
         assert(await onOneLine(songs.nth(1), ['.best-song-link', '.best-empty']));
+        assert.equal(await songs.nth(1).locator('.best-empty').textContent(), 'Bez výběru nahrávky');
         await tab.setViewportSize({ width: 620, height: 800 });
         assert(await onOneLine(songs.first(), ['.best-song-link', '.best-label', '.best-rehearsal', '.best-attempt', '.best-file']));
         await tab.setViewportSize({ width: 390, height: 800 });
@@ -360,7 +363,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert.deepEqual(await overviewIds('alice'), [other.id, song.id, unrecorded.id]);
         assert.deepEqual(await overviewIds('bob'), bobOrder.song_ids);
         await songs.last().locator('td').first().click();
-        await shared.getByText('Výběr zatím neobsahuje žádné zahrání.').waitFor();
+        await shared.getByText('Bez výběru nahrávky', { exact: true }).waitFor();
         assert.deepEqual(errors, []);
     } finally { await browser.close(); }
     const newSong = await good('admin', { action: 'collection_create', kind: 'song', title: 'Nová skladba' });

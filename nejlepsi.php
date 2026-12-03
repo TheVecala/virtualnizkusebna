@@ -27,7 +27,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Nejlepší zahrání · Zkušebna DK!</title>
+<title>Ladění playlistu · Zkušebna DK!</title>
 <?php foreach (['themes', 'vz2', 'vz2-workspaces', 'vz2-segments', 'vz2-best-takes'] as $name): ?>
 <link rel="stylesheet" href="css/<?=$name?>.css?v=<?=filemtime(__DIR__.'/css/'.$name.'.css')?>">
 <?php endforeach; ?>
@@ -44,7 +44,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <nav aria-label="Navigace"><a href="index.php?v=2">← Zpět do zkušebny</a></nav>
 </header>
 <main>
-    <header class="segments-intro"><h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Nejlepší zahrání</h1></header>
+    <header class="segments-intro"><h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Ladění playlistu</h1></header>
     <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar best-overview-toolbar">
@@ -99,7 +99,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
             </div>
         </dialog>
     </section>
-    <noscript>Pro zobrazení nejlepších zahrání je potřeba JavaScript.</noscript>
+    <noscript>Pro ladění playlistu je potřeba JavaScript.</noscript>
 </main>
 </body>
 </html>
