@@ -6,10 +6,17 @@
 .best-takes-page .segments-intro img { flex: 0 0 auto; width: clamp(36px, 5vw, 48px); height: auto; }
 .best-takes-page .segments-status:empty { display: none; }
 .best-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-bottom: 10px; }
-.best-toolbar .best-picker { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; }
+.best-overview-toolbar { flex-wrap: nowrap; gap: 6px; }
+.best-toolbar .best-picker { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font-size: 12px; }
+.best-picker > span { white-space: nowrap; }
 .best-toolbar .best-picker select { min-width: 0; width: auto; margin: 0; }
+.best-overview-toolbar :is(select, #best-order-edit) { min-height: 36px; padding: 5px 8px; font-size: 12px; }
+#best-order-edit { flex-shrink: 0; white-space: nowrap; }
 .best-toolbar .best-mobile-view { display: none; }
 .best-detail-toolbar h2 { margin: 0; font-size: 17px; }
+.best-detail-toolbar .best-back-link { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--color-control-selected-border); border-radius: 5px; background: var(--color-control-selected-bg); color: var(--color-control-selected-text); font-weight: 650; text-decoration: none; }
+.best-back-link span { font-size: 18px; line-height: 1; }
+.best-back-link:hover { text-decoration: underline; }
 .best-edit-controls { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: 6px; }
 .best-edit-controls :is(#best-save, #best-order-save) { border-color: var(--color-primary); color: var(--color-primary-hover); }
 .best-panel { margin: 0 0 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-panel); }
@@ -86,7 +93,7 @@
     .best-takes-page main { padding-inline: 12px; }
     .best-edit-controls { margin-inline-start: 0; }
     .best-toolbar .best-desktop-view { display: none; }
-    .best-toolbar .best-mobile-view { display: flex; order: -1; }
+    .best-toolbar .best-mobile-view { display: flex; }
     .best-boards { grid-template-columns: minmax(0, 1fr); }
     .best-overview-panel, .best-overview-table { width: 100%; }
     .best-overview-table, .best-overview-table tbody { display: block; }

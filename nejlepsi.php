@@ -47,12 +47,12 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <header class="segments-intro"><h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Nejlepší zahrání</h1></header>
     <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
-        <div class="best-toolbar">
-            <label id="best-order-view" class="best-picker best-desktop-view">Pořadí skladeb<select id="best-order-user"></select></label>
-            <label id="best-mobile-view" class="best-picker best-mobile-view">Zobrazit výběr<select id="best-mobile-user">
+        <div class="best-toolbar best-overview-toolbar">
+            <label id="best-order-view" class="best-picker best-desktop-view"><span>Pořadí skladeb</span><select id="best-order-user"></select></label>
+            <label id="best-mobile-view" class="best-picker best-mobile-view"><span>Výběr podle:</span><select id="best-mobile-user">
                 <option value="shared">Dohodnuté pořadí</option>
             </select></label>
-            <button type="button" id="best-order-edit" hidden>Upravit pořadí skladeb</button>
+            <button type="button" id="best-order-edit" hidden>Upravit pořadí</button>
             <div class="best-edit-controls" id="best-order-controls" hidden>
                 <button type="button" id="best-order-cancel">Zrušit úpravy</button>
                 <button type="button" id="best-order-save">Uložit pořadí skladeb</button>
@@ -72,7 +72,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     </section>
     <section id="best-detail" aria-labelledby="best-song-title" hidden>
         <div class="best-toolbar best-detail-toolbar">
-            <a href="nejlepsi.php">← Všechny skladby</a>
+            <a class="best-back-link" href="nejlepsi.php"><span aria-hidden="true">←</span> Všechny skladby</a>
             <h2 id="best-song-title"></h2>
         </div>
         <div id="best-boards" class="best-boards"></div>

@@ -428,12 +428,12 @@
         try {
             data = await request(endpoint + path);
             if (songId === null) {
-                if (data.viewer_id !== null) orderUser.append(new Option('Moje pořadí', 'mine'));
+                const viewer = data.owners.find(owner => owner.id === data.viewer_id);
+                if (viewer) orderUser.append(new Option(viewer.name, 'mine'));
                 orderUser.append(new Option('Pořadí katalogu', 'catalog'));
                 for (const owner of data.owners) {
-                    const mine = owner.id === data.viewer_id;
-                    if (!mine) orderUser.append(new Option(owner.name, owner.id));
-                    mobileUser.append(new Option(mine ? 'Můj výběr' : owner.name, owner.id));
+                    if (owner !== viewer) orderUser.append(new Option(owner.name, owner.id));
+                    mobileUser.append(new Option(owner.name, owner.id));
                 }
                 mobileUser.append(new Option('Všichni', 'all'));
                 $('overview').hidden = false;
