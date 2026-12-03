@@ -188,7 +188,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         await desktopHeading.locator('audio').waitFor({ state: 'attached' });
         await desktopHeading.getByRole('button', { name: 'Zastavit', exact: true }).click();
         const desktopOptions = tab.getByRole('combobox', { name: 'Pořadí skladeb' });
-        assert.deepEqual(await desktopOptions.locator('option').allTextContents(), ['Alice', 'Pořadí katalogu', 'Bob']);
+        assert.deepEqual(await desktopOptions.locator('option').allTextContents(), ['Původní pořadí', 'Alice', 'Bob']);
         await desktopOptions.selectOption(String(bob));
         assert.deepEqual(await songs.locator('.best-song-link').allTextContents(), ['Druhá skladba', 'Skladba bez zahrání', 'Skladba ve výběru']);
         assert.deepEqual(await songs.locator('.best-song-number').allTextContents(), ['1.', '2.', '3.']);
@@ -300,23 +300,34 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         await songs.nth(2).waitFor();
         const mobileOptions = tab.getByRole('combobox', { name: 'Výběr podle:' });
         const editOrder = tab.getByRole('button', { name: 'Upravit pořadí', exact: true });
-        assert.deepEqual(await mobileOptions.locator('option').allTextContents(), ['Alice', 'Bob', 'Dohodnuté pořadí', 'Všichni']);
+        assert.deepEqual(await mobileOptions.locator('option').allTextContents(), ['Původní pořadí', 'Alice', 'Bob', 'Dohodnuté pořadí', 'Všichni']);
         await tab.setViewportSize({ width: 320, height: 800 });
         const [selectBox, editBox] = await Promise.all([mobileOptions.boundingBox(), editOrder.boundingBox()]);
         assert.equal(selectBox.y, editBox.y);
         assert(selectBox.x + selectBox.width <= editBox.x && editBox.x + editBox.width <= 320);
+        const onOneLine = (row, selectors) => row.evaluate((element, fields) => {
+            const range = document.createRange();
+            const rects = fields.flatMap(selector => {
+                range.selectNodeContents(element.querySelector(selector));
+                return Array.from(range.getClientRects());
+            });
+            return rects.length === fields.length && rects.every(rect => Math.abs(rect.bottom - rects[0].bottom) < 4);
+        }, selectors);
+        assert(await onOneLine(songs.nth(1), ['.best-song-link', '.best-empty']));
+        await tab.setViewportSize({ width: 620, height: 800 });
+        assert(await onOneLine(songs.first(), ['.best-song-link', '.best-label', '.best-rehearsal', '.best-attempt', '.best-file']));
         await tab.setViewportSize({ width: 390, height: 800 });
         assert.equal(await mobileOptions.inputValue(), 'shared');
         assert.equal(await songs.first().locator('td').count(), 1);
         assert.equal(await songs.first().locator('[data-play-id]').getAttribute('data-play-id'), String(first));
-        const mobileHeading = songs.first().locator('th');
+        const mobileHeading = songs.first().locator('.best-song-cell');
         const playButton = mobileHeading.getByRole('button', { name: 'Přehrát', exact: true });
         const [playBox, songBox, labelBox] = await Promise.all([
             playButton.boundingBox(), mobileHeading.getByRole('link').boundingBox(), mobileHeading.locator('.best-label').boundingBox(),
         ]);
         assert(playBox.x < songBox.x && songBox.x < labelBox.x && Math.abs(songBox.y - labelBox.y) < 5);
         await playButton.click();
-        await songs.first().locator('.best-primary-winner audio').waitFor({ state: 'attached' });
+        await mobileHeading.locator('.best-player-slot audio').waitFor({ state: 'attached' });
         await mobileHeading.getByRole('button', { name: 'Zastavit', exact: true }).click();
         assert.equal(await tab.locator('.vz2-inline-player').count(), 0);
         await mobileOptions.selectOption(String(bob));
@@ -326,10 +337,15 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert.deepEqual(await songs.first().locator('.best-winner-label').allTextContents(), ['Alice', 'Bob', 'Dohodnuté pořadí']);
         assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [second, first, first]);
         assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await mobileOptions.selectOption('catalog');
+        assert.deepEqual(await songs.locator('.best-song-link').allTextContents(), ['Skladba ve výběru', 'Druhá skladba', 'Skladba bez zahrání']);
+        assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [first]);
         await editOrder.click();
         await tab.getByRole('button', { name: 'Posunout výš: Druhá skladba' }).click();
         await tab.getByRole('button', { name: 'Uložit pořadí skladeb' }).click();
         await tab.getByText('Pořadí skladeb uloženo.').waitFor();
+        assert.equal(await mobileOptions.inputValue(), 'catalog');
+        assert.equal(await songs.first().getByRole('link').textContent(), 'Skladba ve výběru');
         await tab.reload();
         await songs.nth(2).waitFor();
         assert.equal(await songs.first().getByRole('link').textContent(), 'Druhá skladba');

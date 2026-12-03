@@ -3,6 +3,7 @@
     const $ = id => document.getElementById('best-' + id);
     const endpoint = 'php/ajax/vz2_best_takes.php';
     const sharedTitle = 'Dohodnuté pořadí';
+    const catalogTitle = 'Původní pořadí';
     const status = $('status'), cancel = $('cancel'), save = $('save');
     const boards = $('boards'), candidates = $('candidates'), selected = $('selected'), search = $('search');
     const editor = $('edit-dialog'), editStatus = $('edit-status'), editorScroll = $('edit-scroll');
@@ -204,9 +205,9 @@
         const caption = node('div', 'best-caption-line');
         caption.append(node('strong', 'best-rehearsal', play.rehearsal_title));
         const attempt = attemptLabel(play);
-        if (attempt) caption.append(node('span', 'best-attempt', attempt));
-        if (showLabel && play.label) caption.append(node('span', 'best-label', play.label));
-        text.append(caption, node('span', 'best-file', play.file_name || 'Soubor není dostupný'));
+        if (attempt) caption.append(' ', node('span', 'best-attempt', attempt));
+        if (showLabel && play.label) caption.append(' ', node('span', 'best-label', play.label));
+        text.append(caption, ' ', node('span', 'best-file', play.file_name || 'Soubor není dostupný'));
         return text;
     }
 
@@ -341,37 +342,51 @@
         const showAll = !mobile.matches || selection === 'all';
         const primary = showAll ? shared : (selectedOwner ?? shared);
         const columns = showAll ? [...data.owners, shared] : [primary];
+        const compact = mobile.matches && columns.length === 1;
         const songIds = selection === 'catalog' ? data.catalog_song_ids : selectedOwner?.song_ids;
         const songsById = new Map(data.songs.map(song => [song.id, song]));
         const ordered = songIds ? songIds.map(id => songsById.get(id)) : data.songs;
         $('overview').style.setProperty('--winner-columns', columns.length);
-        $('song-table').classList.toggle('has-single-winner', columns.length === 1);
-        $('winner-head').replaceChildren(...['Skladba', ...columns.map(column => column.name)].map(label => {
+        $('song-table').classList.toggle('has-single-winner', compact);
+        const headings = compact ? ['Skladba'] : ['Skladba', ...columns.map(column => column.name)];
+        $('winner-head').replaceChildren(...headings.map(label => {
             const heading = node('th', '', label);
             heading.scope = 'col';
             return heading;
         }));
         for (const [index, song] of ordered.entries()) {
             const tr = node('tr');
-            const heading = node('th');
-            heading.scope = 'row';
+            const heading = node(compact ? 'td' : 'th', 'best-song-cell');
+            if (!compact) heading.scope = 'row';
             const winner = winners.get(song.id + ':' + primary.id);
             const preview = winner?.audio ? playback(winner.audio) : null;
             const headingRow = node('div', 'best-song-heading');
             headingRow.append(node('span', 'best-song-number', (index + 1) + '.'));
-            const title = node('div', 'best-caption-line');
-            const link = node('a', 'best-song-link');
+            const title = node('div', 'best-song-caption');
+            const link = node('a', 'best-song-link', song.title);
             link.href = '?song_id=' + song.id;
-            link.append(node('span', '', song.title));
             title.append(link);
-            if (winner?.label) title.append(node('span', 'best-label', winner.label));
+            if (winner?.label) title.append(' ', node('span', 'best-label', winner.label));
+            if (compact) {
+                if (winner) {
+                    const details = takeDetails(winner, false);
+                    details.dataset.playId = winner.id;
+                    title.append(' ', details);
+                    if (!winner.audio) title.append(' ', node('span', 'best-audio-unavailable', 'Bez audia'));
+                } else {
+                    title.append(' ', node('span', 'best-empty', 'Bez výběru'));
+                }
+            }
             if (preview) headingRow.append(preview.button);
             headingRow.append(title);
             heading.append(headingRow);
-            if (preview && !mobile.matches) heading.append(preview.panel);
-            tr.append(heading, ...columns.map(column => column === primary
-                ? winnerCell(winner, column.name, { primary: true, panel: mobile.matches ? preview?.panel : null })
-                : winnerCell(winners.get(song.id + ':' + column.id), column.name)));
+            if (preview && (compact || !mobile.matches)) heading.append(preview.panel);
+            tr.append(heading);
+            if (!compact) {
+                tr.append(...columns.map(column => column === primary
+                    ? winnerCell(winner, column.name, { primary: true, panel: mobile.matches ? preview?.panel : null })
+                    : winnerCell(winners.get(song.id + ':' + column.id), column.name)));
+            }
             overviewRows.append(tr);
         }
         $('song-table').hidden = ordered.length === 0;
@@ -434,13 +449,15 @@
             data = await request(endpoint + path);
             if (songId === null) {
                 const viewer = data.owners.find(owner => owner.id === data.viewer_id);
+                orderUser.append(new Option(catalogTitle, 'catalog'));
+                mobileUser.append(new Option(catalogTitle, 'catalog'));
                 if (viewer) orderUser.append(new Option(viewer.name, 'mine'));
-                orderUser.append(new Option('Pořadí katalogu', 'catalog'));
                 for (const owner of data.owners) {
                     if (owner !== viewer) orderUser.append(new Option(owner.name, owner.id));
                     mobileUser.append(new Option(owner.name, owner.id));
                 }
                 mobileUser.append(new Option(sharedTitle, 'shared'), new Option('Všichni', 'all'));
+                orderUser.value = viewer ? 'mine' : 'catalog';
                 mobileUser.value = 'shared';
                 $('overview').hidden = false;
                 renderOverview();
@@ -491,7 +508,7 @@
             data.songs = songOrder;
             data.owners.find(owner => owner.id === data.viewer_id).song_ids = songOrder.map(song => song.id);
             orderUser.value = 'mine';
-            if (!['all', 'shared'].includes(mobileUser.value)) mobileUser.value = String(data.viewer_id);
+            if (!['all', 'shared', 'catalog'].includes(mobileUser.value)) mobileUser.value = String(data.viewer_id);
             songOrder = null;
             message('Pořadí skladeb uloženo.');
             renderOverview();
