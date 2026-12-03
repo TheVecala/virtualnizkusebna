@@ -35,6 +35,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
 <body class="segments-page best-takes-page">
 <header class="segments-topbar">
     <a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a>
+    <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>
     <nav aria-label="Navigace"><a href="index.php?v=2">← Zpět do zkušebny</a></nav>
 </header>
 <main>
@@ -43,16 +44,23 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar">
             <input id="best-song-search" type="search" aria-label="Hledat skladbu" placeholder="Hledat skladbu">
-            <label id="best-compare-label" for="best-compare" hidden>Porovnat s výběrem</label>
-            <select id="best-compare" hidden><option value="">Bez srovnání</option></select>
+            <button type="button" id="best-order-edit" hidden>Upravit pořadí skladeb</button>
+            <div class="best-edit-controls" id="best-order-controls" hidden>
+                <button type="button" id="best-order-cancel">Zrušit úpravy</button>
+                <button type="button" id="best-order-save">Uložit pořadí skladeb</button>
+            </div>
         </div>
-        <div class="best-panel best-overview-panel">
+        <div id="best-winners-panel" class="best-panel best-overview-panel" role="region" aria-label="Vítězná zahrání podle skladeb" tabindex="0">
             <table class="best-overview-table" id="best-song-table">
-                <thead><tr><th scope="col">Skladba</th><th scope="col">Nejlepší celkově</th><th id="best-compare-heading" scope="col" hidden></th></tr></thead>
+                <thead><tr id="best-winner-head"><th scope="col">Skladba</th><th scope="col">Nejlepší celkově</th></tr></thead>
                 <tbody id="best-songs"></tbody>
             </table>
             <p id="best-no-songs" class="best-empty" hidden></p>
         </div>
+        <section id="best-order-panel" class="best-panel best-order-panel" aria-labelledby="best-order-title" hidden>
+            <header class="best-panel-header"><h2 id="best-order-title">Moje pořadí skladeb</h2></header>
+            <ol id="best-order-list" class="best-list"></ol>
+        </section>
     </section>
     <section id="best-detail" aria-labelledby="best-song-title" hidden>
         <div class="best-toolbar best-detail-toolbar">

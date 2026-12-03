@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 const php = process.env.PHP_BIN;
 const dbPort = Number(process.env.VZ2_TEST_DB_PORT);
+const vz2TableCount = 17;
 assert(php && Number.isInteger(dbPort) && dbPort > 1024 && dbPort < 65536 && dbPort !== 3306, 'Set PHP_BIN and dedicated VZ2_TEST_DB_PORT');
 const root = path.resolve(__dirname, '..', '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vz2-integration-'));
@@ -39,7 +40,7 @@ $command=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
 if($command['action']==='init'){
  $db->query('CREATE DATABASE ${database} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$db->select_db('${database}');
  $db->query("SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION,NO_ZERO_DATE'");
- foreach(['001_personal_accounts.sql','002_vz2.sql','003_vz2_discussion_body.sql','004_vz2_song_map.sql','005_vz2_rehearsal_history.sql','006_vz2_rehearsal_starts.sql','007_login_usernames.sql','008_login_usernames_finalize.sql','009_timestamp_intervals.sql','010_vz2_song_details.sql','011_vz2_audio_replacement.sql','012_vz2_best_takes.sql'] as $file){$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations') + '/')}.$file));do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());}
+ foreach(['001_personal_accounts.sql','002_vz2.sql','003_vz2_discussion_body.sql','004_vz2_song_map.sql','005_vz2_rehearsal_history.sql','006_vz2_rehearsal_starts.sql','007_login_usernames.sql','008_login_usernames_finalize.sql','009_timestamp_intervals.sql','010_vz2_song_details.sql','011_vz2_audio_replacement.sql','012_vz2_best_takes.sql','013_vz2_best_take_song_orders.sql'] as $file){$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations') + '/')}.$file));do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());}
  foreach([['Admin','admin','admin-test'],['Alice','muzikant','alice-test'],['Bob','muzikant','bob-test']] as $u){$s=$db->prepare('INSERT INTO users(username,name,role,password_hash) VALUES (?,?,?,?)');$s->execute([strtolower($u[0]),$u[0],$u[1],password_hash($u[2],PASSWORD_DEFAULT)]);}
  $s=$db->prepare('UPDATE auth_settings SET guest_enabled=1,guest_password_hash=? WHERE id=1');$s->execute([password_hash('guest-test',PASSWORD_DEFAULT)]);
  echo json_encode(['version'=>$db->server_info,'mode'=>$db->query('SELECT @@SESSION.sql_mode')->fetch_row()[0]]);
@@ -121,7 +122,7 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
     try {
         console.log('TEMP ' + temp);
         const init = dbAction('init'); created = true; console.log('MariaDB ' + init.version);
-        check(db("SHOW TABLES LIKE 'vz2_%'").length === 16, 'migrations create 16 VZ2 tables');
+        check(db("SHOW TABLES LIKE 'vz2_%'").length === vz2TableCount, `migrations create ${vz2TableCount} VZ2 tables`);
         const requiredModes = ['STRICT_TRANS_TABLES','ERROR_FOR_DIVISION_BY_ZERO','NO_ENGINE_SUBSTITUTION'];
         const hasRequiredModes = mode => requiredModes.every(m => mode.split(',').includes(m));
         check(hasRequiredModes(init.mode) && init.mode.split(',').includes('NO_ZERO_DATE'), 'migration enables strict mode from a non-strict session and preserves additional modes');
@@ -130,7 +131,7 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
         check(hasRequiredModes(runtimeMode.authMode) && hasRequiredModes(runtimeMode.vz2Mode) && runtimeMode.sameConnection, 'login, admin and VZ2 share a configured strict connection');
         check(runtimeMode.rejected, 'application connection rejects silent VARCHAR truncation');
         const preflight = execFileSync(php, [path.join(web, 'tools', 'vz2_preflight.php')], {windowsHide:true}).toString();
-        check(preflight.includes('16 VZ2 tables') && !preflight.includes('FAIL'), 'read-only preflight succeeds against isolated configuration');
+        check(preflight.includes(`${vz2TableCount} VZ2 tables`) && !preflight.includes('FAIL'), 'read-only preflight succeeds against isolated configuration');
         // This fixture changes config between requests to test read-only deployment.
         // Direct output avoids filling a pipe while synchronous fixture queries block Node.
         const log = fs.openSync(path.join(temp, 'http.log'), 'a');
@@ -226,7 +227,7 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             assert.equal(browserCheck.status,200,browserCheck.text);
             assert.equal(report.details.writes_enabled,false,browserCheck.text);
             check(browserCheck.status===200 && report.ok && report.details.database===database
-                && report.details.tables.length===14 && report.details.writes_enabled===false
+                && report.details.tables.length===vz2TableCount && report.details.writes_enabled===false
                 && hasRequiredModes(report.details.session_sql_mode), 'admin browser preflight checks real strict connection and storage with writes disabled');
             check((await api('admin',{action:'collection_create',kind:'song',title:'Read only'})).status===403
                 && db('SELECT id FROM vz2_collections').length===0 && db('SELECT id FROM vz2_activity_log').length===0,
@@ -272,7 +273,7 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 const wrongTables = await request(clients.admin,'tools/vz2_preflight.php');
                 check(wrongTables.status===503 && wrongTables.json().ok===false
                     && wrongTables.json().checks.some(c=>!c.ok && c.label.includes('exact names')),
-                    'preflight rejects wrong table names even when count is still 14');
+                    'preflight rejects wrong table names even when the count matches');
             } finally { db('RENAME TABLE vz2_unexpected_log TO vz2_activity_log'); }
             db("DELETE FROM vz2_collection_orders WHERE kind='rehearsal'");
             try {

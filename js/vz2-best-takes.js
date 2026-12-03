@@ -4,9 +4,10 @@
     const endpoint = 'php/ajax/vz2_best_takes.php';
     const status = $('status'), cancel = $('cancel'), save = $('save');
     const boards = $('boards'), candidates = $('candidates'), search = $('search');
-    const overviewRows = $('songs'), songSearch = $('song-search'), compare = $('compare');
+    const overviewRows = $('songs'), songSearch = $('song-search');
+    const orderEdit = $('order-edit'), orderCancel = $('order-cancel'), orderSave = $('order-save'), orderList = $('order-list');
     const songId = new URLSearchParams(location.search).get('song_id');
-    let data = null, draft = null, saving = false, stale = false;
+    let data = null, draft = null, songOrder = null, saving = false, stale = false;
     let activeMix = null;
     const players = { boards: [], candidates: [], overview: [] };
 
@@ -31,6 +32,13 @@
             throw error;
         }
         return result;
+    }
+
+    function write(payload) {
+        return request(endpoint, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.VZ2.csrf },
+            body: JSON.stringify(payload),
+        });
     }
 
     function action(text, label, name, onClick) {
@@ -278,11 +286,6 @@
         clear(overviewRows, 'overview');
         const byId = new Map(data.plays.map(play => [play.id, play]));
         const winners = new Map(data.winners.map(item => [item.song_id + ':' + (item.owner_id ?? 0), byId.get(item.play_id)]));
-        const comparison = compare.value;
-        const comparisonName = comparison ? compare.selectedOptions[0].textContent : '';
-        $('song-table').classList.toggle('has-comparison', Boolean(comparison));
-        $('compare-heading').hidden = !comparison;
-        $('compare-heading').textContent = comparisonName;
         const query = songSearch.value.trim().toLocaleLowerCase('cs');
         const songs = data.songs.filter(song => song.title.toLocaleLowerCase('cs').includes(query));
         for (const song of songs) {
@@ -292,8 +295,8 @@
             const link = node('a', 'best-song-link', song.title);
             link.href = '?song_id=' + song.id;
             heading.append(link);
-            tr.append(heading, winnerCell(winners.get(song.id + ':0'), 'Nejlepší celkově'));
-            if (comparison) tr.append(winnerCell(winners.get(song.id + ':' + comparison), comparisonName));
+            tr.append(heading, winnerCell(winners.get(song.id + ':0'), 'Nejlepší celkově'),
+                ...data.owners.map(owner => winnerCell(winners.get(song.id + ':' + owner.id), owner.name)));
             overviewRows.append(tr);
         }
         $('song-table').hidden = songs.length === 0;
@@ -309,16 +312,53 @@
         return cell;
     }
 
+    function moveSong(index, step) {
+        const next = index + step;
+        [songOrder[index], songOrder[next]] = [songOrder[next], songOrder[index]];
+        renderSongOrder();
+        const row = orderList.children[next];
+        const sameDirection = row.querySelector(`[data-action="${step < 0 ? 'up' : 'down'}"]:not(:disabled)`);
+        (sameDirection || row.querySelector('button:not(:disabled)'))?.focus();
+    }
+
+    function renderSongOrder() {
+        const editing = songOrder !== null;
+        $('order-panel').hidden = $('order-controls').hidden = !editing;
+        $('winners-panel').hidden = songSearch.hidden = editing;
+        orderEdit.hidden = editing || !data.can_order || data.songs.length < 2;
+        orderCancel.disabled = saving;
+        orderList.inert = saving;
+        orderList.replaceChildren();
+        if (!editing) return;
+        orderSave.disabled = saving || stale || songOrder.every((song, index) => song.id === data.songs[index].id);
+        songOrder.forEach((song, index) => {
+            const li = node('li', 'best-order-row');
+            li.dataset.songId = song.id;
+            const controls = node('div', 'best-actions');
+            const up = action('↑', 'Posunout výš: ' + song.title, 'up', () => moveSong(index, -1));
+            const down = action('↓', 'Posunout níž: ' + song.title, 'down', () => moveSong(index, 1));
+            up.disabled = index === 0;
+            down.disabled = index === songOrder.length - 1;
+            controls.append(up, down);
+            li.append(node('span', 'best-position', (index + 1) + '.'), node('strong', '', song.title), controls);
+            orderList.append(li);
+        });
+    }
+
     async function load() {
         const path = songId === null ? '?view=overview' : '?song_id=' + encodeURIComponent(songId);
         try {
             data = await request(endpoint + path);
             if (songId === null) {
-                const people = new Map(data.winners.filter(item => item.owner_id !== null).map(item => [item.owner_id, item.owner_name]));
-                compare.append(...Array.from(people, ([id, name]) => new Option(name, id)));
-                $('compare-label').hidden = compare.hidden = people.size === 0;
+                $('overview').style.setProperty('--winner-columns', data.owners.length + 1);
+                for (const owner of data.owners) {
+                    const heading = node('th', '', owner.name);
+                    heading.scope = 'col';
+                    $('winner-head').append(heading);
+                }
                 $('overview').hidden = false;
                 renderOverview();
+                renderSongOrder();
             } else {
                 $('song-title').textContent = data.songs.find(song => song.id === data.song_id).title;
                 $('detail').hidden = false;
@@ -335,7 +375,40 @@
     }
 
     songSearch.addEventListener('input', renderOverview);
-    compare.addEventListener('change', renderOverview);
+    orderEdit.addEventListener('click', () => {
+        songOrder = [...data.songs];
+        clear(overviewRows, 'overview');
+        message('');
+        renderSongOrder();
+        orderCancel.focus();
+    });
+    orderCancel.addEventListener('click', () => {
+        if (stale) { location.reload(); return; }
+        songOrder = null;
+        message('');
+        renderOverview();
+        renderSongOrder();
+        orderEdit.focus();
+    });
+    orderSave.addEventListener('click', async () => {
+        saving = true;
+        renderSongOrder();
+        try {
+            const result = await write({ action: 'song_order', revision: data.song_order_revision, song_ids: songOrder.map(song => song.id) });
+            data.song_order_revision = result.song_order_revision;
+            data.songs = songOrder;
+            songOrder = null;
+            message('Pořadí skladeb uloženo.');
+            renderOverview();
+        } catch (error) {
+            stale = error.status === 409;
+            message(stale ? error.message + ' Použijte Zrušit úpravy pro načtení aktuálního pořadí.' : error.message, true);
+        } finally {
+            saving = false;
+            renderSongOrder();
+            (songOrder ? orderCancel : orderEdit).focus();
+        }
+    });
     search.addEventListener('input', renderCandidates);
     cancel.addEventListener('click', () => {
         if (stale) { location.reload(); return; }
@@ -350,10 +423,7 @@
         saving = true;
         syncControls();
         try {
-            const result = await request(endpoint, {
-                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.VZ2.csrf },
-                body: JSON.stringify({ song_id: data.song_id, owner_id: list.owner_id, revision: list.revision, play_ids: draft.ids }),
-            });
+            const result = await write({ song_id: data.song_id, owner_id: list.owner_id, revision: list.revision, play_ids: draft.ids });
             Object.assign(list, { revision: result.revision, play_ids: result.play_ids });
             draft = null;
             message('Pořadí uloženo.');
