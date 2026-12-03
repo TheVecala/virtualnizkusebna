@@ -11,7 +11,7 @@
   let request = null;
   let listScroll = 0;
   let lastOpened = null;
-  let songView = 'default';
+  let songView = 'map';
   let songLoad = null;
   const mapVisibility = { bars: true, details: true };
 
@@ -137,10 +137,12 @@
       const hasRange = Number.isFinite(file.startMs) && file.endMs > file.startMs;
       const label = file.label || file.name;
       row.append(element('p', 'recording-name', label));
+      const filenames = (file.fileNames ?? [file.name]).filter(name => name && name !== label);
+      if (filenames.length) row.append(element('p', 'recording-context', filenames.join(', ')));
       if (file.rehearsalTitle !== undefined) {
         const format = window.Vz2TimestampModel.format;
         const range = hasRange ? format(file.startMs) + '–' + format(file.endMs) : '';
-        const context = [file.rehearsalTitle, file.label ? file.name : '', range].filter(Boolean);
+        const context = [file.rehearsalTitle, range].filter(Boolean);
         row.append(element('p', 'recording-context', context.join(' · ')));
       }
       if (file.summary) row.append(element('p', 'recording-summary', file.summary));
@@ -237,19 +239,26 @@
   function renderSongInfo(snapshot) {
     renderRecordings(snapshot.files);
     renderDocuments(snapshot.files);
-    const entries = snapshot.entries.filter(entry => entry.kind !== 'lyrics_chords' && entry.type !== 'map' && entry.type !== 'map_detail');
+    const entries = snapshot.entries.filter(entry => entry.kind !== 'lyrics_chords'
+      && !['map', 'map_detail', 'song_details'].includes(entry.type));
     $('song-overview').replaceChildren();
-    if (entries.length) {
-      const overview = window.Vz2OverviewRender.renderCollection({ ...snapshot, entries }, 'song', {}, undefined, { showHeading: false });
-      $('song-overview').append(overview);
-    }
+    if (entries.length) $('song-overview').append(renderSongEntries(snapshot, entries));
+  }
+
+  function renderSongEntries(snapshot, entries) {
+    return window.Vz2OverviewRender.renderCollection({ ...snapshot, entries }, 'song', {}, undefined, { showHeading: false });
   }
 
   function renderSongMap(snapshot) {
-    const map = snapshot.entries.find(entry => entry.type === 'map');
-    if (!map) return element('p', 'empty-state', 'Skladba zatím nemá mapu.');
-    const details = new Map(snapshot.entries.filter(entry => entry.type === 'map_detail').map(entry => [entry.bar_number, entry]));
     const host = element('div', 'simple-map');
+    const info = snapshot.entries.filter(entry => entry.type === 'song_details');
+    if (info.length) host.append(renderSongEntries(snapshot, info));
+    const map = snapshot.entries.find(entry => entry.type === 'map');
+    if (!map) {
+      host.append(element('p', 'empty-state', 'Skladba zatím nemá mapu.'));
+      return host;
+    }
+    const details = new Map(snapshot.entries.filter(entry => entry.type === 'map_detail').map(entry => [entry.bar_number, entry]));
     const controls = element('div', 'simple-map-options');
     controls.setAttribute('role', 'group');
     controls.setAttribute('aria-label', 'Zobrazení mapy skladby');
@@ -372,7 +381,7 @@
     $('retry').hidden = true;
     const song = byId.get(id);
     $('song-title').textContent = song ? song.title : 'Skladba není dostupná';
-    document.title = `${song ? song.title : 'Skladba'} · Simple`;
+    document.title = `${song ? song.title : 'Skladba'} · zkušebna live!`;
     setNeighbours(id);
     window.scrollTo(0, 0);
     $('song-title').focus({ preventScroll: true });
@@ -398,7 +407,7 @@
     stopAudio();
     $('detail-view').hidden = true;
     $('list-view').hidden = false;
-    document.title = 'Simple';
+    document.title = 'zkušebna live!';
     renderList();
     if (wasDetail) {
       const selected = Array.from(document.querySelectorAll('.song-row')).find(row => row.dataset.song === lastOpened);

@@ -73,7 +73,7 @@ module.exports = async ({ clients, request, good, upload, wav, db, check }) => {
     const simple = await request(clients.guest, 'simple.php');
     assert.equal(simple.status, 200, simple.text);
     assert.deepEqual(catalog(simple).map(row => String(row.id)), [String(empty.id), String(song.id)]);
-    assert.match(simple.text, /<title>Simple<\/title>/);
+    assert.match(simple.text, /<title>zkušebna live!<\/title>/);
     assert.doesNotMatch(simple.text, /id="(?:rehearsal-data|rehearsal-view|show-rehearsals)"/);
     assert.equal((await request(clients.guest, `simple.php?data=1&rehearsal=${rehearsal.id}`)).status, 400);
     const info = await request(clients.guest, `simple.php?data=1&song=${song.id}&content=info`);
@@ -91,6 +91,8 @@ module.exports = async ({ clients, request, good, upload, wav, db, check }) => {
     assert.deepEqual(snapshot.files.filter(file => file.audio).map(file => file.name), ['Sólo', 'Mix', 'Celá zkouška']);
     assert(snapshot.files.some(file => !file.audio && file.url));
     const assigned = snapshot.files.find(file => file.rehearsalTitle);
+    assert.deepEqual(assigned.fileNames, ['zkouska.wav']);
+    assert.deepEqual(snapshot.files.find(file => file.name === 'Mix').fileNames, ['kytara.wav', 'basa.wav']);
     assert.deepEqual([assigned.rehearsalTitle, assigned.label, assigned.startMs, assigned.endMs],
         [rehearsalTitle, 'Druhý pokus', 500, 1500]);
     assert.equal((await request(clients.guest, assigned.url)).status, 200);
