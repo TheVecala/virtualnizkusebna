@@ -900,7 +900,12 @@
             track.gainNode.connect(masterGain);
         });
         set.duration = Math.max.apply(Math, set.activeTracks.map(function(track) { return track.buffer.duration; }));
-        set.offset = 0;
+        if (set.preview && set.preview.end !== null) set.duration = Math.min(set.duration, set.preview.end);
+        set.offset = set.preview ? set.preview.start : 0;
+        if (set.preview && set.offset >= set.duration) {
+            failSet(set, 'Úsek leží mimo dostupné audio.');
+            return;
+        }
         set.startedAt = 0;
         set.playing = false;
         set.phase = 'ready';
@@ -972,6 +977,10 @@
             return;
         }
         if (failedTracks.length) {
+            if (set.preview) {
+                failSet(set, 'Některé stopy se nepodařilo načíst.');
+                return;
+            }
             set.phase = 'awaiting-confirmation';
             setLoadState('warning');
             updateLoadSummary(set, 'Připraveno ' + readyTracks.length + ' / ' + set.tracks.length + ' stop · čeká na potvrzení');
@@ -995,13 +1004,14 @@
         showNotice('Audio odstraněno. Obsah a poznámky zůstávají dostupné.', 'info');
     }
 
-    function beginLoad(item) {
+    function beginLoad(item, preview) {
         if (typeof CustomEvent === 'function' && !document.dispatchEvent(new CustomEvent('multitrack:beforeselect', { cancelable: true }))) return;
         cleanupCurrentSet();
         var token = ++loadSerial;
         loadAbortController = typeof AbortController === 'function' ? new AbortController() : null;
         var set = {
             item: item,
+            preview: preview,
             metadata: null,
             metadataUrl: '',
             tracks: [],
@@ -1143,7 +1153,8 @@
         var when = audioContext.currentTime + START_LEAD_SECONDS +
             Math.min(0.25, scheduledSources.length * 0.0005);
         scheduledSources.forEach(function(source) {
-            source.start(when, offset);
+            if (set.preview) source.start(when, offset, set.duration - offset);
+            else source.start(when, offset);
         });
         return when;
     }
@@ -1158,7 +1169,7 @@
             showNotice(errorMessage(error), 'error');
             return Promise.reject(error);
         }
-        if (set.offset >= set.duration) set.offset = 0;
+        if (set.offset >= set.duration) set.offset = set.preview ? set.preview.start : 0;
         var intendedSet = set;
         return context.resume().then(function() {
             if (intendedSet !== currentSet || intendedSet.phase !== 'ready' || intendedSet.playing) return;
@@ -1198,7 +1209,7 @@
         var set = currentSet;
         if (!set || set.phase !== 'ready') return;
         var wasPlaying = set.playing;
-        var target = clamp(finiteNumber(seconds, 0), 0, set.duration);
+        var target = clamp(finiteNumber(seconds, 0), set.preview ? set.preview.start : 0, set.duration);
         if (wasPlaying) {
             set.playing = false;
             stopAllSources(set);
@@ -1574,6 +1585,11 @@
 
     window.MultitrackApp = {
         refreshList: refreshList,
+        loadPreview: function(item, start, end) {
+            // Unlock audio in the click handler, before the tracks finish loading.
+            getAudioContext().resume().catch(function() {});
+            beginLoad(normalizeListItem(item, 0), { start: start, end: end });
+        },
         load: function(id) {
             var item = items.get(String(id));
             if (!item) return false;

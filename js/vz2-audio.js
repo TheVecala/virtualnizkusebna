@@ -224,5 +224,5 @@
         } };
     }
 
-    window.Vz2Audio = { mount, mountFile, icon };
+    window.Vz2Audio = { mount, mountFile, icon, clock };
 }());

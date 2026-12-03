@@ -12,6 +12,11 @@ nepatří do veřejného webu. Podrobný postup pro alfu je v
 `2_migrace/song-details-v2.1.1.md`. Již provedenou 010 na společné DB není
 potřeba opakovat pro druhou instalaci.
 
+Podle stavu společné databáze použijte následně migraci
+`2_migrace/011_vz2_audio_replacement.sql` pro výměnu audia a migraci
+`2_migrace/012_vz2_best_takes.sql` pro sdílený výběr na stránce `nejlepsi.php`.
+Výběr zahrání se po migraci plní ručně přes tlačítko **Upravit pořadí**.
+
 ## Jednorázový přechod Mapy skladby na schéma 2
 
 Pro tento balíček platí koordinovaný postup pro alfu i betu podle

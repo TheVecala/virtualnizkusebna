@@ -1,0 +1,36 @@
+.best-takes-page main { max-width: 1040px; margin-inline: auto; }
+.best-takes-page .segments-intro { margin-bottom: 20px; padding-inline: 0; }
+.best-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.best-toolbar > label { font-weight: 600; }
+.best-toolbar > select { max-width: min(390px, 100%); }
+.best-edit-controls { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.best-edit-controls #best-save { border-color: var(--color-primary); color: var(--color-primary-hover); }
+.best-panel { margin: 0 0 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-panel); }
+.best-panel-header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 13px; border-bottom: 1px solid var(--color-divider); }
+.best-panel-header h2 { margin: 0; font-size: 15px; }
+.best-panel-header span, .best-empty, .best-file { color: var(--color-text-muted); }
+.best-panel-header span, .best-file { font-size: 12px; }
+.best-empty { margin: 0; padding: 12px 13px; }
+.best-list { margin: 0; padding: 0; list-style: none; }
+.best-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 240px) auto; align-items: center; gap: 6px 12px; padding: 8px 13px; }
+.best-row + .best-row { border-top: 1px solid var(--color-divider); }
+.best-row:has(.best-position) { grid-template-columns: 2ch minmax(0, 1fr) minmax(170px, 240px) auto; }
+.best-position { align-self: start; font-variant-numeric: tabular-nums; color: var(--color-primary); font-weight: 650; }
+.best-rehearsal { display: block; color: var(--color-recording-title); font-weight: 650; }
+.best-label, .best-rehearsal, .best-file { overflow-wrap: anywhere; }
+.best-file { margin-inline-start: 7px; }
+.best-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.best-takes-page .best-actions button { padding: 3px 8px; min-width: 33px; }
+.best-takes-page .vz2-audio-transport { padding: 3px 4px; }
+.best-takes-page .vz2-audio-transport output { min-width: 28px; }
+.best-takes-page .recording-audio-source:empty { display: none; }
+.best-takes-page .recording-audio-source, .best-audio-unavailable { font-size: 11px; color: var(--color-text-muted); }
+@media (max-width: 680px) {
+    .best-takes-page main { padding-inline: 12px; }
+    .best-edit-controls { margin-inline-start: 0; }
+    .best-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .best-row:has(.best-position) { grid-template-columns: 2ch minmax(0, 1fr) auto; }
+    .best-row .best-listen { grid-column: 1 / -1; }
+    .best-row .best-actions { grid-row: 1; grid-column: -2; }
+    .best-file { display: block; margin-inline-start: 0; }
+}
