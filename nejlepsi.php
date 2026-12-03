@@ -39,11 +39,10 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <nav aria-label="Navigace"><a href="index.php?v=2">← Zpět do zkušebny</a></nav>
 </header>
 <main>
-    <header class="segments-intro"><h1>Nejlepší zahrání</h1></header>
+    <header class="segments-intro"><h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Nejlepší zahrání</h1></header>
     <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar">
-            <input id="best-song-search" type="search" aria-label="Hledat skladbu" placeholder="Hledat skladbu">
             <label id="best-order-view" class="best-picker best-desktop-view">Pořadí skladeb<select id="best-order-user"></select></label>
             <label id="best-mobile-view" class="best-picker best-mobile-view">Zobrazit výběr<select id="best-mobile-user">
                 <option value="shared">Nejlepší celkově</option>
@@ -59,7 +58,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
                 <thead><tr id="best-winner-head"></tr></thead>
                 <tbody id="best-songs"></tbody>
             </table>
-            <p id="best-no-songs" class="best-empty" hidden></p>
+            <p id="best-no-songs" class="best-empty" hidden>V katalogu zatím nejsou žádné skladby.</p>
         </div>
         <section id="best-order-panel" class="best-panel best-order-panel" aria-labelledby="best-order-title" hidden>
             <header class="best-panel-header"><h2 id="best-order-title">Moje pořadí skladeb</h2></header>

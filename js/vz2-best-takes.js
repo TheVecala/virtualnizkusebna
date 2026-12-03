@@ -4,7 +4,7 @@
     const endpoint = 'php/ajax/vz2_best_takes.php';
     const status = $('status'), cancel = $('cancel'), save = $('save');
     const boards = $('boards'), candidates = $('candidates'), search = $('search');
-    const overviewRows = $('songs'), songSearch = $('song-search');
+    const overviewRows = $('songs');
     const orderUser = $('order-user'), mobileUser = $('mobile-user');
     const mobile = window.matchMedia('(max-width: 680px)');
     const orderEdit = $('order-edit'), orderCancel = $('order-cancel'), orderSave = $('order-save'), orderList = $('order-list');
@@ -193,16 +193,21 @@
         return { button, panel };
     }
 
+    function takeDetails(play, showLabel = true) {
+        const text = node('div', 'best-details');
+        const caption = node('div', 'best-caption-line');
+        caption.append(node('strong', 'best-rehearsal', play.rehearsal_title));
+        if (showLabel && play.label) caption.append(node('span', 'best-label', play.label));
+        text.append(caption, node('span', 'best-file', play.file_name || 'Soubor není dostupný'));
+        return text;
+    }
+
     function row(play, position, group, editing = false) {
         const li = node(group === 'overview' ? 'div' : 'li', 'best-row');
         li.dataset.playId = play.id;
         if (position != null) li.append(node('span', 'best-position', (position + 1) + '.'));
-        const text = node('div', 'best-details');
-        text.append(node('strong', 'best-rehearsal', play.rehearsal_title),
-            node('span', 'best-label', play.label || 'Bez popisku'),
-            node('span', 'best-file', play.file_name || 'Soubor není dostupný'));
         const preview = play.audio ? playback(play.audio) : null;
-        li.append(text, preview?.button ?? node('span', 'best-audio-unavailable', 'Bez audia'));
+        li.append(preview?.button ?? node('span', 'best-audio-unavailable', 'Bez audia'), takeDetails(play));
         if (editing) {
             const controls = node('div', 'best-actions');
             const label = play.label || play.file_name || play.rehearsal_title;
@@ -315,28 +320,46 @@
             heading.scope = 'col';
             return heading;
         }));
-        const query = songSearch.value.trim().toLocaleLowerCase('cs');
-        const songs = ordered.filter(song => song.title.toLocaleLowerCase('cs').includes(query));
-        for (const song of songs) {
+        const [primary, ...otherColumns] = columns;
+        for (const [index, song] of ordered.entries()) {
             const tr = node('tr');
             const heading = node('th');
             heading.scope = 'row';
-            const link = node('a', 'best-song-link', song.title);
+            const winner = winners.get(song.id + ':' + primary.id);
+            const preview = winner?.audio ? playback(winner.audio) : null;
+            const headingRow = node('div', 'best-song-heading');
+            headingRow.append(node('span', 'best-song-number', (index + 1) + '.'));
+            const title = node('div', 'best-caption-line');
+            const link = node('a', 'best-song-link');
             link.href = '?song_id=' + song.id;
-            heading.append(link);
-            tr.append(heading, ...columns.map(owner => winnerCell(winners.get(song.id + ':' + owner.id), owner.name)));
+            link.append(node('span', '', song.title));
+            title.append(link);
+            if (winner?.label) title.append(node('span', 'best-label', winner.label));
+            if (preview) headingRow.append(preview.button);
+            headingRow.append(title);
+            heading.append(headingRow);
+            if (preview && !mobile.matches) heading.append(preview.panel);
+            tr.append(heading, winnerCell(winner, primary.name, { primary: true, panel: mobile.matches ? preview?.panel : null }),
+                ...otherColumns.map(owner => winnerCell(winners.get(song.id + ':' + owner.id), owner.name)));
             overviewRows.append(tr);
         }
-        $('song-table').hidden = songs.length === 0;
-        $('no-songs').hidden = songs.length > 0;
-        $('no-songs').textContent = data.songs.length ? 'Hledání neodpovídá žádná skladba.' : 'V katalogu zatím nejsou žádné skladby.';
+        $('song-table').hidden = ordered.length === 0;
+        $('no-songs').hidden = ordered.length > 0;
     }
 
-    function winnerCell(play, title) {
+    function winnerCell(play, title, { primary = false, panel = null } = {}) {
         const cell = node('td');
         cell.append(node('span', 'best-winner-label', title));
-        if (play) cell.append(row(play, null, 'overview'));
-        else cell.append(node('p', 'best-empty', 'Bez výběru'));
+        if (!play) cell.append(node('p', 'best-empty', 'Bez výběru'));
+        else if (!primary) cell.append(row(play, null, 'overview'));
+        else {
+            const winner = node('div', 'best-row best-primary-winner');
+            winner.dataset.playId = play.id;
+            winner.append(takeDetails(play, false));
+            if (panel) winner.append(panel);
+            if (!play.audio) winner.append(node('span', 'best-audio-unavailable', 'Bez audia'));
+            cell.append(winner);
+        }
         return cell;
     }
 
@@ -352,7 +375,7 @@
     function renderSongOrder() {
         const editing = songOrder !== null;
         $('order-panel').hidden = $('order-controls').hidden = !editing;
-        $('winners-panel').hidden = songSearch.hidden = editing;
+        $('winners-panel').hidden = editing;
         $('order-view').hidden = $('mobile-view').hidden = editing;
         orderEdit.hidden = editing || !data.can_order || data.songs.length < 2;
         orderCancel.disabled = saving;
@@ -405,7 +428,6 @@
         }
     }
 
-    songSearch.addEventListener('input', renderOverview);
     orderUser.addEventListener('change', renderOverview);
     mobileUser.addEventListener('change', renderOverview);
     mobile.addEventListener('change', () => { if (data && songId === null && songOrder === null) renderOverview(); });
