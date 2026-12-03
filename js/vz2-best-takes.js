@@ -8,12 +8,11 @@
     const boards = $('boards'), candidates = $('candidates'), selected = $('selected'), search = $('search');
     const editor = $('edit-dialog'), editStatus = $('edit-status'), editorScroll = $('edit-scroll');
     const overviewRows = $('songs');
-    const mobileViews = $('mobile-views');
+    const mobileUser = $('mobile-user');
     const mobile = window.matchMedia('(max-width: 680px)');
     const orderEdit = $('order-edit'), orderCancel = $('order-cancel'), orderSave = $('order-save'), orderList = $('order-list');
     const songId = new URLSearchParams(location.search).get('song_id');
     let data = null, draft = null, songOrder = null, saving = false, stale = false;
-    let mobileSelection = 'shared';
     let activeMix = null, expanded = null, playerId = 0;
 
     function node(tag, className, value) {
@@ -338,7 +337,7 @@
         const byId = new Map(data.plays.map(play => [play.id, play]));
         const winners = new Map(data.winners.map(item => [item.song_id + ':' + (item.owner_id ?? 0), byId.get(item.play_id)]));
         const shared = { id: 0, name: sharedTitle };
-        const selection = mobile.matches ? mobileSelection : 'all';
+        const selection = mobile.matches ? mobileUser.value : 'all';
         const selectedOwner = data.owners.find(owner => String(owner.id) === selection);
         const primary = selectedOwner ?? shared;
         const columns = selection === 'all' ? [...data.owners, shared] : [primary];
@@ -418,46 +417,12 @@
         (sameDirection || row.querySelector('button:not(:disabled)'))?.focus();
     }
 
-    function canEditSongOrder() {
-        return data.can_order && data.songs.length >= 2;
-    }
-
-    function initMobileViews() {
-        const playlists = [{ id: 'catalog', name: catalogTitle }, ...data.owners,
-            { id: 'shared', name: sharedTitle }, { id: 'all', name: 'Všichni' }];
-        for (const { id, name } of playlists) {
-            const group = node('div', 'best-mobile-view');
-            const value = String(id);
-            const pick = action(name, name, 'show-playlist', () => {
-                if (mobileSelection === value) return;
-                mobileViews.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
-                mobileSelection = value;
-                pick.setAttribute('aria-pressed', 'true');
-                renderOverview();
-            });
-            pick.setAttribute('aria-pressed', String(mobileSelection === value));
-            group.append(pick);
-            if (id === data.viewer_id && canEditSongOrder()) {
-                group.append(action('Změnit', 'Změnit pořadí skladeb · ' + name, 'edit-song-order', beginSongOrder));
-            }
-            mobileViews.append(group);
-        }
-    }
-
-    function revealMobileSelection() {
-        if (mobile.matches) mobileViews.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-
-    function focusSongOrderEdit() {
-        (mobile.matches ? mobileViews.querySelector('[data-action="edit-song-order"]') : orderEdit)?.focus();
-    }
-
     function renderSongOrder() {
         const editing = songOrder !== null;
         $('order-panel').hidden = $('order-controls').hidden = !editing;
         $('winners-panel').hidden = editing;
-        mobileViews.hidden = editing;
-        orderEdit.hidden = editing || !canEditSongOrder();
+        $('mobile-view').hidden = editing;
+        orderEdit.hidden = editing || !data.can_order || data.songs.length < 2;
         orderCancel.disabled = saving;
         orderList.inert = saving;
         orderList.replaceChildren();
@@ -484,11 +449,12 @@
             if (songId === null) {
                 const viewer = data.owners.find(owner => owner.id === data.viewer_id);
                 if (viewer) $('order-title').textContent = 'Pořadí skladeb podle: ' + viewer.name;
-                initMobileViews();
+                mobileUser.append(new Option(catalogTitle, 'catalog'), ...data.owners.map(owner => new Option(owner.name, owner.id)),
+                    new Option(sharedTitle, 'shared'), new Option('Všichni', 'all'));
+                mobileUser.value = 'shared';
                 $('overview').hidden = false;
                 renderOverview();
                 renderSongOrder();
-                revealMobileSelection();
             } else {
                 $('song-title').textContent = data.songs.find(song => song.id === data.song_id).title;
                 $('detail').hidden = false;
@@ -503,33 +469,27 @@
         }
     }
 
-    mobile.addEventListener('change', () => {
-        if (data && songId === null && songOrder === null) {
-            renderOverview();
-            revealMobileSelection();
-        }
-    });
+    mobileUser.addEventListener('change', renderOverview);
+    mobile.addEventListener('change', () => { if (data && songId === null && songOrder === null) renderOverview(); });
     overviewRows.addEventListener('click', event => {
         const target = event.target;
         if (event.defaultPrevented || !(target instanceof Element) || target.closest('a, button, .best-player-slot')) return;
         target.closest('tr')?.querySelector('.best-song-link')?.click();
     });
-    function beginSongOrder() {
+    orderEdit.addEventListener('click', () => {
         songOrder = [...data.songs];
         clear(overviewRows);
         message('');
         renderSongOrder();
         orderCancel.focus();
-    }
-
-    orderEdit.addEventListener('click', beginSongOrder);
+    });
     orderCancel.addEventListener('click', () => {
         if (stale) { location.reload(); return; }
         songOrder = null;
         message('');
         renderOverview();
         renderSongOrder();
-        focusSongOrderEdit();
+        orderEdit.focus();
     });
     orderSave.addEventListener('click', async () => {
         saving = true;
@@ -539,6 +499,7 @@
             data.song_order_revision = result.song_order_revision;
             data.songs = songOrder;
             data.owners.find(owner => owner.id === data.viewer_id).song_ids = songOrder.map(song => song.id);
+            mobileUser.value = String(data.viewer_id);
             songOrder = null;
             message('Pořadí skladeb uloženo.');
             renderOverview();
@@ -548,8 +509,7 @@
         } finally {
             saving = false;
             renderSongOrder();
-            if (songOrder) orderCancel.focus();
-            else focusSongOrderEdit();
+            (songOrder ? orderCancel : orderEdit).focus();
         }
     });
     search.addEventListener('input', renderCandidates);
