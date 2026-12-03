@@ -44,6 +44,10 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar">
             <input id="best-song-search" type="search" aria-label="Hledat skladbu" placeholder="Hledat skladbu">
+            <label id="best-order-view" class="best-picker best-desktop-view">Pořadí skladeb<select id="best-order-user"></select></label>
+            <label id="best-mobile-view" class="best-picker best-mobile-view">Zobrazit výběr<select id="best-mobile-user">
+                <option value="shared">Nejlepší celkově</option>
+            </select></label>
             <button type="button" id="best-order-edit" hidden>Upravit pořadí skladeb</button>
             <div class="best-edit-controls" id="best-order-controls" hidden>
                 <button type="button" id="best-order-cancel">Zrušit úpravy</button>
@@ -52,7 +56,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
         </div>
         <div id="best-winners-panel" class="best-panel best-overview-panel" role="region" aria-label="Vítězná zahrání podle skladeb" tabindex="0">
             <table class="best-overview-table" id="best-song-table">
-                <thead><tr id="best-winner-head"><th scope="col">Skladba</th><th scope="col">Nejlepší celkově</th></tr></thead>
+                <thead><tr id="best-winner-head"></tr></thead>
                 <tbody id="best-songs"></tbody>
             </table>
             <p id="best-no-songs" class="best-empty" hidden></p>

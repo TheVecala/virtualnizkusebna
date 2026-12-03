@@ -5,11 +5,12 @@
     const status = $('status'), cancel = $('cancel'), save = $('save');
     const boards = $('boards'), candidates = $('candidates'), search = $('search');
     const overviewRows = $('songs'), songSearch = $('song-search');
+    const orderUser = $('order-user'), mobileUser = $('mobile-user');
+    const mobile = window.matchMedia('(max-width: 680px)');
     const orderEdit = $('order-edit'), orderCancel = $('order-cancel'), orderSave = $('order-save'), orderList = $('order-list');
     const songId = new URLSearchParams(location.search).get('song_id');
     let data = null, draft = null, songOrder = null, saving = false, stale = false;
-    let activeMix = null;
-    const players = { boards: [], candidates: [], overview: [] };
+    let activeMix = null, expanded = null, playerId = 0;
 
     function node(tag, className, value) {
         const element = document.createElement(tag);
@@ -122,7 +123,7 @@
             if (button.ariaLabel !== (state.playing ? 'Pozastavit' : 'Přehrát')) setButton(state.playing);
             if (state.playing) frame = requestAnimationFrame(sync);
         }
-        const player = { root, get loading() { return loading; }, destroy() {
+        const player = { root, play: loadAndPlay, destroy() {
             if (activeMix !== player) return;
             activeMix = null;
             cancelAnimationFrame(frame);
@@ -133,14 +134,7 @@
             note.textContent = '';
             setButton(false);
         } };
-        setButton(false);
-        button.addEventListener('click', () => {
-            if (activeMix === player) {
-                if (loading) player.destroy();
-                else if (mixer.getState()?.playing) { mixer.pause(); sync(); }
-                else void play();
-                return;
-            }
+        function loadAndPlay() {
             activeMix?.destroy();
             activeMix = player;
             loading = true;
@@ -148,6 +142,13 @@
             note.textContent = 'Načítám stopy…';
             try { mixer.loadPreview(audio.mix, start, end); sync(); }
             catch { fail(); }
+        }
+        setButton(false);
+        button.addEventListener('click', () => {
+            if (activeMix !== player) loadAndPlay();
+            else if (loading) closePreview();
+            else if (mixer.getState()?.playing) { mixer.pause(); sync(); }
+            else void play();
         });
         seek.addEventListener('input', () => {
             mixer.seek(start + Number(seek.value));
@@ -156,10 +157,41 @@
         return player;
     }
 
-    document.addEventListener('play', event => {
-        if (event.target instanceof HTMLAudioElement && activeMix?.loading) activeMix.destroy();
-    }, true);
-    window.addEventListener('pagehide', () => activeMix?.destroy());
+    function closePreview() {
+        if (!expanded) return;
+        expanded.close();
+        expanded = null;
+    }
+    window.addEventListener('pagehide', closePreview);
+
+    function playback(audio) {
+        const button = node('button', 'best-play-toggle');
+        button.type = 'button';
+        const panel = node('div', 'best-player-slot');
+        panel.id = 'best-player-' + ++playerId;
+        button.setAttribute('aria-controls', panel.id);
+        function setOpen(open) {
+            button.setAttribute('aria-expanded', String(open));
+            button.title = button.ariaLabel = open ? 'Zastavit' : 'Přehrát';
+            button.replaceChildren(window.Vz2Audio.icon(open ? 'stop' : 'play'));
+            panel.hidden = !open;
+        }
+        setOpen(false);
+        button.addEventListener('click', () => {
+            const wasOpen = expanded?.button === button;
+            closePreview();
+            if (wasOpen) return;
+            const player = audio.file ? window.Vz2Audio.mountFile(audio.file, {
+                start: audio.start_ms / 1000, end: audio.end_ms == null ? undefined : audio.end_ms / 1000,
+                knownDurationMs: audio.file.duration_ms, inlineControls: true, minimal: true,
+            }) : mountMix(audio);
+            expanded = { button, close() { player.destroy(); panel.replaceChildren(); setOpen(false); } };
+            panel.append(player.root);
+            setOpen(true);
+            void player.play();
+        });
+        return { button, panel };
+    }
 
     function row(play, position, group, editing = false) {
         const li = node(group === 'overview' ? 'div' : 'li', 'best-row');
@@ -169,25 +201,8 @@
         text.append(node('strong', 'best-rehearsal', play.rehearsal_title),
             node('span', 'best-label', play.label || 'Bez popisku'),
             node('span', 'best-file', play.file_name || 'Soubor není dostupný'));
-        const listen = node('div', 'best-listen');
-        listen.setAttribute('role', 'group');
-        listen.setAttribute('aria-label', 'Poslech zahrání');
-        const audio = play.audio;
-        if (audio?.file) {
-            const player = window.Vz2Audio.mountFile(audio.file, {
-                start: audio.start_ms / 1000, end: audio.end_ms == null ? undefined : audio.end_ms / 1000,
-                knownDurationMs: audio.file.duration_ms, inlineControls: true, minimal: true,
-            });
-            listen.append(player.root);
-            players[group].push(player);
-        } else if (audio?.mix) {
-            const player = mountMix(audio);
-            listen.append(player.root);
-            players[group].push(player);
-        } else {
-            listen.append(node('span', 'best-audio-unavailable', 'Audio není dostupné'));
-        }
-        li.append(text, listen);
+        const preview = play.audio ? playback(play.audio) : null;
+        li.append(text, preview?.button ?? node('span', 'best-audio-unavailable', 'Bez audia'));
         if (editing) {
             const controls = node('div', 'best-actions');
             const label = play.label || play.file_name || play.rehearsal_title;
@@ -202,17 +217,17 @@
             }
             li.append(controls);
         }
+        if (preview) li.append(preview.panel);
         return li;
     }
 
-    function clear(list, group) {
-        players[group].forEach(player => player.destroy());
-        players[group] = [];
+    function clear(list) {
+        if (expanded && list.contains(expanded.button)) closePreview();
         list.replaceChildren();
     }
 
     function renderCandidates() {
-        clear(candidates, 'candidates');
+        clear(candidates);
         $('candidates-panel').hidden = !draft;
         if (!draft) return;
         const included = new Set(draft.ids);
@@ -251,7 +266,7 @@
     }
 
     function render() {
-        clear(boards, 'boards');
+        clear(boards);
         const byId = new Map(data.plays.map(play => [play.id, play]));
         for (const list of data.lists) {
             const title = listTitle(list), key = list.owner_id ?? 0;
@@ -283,11 +298,25 @@
     }
 
     function renderOverview() {
-        clear(overviewRows, 'overview');
+        clear(overviewRows);
         const byId = new Map(data.plays.map(play => [play.id, play]));
         const winners = new Map(data.winners.map(item => [item.song_id + ':' + (item.owner_id ?? 0), byId.get(item.play_id)]));
+        const shared = { id: 0, name: 'Nejlepší celkově' };
+        const selection = mobile.matches ? mobileUser.value : orderUser.value;
+        const selectedOwner = data.owners.find(owner => String(owner.id) === selection);
+        const columns = !mobile.matches || selection === 'all' ? [shared, ...data.owners] : [selectedOwner ?? shared];
+        const songIds = selection === 'catalog' ? data.catalog_song_ids : selectedOwner?.song_ids;
+        const songsById = new Map(data.songs.map(song => [song.id, song]));
+        const ordered = songIds ? songIds.map(id => songsById.get(id)) : data.songs;
+        $('overview').style.setProperty('--winner-columns', columns.length);
+        $('song-table').classList.toggle('has-single-winner', columns.length === 1);
+        $('winner-head').replaceChildren(...['Skladba', ...columns.map(column => column.name)].map(label => {
+            const heading = node('th', '', label);
+            heading.scope = 'col';
+            return heading;
+        }));
         const query = songSearch.value.trim().toLocaleLowerCase('cs');
-        const songs = data.songs.filter(song => song.title.toLocaleLowerCase('cs').includes(query));
+        const songs = ordered.filter(song => song.title.toLocaleLowerCase('cs').includes(query));
         for (const song of songs) {
             const tr = node('tr');
             const heading = node('th');
@@ -295,8 +324,7 @@
             const link = node('a', 'best-song-link', song.title);
             link.href = '?song_id=' + song.id;
             heading.append(link);
-            tr.append(heading, winnerCell(winners.get(song.id + ':0'), 'Nejlepší celkově'),
-                ...data.owners.map(owner => winnerCell(winners.get(song.id + ':' + owner.id), owner.name)));
+            tr.append(heading, ...columns.map(owner => winnerCell(winners.get(song.id + ':' + owner.id), owner.name)));
             overviewRows.append(tr);
         }
         $('song-table').hidden = songs.length === 0;
@@ -325,6 +353,7 @@
         const editing = songOrder !== null;
         $('order-panel').hidden = $('order-controls').hidden = !editing;
         $('winners-panel').hidden = songSearch.hidden = editing;
+        $('order-view').hidden = $('mobile-view').hidden = editing;
         orderEdit.hidden = editing || !data.can_order || data.songs.length < 2;
         orderCancel.disabled = saving;
         orderList.inert = saving;
@@ -350,12 +379,14 @@
         try {
             data = await request(endpoint + path);
             if (songId === null) {
-                $('overview').style.setProperty('--winner-columns', data.owners.length + 1);
+                if (data.viewer_id !== null) orderUser.append(new Option('Moje pořadí', 'mine'));
+                orderUser.append(new Option('Pořadí katalogu', 'catalog'));
                 for (const owner of data.owners) {
-                    const heading = node('th', '', owner.name);
-                    heading.scope = 'col';
-                    $('winner-head').append(heading);
+                    const mine = owner.id === data.viewer_id;
+                    if (!mine) orderUser.append(new Option(owner.name, owner.id));
+                    mobileUser.append(new Option(mine ? 'Můj výběr' : owner.name, owner.id));
                 }
+                mobileUser.append(new Option('Všichni', 'all'));
                 $('overview').hidden = false;
                 renderOverview();
                 renderSongOrder();
@@ -375,9 +406,12 @@
     }
 
     songSearch.addEventListener('input', renderOverview);
+    orderUser.addEventListener('change', renderOverview);
+    mobileUser.addEventListener('change', renderOverview);
+    mobile.addEventListener('change', () => { if (data && songId === null && songOrder === null) renderOverview(); });
     orderEdit.addEventListener('click', () => {
         songOrder = [...data.songs];
-        clear(overviewRows, 'overview');
+        clear(overviewRows);
         message('');
         renderSongOrder();
         orderCancel.focus();
@@ -397,6 +431,9 @@
             const result = await write({ action: 'song_order', revision: data.song_order_revision, song_ids: songOrder.map(song => song.id) });
             data.song_order_revision = result.song_order_revision;
             data.songs = songOrder;
+            data.owners.find(owner => owner.id === data.viewer_id).song_ids = songOrder.map(song => song.id);
+            orderUser.value = 'mine';
+            if (!['all', 'shared'].includes(mobileUser.value)) mobileUser.value = String(data.viewer_id);
             songOrder = null;
             message('Pořadí skladeb uloženo.');
             renderOverview();

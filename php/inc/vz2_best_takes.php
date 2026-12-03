@@ -11,13 +11,13 @@ function vz2_best_take_songs(mysqli $db): array {
 }
 
 function vz2_best_take_owners(mysqli $db): array {
-    $users = vz2_rows($db, 'SELECT id,name FROM users WHERE active=1 ORDER BY name,id');
+    $users = vz2_rows($db, "SELECT id,name FROM users WHERE active=1 AND role='muzikant' ORDER BY name,id");
     foreach ($users as &$user) $user['id'] = (int)$user['id'];
     return $users;
 }
 
 function vz2_best_take_viewer(): ?int {
-    return empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') === 'host' ? null : vz2_actor();
+    return ($_SESSION['role'] ?? '') === 'muzikant' ? vz2_actor() : null;
 }
 
 function vz2_best_takes_overview(mysqli $db): array {
@@ -28,7 +28,7 @@ function vz2_best_takes_overview(mysqli $db): array {
         JOIN vz2_best_take_items i ON i.list_id=l.id
         JOIN vz2_rehearsal_plays p ON p.id=i.play_id AND p.song_collection_id=l.song_collection_id
         LEFT JOIN users u ON u.id=l.owner_user_id
-        WHERE c.kind='song' AND c.lifecycle='active' AND (l.owner_user_id IS NULL OR u.active=1)
+        WHERE c.kind='song' AND c.lifecycle='active' AND (l.owner_user_id IS NULL OR (u.active=1 AND u.role='muzikant'))
     ) ranked WHERE ranked.rank_number=1 ORDER BY ranked.owner_name,ranked.owner_id,ranked.song_id");
     foreach ($winners as &$winner) {
         $winner['song_id'] = (int)$winner['song_id'];
@@ -39,26 +39,28 @@ function vz2_best_takes_overview(mysqli $db): array {
     $ids = array_values(array_unique(array_column($winners, 'play_id')));
     $viewerId = vz2_best_take_viewer();
     $songs = array_column(vz2_best_take_songs($db), null, 'id');
-    $order = $viewerId === null ? [] : vz2_rows($db,
-        'SELECT song_ids,revision FROM vz2_best_take_song_orders WHERE user_id=?', [$viewerId]);
-    $preferred = [];
-    foreach (json_decode($order[0]['song_ids'] ?? '[]', true, 32, JSON_THROW_ON_ERROR) as $id) {
-        if (!isset($songs[$id])) continue;
-        $preferred[] = $songs[$id];
-        unset($songs[$id]);
+    $catalogIds = array_keys($songs);
+    $owners = array_column(vz2_best_take_owners($db), null, 'id');
+    $orders = array_column(vz2_rows($db, "SELECT o.user_id,o.song_ids,o.revision FROM vz2_best_take_song_orders o
+        JOIN users u ON u.id=o.user_id WHERE u.active=1 AND u.role='muzikant'"), null, 'user_id');
+    foreach ($owners as $id => &$owner) {
+        $stored = json_decode($orders[$id]['song_ids'] ?? '[]', true, 32, JSON_THROW_ON_ERROR);
+        $owner['song_ids'] = array_values(array_merge(array_intersect($stored, $catalogIds), array_diff($catalogIds, $stored)));
     }
-    return ['songs'=>array_merge($preferred, array_values($songs)), 'owners'=>vz2_best_take_owners($db),
+    unset($owner);
+    $preferred = $owners[$viewerId ?? 0]['song_ids'] ?? $catalogIds;
+    return ['songs'=>array_map(static fn($id) => $songs[$id], $preferred), 'catalog_song_ids'=>$catalogIds,
+        'owners'=>array_values($owners), 'viewer_id'=>$viewerId,
         'winners'=>$winners, 'plays'=>vz2_best_take_plays($db, null, $ids),
         'can_order'=>$viewerId !== null && defined('VZ2_WRITES_ENABLED') && VZ2_WRITES_ENABLED === true,
-        'song_order_revision'=>(int)($order[0]['revision'] ?? 1)];
+        'song_order_revision'=>(int)($orders[$viewerId ?? 0]['revision'] ?? 1)];
 }
 
 function vz2_best_takes_read(mysqli $db, ?int $songId): array {
     $songs = vz2_best_take_songs($db);
     $songId ??= $songs[0]['id'] ?? null;
     $viewerId = vz2_best_take_viewer();
-    $canEdit = defined('VZ2_WRITES_ENABLED') && VZ2_WRITES_ENABLED === true && $viewerId !== null
-        && (auth_is_admin() || ma_pravo('reorder'));
+    $canEdit = defined('VZ2_WRITES_ENABLED') && VZ2_WRITES_ENABLED === true && $viewerId !== null && ma_pravo('reorder');
     $result = ['songs'=>$songs, 'song_id'=>$songId, 'can_edit'=>$canEdit, 'viewer_id'=>$viewerId,
         'plays'=>[], 'play_ids'=>[], 'revision'=>1, 'lists'=>[]];
     if ($songId === null) return $result;
@@ -90,7 +92,8 @@ function vz2_best_takes_read(mysqli $db, ?int $songId): array {
 
 function vz2_best_take_save_song_order(array $in): array {
     return vz2_write(function (mysqli $db) use ($in): array {
-        $userId = vz2_actor();
+        $userId = vz2_best_take_viewer();
+        if ($userId === null) throw new Vz2Error('Osobní pořadí ukládají pouze muzikanti.', 403);
         $ids = $in['song_ids'] ?? null;
         if (!is_array($ids) || !array_is_list($ids)) throw new Vz2Error('Neplatné pořadí skladeb.');
         $ids = array_map('vz2_id', $ids);
@@ -179,7 +182,8 @@ function vz2_best_take_audio(?array $recording, int $start = 0, ?int $end = null
 function vz2_best_takes_save(array $in): array {
     return vz2_write(function (mysqli $db) use ($in): array {
         vz2_permission('reorder');
-        $actor = vz2_actor();
+        $actor = vz2_best_take_viewer();
+        if ($actor === null) throw new Vz2Error('Výběry zahrání upravují pouze muzikanti.', 403);
         $ownerId = isset($in['owner_id']) ? vz2_id($in['owner_id']) : null;
         if ($ownerId !== null && $ownerId !== $actor) throw new Vz2Error('Upravit můžete jen svůj osobní výběr.', 403);
         $songId = vz2_id($in['song_id'] ?? null);

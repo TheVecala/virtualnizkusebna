@@ -2,6 +2,7 @@
     'use strict';
     const iconPaths = {
         play: '<path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/>',
+        stop: '<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/>',
         pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>',
         x: '<path d="M5 5l14 14M19 5L5 19"/>',
         'wave-sine': '<path d="M2 12c3 0 3-8 6-8s3 16 6 16 3-8 8-8"/>',
@@ -176,7 +177,7 @@
         audio.addEventListener('play', () => setOpen(true));
         ['pause', 'ended', 'timeupdate', 'durationchange', 'loadedmetadata', 'volumechange', 'seeked'].forEach(event => audio.addEventListener(event, refresh));
         refresh();
-        return { root, trigger };
+        return { root, trigger, play: startPlayback };
     }
 
     // Inline players share source selection and own their source until destroyed.

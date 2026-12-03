@@ -68,6 +68,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
 
     const ranking = { song_id: song.id, revision: empty.revision, play_ids: [second, first, mixer] };
     assert.equal((await call('guest', endpoint, ranking)).status, 403);
+    assert.equal((await call('admin', endpoint, ranking)).status, 403);
     assert.equal((await call('alice', endpoint, ranking, { noCsrf: true })).status, 403);
     assert.equal((await call('alice', endpoint, { ...ranking, play_ids: [first, first] })).status, 400);
     assert.equal((await call('alice', endpoint, { ...ranking, play_ids: [foreign] })).status, 409);
@@ -83,6 +84,14 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     assert.equal((await call('admin', endpoint, personal)).status, 403);
     assert.equal((await call('bob', endpoint, personal)).status, 200);
     assert.equal((await call('bob', endpoint, personal)).status, 409);
+    const adminId = Number(db("SELECT id FROM users WHERE role='admin'")[0].id);
+    db('INSERT INTO vz2_best_take_lists(song_collection_id,owner_user_id,updated_by,updated_at) VALUES (?,?,?,UTC_TIMESTAMP())',
+        [song.id, adminId, adminId]);
+    db('INSERT INTO vz2_best_take_items(list_id,play_id,position) SELECT id,?,1 FROM vz2_best_take_lists WHERE song_collection_id=? AND owner_user_id=?',
+        [mixer, song.id, adminId]);
+    const adminView = await read('admin');
+    assert.equal(adminView.can_edit, false);
+    assert.deepEqual(adminView.lists.map(list => list.owner_name), [null, 'Alice', 'Bob']);
     const afterPersonal = await read('alice');
     assert.deepEqual(afterPersonal.play_ids, ranking.play_ids);
     assert.deepEqual(afterPersonal.lists.find(list => list.owner_id === alice).play_ids, []);
@@ -96,14 +105,15 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     const sharedOverview = await overview('guest');
     assert.deepEqual(sharedOverview.songs.map(item => item.id), [song.id, other.id, unrecorded.id]);
     assert.equal(sharedOverview.can_order, false);
-    assert.deepEqual(sharedOverview.owners.map(owner => owner.name), ['Admin', 'Alice', 'Bob']);
+    assert.deepEqual(sharedOverview.owners.map(owner => owner.name), ['Alice', 'Bob']);
     assert.deepEqual(sharedOverview.winners.map(item => [item.song_id, item.owner_id, item.play_id]),
         [[song.id, null, second], [song.id, bob, first]]);
     assert.equal(sharedOverview.plays.length, 2);
-    check(true, 'overview lists all songs and the first valid takes, and personal rankings can only be edited by their owner');
+    check(true, 'only members can edit rankings and only member selections are displayed');
 
     const bobOrder = { action: 'song_order', revision: 1, song_ids: [other.id, unrecorded.id, song.id] };
     assert.equal((await call('guest', endpoint, bobOrder)).status, 403);
+    assert.equal((await call('admin', endpoint, bobOrder)).status, 403);
     assert.equal((await call('bob', endpoint, bobOrder, { noCsrf: true })).status, 403);
     assert.equal((await call('bob', endpoint, { ...bobOrder, song_ids: [other.id, other.id, song.id] })).status, 400);
     assert.equal((await call('bob', endpoint, { ...bobOrder, song_ids: [other.id, rehearsal.id, song.id] })).status, 409);
@@ -113,6 +123,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     assert.deepEqual(await overviewIds('bob'), bobOrder.song_ids);
     assert.deepEqual(await overviewIds('alice'), [song.id, other.id, unrecorded.id]);
     assert.deepEqual(await overviewIds('guest'), [song.id, other.id, unrecorded.id]);
+    assert.deepEqual((await overview('alice')).owners.find(owner => owner.id === bob).song_ids, bobOrder.song_ids);
     check(true, 'song order is scoped to the signed-in user and stale writes do not replace newer preferences');
 
     const { chromium } = require('playwright');
@@ -128,9 +139,13 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         const songs = tab.locator('#best-songs tr');
         await songs.nth(2).waitFor();
         assert.equal(await songs.count(), 3);
-        assert.deepEqual(await tab.locator('#best-winner-head th').allTextContents(), ['Skladba', 'Nejlepší celkově', 'Admin', 'Alice', 'Bob']);
+        assert.deepEqual(await tab.locator('#best-winner-head th').allTextContents(), ['Skladba', 'Nejlepší celkově', 'Alice', 'Bob']);
         assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [second, first]);
-        assert.equal(await songs.first().getByText('Bez výběru', { exact: true }).count(), 2);
+        assert.equal(await songs.first().getByText('Bez výběru', { exact: true }).count(), 1);
+        assert.equal(await tab.locator('.vz2-inline-player').count(), 0);
+        await tab.getByRole('combobox', { name: 'Pořadí skladeb' }).selectOption(String(bob));
+        assert.deepEqual(await songs.locator('th').allTextContents(), ['Druhá skladba', 'Skladba bez zahrání', 'Skladba ve výběru']);
+        await tab.getByRole('combobox', { name: 'Pořadí skladeb' }).selectOption('mine');
         const winnerWidth = (await tab.locator('#best-winner-head th').nth(1).boundingBox()).width;
         await tab.setViewportSize({ width: 1920, height: 900 });
         assert.equal((await tab.locator('#best-winner-head th').nth(1).boundingBox()).width, winnerWidth);
@@ -138,15 +153,14 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         await tab.getByRole('link', { name: 'Skladba ve výběru' }).click();
         const shared = tab.getByRole('region', { name: 'Nejlepší celkově' });
         const mine = tab.getByRole('region', { name: 'Můj výběr' });
-        const admins = tab.getByRole('region', { name: 'Admin' });
         const bobs = tab.getByRole('region', { name: 'Bob' });
         await bobs.waitFor();
-        const positions = await Promise.all([shared, mine, admins, bobs].map(board => board.boundingBox()));
+        const positions = await Promise.all([shared, mine, bobs].map(board => board.boundingBox()));
         for (const [index, position] of positions.entries()) {
             assert(position.width <= 256 && position.y === positions[0].y);
             if (index > 0) assert(position.x > positions[index - 1].x);
         }
-        await admins.getByText('Výběr zatím neobsahuje žádné zahrání.').waitFor();
+        assert.equal(await tab.getByRole('region', { name: 'Admin' }).count(), 0);
         assert.equal(await bobs.getByRole('button', { name: /Upravit pořadí/ }).count(), 0);
         await tab.setViewportSize({ width: 390, height: 800 });
         assert((await mine.boundingBox()).y > (await shared.boundingBox()).y);
@@ -163,9 +177,15 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
             const audio = document.querySelector(`#best-board-0 [data-play-id="${id}"] audio`);
             return audio.paused && Math.abs(audio.currentTime - 3.5) < 0.1;
         }, first);
+        await source.getByRole('button', { name: 'Zastavit', exact: true }).click();
+        assert.equal(await tab.locator('.vz2-inline-player').count(), 0);
+        await source.getByRole('button', { name: 'Přehrát', exact: true }).click();
+        const previousAudio = await source.locator('audio').elementHandle();
         assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         const mix = rows.filter({ hasText: 'Vícestopá verze' });
         await mix.getByRole('button', { name: 'Přehrát', exact: true }).click();
+        assert(await previousAudio.evaluate(audio => !audio.isConnected && audio.paused));
+        assert.equal(await tab.locator('.vz2-inline-player').count(), 1);
         await tab.waitForFunction(() => {
             const state = window.MultitrackApp.getState();
             return state?.playing && state.tracks.length === 2 && state.position >= 1.5 && state.position < 3;
@@ -174,6 +194,9 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
             const state = window.MultitrackApp.getState();
             return state?.phase === 'ready' && !state.playing && state.position === 3;
         });
+        await mix.getByRole('button', { name: 'Zastavit', exact: true }).click();
+        assert.equal(await tab.locator('.vz2-inline-player').count(), 0);
+        assert.equal(await tab.evaluate(() => window.MultitrackApp.getState()), null);
         await shared.getByRole('button', { name: /Upravit pořadí/ }).click();
         await source.getByRole('button', { name: /Posunout výš/ }).click();
         await mix.getByRole('button', { name: /Odebrat z výběru/ }).click();
@@ -194,6 +217,15 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert.deepEqual((await read('bob')).lists.find(list => list.owner_id === bob).play_ids, [first, mixer]);
         await tab.getByRole('link', { name: /Všechny skladby/ }).click();
         await songs.nth(2).waitFor();
+        const mobileOptions = tab.getByRole('combobox', { name: 'Zobrazit výběr' });
+        assert.deepEqual(await mobileOptions.locator('option').allTextContents(), ['Nejlepší celkově', 'Můj výběr', 'Bob', 'Všichni']);
+        assert.equal(await mobileOptions.inputValue(), 'shared');
+        assert.equal(await songs.first().locator('td').count(), 1);
+        assert.equal(await songs.first().locator('[data-play-id]').getAttribute('data-play-id'), String(first));
+        await mobileOptions.selectOption(String(bob));
+        assert.deepEqual(await songs.locator('th').allTextContents(), ['Druhá skladba', 'Skladba bez zahrání', 'Skladba ve výběru']);
+        assert.equal(await songs.last().locator('[data-play-id]').getAttribute('data-play-id'), String(first));
+        await mobileOptions.selectOption('all');
         assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [first, second, first]);
         assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await tab.getByRole('button', { name: 'Upravit pořadí skladeb' }).click();
@@ -212,5 +244,5 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     const newSong = await good('admin', { action: 'collection_create', kind: 'song', title: 'Nová skladba' });
     db("UPDATE vz2_collections SET lifecycle='archived' WHERE id=?", [unrecorded.id]);
     assert.deepEqual(await overviewIds('bob'), [other.id, song.id, newSong.id]);
-    check(true, 'desktop columns stay compact, mobile edits persist and catalog changes preserve personal order');
+    check(true, 'desktop and mobile can switch song order, and only the active preview is expanded');
 };
