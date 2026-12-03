@@ -273,7 +273,7 @@
 
     function listTitle(list) {
         if (list.owner_id === null) return sharedTitle;
-        return list.owner_id === data.viewer_id ? 'Můj výběr' : list.owner_name;
+        return 'Výběr nejlepší nahrávky podle: ' + list.owner_name;
     }
 
     function beginEdit(list) {
@@ -301,7 +301,10 @@
     function render() {
         clear(boards);
         const byId = new Map(data.plays.map(play => [play.id, play]));
-        for (const list of data.lists) {
+        const lists = data.lists.filter(list => list.owner_id !== null);
+        const sharedList = data.lists.find(list => list.owner_id === null);
+        if (sharedList) lists.push(sharedList);
+        for (const list of lists) {
             const title = listTitle(list), key = list.owner_id ?? 0;
             const panel = node('section', 'best-panel best-board');
             panel.id = 'best-board-' + key;
@@ -335,7 +338,9 @@
         const shared = { id: 0, name: sharedTitle };
         const selection = mobile.matches ? mobileUser.value : orderUser.value;
         const selectedOwner = data.owners.find(owner => String(owner.id) === selection);
-        const columns = !mobile.matches || selection === 'all' ? [shared, ...data.owners] : [selectedOwner ?? shared];
+        const showAll = !mobile.matches || selection === 'all';
+        const primary = showAll ? shared : (selectedOwner ?? shared);
+        const columns = showAll ? [...data.owners, shared] : [primary];
         const songIds = selection === 'catalog' ? data.catalog_song_ids : selectedOwner?.song_ids;
         const songsById = new Map(data.songs.map(song => [song.id, song]));
         const ordered = songIds ? songIds.map(id => songsById.get(id)) : data.songs;
@@ -346,7 +351,6 @@
             heading.scope = 'col';
             return heading;
         }));
-        const [primary, ...otherColumns] = columns;
         for (const [index, song] of ordered.entries()) {
             const tr = node('tr');
             const heading = node('th');
@@ -365,8 +369,9 @@
             headingRow.append(title);
             heading.append(headingRow);
             if (preview && !mobile.matches) heading.append(preview.panel);
-            tr.append(heading, winnerCell(winner, primary.name, { primary: true, panel: mobile.matches ? preview?.panel : null }),
-                ...otherColumns.map(owner => winnerCell(winners.get(song.id + ':' + owner.id), owner.name)));
+            tr.append(heading, ...columns.map(column => column === primary
+                ? winnerCell(winner, column.name, { primary: true, panel: mobile.matches ? preview?.panel : null })
+                : winnerCell(winners.get(song.id + ':' + column.id), column.name)));
             overviewRows.append(tr);
         }
         $('song-table').hidden = ordered.length === 0;
@@ -435,7 +440,8 @@
                     if (owner !== viewer) orderUser.append(new Option(owner.name, owner.id));
                     mobileUser.append(new Option(owner.name, owner.id));
                 }
-                mobileUser.append(new Option('Všichni', 'all'));
+                mobileUser.append(new Option(sharedTitle, 'shared'), new Option('Všichni', 'all'));
+                mobileUser.value = 'shared';
                 $('overview').hidden = false;
                 renderOverview();
                 renderSongOrder();

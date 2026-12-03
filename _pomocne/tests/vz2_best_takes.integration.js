@@ -50,7 +50,6 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     assert.match((await call('alice', 'useky.php')).text, /href="nejlepsi\.php"/);
     const page = await call('alice', 'nejlepsi.php');
     assert.equal(page.status, 200, page.text);
-    assert.match(page.text, /Dohodnuté pořadí/);
     assert.match(page.text, /class="topbar-account" title="Přihlášený účet: Alice">Alice</);
     assert.doesNotMatch(page.text, /href="useky\.php"/);
 
@@ -180,8 +179,8 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         }));
         assert.equal(titleStyle.decoration, 'none');
         assert.equal(titleStyle.cue, '1px');
-        assert.deepEqual(await tab.locator('#best-winner-head th').allTextContents(), ['Skladba', 'Dohodnuté pořadí', 'Alice', 'Bob']);
-        assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [second, first]);
+        assert.deepEqual(await tab.locator('#best-winner-head th').allTextContents(), ['Skladba', 'Alice', 'Bob', 'Dohodnuté pořadí']);
+        assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [first, second]);
         assert.equal(await songs.first().getByText('Bez výběru', { exact: true }).count(), 1);
         assert.equal(await tab.locator('.vz2-inline-player').count(), 0);
         const desktopHeading = songs.first().locator('th');
@@ -200,10 +199,11 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert(winnerWidth <= 170);
         await songs.first().locator('td').nth(1).click();
         const shared = tab.getByRole('region', { name: 'Dohodnuté pořadí' });
-        const mine = tab.getByRole('region', { name: 'Můj výběr' });
-        const bobs = tab.getByRole('region', { name: 'Bob' });
+        const mineTitle = 'Výběr nejlepší nahrávky podle: Alice';
+        const mine = tab.getByRole('region', { name: mineTitle });
+        const bobs = tab.getByRole('region', { name: 'Výběr nejlepší nahrávky podle: Bob' });
         await bobs.waitFor();
-        const positions = await Promise.all([shared, mine, bobs].map(board => board.boundingBox()));
+        const positions = await Promise.all([mine, bobs, shared].map(board => board.boundingBox()));
         for (const [index, position] of positions.entries()) {
             assert(position.width <= 256 && position.y === positions[0].y);
             if (index > 0) assert(position.x > positions[index - 1].x);
@@ -227,7 +227,8 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         await editor.waitFor({ state: 'hidden' });
         assert(await sharedEdit.evaluate(button => button === document.activeElement));
         await tab.setViewportSize({ width: 390, height: 800 });
-        assert((await mine.boundingBox()).y > (await shared.boundingBox()).y);
+        assert((await mine.boundingBox()).y < (await bobs.boundingBox()).y);
+        assert((await bobs.boundingBox()).y < (await shared.boundingBox()).y);
         const rows = shared.locator('.best-row');
         await rows.nth(2).waitFor();
         assert.equal(await rows.first().getAttribute('data-play-id'), String(second));
@@ -281,6 +282,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert.deepEqual(await rows.evaluateAll(items => items.map(item => +item.dataset.playId)), [first, second]);
         assert.deepEqual((await read('bob')).play_ids, [first, second]);
         await mine.getByRole('button', { name: /Upravit pořadí/ }).click();
+        assert.equal(await editor.locator('#best-edit-title').textContent(), mineTitle);
         await candidates.getByRole('searchbox').fill('Pokus 2');
         assert.deepEqual(await candidates.locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [first]);
         await candidates.getByRole('searchbox').fill('Neshoda');
@@ -291,13 +293,14 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         await tab.getByText('Pořadí uloženo.').waitFor();
         assert.equal(await mine.locator('[data-play-id]').getAttribute('data-play-id'), String(second));
         assert.deepEqual((await read('bob')).lists.find(list => list.owner_id === bob).play_ids, [first, mixer]);
-        const back = tab.getByRole('link', { name: 'Všechny skladby', exact: true });
+        const back = tab.getByRole('link', { name: 'Zpět na playlist', exact: true });
+        assert.equal(await back.evaluate(link => link.previousElementSibling.id), 'best-song-title');
         assert.equal(await back.locator('[aria-hidden="true"]').textContent(), '←');
         await back.click();
         await songs.nth(2).waitFor();
         const mobileOptions = tab.getByRole('combobox', { name: 'Výběr podle:' });
         const editOrder = tab.getByRole('button', { name: 'Upravit pořadí', exact: true });
-        assert.deepEqual(await mobileOptions.locator('option').allTextContents(), ['Dohodnuté pořadí', 'Alice', 'Bob', 'Všichni']);
+        assert.deepEqual(await mobileOptions.locator('option').allTextContents(), ['Alice', 'Bob', 'Dohodnuté pořadí', 'Všichni']);
         await tab.setViewportSize({ width: 320, height: 800 });
         const [selectBox, editBox] = await Promise.all([mobileOptions.boundingBox(), editOrder.boundingBox()]);
         assert.equal(selectBox.y, editBox.y);
@@ -320,7 +323,8 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         assert.deepEqual(await songs.locator('.best-song-link').allTextContents(), ['Druhá skladba', 'Skladba bez zahrání', 'Skladba ve výběru']);
         assert.equal(await songs.last().locator('[data-play-id]').getAttribute('data-play-id'), String(first));
         await mobileOptions.selectOption('all');
-        assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [first, second, first]);
+        assert.deepEqual(await songs.first().locator('.best-winner-label').allTextContents(), ['Alice', 'Bob', 'Dohodnuté pořadí']);
+        assert.deepEqual(await songs.first().locator('[data-play-id]').evaluateAll(items => items.map(item => +item.dataset.playId)), [second, first, first]);
         assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await editOrder.click();
         await tab.getByRole('button', { name: 'Posunout výš: Druhá skladba' }).click();
