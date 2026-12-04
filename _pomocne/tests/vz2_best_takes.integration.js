@@ -159,10 +159,10 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         const gettingStarted = tab.locator('#zacatek');
         for (const name of ['Ondřej', 'Martin', 'Radek', 'Dušan']) assert((await gettingStarted.textContent()).includes(name));
         const contents = tab.getByRole('navigation', { name: 'Obsah návodu' });
-        await contents.getByRole('link', { name: 'Doplnit chybějící zahrání' }).click();
-        await tab.waitForURL(guideUrl + '#chybi-nahravka');
+        await contents.getByRole('link', { name: 'Seřadit skladby v playlistu' }).click();
+        await tab.waitForURL(guideUrl + '#poradi-skladeb');
         const guideImages = tab.locator('figure img');
-        assert.equal(await guideImages.count(), 5);
+        assert.equal(await guideImages.count(), 4);
         for (const illustration of await guideImages.all()) {
             await illustration.scrollIntoViewIfNeeded();
             assert(await illustration.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
