@@ -11,6 +11,8 @@ const config = { csrf: 'test', write: true, admin: false, cachePrefix: 'playback
 const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
+    .replace(/<\?php require __DIR__ \. '(\/php\/inc\/vz2_(?:segments|overview)_view\.php)'; \?>/g,
+        (_, view) => fs.readFileSync(path.join(root, view), 'utf8'))
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
 const wav = Buffer.alloc(44 + 8000 * 40 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -99,9 +101,14 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
         assert(Math.abs((await state()).position - 5) < .2);
         assert.equal(await drawer.isVisible(), false);
+        assert(await page.locator('#looper-wave').isVisible());
+        assert(await page.locator('#looper-show-wave').isChecked());
+        await page.waitForFunction(() => !document.getElementById('looper-status').textContent);
+        assert.equal(peakRequests, 1, 'opening the Looper loads the waveform');
+        await page.locator('#looper-view-slider').click();
         assert.equal(await page.locator('#looper-wave').isVisible(), false);
         assert(await page.locator('#looper-seek').isVisible());
-        assert.equal(peakRequests, 0, 'slider never requests waveform JSON');
+        assert.equal(peakRequests, 1, 'switching to the slider makes no further waveform requests');
         assert((await page.locator('#looper-seek').boundingBox()).y >= (await page.locator('.looper-header-controls').boundingBox()).y + (await page.locator('.looper-header-controls').boundingBox()).height);
         assert.equal(await actions.getByRole('button', { name: 'Export', exact: true }).count(), 0);
         const reload = actions.getByRole('button', { name: 'Obnovit značky', exact: true });
@@ -467,9 +474,11 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await page.locator('#recording-12 .recording-toggle').click();
         await page.locator('#recording-12 .recording-looper-entry').click();
         await page.waitForFunction(() => Vz2Player.getState()?.id === '12' && Vz2Player.getState().phase === 'ready');
-        assert.equal(peakRequests, peaksBeforeNextRecording, 'slider skips peaks for a new recording even with wave previously enabled');
-        await page.locator('#looper-view-segments').click();
+        assert(await page.locator('#looper-wave').isVisible(), 'a new recording opens with the wave even after using the slider');
         await page.waitForFunction(() => document.getElementById('looper-status').textContent.includes('Načítání křivky selhalo'));
+        assert.equal(peakRequests, peaksBeforeNextRecording + 1);
+        await page.locator('#looper-view-segments').click();
+        await page.locator('#looper-wave-retry').waitFor({ state: 'visible' });
         missingWaveStatus = 404;
         await page.locator('#looper-wave-retry').click();
         await page.waitForFunction(() => document.getElementById('looper-status').textContent.includes('JSON chybí'));

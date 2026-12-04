@@ -236,7 +236,8 @@
                 catch (e) { if (live()) error(e.message); }
             }
         });
-        refreshSegments(current); setLooperView(looperView);
+        showWave.wave = true;
+        refreshSegments(current); setLooperView('wave');
         audio.addEventListener('play', () => { if (live()) document.querySelectorAll('#content audio').forEach(a => a.pause()); });
         audio.addEventListener('loadedmetadata', () => { if (live()) audio.currentTime = Math.max(0, Math.min(audio.duration || 0, current.startAt)); }, { once: true });
         audio.addEventListener('loadedmetadata', () => { if (live()) { current.phase = 'ready'; refreshSegments(current); update(); } });
