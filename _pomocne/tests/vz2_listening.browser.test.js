@@ -10,6 +10,8 @@ const config = { csrf: 'test', write: false, admin: false, cachePrefix: 'listeni
 const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
+    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:overview|segments)_view\.php)'; \?>/g,
+        (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
 const wav = Buffer.alloc(44 + 8000 * 40 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -75,6 +77,30 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
     async function mediaReady(selector) { await page.waitForFunction(s => [...document.querySelectorAll(s)].length > 0 && [...document.querySelectorAll(s)].every(a => a.readyState >= 1), selector); }
     async function closeDetail() { await detail.locator('[data-history-close]').click(); await page.locator('#history-list').waitFor(); }
     try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('http://listening.test/index.php?listen=1&recording_id=11&view=audio&time_ms=5000');
+        for (const playing of [true, false]) {
+            if (!playing) await page.locator('#car-mode-menu-open').click();
+            await page.waitForFunction(() => window.Vz2CarMode.getState()?.phase === 'ready');
+            await page.evaluate(() => { window.listeningAudio = document.getElementById('car-audio'); });
+            if (playing) {
+                await page.locator('#car-play').click();
+                await page.waitForFunction(() => window.Vz2CarMode.getState()?.position > 5.2);
+                await page.locator('#car-close').click();
+            } else await page.keyboard.press('Escape');
+            const player = await page.evaluate(() => window.Vz2Player.getState());
+            assert.equal(player.mode, 'looper');
+            assert.equal(player.id, '11');
+            assert.equal(player.playing, playing);
+            assert(player.position >= 5 && player.position < 7);
+            assert.equal(new URL(page.url()).searchParams.has('listen'), false);
+            assert.equal(new URL(page.url()).searchParams.get('view'), 'looper');
+            assert(await page.evaluate(() => document.getElementById('looper-audio') === window.listeningAudio));
+            assert(await page.locator('#looper-wave').isVisible());
+            if (playing) await page.waitForFunction(position => window.Vz2Player.getState()?.position > position, player.position);
+        }
+        console.log('PASS closing listening mode hands the same media element, position and play/pause state to Looper');
+        await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('http://listening.test/index.php?collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
         await page.evaluate(files => Promise.all(files.map(f => Vz2Downloads.enqueue(f))), recordings.flatMap(r => r.files));

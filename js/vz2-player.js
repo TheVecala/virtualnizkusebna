@@ -174,8 +174,9 @@
         $('looper-wave-name').textContent = nextMode === 'looper' ? title : '';
         layout();
     }
-    async function openLooper(recording, file, seconds = 0, seekRequested = false) {
-        if (mode === 'looper' && id === String(recording.id) && looper && !!looper.file === !!file) {
+    async function openLooper(recording, file, seconds = 0, seekRequested = false, takeAudio) {
+        const transferred = file && takeAudio?.(file);
+        if (!transferred && mode === 'looper' && id === String(recording.id) && looper && !!looper.file === !!file) {
             select('looper', recording);
             if (seekRequested) {
                 if (looper.phase === 'ready') seek(seconds);
@@ -184,10 +185,13 @@
             return;
         }
         closeLooper();
-        const audio = document.createElement('audio'); audio.id = 'looper-audio'; audio.preload = 'auto'; audio.setAttribute('playsinline', ''); audio.hidden = true;
-        const current = { audio, abort: new AbortController(), phase: file ? 'loading' : 'archived', startAt: seconds, file, recording, peaks: null, url: null, blob: null, timestamps: [], markersDirty: true };
+        const audio = transferred?.audio || document.createElement('audio'); audio.id = 'looper-audio'; audio.preload = 'auto'; audio.setAttribute('playsinline', ''); audio.hidden = true;
+        const phase = transferred ? 'ready' : file ? 'loading' : 'archived';
+        const current = { audio, abort: new AbortController(), phase, startAt: seconds, file, recording, peaks: null, url: null, blob: null, timestamps: [], markersDirty: true };
         looper = current;
-        if (file) $('looper-panel').append(audio);
+        const panel = $('looper-panel');
+        if (transferred && panel.moveBefore) panel.moveBefore(audio, null);
+        else if (file) panel.append(audio);
         select('looper', recording);
         $('looper-status').textContent = file ? 'Načítám audio…' : 'Ruční úprava časových značek';
         $('looper-wave-scroll').scrollLeft = 0; offlineLabel(false);
@@ -239,7 +243,7 @@
         showWave.wave = true;
         refreshSegments(current); setLooperView('wave');
         audio.addEventListener('play', () => { if (live()) document.querySelectorAll('#content audio').forEach(a => a.pause()); });
-        audio.addEventListener('loadedmetadata', () => { if (live()) audio.currentTime = Math.max(0, Math.min(audio.duration || 0, current.startAt)); }, { once: true });
+        if (!transferred) audio.addEventListener('loadedmetadata', () => { if (live()) audio.currentTime = Math.max(0, Math.min(audio.duration || 0, current.startAt)); }, { once: true });
         audio.addEventListener('loadedmetadata', () => { if (live()) { current.phase = 'ready'; refreshSegments(current); update(); } });
         audio.addEventListener('error', () => { if (live()) { current.phase = 'error'; error('Audio nelze přehrát. Zavřete Looper a obnovte seznam.'); update(); } });
         current.unwatch = window.Vz2Downloads.watch(file, audio, saved => {
@@ -249,13 +253,14 @@
         current.cacheKey = window.Vz2Downloads.key(file);
         offline.disabled = true;
         try {
-            const source = await window.Vz2Downloads.source(file, { signal: current.abort.signal });
+            const source = transferred?.source || await window.Vz2Downloads.source(file, { signal: current.abort.signal });
             if (!live()) { source.release(); return; }
             current.audioSource = source; current.blob = source.blob; current.cached = source.local;
             current.source = source.local ? 'offline' : source.blob ? 'memory' : 'web';
-            audio.src = source.url;
+            if (!transferred) audio.src = source.url;
             offlineLabel(current.cached); offline.disabled = false; $('looper-status').textContent = '';
             ensureWaveform(current);
+            update();
         } catch (e) { if (live()) { current.phase = 'error'; error(e.message); update(); } }
     }
     function updateWaveActions() {

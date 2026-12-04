@@ -185,7 +185,7 @@
         if (data) await applyRoute(!!params.recording_id);
         return true;
     }
-    async function applyRoute(openRecording = false) {
+    async function applyRoute(openRecording = false, takeAudio) {
         const params = Object.fromEntries(qs), next = resolveRoute(params), target = next.target;
         // Non-collection workspaces preserve the mounted song/rehearsal surface.
         if (!next.auxiliary || renderedData === undefined) {
@@ -245,7 +245,7 @@
         if (nextLooper) {
             if (next.looperInSegments) document.dispatchEvent(new Event('vz2:segments-open-looper'));
             const loading = window.Vz2Player.openLooper(withSource(target), looperFile, Number(params.time_ms || 0) / 1000,
-                !next.editTimestamps || params.time_ms !== undefined);
+                !next.editTimestamps || params.time_ms !== undefined, takeAudio);
             if (next.editTimestamps) {
                 window.Vz2Layout.exitFullscreen($('panel-tablature'));
                 window.Vz2Player.openTimestamps();
@@ -1222,14 +1222,25 @@
         },
         getCarContext() { return { collections: data?.collections || [], recordings: data?.recordings || [], linkedRecordings: Object.fromEntries((data?.collections || []).map(c => [String(c.id), linkedRecordingRows(c).map(row => row.recording.id)])), selected, kind, player: window.Vz2Player.getState() }; },
         openCarRecording(recording) { return navigate({ collection_id: String(recording.collection_id), recording_id: String(recording.id), view: recording.kind === 'multitrack' ? 'mixer' : 'audio', time_ms: '0', listen: '1' }, true); },
-        setCarRoute(enabled, player = null) {
+        setCarRoute(enabled, player = null, takeAudio) {
             const params = Object.fromEntries(qs);
             if (enabled) {
                 params.listen = '1';
                 if (player?.id) { params.recording_id = String(player.id); params.view = player.mode === 'mixer' ? 'mixer' : 'audio'; params.time_ms = String(Math.round((player.position || 0) * 1000)); }
             } else {
                 delete params.listen;
-                if (player?.mode === 'audio') { params.view = 'audio'; params.time_ms = String(Math.round((player.position || 0) * 1000)); }
+                ++navigationSerial;
+                if (player?.mode === 'audio') {
+                    rememberSurface();
+                    if (window.Vz2Layout.isAuxiliaryWorkspace(params.workspace)) delete params.workspace;
+                    delete params.edit_timestamps;
+                    params.recording_id = String(player.id);
+                    params.view = 'looper';
+                    params.time_ms = String(Math.round((player.position || 0) * 1000));
+                    setRoute(params, true);
+                    applyRoute(true, takeAudio).catch(e => message(e.message, true));
+                    return;
+                }
             }
             setRoute(params, true);
         }

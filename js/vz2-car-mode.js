@@ -2,7 +2,9 @@
     'use strict';
     const Model = window.Vz2TimestampModel, Store = window.Vz2TimestampStore;
     const $ = id => document.getElementById(id);
-    const mode = $('car-mode'), picker = $('car-picker'), linkDialog = $('time-link-dialog'), audio = $('car-audio');
+    const mode = $('car-mode'), picker = $('car-picker'), linkDialog = $('time-link-dialog');
+    let audio = $('car-audio');
+    const audioHost = audio.parentElement;
     const mobile = matchMedia('(max-width: 767px)');
     let context, browseCollectionId, browseKind = 'song', pickerLevel = 'recordings';
     let timestampList = null, timestampId = null, timestampSerial = 0, activeChapter = null;
@@ -63,7 +65,10 @@
             audio.load();
         } catch (error) { if (single === current) { current.phase = 'error'; setStatus(error.message, true); tick(); } }
     }
-    audio.addEventListener('loadedmetadata', () => {
+    function onAudio(type, handler) {
+        audioHost.addEventListener(type, event => { if (event.target === audio) handler(); }, true);
+    }
+    onAudio('loadedmetadata', () => {
         if (!single) return;
         const duration = Number.isFinite(audio.duration) ? Math.max(0, audio.duration) : single.seconds;
         audio.currentTime = Math.min(duration, single.seconds);
@@ -85,10 +90,10 @@
             if (single === current && current.phase !== 'error') setStatus('Nahrávka se načítá. Po načtení stiskni Play.');
         });
     }
-    audio.addEventListener('timeupdate', () => {
+    onAudio('timeupdate', () => {
         if (single?.phase === 'ready' && Number.isFinite(audio.currentTime)) single.seconds = audio.currentTime;
     });
-    audio.addEventListener('error', () => {
+    onAudio('error', () => {
         const current = single;
         if (!current) return;
         if (!current.autoRetried && current.audioSource) {
@@ -97,7 +102,7 @@
         current.phase = 'error'; current.recovering = false;
         setStatus('Audio nelze načíst. Stiskni Play pro další pokus.', true); tick();
     });
-    audio.addEventListener('play', () => {
+    onAudio('play', () => {
         document.querySelectorAll('audio').forEach(other => { if (other !== audio) other.pause(); });
         window.MultitrackApp?.pause();
         if (single) single.autoRetried = false;
@@ -324,12 +329,25 @@
         refreshContext(); $('car-close').focus();
         if (!context?.player && manual) showPicker(initialLevel);
     }
+    function takeAudio(file) {
+        if (single?.phase !== 'ready' || !single.audioSource || audio.error ||
+            window.Vz2Downloads.key(file) !== window.Vz2Downloads.key(single.file)) return null;
+        const transferred = { audio, source: single.audioSource };
+        ++audioSerial;
+        single.abort.abort(); single = null;
+        // Keep the playing element connected until Looper takes ownership.
+        audio = audio.cloneNode(false);
+        audio.removeAttribute('src');
+        transferred.audio.removeAttribute('id');
+        audioHost.insertBefore(audio, transferred.audio);
+        return transferred;
+    }
     function close(manual = false) {
         if (mode.hidden) return;
         const current = playerState();
         picker.hidden = true; mode.hidden = true; pendingSelection = null;
         document.body.classList.remove('car-mode-open');
-        if (manual) window.Vz2App?.setCarRoute(false, current);
+        if (manual) window.Vz2App?.setCarRoute(false, current, takeAudio);
         if (single) releaseSingle();
         previousFocus?.focus?.();
     }
