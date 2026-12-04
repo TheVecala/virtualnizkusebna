@@ -44,7 +44,10 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <nav aria-label="Navigace"><a href="index.php?v=2">← Zpět do zkušebny</a></nav>
 </header>
 <main>
-    <header class="segments-intro"><h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Ladění playlistu</h1></header>
+    <header class="segments-intro">
+        <h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Ladění playlistu</h1>
+        <a class="best-guide-link" href="navod-playlist.php">Návod</a>
+    </header>
     <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar best-overview-toolbar">

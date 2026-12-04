@@ -12,6 +12,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     };
     assert.equal((await call('anon')).status, 401);
     assert.equal((await call('anon', 'nejlepsi.php')).status, 302);
+    assert.match((await call('anon', 'help.php')).text, /href="navod-playlist\.php">Jak naladit playlist<\/a>/);
     assert.deepEqual((await read()).songs, []);
     const song = await good('admin', { action: 'collection_create', kind: 'song', title: 'Skladba ve výběru' });
     const rehearsal = await good('admin', { action: 'collection_create', kind: 'rehearsal', title: 'Úterní zkouška' });
@@ -51,6 +52,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     const page = await call('alice', 'nejlepsi.php');
     assert.equal(page.status, 200, page.text);
     assert.match(page.text, /<title>Ladění playlistu · Zkušebna DK!<\/title>/);
+    assert.match(page.text, /href="navod-playlist\.php">Návod<\/a>/);
     assert.match(page.text, /class="topbar-account" title="Přihlášený účet: Alice">Alice</);
     assert.doesNotMatch(page.text, /href="useky\.php"/);
 
@@ -147,6 +149,27 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         const tab = await context.newPage();
         const errors = [];
         tab.on('pageerror', error => errors.push(error.message));
+        await tab.setViewportSize({ width: 320, height: 800 });
+        const guideUrl = base + 'navod-playlist.php';
+        const guideResponse = await tab.goto(guideUrl);
+        assert.equal(guideResponse.status(), 200);
+        assert.equal(tab.url(), guideUrl);
+        assert.deepEqual(await context.cookies(), []);
+        await tab.getByRole('heading', { name: 'Jak naladit playlist', level: 1 }).waitFor();
+        const gettingStarted = tab.locator('#zacatek');
+        for (const name of ['Ondřej', 'Martin', 'Radek', 'Dušan']) assert((await gettingStarted.textContent()).includes(name));
+        const contents = tab.getByRole('navigation', { name: 'Obsah návodu' });
+        await contents.getByRole('link', { name: 'Doplnit chybějící zahrání' }).click();
+        await tab.waitForURL(guideUrl + '#chybi-nahravka');
+        const guideImages = tab.locator('figure img');
+        assert.equal(await guideImages.count(), 5);
+        for (const illustration of await guideImages.all()) {
+            await illustration.scrollIntoViewIfNeeded();
+            assert(await illustration.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+        }
+        assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        check(true, 'the playlist guide, section links and illustrations are available without signing in');
+        await tab.setViewportSize({ width: 1280, height: 900 });
         async function signIn(password = 'alice-test') {
             await tab.getByLabel('Uživatelské jméno').fill('alice');
             await tab.getByLabel('Heslo', { exact: true }).fill(password);
