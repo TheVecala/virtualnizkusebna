@@ -9,7 +9,7 @@
     const boards = $('boards'), candidates = $('candidates'), selected = $('selected'), search = $('search');
     const editor = $('edit-dialog'), editStatus = $('edit-status'), editorScroll = $('edit-scroll');
     const overviewRows = $('songs');
-    const mobileUser = $('mobile-user');
+    const orderUser = $('order-user'), mobileUser = $('mobile-user');
     const mobile = window.matchMedia('(max-width: 680px)');
     const orderEdit = $('order-edit'), orderCancel = $('order-cancel'), orderSave = $('order-save'), orderList = $('order-list');
     const songId = new URLSearchParams(location.search).get('song_id');
@@ -338,10 +338,11 @@
         const byId = new Map(data.plays.map(play => [play.id, play]));
         const winners = new Map(data.winners.map(item => [item.song_id + ':' + (item.owner_id ?? 0), byId.get(item.play_id)]));
         const shared = { id: 0, name: sharedTitle };
-        const selection = mobile.matches ? mobileUser.value : 'all';
+        const selection = (mobile.matches ? mobileUser : orderUser).value;
         const selectedOwner = data.owners.find(owner => String(owner.id) === selection);
-        const primary = selectedOwner ?? shared;
-        const columns = selection === 'all' ? [...data.owners, shared] : [primary];
+        const showAll = !mobile.matches || selection === 'all';
+        const primary = showAll ? shared : (selectedOwner ?? shared);
+        const columns = showAll ? [...data.owners, shared] : [primary];
         const compact = mobile.matches && columns.length === 1;
         const songIds = selection === 'catalog' ? data.catalog_song_ids : selectedOwner?.song_ids;
         const songsById = new Map(data.songs.map(song => [song.id, song]));
@@ -422,7 +423,7 @@
         const editing = songOrder !== null;
         $('order-panel').hidden = $('order-controls').hidden = !editing;
         $('winners-panel').hidden = editing;
-        $('mobile-view').hidden = editing;
+        $('order-view').hidden = $('mobile-view').hidden = editing;
         orderEdit.hidden = editing || !data.can_order || data.songs.length < 2;
         orderCancel.disabled = saving;
         orderList.inert = saving;
@@ -450,8 +451,11 @@
             if (songId === null) {
                 const viewer = data.owners.find(owner => owner.id === data.viewer_id);
                 if (viewer) $('order-title').textContent = 'Pořadí skladeb podle: ' + viewer.name;
-                mobileUser.append(new Option(catalogTitle, 'catalog'), ...data.owners.map(owner => new Option(owner.name, owner.id)),
-                    new Option(sharedTitle, 'shared'), new Option('Všichni', 'all'));
+                for (const select of [orderUser, mobileUser]) {
+                    select.append(new Option(catalogTitle, 'catalog'), ...data.owners.map(owner => new Option(owner.name, owner.id)));
+                }
+                orderUser.value = viewer ? String(viewer.id) : 'catalog';
+                mobileUser.append(new Option(sharedTitle, 'shared'), new Option('Všichni', 'all'));
                 mobileUser.value = 'shared';
                 $('overview').hidden = false;
                 renderOverview();
@@ -470,6 +474,7 @@
         }
     }
 
+    orderUser.addEventListener('change', renderOverview);
     mobileUser.addEventListener('change', renderOverview);
     mobile.addEventListener('change', () => { if (data && songId === null && songOrder === null) renderOverview(); });
     overviewRows.addEventListener('click', event => {
@@ -500,7 +505,7 @@
             data.song_order_revision = result.song_order_revision;
             data.songs = songOrder;
             data.owners.find(owner => owner.id === data.viewer_id).song_ids = songOrder.map(song => song.id);
-            mobileUser.value = String(data.viewer_id);
+            orderUser.value = mobileUser.value = String(data.viewer_id);
             songOrder = null;
             message('Pořadí skladeb uloženo.');
             renderOverview();

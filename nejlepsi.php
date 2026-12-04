@@ -48,7 +48,8 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar best-overview-toolbar">
-            <label id="best-mobile-view" class="best-mobile-view"><span>Výběr podle:</span><select id="best-mobile-user"></select></label>
+            <label id="best-order-view" class="best-picker best-desktop-view"><span>Pořadí skladeb</span><select id="best-order-user"></select></label>
+            <label id="best-mobile-view" class="best-picker best-mobile-view"><span>Výběr podle:</span><select id="best-mobile-user"></select></label>
             <button type="button" id="best-order-edit" hidden>Změnit pořadí podle mne</button>
             <div class="best-edit-controls" id="best-order-controls" hidden>
                 <button type="button" id="best-order-cancel">Zrušit úpravy</button>
