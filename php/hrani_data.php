@@ -67,6 +67,7 @@ function hrani_song_files(mysqli $db, int $id, bool $includeAssigned = false): a
         $tracks = $byRecording[$recording['id']] ?? [];
         $name = $recording['title'] ?: ($tracks[0]['title'] ?? 'Nahrávka');
         $file = ['name'=>$name, 'audio'=>true, 'url'=>null];
+        if ($includeAssigned) $file['fileNames'] = array_column($tracks, 'original_name');
         if (isset($recording['rehearsal_title'])) {
             $label = trim($recording['start_body']);
             $file += [

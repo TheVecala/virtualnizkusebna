@@ -4,6 +4,13 @@ app_session_start();
 require_once __DIR__ . "/../config.php";
 
 header('Cache-Control: no-store');
+$login_action = $_SERVER['PHP_SELF'];
+$best_takes_return = null;
+if (($_GET['continue'] ?? null) === 'nejlepsi') {
+    $best_takes_query = is_string($_GET['song_id'] ?? null) ? ['song_id'=>$_GET['song_id']] : [];
+    $login_action .= '?'.http_build_query(['v'=>'2', 'continue'=>'nejlepsi'] + $best_takes_query);
+    $best_takes_return = 'nejlepsi.php'.($best_takes_query ? '?'.http_build_query($best_takes_query) : '');
+}
 $login_username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
 $wrong_credentials = false;
 $login_error = '';
@@ -14,7 +21,8 @@ if (isset($_POST['submit_single'])) {
             unset($_SESSION['chyba_prihlaseni_single']);
             $deep_link_query = $_SESSION['deep_link_after_login'] ?? '';
             unset($_SESSION['deep_link_after_login']);
-            header('Location: /index.php' . ($deep_link_query !== '' ? '?' . $deep_link_query : ''));
+            $after_login = $best_takes_return ?? ('/index.php' . ($deep_link_query !== '' ? '?' . $deep_link_query : ''));
+            header('Location: ' . $after_login);
             exit;
         }
         $wrong_credentials = true;
@@ -74,7 +82,7 @@ if (isset($_POST['submit_single'])) {
         <div class="login-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         <h1 id="login-title">Zkušebna<br><span>DK!</span></h1>
         <p class="login-subtitle">Vstup pro kapelu</p>
-        <form action="<?php echo htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES, 'UTF-8'); ?>" method="post">
+        <form action="<?= auth_h($login_action) ?>" method="post">
             <label for="login-username">Uživatelské jméno</label>
             <input id="login-username" type="text" name="username" value="<?= auth_h(substr($login_username, 0, 128)) ?>" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus<?php if ($wrong_credentials) echo ' aria-invalid="true"'; ?><?php if ($login_error !== '') echo ' aria-describedby="login-error"'; ?>>
             <label for="login-password">Heslo</label>

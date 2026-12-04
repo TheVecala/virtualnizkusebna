@@ -91,12 +91,13 @@ try {
         'Persistent temporary login attempt limit (migration 007)');
     $expected = ['vz2_collection_orders','vz2_collections','vz2_recordings','vz2_audio_files',
         'vz2_timestamps','vz2_discussion_threads','vz2_discussion_posts','vz2_documents',
-        'vz2_document_versions','vz2_attachments','vz2_file_operations','vz2_file_operation_items','vz2_activity_log','vz2_rehearsal_plays'];
+        'vz2_document_versions','vz2_attachments','vz2_file_operations','vz2_file_operation_items','vz2_activity_log','vz2_rehearsal_plays',
+        'vz2_best_take_lists','vz2_best_take_items','vz2_best_take_song_orders'];
     $tables = vz2_rows($db,"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND LEFT(TABLE_NAME,4)='vz2_'");
     $names = array_column($tables, 'TABLE_NAME');
     sort($names); sort($expected);
     $details['tables'] = $names;
-    vz2_preflight_report($names === $expected, '14 VZ2 tables (migrations 002–006), exact names');
+    vz2_preflight_report($names === $expected, '17 VZ2 tables (migrations through 013), exact names');
     vz2_preflight_report(count($tables)===count($expected) && !array_filter($tables, static fn($table) => $table['ENGINE'] !== 'InnoDB'), 'All VZ2 tables use InnoDB');
     $collectionColumns=array_column(vz2_rows($db,'SHOW COLUMNS FROM vz2_collections'),'Field');
     vz2_preflight_report(!array_diff(['song_description','song_tempos','song_meters'],$collectionColumns),'Song description, tempos and meters (migration 010)');

@@ -65,7 +65,7 @@ try {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10171d">
-  <title>Simple</title>
+  <title>zkušebna live!</title>
   <link rel="stylesheet" href="css/vz2-song-map-symbol.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-song-map-symbol.css')?>">
   <link rel="stylesheet" href="css/vz2-overview-render.css?v=<?=filemtime(__DIR__.'/css/vz2-overview-render.css')?>">
   <link rel="stylesheet" href="css/hrani.css?v=<?=filemtime(__DIR__.'/css/hrani.css')?>">
@@ -78,11 +78,11 @@ try {
 <body data-layout="overview" data-distance="normal">
   <a class="skip-link" href="#main">Přejít na obsah</a>
   <header class="app-header">
-    <a class="brand" href="simple.php" aria-label="Simple – seznam skladeb"><span class="brand-mark" aria-hidden="true">≋</span> Simple</a>
+    <a class="brand" href="simple.php" aria-label="zkušebna live! – seznam skladeb">zkušebna<span class="brand-live" aria-hidden="true">live!</span></a>
     <div id="song-view-controls" class="segmented content-control" role="group" aria-label="Obsah skladby" hidden>
-      <button type="button" data-song-view="default" aria-pressed="true">Text</button>
+      <button type="button" data-song-view="map" aria-pressed="true">Mapa</button>
       <button type="button" data-song-view="info" aria-pressed="false">Nahrávky</button>
-      <button type="button" data-song-view="map" aria-pressed="false">Mapa</button>
+      <button type="button" data-song-view="default" aria-pressed="false">Text</button>
     </div>
     <button type="button" id="header-menu-toggle" class="header-menu-toggle quiet-button" aria-label="Otevřít menu" aria-controls="header-menu" aria-expanded="false">
       <span aria-hidden="true">☰</span>
