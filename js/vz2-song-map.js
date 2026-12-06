@@ -107,34 +107,83 @@
         updateDisplay(ctx);
     }
 
+    const editModes = [
+        ['edit', 'Úprava detailu taktů', 'Detail taktů'],
+        ['passages', 'Úprava pasáží'],
+        ['listen', 'Zápis poslechem']
+    ];
     function changeMode(ctx, mode) {
         ctx.mode = mode;
         ctx.copy = null;
-        ctx.barCopy = null;
+        ctx.passageSelection = null;
+        ctx.transfer = null;
         render(ctx);
+        ctx.host.querySelector(mode === 'map' ? '[data-start-edit]' : '[data-edit-mode="' + mode + '"]')?.focus({ preventScroll: true });
     }
-
-    function emptyMapPrompt(ctx) {
-        const prompt = make('div', undefined, 'song-map-empty');
-        if (ctx.preview || !ctx.response.can_edit) {
-            prompt.append(make('p', 'Mapa zatím neobsahuje žádné takty.', 'muted'));
-        } else if (ctx.mode === 'edit') {
-            prompt.append(button('Vytvořit první pasáž', () => sectionName(ctx)));
-        } else if (ctx.mode === 'listen') {
-            prompt.append(make('p', 'Pusť skladbu a během poslechu klepej na tlačítka odpovídající taktům.', 'muted'));
-        } else {
-            prompt.append(make('p', 'Zvol, jak chceš začít tvořit mapu skladby.', 'muted'));
-            const actions = make('div', undefined, 'toolbar');
-            actions.append(button('Upravit', () => {
-                changeMode(ctx, 'edit');
-                ctx.view.querySelector('.song-map-empty button')?.focus({ preventScroll: true });
-            }), button('Zápis poslechem', () => {
-                changeMode(ctx, 'listen');
-                ctx.host.querySelector('.song-map-palette-listen button')?.focus({ preventScroll: true });
-            }));
-            prompt.append(actions);
+    function startEdit(ctx) {
+        ctx.draft.create();
+        changeMode(ctx, 'edit');
+    }
+    async function finishEdit(ctx) {
+        if (ctx.draft.dirty) {
+            const choice = await unsavedChoice('Mapa obsahuje neuložené změny.');
+            if (!live(ctx) || choice === 'stay') return;
+            if (choice === 'save' && !await saveMap(ctx)) return;
         }
-        return prompt;
+        if (!live(ctx)) return;
+        if (ctx.draft.dirty || !ctx.response.version) {
+            ctx.draft.reset(ctx.response.version ? JSON.parse(ctx.response.version.body) : null);
+            ctx.notice = '';
+        }
+        changeMode(ctx, 'map');
+    }
+    function editControls(ctx) {
+        const tools = make('div', undefined, 'song-map-edit-controls');
+        if (ctx.mode === 'map') {
+            const edit = button('Edit', () => startEdit(ctx));
+            edit.dataset.startEdit = '';
+            tools.append(edit);
+            return tools;
+        }
+        const modes = make('div', undefined, 'song-map-edit-modes');
+        modes.setAttribute('role', 'group');
+        modes.setAttribute('aria-label', 'Režim úprav mapy');
+        for (const [mode, title, caption] of editModes) {
+            const control = button(caption || title, () => changeMode(ctx, mode));
+            control.dataset.editMode = mode;
+            control.title = title;
+            control.setAttribute('aria-label', title);
+            control.setAttribute('aria-pressed', String(ctx.mode === mode));
+            modes.append(control);
+        }
+        const actions = make('div', undefined, 'song-map-edit-actions');
+        const undo = button('Zpět', () => {
+            ctx.draft.undo();
+            ctx.copy = null;
+            ctx.passageSelection = null;
+            ctx.transfer = null;
+            ctx.scrollToEnd = ctx.mode === 'listen';
+            render(ctx);
+            const next = ctx.host.querySelector('.song-map-undo:not(:disabled)') ||
+                ctx.host.querySelector('.song-map-edit-modes [aria-pressed="true"]');
+            next?.focus({ preventScroll: true });
+        }, 'song-map-undo');
+        undo.disabled = !ctx.draft.history.length;
+        const save = button('Uložit', () => saveMap(ctx));
+        save.setAttribute('aria-label', 'Uložit mapu');
+        save.disabled = !ctx.draft.dirty;
+        const state = make('span', ctx.draft.dirty ? 'Neuloženo' : 'Uloženo', 'song-map-save-state');
+        state.dataset.dirty = String(ctx.draft.dirty);
+        actions.append(undo, save, button('Hotovo', () => finishEdit(ctx)), state);
+        tools.append(modes, actions);
+        return tools;
+    }
+    function emptyMapPrompt(ctx) {
+        const text = ctx.mode === 'listen'
+            ? 'Pusť skladbu a během poslechu klepej na tlačítka odpovídající taktům.'
+            : ctx.mode === 'edit' ? 'První takt přidáte v Úpravě pasáží nebo v Zápisu poslechem.'
+            : 'Mapa zatím neobsahuje žádné takty.';
+        return make('p', text, 'song-map-empty muted');
     }
 
     function renderActions(ctx) {
@@ -153,48 +202,6 @@
         ctx.menu = menu;
         ctx.menuButton = menuButton;
 
-        const modes = make('div', undefined, 'song-map-modes');
-        modes.setAttribute('role', 'group');
-        modes.setAttribute('aria-label', 'Režim mapy');
-        for (const [mode, title] of [['map', 'MAPA'], ['edit', 'UPRAVIT'], ['listen', 'ZÁPIS POSLECHEM']]) {
-            if (mode !== 'map' && !ctx.response.can_edit) continue;
-            const control = button(title, () => {
-                changeMode(ctx, mode);
-                const next = ctx.menuButton.hidden ? ctx.menu.querySelector('[aria-pressed="true"]') : ctx.menuButton;
-                next?.focus();
-            });
-            control.setAttribute('aria-pressed', String(ctx.mode === mode));
-            modes.append(control);
-        }
-        menu.append(modes);
-
-        if (ctx.mode !== 'map') {
-            const undo = button('Zpět', () => {
-                draft.undo();
-                ctx.copy = null;
-                ctx.barCopy = null;
-                ctx.scrollToEnd = ctx.mode === 'listen';
-                render(ctx);
-            });
-            undo.disabled = !draft.history.length;
-            menu.append(undo);
-        }
-
-        if (ctx.mode === 'edit' && !ctx.copy && !ctx.barCopy) menu.append(button('+ Sekce', () => {
-            if (menu.matches(':popover-open')) menu.hidePopover();
-            sectionName(ctx);
-        }));
-        if (ctx.response.document || draft.dirty) {
-            const saveState = make('span', draft.dirty ? 'Neuloženo' : 'Uloženo', 'song-map-save-state');
-            saveState.dataset.dirty = String(draft.dirty);
-            menu.append(saveState);
-        }
-        if (ctx.response.can_edit) {
-            const save = button('Uložit', () => saveMap(ctx));
-            save.setAttribute('aria-label', 'Uložit mapu');
-            save.disabled = !draft.dirty;
-            menu.append(save);
-        }
         if (ctx.response.document) {
             const versions = button('Historie', () => {
                 if (menu.matches(':popover-open')) menu.hidePopover();
@@ -255,21 +262,17 @@
         ctx.host.replaceChildren(); ctx.actions.replaceChildren();
         const controls = make('div', undefined, 'song-map-controls');
         if (ctx.notice) { const notice = make('p', ctx.notice, 'song-map-notice'); notice.setAttribute('role', 'status'); controls.append(notice); }
+        if (!ctx.preview && ctx.response.can_edit) ctx.host.append(editControls(ctx));
         if (!map) {
             if (ctx.notice) ctx.host.append(controls);
             ctx.host.append(make('p', 'Tato skladba zatím nemá mapu.', 'muted'));
-            if (ctx.response?.can_edit) ctx.host.append(button('Vytvořit mapu', () => {
-                draft.create();
-                changeMode(ctx, 'map');
-                ctx.view.querySelector('.song-map-empty button')?.focus({ preventScroll: true });
-            }));
             return;
         }
-        if (!ctx.copy && ctx.mode === 'listen') palette(ctx, controls);
-        if (ctx.barCopy) {
-            controls.append(make('span', 'Vyberte místo pro vložení taktu.'),
-                button('Ukončit kopírování taktu', () => { ctx.barCopy = null; render(ctx); }));
-        }
+        const selection = ctx.mode === 'passages' ? passageSelection(ctx) : null;
+        const activeSelection = ctx.transfer?.source || selection;
+        const selectedBars = new Set((activeSelection?.bars || []).map(bar => bar.id));
+        if (ctx.mode === 'passages') passageTools(ctx, controls, selection);
+        if (ctx.mode === 'listen') palette(ctx, controls);
         if (ctx.copy) {
             const tools = make('div', undefined, 'toolbar');
             tools.append(make('span', 'Vyberte cílové takty (' + ctx.copy.targets.size + ')'), button('Použít detail na vybrané takty', () => applyCopy(ctx)), button('Ukončit kopírování', () => { ctx.copy = null; render(ctx); }));
@@ -277,34 +280,41 @@
         }
         const scroll = make('div', undefined, 'song-map-scroll');
         const view = make('div', undefined, 'song-map'); view.dataset.mode = ctx.mode;
-        if (!map.sections.length || (ctx.mode !== 'edit' && map.sections.every(section => !section.bars.length))) {
-            view.append(emptyMapPrompt(ctx));
-        }
+        if (!map.sections.length || (ctx.mode !== 'passages' && !draft.barCount)) view.append(emptyMapPrompt(ctx));
         let number = 0;
-        map.sections.forEach((section, sectionIndex) => {
+        map.sections.forEach(section => {
             const block = make('section', undefined, 'song-map-section'); block.dataset.sectionId = section.id;
-            const header = make('div', undefined, 'song-map-section-header'); header.append(make('h3', section.name));
-            if (ctx.mode === 'edit') header.append(sectionActions(ctx, section, sectionIndex));
+            const header = make('div', undefined, 'song-map-section-header');
+            const title = make('h3', ctx.mode === 'passages' ? undefined : section.name);
+            if (ctx.mode === 'passages') {
+                const select = button(section.name, () => selectPassage(ctx, section), 'song-map-select-passage');
+                select.setAttribute('aria-pressed', String(activeSelection?.section === section));
+                title.append(select);
+            }
+            header.append(title);
+            if (ctx.mode === 'passages' && !ctx.transfer) sectionActions(ctx, section, header);
             block.append(header);
             for (let i = 0; i < section.bars.length; i += 8) {
                 const row = make('div', undefined, 'song-map-row');
                 section.bars.slice(i, i + 8).forEach(bar => {
                     const cell = button('', () => {
                         if (ctx.mode === 'map' || ctx.mode === 'listen') return detail(ctx, bar);
-                        if (ctx.barCopy) return pasteAtBar(ctx, bar.id);
+                        if (ctx.mode === 'passages') return selectPassage(ctx, section, bar);
                         if (!ctx.copy) return openBarEditor(ctx, section, { barId: bar.id, trigger: cell });
                         if (bar.id !== ctx.copy.source) {
                             const targets = ctx.copy.targets;
                             if (targets.has(bar.id)) targets.delete(bar.id); else targets.add(bar.id);
                         }
                         render(ctx);
+                        focusBar(ctx, bar.id);
                     }, 'song-map-bar');
                     cell.append(window.Vz2SongMapSvg.render(bar));
                     cell.dataset.barId = bar.id; cell.dataset.base = bar.base || '';
                     cell.setAttribute('aria-label', 'Takt ' + (++number) + ': ' + label(bar)); cell.title = label(bar);
-                    if (ctx.mode === 'edit') {
+                    if (ctx.mode === 'edit' || ctx.mode === 'passages') {
                         cell.append(make('small', String(number), 'song-map-number'));
-                        if (ctx.copy) cell.setAttribute('aria-pressed', String(ctx.copy.targets.has(bar.id)));
+                        if (ctx.mode === 'passages') cell.setAttribute('aria-pressed', String(selectedBars.has(bar.id)));
+                        else if (ctx.copy) cell.setAttribute('aria-pressed', String(ctx.copy.targets.has(bar.id)));
                     }
                     if (Detail.hasDetail(savedDetails.get(bar.id))) cell.classList.add('has-detail'); row.append(cell);
                 });
@@ -330,55 +340,41 @@
     function focusBar(ctx, id, preventScroll = true) {
         ctx.host.querySelector('[data-bar-id="' + id + '"]')?.focus({ preventScroll });
     }
-    function sectionActions(ctx, section, sectionIndex) {
+    function sectionActions(ctx, section, host) {
         const toolbar = make('div', undefined, 'song-map-section-actions');
-        if (ctx.copy) return toolbar;
-        if (ctx.barCopy) {
-            toolbar.append(button('Vložit na konec sekce', () => pasteBar(ctx, section.id, section.bars.length)));
-            return toolbar;
-        }
-        const last = section.bars[section.bars.length - 1];
+        const last = section.bars.at(-1);
         const repeat = button('Přidat stejný takt', () => {
             ctx.draft.copyBar(last.id, section.id, section.bars.length);
             render(ctx);
             focusSectionAction(ctx, section.id, 'repeat');
         });
-        repeat.disabled = !last;
+        repeat.disabled = !last || ctx.draft.barCount >= 8192;
         repeat.dataset.add = 'repeat';
         const add = button('Přidat nový takt', () => openBarEditor(ctx, section, { trigger: add }));
+        add.disabled = ctx.draft.barCount >= 8192;
         add.dataset.add = 'new';
-        const menu = make('details', undefined, 'song-map-section-menu');
-        menu.append(make('summary', 'Akce sekce'));
-        const up = button('Posunout výše', () => { ctx.draft.moveSection(section.id, -1); render(ctx); });
-        up.disabled = sectionIndex === 0;
-        const down = button('Posunout níže', () => { ctx.draft.moveSection(section.id, 1); render(ctx); });
-        down.disabled = sectionIndex === ctx.draft.sections.length - 1;
-        menu.append(up, down, button('Přejmenovat', () => sectionName(ctx, section)),
-            button('Duplikovat sekci', () => { ctx.draft.duplicate(section.id); render(ctx); }),
-            button('Smazat sekci', async () => {
-                if (await ask('Smazat sekci „' + section.name + '“ včetně jejích taktů?', 'Smazat sekci', 'Smazat sekci') && live(ctx)) {
-                    ctx.draft.removeSection(section.id);
-                    render(ctx);
-                }
-            }));
-        toolbar.append(repeat, add, menu);
-        return toolbar;
+        toolbar.append(add, repeat);
+        host.append(toolbar);
     }
-    function openBarEditor(ctx, section, { barId, index = section.bars.length, trigger, position } = {}) {
+    function openBarEditor(ctx, section, { barId, trigger }) {
         if (ctx.editor || ctx.busy || !live(ctx)) return;
         const found = barId && ctx.draft.find(barId);
-        const anchor = section.bars[index - 1] || section.bars[index];
+        const anchor = section.bars.at(-1);
         const bar = found?.bar || {
             kind: 'rhythm', base: 'hihat', meter: anchor?.meter || meterFor('4/4'),
             marks: [], unresolved_fill: null, detail: ''
         };
         ctx.editor = window.Vz2SongMapEditor.open({
             bar, title: found ? 'Upravit takt' : 'Přidat takt',
-            submitLabel: found ? 'Použít' : 'Přidat takt', position,
-            barActions: found && barActions(ctx, found, trigger),
+            submitLabel: found ? 'Použít' : 'Přidat takt',
+            copyDetail: found && (() => {
+                ctx.copy = { source: barId, targets: new Set() };
+                render(ctx);
+                focusBar(ctx, barId);
+            }),
             onSubmit: value => {
                 if (found) { ctx.draft.replaceBar(barId, value); return barId; }
-                return ctx.draft.insertBar(section.id, index, value);
+                return ctx.draft.insertBar(section.id, section.bars.length, value);
             },
             onClose: result => {
                 ctx.editor = null;
@@ -389,68 +385,157 @@
             }
         });
     }
-    function barActions(ctx, { section, bar, index }, trigger) {
-        const insert = after => openBarEditor(ctx, section, {
-            index: index + Number(after), trigger,
-            position: (after ? 'Vložit za takt ' : 'Vložit před takt ') + trigger.querySelector('.song-map-number').textContent
-        });
-        const move = delta => { ctx.draft.selected = bar.id; ctx.draft.moveBar(delta); render(ctx); focusBar(ctx, bar.id); };
-        const actions = [
-            ['Vložit před', () => insert(false)], ['Vložit za', () => insert(true)],
-            ['Duplikovat', () => { const copy = ctx.draft.copyBar(bar.id, section.id, index + 1); render(ctx); focusBar(ctx, copy); }],
-            ['Opakovat…', () => repeatBar(ctx, bar.id, section.id, index + 1)],
-            ['Kopírovat takt', () => { ctx.barCopy = bar.id; render(ctx); }],
-            ['Kopírovat detail', () => { ctx.copy = { source: bar.id, targets: new Set() }; render(ctx); }],
-            ['Smazat takt', () => {
-                ctx.draft.selected = bar.id;
-                ctx.draft.removeBar();
-                render(ctx);
-                if (ctx.draft.selected) focusBar(ctx, ctx.draft.selected);
-                else focusSectionAction(ctx, section.id, 'new');
-            }]
-        ];
-        if (index > 0) actions.push(['Posunout doleva', () => move(-1)]);
-        if (index + 1 < section.bars.length) actions.push(['Posunout doprava', () => move(1)]);
-        return actions;
+    function passageSelection(ctx) {
+        const selection = ctx.passageSelection;
+        if (!selection) return null;
+        if (selection.sectionId) {
+            const section = ctx.draft.sections.find(item => item.id === selection.sectionId);
+            return section ? { section } : null;
+        }
+        const bars = ctx.draft.range(selection.first, selection.last || selection.first);
+        return bars.length ? { bars } : null;
     }
-    function repeatBar(ctx, source, sectionId, index) {
-        const dialog = modal('Opakovat takt'), form = make('form');
-        const field = make('label', 'Počet kopií'), count = make('input');
-        const total = ctx.draft.sections.reduce((sum, item) => sum + item.bars.length, 0);
-        const available = 8192 - total;
-        if (available < 1) {
-            dialog.remove();
-            ctx.notice = 'Mapa může obsahovat nejvýše 8192 taktů.';
+    function focusPassage(ctx, sectionId) {
+        ctx.host.querySelector('[data-section-id="' + sectionId + '"] .song-map-select-passage')?.focus({ preventScroll: true });
+    }
+    function selectPassage(ctx, section, bar) {
+        if (ctx.transfer) {
+            return pasteDialog(ctx, section, ctx.transfer.source.section ? null : bar);
+        }
+        if (!bar) ctx.passageSelection = { sectionId: section.id };
+        else if (ctx.passageSelection?.first && !ctx.passageSelection.last) ctx.passageSelection.last = bar.id;
+        else ctx.passageSelection = { first: bar.id };
+        render(ctx);
+        if (bar) focusBar(ctx, bar.id);
+        else focusPassage(ctx, section.id);
+    }
+    function passageTools(ctx, host, selection) {
+        const tools = make('div', undefined, 'song-map-passage-tools');
+        const clear = () => {
+            ctx.passageSelection = null;
+            ctx.transfer = null;
             render(ctx);
+        };
+        if (ctx.transfer) {
+            const target = ctx.transfer.source.section ? 'cílovou pasáž' : 'cílový takt nebo záhlaví pasáže';
+            tools.append(make('span', 'Vyberte ' + target + '.'), button('Zrušit výběr', clear));
+            host.append(tools);
             return;
         }
-        Object.assign(count, { type: 'number', min: '1', max: String(available), value: '1', required: true });
-        field.append(count);
-        const submit = make('button', 'Přidat kopie'); submit.type = 'submit';
-        form.append(field, submit);
-        form.addEventListener('submit', event => {
-            event.preventDefault();
-            if (!live(ctx)) return;
-            const copy = ctx.draft.copyBar(source, sectionId, index, Number(count.value));
-            if (copy) { dialog.close(); render(ctx); focusBar(ctx, copy, false); }
+
+        const add = button('+ Sekce', () => sectionName(ctx));
+        add.disabled = ctx.draft.sections.length >= 200;
+        tools.append(add);
+        if (!selection) {
+            if (ctx.draft.barCount) tools.append(make('span', 'Vyberte krajní takty úseku nebo záhlaví pasáže.'));
+            host.append(tools);
+            return;
+        }
+
+        const { section, bars } = selection;
+        const begin = move => {
+            ctx.transfer = { source: selection, move };
+            render(ctx);
+            if (section) focusPassage(ctx, section.id);
+            else focusBar(ctx, bars[0].id);
+        };
+        const describe = section ? section.name : 'Vybrané takty: ' + bars.length;
+        const duplicate = button('Duplikovat za výběr', () => {
+            if (section) ctx.draft.placeSection(section, section, 'after');
+            else {
+                const last = bars.at(-1);
+                const target = ctx.draft.find(last.id);
+                ctx.draft.placeBars(bars, target.section.id, last.id, 'after');
+            }
+            clear();
         });
-        dialog.append(form);
-        dialog.addEventListener('cancel', event => { event.preventDefault(); dialog.close(); });
-        dialog.showModal(); count.select();
+        duplicate.disabled = ctx.draft.copyLimit(selection) < 1;
+        tools.append(make('span', describe), button('Kopírovat', () => begin(false)), button('Přesunout', () => begin(true)), duplicate,
+            button('Smazat', async () => {
+                const question = section ? 'Smazat pasáž „' + section.name + '“ včetně jejích taktů?' : 'Smazat vybrané takty (' + bars.length + ')?';
+                if (!await ask(question, 'Smazat výběr', 'Smazat') || !live(ctx)) return;
+                if (section) ctx.draft.removeSection(section.id);
+                else ctx.draft.removeRange(bars);
+                clear();
+            }));
+        if (section) {
+            const index = ctx.draft.sections.indexOf(section);
+            tools.append(button('Přejmenovat', () => sectionName(ctx, section)));
+            for (const [direction, title] of [[-1, 'Sloučit s předchozí'], [1, 'Sloučit s následující']]) {
+                if (ctx.draft.sections[index + direction]) tools.append(button(title, () => {
+                    ctx.draft.mergeSections(section, direction);
+                    clear();
+                }));
+            }
+        } else if (bars.length === 1 && ctx.draft.find(bars[0].id).index > 0) {
+            const split = button('Rozdělit pasáž', () => {
+                ctx.draft.splitSection(bars[0].id);
+                clear();
+                focusBar(ctx, bars[0].id);
+            });
+            split.disabled = ctx.draft.sections.length >= 200;
+            tools.append(split);
+        }
+        tools.append(button('Zrušit výběr', clear));
+        host.append(tools);
     }
-    function pasteBar(ctx, sectionId, index) {
-        const copy = ctx.draft.copyBar(ctx.barCopy, sectionId, index);
-        if (!copy) ctx.notice = 'Kopii taktu se nepodařilo vložit.';
-        ctx.barCopy = null;
-        render(ctx);
-        if (copy) focusBar(ctx, copy);
-    }
-    function pasteAtBar(ctx, barId) {
-        const { section, index } = ctx.draft.find(barId);
-        const dialog = modal('Vložit kopii taktu');
-        const place = after => { dialog.close(); pasteBar(ctx, section.id, index + Number(after)); };
-        dialog.append(button('Vložit před', () => place(false)), button('Vložit za', () => place(true)));
-        dialog.addEventListener('cancel', event => { event.preventDefault(); dialog.close(); });
+    function pasteDialog(ctx, section, bar) {
+        const { source, move } = ctx.transfer;
+        const dialog = modal(move ? 'Přesunout výběr' : 'Vložit kopii');
+        const tools = make('div', undefined, 'song-map-passage-tools');
+        const error = make('p', '', 'error');
+        error.setAttribute('role', 'alert');
+        const limit = ctx.draft.copyLimit(source);
+        const place = (placement, count = 1) => {
+            const options = { move, count };
+            const done = source.section
+                ? ctx.draft.placeSection(source.section, section, placement, options)
+                : ctx.draft.placeBars(source.bars, section.id, bar?.id, placement, options);
+            if (!done) {
+                error.textContent = placement === 'into'
+                    ? 'Do tohoto cíle se celý výběr nevejde.'
+                    : 'Výběr se na toto místo nevejde nebo je cíl součástí výběru.';
+                return;
+            }
+            dialog.close();
+            ctx.transfer = null;
+            ctx.passageSelection = null;
+            render(ctx);
+            if (ctx.draft.selected && !source.section) focusBar(ctx, ctx.draft.selected, false);
+            else focusPassage(ctx, section.id);
+        };
+
+        const placements = bar || source.section ? [['before', 'mezi'], ['after', 'za']] : [['after', 'na konec pasáže']];
+        for (const [placement, title] of placements) {
+            const control = button((move ? 'Přesunout ' : 'Vložit ') + title, () => place(placement));
+            control.disabled = !move && limit < 1;
+            tools.append(control);
+        }
+        if (!move && (bar || source.section)) {
+            const replace = button('Vložit do', () => place('into'));
+            if (source.section) {
+                replace.disabled = source.section === section ||
+                    ctx.draft.barCount - section.bars.length + source.section.bars.length > 8192;
+            } else {
+                replace.disabled = ctx.draft.range(bar.id, ctx.draft.sections.flatMap(item => item.bars).at(-1).id).length < source.bars.length;
+            }
+            tools.append(replace);
+        }
+        if (!move && limit > 0) tools.append(button('Vložit opakovaně', () => {
+            const form = make('form', undefined, 'song-map-repeat-form');
+            const position = make('select');
+            for (const [value, title] of placements) position.add(new Option('Vložit ' + title, value));
+            position.setAttribute('aria-label', 'Místo vložení');
+            const count = make('input');
+            Object.assign(count, { type: 'number', min: '1', max: String(limit), value: String(Math.min(2, limit)), required: true });
+            const field = make('label', 'Počet kopií'); field.append(count);
+            const submit = make('button', 'Vložit kopie'); submit.type = 'submit';
+            form.append(position, field, submit);
+            form.addEventListener('submit', event => { event.preventDefault(); place(position.value, Number(count.value)); });
+            tools.replaceChildren(form);
+            count.select();
+        }));
+        dialog.append(make('p', bar ? 'Cílový takt · ' + section.name : section.name), tools, error);
         dialog.showModal();
     }
     function detailList(ctx, details) {
@@ -472,17 +557,18 @@
         const palette = make('div', undefined, 'song-map-palette song-map-palette-listen');
         palette.setAttribute('role', 'group');
         palette.setAttribute('aria-label', 'Zápis taktů poslechem');
-        for (const [base, name, suffix] of [['hihat', 'Hi-hat', 'HH'], ['ride', 'Ride', 'RD']]) {
-            for (const [sectionName, prefix] of [['Intro', 'IN'], ['Sloka', 'SL'], ['Refrén', 'RF'], [null, null]]) {
-                const code = prefix ? prefix + '+' + suffix : suffix;
-                const control = button(code, () => {
-                    ctx.draft.recordBar(base, sectionName);
+        for (const [base, name, suffix] of [['hihat', 'hi-hat', 'HH'], ['ride', 'ride', 'RD']]) {
+            for (const newSection of [true, false]) {
+                const code = newSection ? 'NEW+' + suffix : suffix;
+                const label = newSection ? '+ nová pasáž a takt ' + name : 'Takt ' + name;
+                const control = button(label, () => {
+                    if (!ctx.draft.recordBar(base, newSection ? 'Pasáž' : null)) return;
                     ctx.scrollToEnd = true;
                     render(ctx);
                     ctx.host.querySelector('[data-type="' + code + '"]')?.focus({ preventScroll: true });
                 });
                 control.dataset.type = code;
-                control.setAttribute('aria-label', sectionName ? sectionName + ' – první takt ' + name : 'Přidat takt ' + name);
+                control.disabled = ctx.draft.barCount >= 8192 || (newSection && ctx.draft.sections.length >= 200);
                 control.prepend(window.Vz2SongMapSvg.render({ kind: 'rhythm', base, meter: null, marks: [] }));
                 palette.append(control);
             }
@@ -494,12 +580,23 @@
     }
     async function write(ctx, fields) {
         if (ctx.busy || !live(ctx)) return false;
+        clearTimeout(ctx.noticeTimer);
         ctx.busy = true; ctx.notice = 'Ukládám mapu…'; render(ctx);
         try {
             const response = await api(null, fields);
             if (!live(ctx)) return false;
-            ctx.response = response; ctx.draft.reset(JSON.parse(response.version.body)); ctx.conflict = false; ctx.copy = null; ctx.barCopy = null;
-            ctx.notice = 'Mapa uložena · verze ' + response.document.current_revision; return true;
+            ctx.response = response; ctx.draft.reset(JSON.parse(response.version.body)); ctx.conflict = false; ctx.copy = null; ctx.transfer = null; ctx.passageSelection = null;
+            const notice = 'Mapa uložena · verze ' + response.document.current_revision;
+            ctx.notice = notice;
+            ctx.noticeTimer = setTimeout(() => {
+                if (!live(ctx) || ctx.notice !== notice) return;
+                ctx.notice = '';
+                const message = ctx.host.querySelector('.song-map-controls > .song-map-notice');
+                const controls = message?.parentElement;
+                message?.remove();
+                if (controls && !controls.childElementCount) controls.remove();
+            }, 3000);
+            return true;
         } catch (e) {
             if (live(ctx)) { ctx.notice = e.message; ctx.conflict = e.status === 409; }
             return false;
@@ -547,7 +644,7 @@
                 const result = await api({ action: 'document', kind: 'song_map', collection_id: ctx.collection.id, revision });
                 if (!dialog.isConnected || !live(ctx)) return;
                 const viewer = modal('Verze ' + revision), host = make('div'), actions = make('div', undefined, 'toolbar');
-                viewer.append(actions, host); render({ ...ctx, host, actions, draft: new Draft(JSON.parse(result.version.body)), response: result, mode: 'map', preview: true, notice: '', copy: null, barCopy: null, conflict: false });
+                viewer.append(actions, host); render({ ...ctx, host, actions, draft: new Draft(JSON.parse(result.version.body)), response: result, mode: 'map', preview: true, notice: '', copy: null, transfer: null, passageSelection: null, conflict: false });
                 if (ctx.response.can_edit) viewer.append(button('Obnovit tuto verzi', async () => {
                     if (!await ask('Obnovit verzi ' + revision + ' jako novou verzi Mapy?' + (ctx.draft.dirty ? ' Rozpracované změny se nahradí.' : ''), 'Obnovit Mapu', 'Obnovit tuto verzi')) return;
                     viewer.close(); dialog.close(); await write(ctx, { ...fields(ctx, 'document_restore'), source_revision: Number(revision) });
@@ -565,12 +662,12 @@
         if (!live(ctx)) return;
         ctx.draft.copyDetail(copy.source, [...copy.targets]); ctx.copy = null; render(ctx);
     }
-    function unsavedChoice(message, title = 'Neuložený detail') {
+    function unsavedChoice(message) {
         return new Promise(resolve => {
-            const dialog = modal(title), actions = make('div', undefined, 'toolbar');
+            const dialog = modal('Ukončit úpravy'), actions = make('div', undefined, 'song-map-passage-tools');
             const finish = value => { dialog.close(); resolve(value); };
-            const stay = button('Zůstat', () => finish('stay'));
-            actions.append(stay, button('Zahodit změny', () => finish('discard')), button('Uložit', () => finish('save')));
+            const stay = button('Pokračovat v úpravách', () => finish('stay'));
+            actions.append(stay, button('Zahodit změny', () => finish('discard')), button('Uložit a ukončit', () => finish('save')));
             dialog.append(make('p', message), actions);
             dialog.addEventListener('cancel', e => { e.preventDefault(); finish('stay'); });
             dialog.showModal(); stay.focus();
@@ -578,102 +675,30 @@
     }
     function detail(ctx, bar) {
         if (ctx.detailDialog?.open) return;
-        const dialog = modal('Detail taktu'); dialog.classList.add('song-map-detail');
-        const editable = (ctx.mode === 'edit' || ctx.mode === 'map') && ctx.response.can_edit && !ctx.preview;
-        const savedText = () => {
-            const savedMap = ctx.response.version ? JSON.parse(ctx.response.version.body) : null;
-            return Detail.normalize(savedMap?.sections.flatMap(section => section.bars).find(item => item.id === bar.id)?.detail);
-        };
-        const text = make('textarea'); text.value = Detail.normalize(bar.detail); text.rows = 10; text.spellcheck = false; text.readOnly = !editable; text.name = 'bar_detail';
-        text.wrap = 'off'; text.autocomplete = 'off'; text.setAttribute('autocorrect', 'off'); text.setAttribute('autocapitalize', 'off');
-        const status = make('span', '', 'muted'); status.setAttribute('role', 'status');
-        const changed = () => { ctx.detailDirty = editable && text.value !== savedText(); status.textContent = ctx.detailDirty ? 'Neuloženo' : 'Uloženo'; };
-        const editor = Detail.attach(text, changed);
-        ctx.detailDialog = dialog; changed();
-        let saving = false, closing = false;
+        const dialog = modal('Detail taktu');
+        dialog.classList.add('song-map-detail');
+        const text = make('textarea');
+        Object.assign(text, { value: Detail.normalize(bar.detail), rows: 10, readOnly: true, wrap: 'off' });
         const field = make('label', 'Tabulatura / poznámka'); field.append(text);
-        const error = make('p', '', 'error'); error.setAttribute('role', 'alert');
-        const tools = make('div', undefined, 'toolbar song-map-detail-tools');
-        if (editable) {
-            const meter = make('select'); meter.setAttribute('aria-label', 'Metrum pro předvyplnění');
-            Detail.meters.forEach(value => { const option = make('option', value); option.value = value; meter.append(option); });
-            meter.value = Detail.meterPreference.get();
-            meter.addEventListener('change', () => Detail.meterPreference.set(meter.value));
-            const label = make('label', 'Metrum pro předvyplnění'); label.append(meter);
-            tools.append(label, button('Předvyplnit', async () => {
-                editor.flush();
-                if (text.value !== '' && !await ask('Předvyplnění nahradí celý aktuální text detailu. Chcete pokračovat?', 'Předvyplnit detail', 'Nahradit')) return;
-                if (!dialog.open || saving) return;
-                editor.replace(Detail.template(meter.value));
-            }));
-        }
         let fontSize = 16;
         const smaller = button('−', () => resize(-2)), bigger = button('+', () => resize(2));
         smaller.setAttribute('aria-label', 'Zmenšit písmo'); bigger.setAttribute('aria-label', 'Zvětšit písmo');
-        // Mouse/touch controls must not collapse the editor selection or move its caret.
-        [smaller, bigger].forEach(control => control.addEventListener('mousedown', event => event.preventDefault()));
-        function resize(delta) { fontSize = Math.max(12, Math.min(28, fontSize + delta)); text.style.fontSize = fontSize + 'px'; smaller.disabled = fontSize === 12; bigger.disabled = fontSize === 28; }
-        const fontControls = make('span', undefined, 'song-map-detail-font');
-        fontControls.setAttribute('role', 'group'); fontControls.setAttribute('aria-label', 'Velikost písma');
-        fontControls.append(smaller, bigger); tools.append(fontControls); resize(0);
-        if (editable) tools.append(make('span', 'Přepis', 'muted'), button('Zpět', () => { editor.undo(); text.focus(); }), button('Znovu', () => { editor.redo(); text.focus(); }));
-        tools.append(status);
+        function resize(delta) {
+            fontSize = Math.max(12, Math.min(28, fontSize + delta));
+            text.style.fontSize = fontSize + 'px';
+            smaller.disabled = fontSize === 12;
+            bigger.disabled = fontSize === 28;
+        }
+        for (const control of [smaller, bigger]) control.addEventListener('mousedown', event => event.preventDefault());
+        const tools = make('div', undefined, 'song-map-detail-tools song-map-detail-font');
+        tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Velikost písma');
+        tools.append(smaller, bigger);
         const actions = make('div', undefined, 'toolbar');
-        const save = async () => {
-            if (!editable || saving || ctx.busy || !live(ctx)) return false;
-            editor.flush(); changed();
-            if (new TextEncoder().encode(text.value).length > 65536) { error.textContent = 'Detail může mít nejvýše 64 KiB.'; return false; }
-            if (!ctx.detailDirty && !ctx.draft.dirty) { dialog.close(); return true; }
-            // Save through the existing versioned map endpoint. Do not change the draft or
-            // the saved indicator until the server accepts the revision.
-            const snapshot = JSON.parse(JSON.stringify(ctx.draft.map));
-            const target = snapshot.sections.flatMap(section => section.bars).find(item => item.id === bar.id);
-            if (!target) { error.textContent = 'Takt již není v rozpracované mapě.'; return false; }
-            target.detail = text.value;
-            saving = true; text.readOnly = true; error.textContent = '';
-            const controls = [...dialog.querySelectorAll('button, select')], disabled = controls.map(control => control.disabled);
-            controls.forEach(control => { control.disabled = true; });
-            const selected = ctx.draft.selected;
-            const ok = await write(ctx, { ...fields(ctx, 'document_save'), body: JSON.stringify(snapshot) });
-            saving = false; text.readOnly = !editable;
-            controls.forEach((control, index) => { control.disabled = disabled[index]; });
-            if (ok) {
-                ctx.detailDirty = false; ctx.draft.selected = selected;
-                dialog.close(); render(ctx);
-            } else {
-                error.textContent = ctx.notice || 'Uložení selhalo. Zkuste Uložit detail znovu.';
-                if (ctx.conflict) error.append(button('Porovnat aktuální verzi', () => compare(ctx)));
-                changed();
-            }
-            return ok;
-        };
-        ctx.detailSave = save;
-        ctx.detailFlush = () => { editor.flush(); changed(); };
-        const discard = () => {
-            // Copied details can already be in the working map. Discard only this text.
-            if (editable && Detail.normalize(ctx.draft.find(bar.id)?.bar.detail) !== savedText()) ctx.draft.setDetail(bar.id, savedText());
-            dialog.close(); if (live(ctx)) render(ctx);
-        };
-        const close = async () => {
-            if (saving || closing) return;
-            editor.flush(); changed(); closing = true;
-            try {
-                if (!ctx.detailDirty) { dialog.close(); return; }
-                const choice = await unsavedChoice('Detail obsahuje neuložené změny. Uložit, zahodit, nebo pokračovat v editaci?');
-                if (choice === 'save') await save();
-                else if (choice === 'discard') discard();
-            } finally { closing = false; }
-        };
-        if (editable) actions.append(button('Uložit detail', save), button('Kopírovat detail', () => {
-            if (ctx.detailDirty) { error.textContent = 'Nejprve uložte rozepsaný detail.'; return; }
-            ctx.copy = { source: bar.id, targets: new Set() }; dialog.close(); render(ctx);
-        }));
-        actions.append(button(editable ? 'Zrušit' : 'Zavřít', close));
-        dialog.append(tools, field);
-        if (editable) dialog.append(make('p', 'Uložit detail uloží novou verzi celé mapy včetně jejích rozpracovaných změn. Metrum výše slouží jen pro příští předvyplnění.', 'muted'));
-        dialog.append(error, actions);
-        dialog.addEventListener('close', () => { editor.destroy(); if (ctx.detailDialog === dialog) { ctx.detailDirty = false; ctx.detailDialog = null; ctx.detailSave = null; ctx.detailFlush = null; } });
-        dialog.addEventListener('cancel', e => { e.preventDefault(); close(); }); dialog.showModal();
+        actions.append(button('Zavřít', () => dialog.close()));
+        dialog.append(tools, field, actions);
+        ctx.detailDialog = dialog;
+        dialog.addEventListener('close', () => { if (ctx.detailDialog === dialog) ctx.detailDialog = null; });
+        dialog.showModal();
     }
     const menuResize = new ResizeObserver(() => { if (current) layoutActions(current); });
     async function mount(collection) {
@@ -698,16 +723,17 @@
         const ctx = current;
         if (!ctx || (nextCollectionId !== undefined && String(nextCollectionId) === String(ctx.collection.id))) return true;
         if (ctx.busy || ctx.editor) return false;
-        ctx.detailFlush?.();
-        if (!ctx.draft.dirty && !ctx.detailDirty) { ctx.detailDialog?.close(); return true; }
+        if (!ctx.draft.dirty) { ctx.detailDialog?.close(); return true; }
         if (leaving) return false;
-        leaving = ctx.detailDirty
-            ? unsavedChoice('Detail obsahuje neuložené změny. Uložení uloží i rozpracovanou mapu.', 'Neuložené změny')
-            : ask('Mapa obsahuje neuložené změny. Chcete je zahodit?', 'Neuložené změny', 'Zahodit změny', 'Zůstat').then(discard => discard ? 'discard' : 'stay');
-        let choice; try { choice = await leaving; } finally { leaving = null; }
-        if (choice === 'stay') return false;
-        if (choice === 'save') return ctx.detailSave ? ctx.detailSave() : false;
-        if (live(ctx)) { ctx.detailDialog?.close(); ctx.draft.reset(ctx.response.version ? JSON.parse(ctx.response.version.body) : null); ctx.mode = 'map'; ctx.copy = null; ctx.notice = ''; render(ctx); }
+        leaving = ask('Mapa obsahuje neuložené změny. Chcete je zahodit?', 'Neuložené změny', 'Zahodit změny', 'Zůstat');
+        let discard; try { discard = await leaving; } finally { leaving = null; }
+        if (!discard) return false;
+        if (live(ctx)) {
+            ctx.detailDialog?.close();
+            ctx.draft.reset(ctx.response.version ? JSON.parse(ctx.response.version.body) : null);
+            ctx.notice = '';
+            changeMode(ctx, 'map');
+        }
         return true;
     }
     async function reload() {
@@ -722,6 +748,6 @@
         current.menu.hidePopover();
         current.menuButton.focus({ preventScroll: true });
     }, true);
-    window.addEventListener('beforeunload', e => { if (current?.draft.dirty || current?.detailDirty || current?.editor?.dirty() || current?.busy) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', e => { if (current?.draft.dirty || current?.editor?.dirty() || current?.busy) { e.preventDefault(); e.returnValue = ''; } });
     window.Vz2SongMap = { mount, canLeave, reload };
 }());

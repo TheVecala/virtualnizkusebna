@@ -32,7 +32,7 @@
         return select;
     }
 
-    function open({ bar, title, submitLabel, position, barActions, onSubmit, onClose }) {
+    function open({ bar, title, submitLabel, copyDetail, onSubmit, onClose }) {
         const draft = structuredClone(bar);
         let base = bar.base;
         const overlay = make('div', undefined, 'song-map-editor-overlay');
@@ -85,6 +85,7 @@
         const textActions = make('div', undefined, 'toolbar');
         const template = options(Detail.meters.map(value => [value, value]));
         template.value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : Detail.meterPreference.get();
+        template.addEventListener('change', () => Detail.meterPreference.set(template.value));
         const fillTemplate = () => {
             textEditor.replace(Detail.template(template.value));
             text.focus();
@@ -104,20 +105,12 @@
         const submit = button(submitLabel, apply);
         actions.append(cancel, submit);
         settings.append(field('Typ', kind), field('Metrum', meter), field('Členění', groups));
-        if (position) panel.append(make('p', position, 'song-map-editor-position'));
+        if (copyDetail) actions.prepend(button('Kopírovat detail', () => {
+            const run = () => { close(); copyDetail(); };
+            if (isDirty()) confirmAction('Zahodit rozpracované změny taktu a pokračovat?', 'Pokračovat', run);
+            else run();
+        }));
         panel.append(foundations, settings, figure, legacy, summary, detail, message, actions);
-        if (barActions) {
-            const menu = make('details', undefined, 'song-map-editor-menu');
-            menu.append(make('summary', 'Akce taktu'));
-            for (const [caption, action] of barActions) {
-                const run = () => { close(); action(); };
-                menu.append(button(caption, () => {
-                    if (isDirty()) confirmAction('Zahodit rozpracované změny taktu a pokračovat?', 'Pokračovat', run);
-                    else run();
-                }));
-            }
-            panel.append(menu);
-        }
 
         function chooseBase(value) {
             base = value;

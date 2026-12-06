@@ -952,10 +952,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await reloadPanel('panel-lyrics', '_content', { kind: 'lyrics_chords' });
         await reloadPanel('panel-tablature', '_content', { kind: 'song_map' });
         const map = page.locator('#song-map-content');
-        const createMap = map.getByRole('button', { name: 'Vytvořit mapu', exact: true });
+        const createMap = map.getByRole('button', { name: 'Edit', exact: true });
         await createMap.click();
-        await map.getByRole('button', { name: 'Upravit', exact: true }).click();
-        await map.getByRole('button', { name: 'Vytvořit první pasáž' }).click();
+        await map.getByRole('button', { name: 'Úprava pasáží', exact: true }).click();
+        await map.getByRole('button', { name: '+ Sekce', exact: true }).click();
         await page.getByRole('textbox', { name: 'Název sekce' }).fill('Test rozpracované mapy');
         await page.getByRole('button', { name: 'Vytvořit sekci' }).click();
         await page.locator('#tablature-reload').click();
@@ -1333,8 +1333,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const topbarBounds = await page.locator('#topbar').boundingBox();
         assert(sidebarBounds.x + sidebarBounds.width <= playerBounds.x && sidebarBounds.y === topbarBounds.y + topbarBounds.height,
             'The desktop sidebar starts under the topbar, alongside the player');
-        await page.locator('#tablature-content').getByRole('button', { name: 'Vytvořit mapu', exact: true }).click();
-        await page.locator('.song-map-add-bar').click();
+        await page.locator('#tablature-content').getByRole('button', { name: 'Edit', exact: true }).click();
+        await page.getByRole('button', { name: 'Zápis poslechem', exact: true }).click();
+        await page.getByRole('button', { name: 'Takt hi-hat', exact: true }).click();
         await switchTo('rehearsals');
         assert.equal(await page.locator('#panel-tablature').isVisible(), true);
         assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Časové značky');
@@ -1347,7 +1348,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#collections .collection > button').filter({ hasText: 'Poslední vlak' }).click();
         await page.getByRole('dialog', { name: 'Neuložené změny', exact: true }).getByRole('button', { name: 'Zůstat', exact: true }).click();
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
-        await page.locator('#tablature-actions').getByRole('button', { name: 'Uložit', exact: true }).click();
+        await page.locator('#song-map-content').getByRole('button', { name: 'Uložit mapu', exact: true }).click();
         await page.getByText('Mapa uložena · verze 1', { exact: true }).waitFor();
         console.log('PASS: existing map editor and save; rehearsal has its own panels; draft survives workspace changes, collection guard remains');
 
