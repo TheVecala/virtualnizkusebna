@@ -2,6 +2,16 @@
 
 U každého vydání evidujeme změny pro uživatele, změny databáze a skutečné datum a revizi nasazení pro alfu a betu.
 
+## Připraveno k nasazení — společné playlisty
+
+- Samostatná stránka `playlisty.php` s výběrem a editorem playlistů, spodním
+  přehrávačem a rozbalovací frontou. Jednostopé nahrávky hrají za sebou.
+- Sdílené databázové ukládání a samostatné API/klient pro další části zkušebny;
+  revize chrání souběžné úpravy. Host může poslouchat, oprávnění členové upravují.
+- Sdílení odkazem po přihlášení. Editace nezasahuje do rozehrané fronty.
+- Vyžaduje novou migraci `014_vz2_playlists.sql` před nasazením aplikace.
+  [Použití, API a ověření](docs/vz2/playlists.md). Zatím nenasazeno.
+
 ## 25. 11. 2026 — Mapa skladby, Hraní a přehrávač
 
 Vydání `c2e8557` bylo nasazeno nejdřív na betu a po ověření na alfu. Funkčnost obou prostředí potvrdil správce.

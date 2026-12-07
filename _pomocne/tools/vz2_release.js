@@ -50,6 +50,8 @@ const support = [
     ['_pomocne/migrations/011_vz2_audio_replacement.sql', '2_migrace/011_vz2_audio_replacement.sql'],
     ['_pomocne/migrations/012_vz2_best_takes.sql', '2_migrace/012_vz2_best_takes.sql'],
     ['_pomocne/migrations/013_vz2_best_take_song_orders.sql', '2_migrace/013_vz2_best_take_song_orders.sql'],
+    ['_pomocne/migrations/014_vz2_playlists.sql', '2_migrace/014_vz2_playlists.sql'],
+    ['_pomocne/docs/vz2/playlists.md', '2_migrace/playlists.md'],
     ['_pomocne/docs/vz2/song-details-v2.1.1.md', '2_migrace/song-details-v2.1.1.md'],
     ['_pomocne/docs/vz2/song-map-cutover.md', '2_migrace/song-map-cutover.md'],
     ['_pomocne/sql/song-map-inventory.sql', '2_migrace/song-map-inventory.sql'],
@@ -64,7 +66,7 @@ const support = [
 fs.copyFileSync(path.join(root,'_pomocne/deploy/current/README.cs.md'),path.join(out,'README.cs.md'));
 fs.writeFileSync(path.join(out,'removed-files.txt'),removed.join('\n')+'\n');
 fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({
-    version:'VZ2.1.1', required_migration:'013', required_song_map_schema:2, support_files:support,
+    version:'VZ2.1.1', required_migration:'014', required_song_map_schema:2, support_files:support,
     mode:'full', source_commit:git('rev-parse','HEAD'), working_tree_changes:git('status','--porcelain'),
     note:'Hashes identify working-tree content. Files outside _pomocne are included automatically, except Git metadata and preserved server configuration. removed-files.txt applies only to this installation.',
     preserved_server_files:serverConfiguration,

@@ -19,6 +19,11 @@ Výběr zahrání se po migraci plní ručně přes tlačítko **Upravit pořad�
 Migrace `2_migrace/013_vz2_best_take_song_orders.sql` přidává osobní pořadí
 skladeb v přehledu. Lze ji spustit po migraci 012.
 
+Migrace `2_migrace/014_vz2_playlists.sql` přidává společné pojmenované playlisty
+pro stránku `playlisty.php`. Proveďte ji před nasazením závislého kódu.
+Návod a API kontrakt jsou v `2_migrace/playlists.md`. Stávající výběry zahrání
+a nahrávky se touto migrací nemění.
+
 ## Jednorázový přechod Mapy skladby na schéma 2
 
 Pro tento balíček platí koordinovaný postup pro alfu i betu podle

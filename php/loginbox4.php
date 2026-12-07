@@ -6,10 +6,12 @@ require_once __DIR__ . "/../config.php";
 header('Cache-Control: no-store');
 $login_action = $_SERVER['PHP_SELF'];
 $best_takes_return = null;
-if (($_GET['continue'] ?? null) === 'nejlepsi') {
-    $best_takes_query = is_string($_GET['song_id'] ?? null) ? ['song_id'=>$_GET['song_id']] : [];
-    $login_action .= '?'.http_build_query(['v'=>'2', 'continue'=>'nejlepsi'] + $best_takes_query);
-    $best_takes_return = 'nejlepsi.php'.($best_takes_query ? '?'.http_build_query($best_takes_query) : '');
+if (in_array($_GET['continue'] ?? null, ['nejlepsi', 'playlisty'], true)) {
+    $destination = $_GET['continue'];
+    $idKey = $destination === 'playlisty' ? 'playlist_id' : 'song_id';
+    $best_takes_query = is_string($_GET[$idKey] ?? null) ? [$idKey=>$_GET[$idKey]] : [];
+    $login_action .= '?'.http_build_query(['v'=>'2', 'continue'=>$destination] + $best_takes_query);
+    $best_takes_return = $destination.'.php'.($best_takes_query ? '?'.http_build_query($best_takes_query) : '');
 }
 $login_username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
 $wrong_credentials = false;
