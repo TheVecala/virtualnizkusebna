@@ -159,8 +159,11 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button id="car-mode-menu-open" class="car-entry" type="button" title="Poslech v autě" aria-label="Poslech v autě"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11 7 5h10l2 6M4 11h16v8H4zM7 19v2m10-2v2M7 15h2m6 0h2"/></svg></button>
 <details class="shell-menu"><summary aria-label="Další možnosti" title="Další možnosti"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></summary><nav aria-label="Další možnosti">
 <?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php endif;?>
-<a href="simple.php">zkušebna live!</a>
-<a href="playlisty.php">Playlisty</a>
+<a class="shell-beta-link" href="simple.php"><span>zkušebna live!</span><small class="beta-badge">beta</small></a>
+<a class="shell-beta-link" href="playlisty.php"><span>Playlisty</span><small class="beta-badge">beta</small></a>
+<a class="shell-beta-link" href="nejlepsi.php"><span>Ladění playlistu</span><small class="beta-badge">beta</small></a>
+<a class="shell-beta-link" href="useky.php"><span>Úseky nahrávek</span><small class="beta-badge">beta</small></a>
+<a class="shell-beta-link" href="prehled.php"><span>Kompaktní přehled</span><small class="beta-badge">beta</small></a>
 <a href="help.php">Nápověda</a>
 <button id="show-offline">Správa souborů v zařízení</button><button id="logout">Odhlásit</button></nav></details></header>
 <svg class="section-icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -186,7 +189,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <p id="message" role="status" aria-live="polite"></p><p id="connection-status" class="notice" role="status" aria-live="polite" hidden></p>
 <?php if(!$write):?><p class="notice">Režim pouze pro čtení.</p><?php endif;?>
 <section id="player-shell" aria-label="Looper a Mixér" data-mode="empty">
-<div class="player-header"><div class="player-ident"><svg class="player-emblem" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 18c5 0 5-10 10-10s5 20 10 20 5-10 8-10"/></svg><span class="player-mode-label"><strong id="player-mode">Přehrávač</strong><small id="mixer-beta" hidden>beta</small></span><button id="player-title" type="button" title="Přejít ke zdroji nahrávky" disabled><span id="player-title-full"></span><span id="player-title-mobile"></span></button></div>
+<div class="player-header"><div class="player-ident"><svg class="player-emblem" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 18c5 0 5-10 10-10s5 20 10 20 5-10 8-10"/></svg><span class="player-mode-label"><strong id="player-mode">Přehrávač</strong><small id="mixer-beta" class="beta-badge" hidden>beta</small></span><button id="player-title" type="button" title="Přejít ke zdroji nahrávky" disabled><span id="player-title-full"></span><span id="player-title-mobile"></span></button></div>
 <div class="looper-header-controls" role="group" aria-label="Ovládání přehrávání">
 <button id="looper-restart" type="button" title="Na začátek" aria-label="Na začátek"><i class="ti ti-player-track-prev" aria-hidden="true"></i></button>
 <button id="looper-back" type="button" title="Zpět o 5 sekund" aria-label="Zpět o 5 sekund"><i class="ti ti-player-skip-back" aria-hidden="true"></i></button>

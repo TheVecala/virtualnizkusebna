@@ -83,6 +83,9 @@ summary::-webkit-details-marker { display: none; }
 .shell-menu[open] > summary, .collection-menu[open] > summary { color: var(--color-primary); }
 .shell-menu nav { position: absolute; right: 0; top: calc(100% + 6px); width: max-content; max-width: calc(100vw - 16px); max-height: 75vh; overflow: auto; display: flex; align-items: stretch; flex-direction: column; flex-wrap: nowrap; margin: 0; padding: 8px; gap: 6px; background: var(--color-shell); border: 1px solid var(--color-border); border-radius: 5px; box-shadow: 0 6px 18px var(--color-shadow-medium); }
 .shell-menu nav a, .shell-menu nav button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); color: var(--color-text); font: inherit; text-align: center; text-decoration: none; white-space: nowrap; }
+.beta-badge { padding: 1px 5px; border: 1px solid var(--color-danger-border); border-radius: 4px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 10px; font-weight: 650; line-height: 1.15; }
+.shell-menu nav .shell-beta-link { justify-content: space-between; gap: 10px; text-align: left; white-space: normal; }
+.shell-beta-link .beta-badge { flex: 0 0 auto; }
 .shell-menu nav a:hover, .shell-menu nav button:hover { border-color: var(--color-primary-hover); background: var(--color-dropdown-hover-bg); }
 #app-shell { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; width: 100%; max-width: none; margin: 0; padding: 0; overflow: hidden; }
 #message { display: flex; align-items: flex-start; gap: 8px; flex: 0 0 auto; margin: 0; min-height: 0; max-height: 18vh; overflow: auto; padding: 4px 12px; }

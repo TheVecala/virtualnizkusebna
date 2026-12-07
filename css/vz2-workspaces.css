@@ -32,7 +32,6 @@
 .player-layout-controls { display: flex; flex: none; align-items: center; gap: 5px; margin-inline-start: auto; }
 #player-shell[data-mode=empty] .player-layout-controls { display: none; }
 .player-mode-label { display: inline-flex; flex: none; align-items: center; gap: 5px; }
-#mixer-beta { padding: 1px 5px; border: 1px solid var(--color-danger-border); border-radius: 4px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 10px; font-weight: 650; line-height: 1.15; }
 #player-title { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; text-align: left; font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #player-title:not(:disabled):hover { color: var(--color-primary-hover); text-decoration: underline; text-underline-offset: 3px; }
 #player-title:disabled { opacity: 1; cursor: default; }

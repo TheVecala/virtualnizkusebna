@@ -719,6 +719,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await recordingTab.press('End');
         await page.evaluate(() => { window.segmentTabsBeforeResize = document.getElementById('segments-tabs'); });
         await page.locator('.shell-menu > summary').click();
+        const betaLinks = page.locator('.shell-menu .shell-beta-link');
+        assert.deepEqual(await betaLinks.evaluateAll(links => links.map(link => [
+            link.getAttribute('href'), link.querySelector('.beta-badge')?.textContent
+        ])), ['simple.php', 'playlisty.php', 'nejlepsi.php', 'useky.php', 'prehled.php'].map(href => [href, 'beta']));
+        assert(await betaLinks.last().isVisible());
         await page.getByRole('button', { name: 'Správa souborů v zařízení', exact: true }).click();
         const offlineFiles = page.getByRole('region', { name: 'Správa souborů v zařízení', exact: true });
         await offlineFiles.getByRole('heading', { name: 'Soubory v zařízení', exact: true }).waitFor();
