@@ -936,6 +936,48 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: embedded workspaces, shared sidebar controls, mobile drawer at 320–767 px, catalogue selection, focus and tablet transition; Looper continues playing');
     }
+    async function verifySongMapMenu() {
+        page.setDefaultTimeout(8000);
+        await page.setViewportSize({ width: 390, height: 844 });
+        savedMaps.set('1', JSON.stringify({ schema_version: 1, sections: [{
+            id: 'section-1', name: 'Intro', bars: [{ id: 'bar-1', base: 'ride', fill: null, crash: false, special: null, detail: '' }]
+        }] }));
+        for (const fallback of [false, true]) {
+            if (fallback) await page.addInitScript(() => {
+                for (const name of ['showPopover', 'hidePopover', 'togglePopover']) delete HTMLElement.prototype[name];
+                const matches = Element.prototype.matches;
+                Element.prototype.matches = function (selector) {
+                    if (selector === ':popover-open') throw new DOMException('The string did not match the expected pattern.', 'SyntaxError');
+                    return matches.call(this, selector);
+                };
+            });
+            await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1'); await ready();
+            await page.locator('[data-mobile-panel=tablature]').click();
+            await page.locator('#song-map-content .song-map-bar').waitFor();
+            const toggle = page.getByRole('button', { name: 'Nabídka mapy', exact: true });
+            const menu = page.locator('#song-map-actions-menu');
+            assert.equal(await menu.evaluate(element => element.hasAttribute('data-menu-fallback')), fallback);
+            assert(await menu.isHidden());
+            await toggle.click();
+            await menu.waitFor();
+            const map = page.locator('#song-map-content .song-map');
+            const oldSize = await map.evaluate(element => element.style.getPropertyValue('--song-map-icon-size'));
+            await menu.getByRole('button', { name: 'Zmenšit velikost ikon' }).click();
+            assert.notEqual(await map.evaluate(element => element.style.getPropertyValue('--song-map-icon-size')), oldSize);
+            assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+            await page.keyboard.press('Escape');
+            await menu.waitFor({ state: 'hidden' });
+            assert(await toggle.evaluate(element => element === document.activeElement));
+            await toggle.click();
+            await menu.waitFor();
+            const bounds = await menu.boundingBox();
+            await page.mouse.click(bounds.x - 8, bounds.y + bounds.height / 2);
+            await menu.waitFor({ state: 'hidden' });
+            assert(await page.locator('#song-map-content .song-map-bar').isVisible());
+        }
+        assert.deepEqual(errors, []);
+        console.log('PASS: song map renders and its menu works with and without native popovers');
+    }
     async function verifySectionControls() {
         page.setDefaultTimeout(8000);
         await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
@@ -1299,6 +1341,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         if (mobileLooper) { await verifyMobileLooper(); return; }
         if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
         if (process.argv.includes('--embedded-workspaces')) { await verifyEmbeddedWorkspaces(); return; }
+        if (process.argv.includes('--song-map-menu')) { await verifySongMapMenu(); return; }
         if (process.argv.includes('--section-controls')) { await verifySectionControls(); return; }
         if (process.argv.includes('--linked-segments')) { await verifyLinkedSegments(); return; }
         if (process.argv.includes('--rehearsal-clips')) { await verifyRehearsalClips(); return; }

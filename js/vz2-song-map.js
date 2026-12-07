@@ -88,6 +88,20 @@
         ctx.menu.style.maxHeight = Math.max(44, innerHeight - rect.bottom - 13) + 'px';
     }
 
+    function menuIsOpen(ctx) {
+        const menu = ctx?.menu;
+        return !!menu && (ctx.nativeMenu ? menu.matches(':popover-open') : menu.hasAttribute('data-menu-open'));
+    }
+
+    function closeMenu(ctx) {
+        if (!menuIsOpen(ctx)) return;
+        if (ctx.nativeMenu) ctx.menu.hidePopover();
+        else {
+            ctx.menu.removeAttribute('data-menu-open');
+            ctx.menuButton.setAttribute('aria-expanded', 'false');
+        }
+    }
+
     function layoutActions(ctx) {
         if (!ctx.menu?.isConnected) return;
         const header = ctx.actions.parentElement;
@@ -97,11 +111,11 @@
         const available = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - siblingWidth - 16;
         const inline = innerWidth >= 768 && available >= ctx.menuWidth;
         if (inline && ctx.menu.hasAttribute('popover')) {
-            if (ctx.menu.matches(':popover-open')) ctx.menu.hidePopover();
+            closeMenu(ctx);
             ctx.menu.removeAttribute('popover');
         } else if (!inline) {
             ctx.menu.setAttribute('popover', 'auto');
-            if (ctx.menu.matches(':popover-open')) positionMenu(ctx);
+            if (menuIsOpen(ctx)) positionMenu(ctx);
         }
         ctx.menuButton.hidden = inline;
         updateDisplay(ctx);
@@ -189,34 +203,47 @@
     function renderActions(ctx) {
         const { draft } = ctx;
         const menu = make('div', undefined, 'song-map-actions');
+        ctx.nativeMenu = typeof menu.showPopover === 'function' && typeof menu.hidePopover === 'function'
+            && window.CSS?.supports?.('selector(:popover-open)');
         const menuButton = button('⋯', () => {
-            if (!menu.matches(':popover-open')) positionMenu(ctx);
+            if (ctx.nativeMenu) {
+                if (!menuIsOpen(ctx)) positionMenu(ctx);
+                return;
+            }
+            if (menuIsOpen(ctx)) closeMenu(ctx);
+            else {
+                positionMenu(ctx);
+                menu.setAttribute('data-menu-open', '');
+                menuButton.setAttribute('aria-expanded', 'true');
+            }
         }, 'song-map-menu-button');
         menuButton.setAttribute('aria-label', 'Nabídka mapy');
         menuButton.setAttribute('aria-expanded', 'false');
         menu.id = 'song-map-actions-menu';
         menu.setAttribute('popover', 'auto');
         menuButton.setAttribute('aria-controls', menu.id);
-        menuButton.setAttribute('popovertarget', menu.id);
-        menu.addEventListener('beforetoggle', event => menuButton.setAttribute('aria-expanded', String(event.newState === 'open')));
+        if (ctx.nativeMenu) {
+            menuButton.setAttribute('popovertarget', menu.id);
+            menu.addEventListener('toggle', () => menuButton.setAttribute('aria-expanded', String(menuIsOpen(ctx))));
+        } else menu.setAttribute('data-menu-fallback', '');
         ctx.menu = menu;
         ctx.menuButton = menuButton;
 
         if (ctx.response.document) {
             const versions = button('Historie', () => {
-                if (menu.matches(':popover-open')) menu.hidePopover();
+                closeMenu(ctx);
                 history(ctx);
             });
             versions.setAttribute('aria-label', 'Historie mapy');
             menu.append(versions);
         }
         if (ctx.conflict) menu.append(button('Porovnat aktuální verzi', () => {
-            if (menu.matches(':popover-open')) menu.hidePopover();
+            closeMenu(ctx);
             compare(ctx);
         }));
         const details = collectDetails(draft.sections);
         if (details.size) menu.append(button('Výpis detailů', () => {
-            if (menu.matches(':popover-open')) menu.hidePopover();
+            closeMenu(ctx);
             detailList(ctx, details);
         }));
 
@@ -742,10 +769,14 @@
         current = null;
         await mount(ctx.collection);
     }
+    document.addEventListener('click', event => {
+        if (current?.nativeMenu || !menuIsOpen(current)) return;
+        if (!current.menu.contains(event.target) && !current.menuButton.contains(event.target)) closeMenu(current);
+    });
     document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || !current?.menu?.matches(':popover-open')) return;
+        if (event.key !== 'Escape' || !menuIsOpen(current)) return;
         event.preventDefault();
-        current.menu.hidePopover();
+        closeMenu(current);
         current.menuButton.focus({ preventScroll: true });
     }, true);
     window.addEventListener('beforeunload', e => { if (current?.draft.dirty || current?.editor?.dirty() || current?.busy) { e.preventDefault(); e.returnValue = ''; } });
