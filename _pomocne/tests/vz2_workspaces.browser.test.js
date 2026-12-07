@@ -10,7 +10,7 @@ const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const config = { csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
 const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
-    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:overview|segments)_view\.php)'; \?>/g,
+    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:(?:overview|segments)_view|page_links)\.php)'; \?>/g,
         (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
     .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');

@@ -1,6 +1,5 @@
 .best-takes-page main { max-width: 1110px; margin-inline: auto; }
 .best-takes-page .segments-topbar .topbar-account { margin-inline-start: auto; }
-.best-takes-page .segments-topbar nav { margin-inline-start: 0; }
 .best-takes-page .segments-intro { justify-content: flex-start; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; padding-inline: 0; }
 .best-takes-page .segments-intro h1 { display: flex; align-items: center; gap: 9px; }
 .best-takes-page .segments-intro img { flex: 0 0 auto; width: clamp(36px, 5vw, 48px); height: auto; }

@@ -47,7 +47,7 @@
   const menuIsOpen = () => menuToggle.getAttribute('aria-expanded') === 'true';
   function setMenu(open, restoreFocus = false) {
     menuToggle.setAttribute('aria-expanded', String(open));
-    menuToggle.setAttribute('aria-label', open ? 'Zavřít menu' : 'Otevřít menu');
+    menuToggle.setAttribute('aria-label', open ? 'Zavřít nastavení zobrazení' : 'Nastavení zobrazení');
     if (restoreFocus) menuToggle.focus();
   }
   menuToggle.addEventListener('click', () => setMenu(!menuIsOpen()));

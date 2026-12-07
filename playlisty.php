@@ -31,7 +31,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <?php endforeach; ?>
 </head>
 <body>
-<header class="pl-topbar"><a class="pl-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><span><?=auth_h($_SESSION['user_name']??'Host')?></span><a href="index.php?v=2">← Zpět do zkušebny</a></header>
+<header class="pl-topbar"><a class="pl-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><span><?=auth_h($_SESSION['user_name']??'Host')?></span><?php $standalonePage = 'playlisty.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
 <main class="pl-main">
     <header class="pl-heading"><div><p class="pl-eyebrow">SPOLEČNÝ POSLECH</p><h1>Playlisty</h1></div><div class="pl-actions">
         <button id="pl-select" type="button" class="pl-primary">Vybrat playlist</button>

@@ -208,3 +208,11 @@ body[data-distance="wall"] :is(#song-overview, #song-extra) :is(.overview-entry-
 .recording .vz2-audio-transport input { width: 100%; }
 .recording .vz2-audio-play-pause { min-width: var(--target); }
 .recording .vz2-audio-volume { grid-column: 3 / -1; max-width: 10rem; justify-self: end; }
+
+@media (max-width: 430px) {
+  .app-header { flex-wrap: wrap; }
+  .app-header .content-control { order: 1; flex-basis: 100%; }
+  .app-header .content-control button { flex: 1; }
+  .app-header .header-menu-toggle { margin-inline-start: auto; }
+  .app-header .standalone-menu { margin-inline-start: 0; }
+}

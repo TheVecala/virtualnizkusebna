@@ -41,7 +41,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
 <header class="segments-topbar">
     <a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a>
     <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>
-    <nav aria-label="Navigace"><a href="index.php?v=2">← Zpět do zkušebny</a></nav>
+    <?php $standalonePage = 'nejlepsi.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?>
 </header>
 <main>
     <header class="segments-intro">
