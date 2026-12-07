@@ -33,7 +33,7 @@ module.exports = async ({ base, clients, good, upload, wav, request, check, temp
             await card.getByRole('button', { name, exact: true }).click();
             if (await toggle.getAttribute('aria-expanded') === 'true') await toggle.click();
         };
-        const openLooper = () => openRecording(single.id, 'Otevřít v looperu');
+        const openLooper = () => openRecording(single.id, 'Otevřít v editoru');
         const openMixer = () => openRecording(mix.id, 'Otevřít v Mixéru');
         const state = () => page.evaluate(() => window.Vz2Player.getState());
         const ready = mode => page.waitForFunction(mode => { const s = window.Vz2Player.getState(); return s?.mode === mode && s.phase === 'ready' && !s.loading; }, mode);

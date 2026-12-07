@@ -551,6 +551,7 @@
             name.className = 'mt-status-name mt-track-status-name';
             name.textContent = track.file;
             name.title = track.name;
+            if (config.cachePrefix && !track.unavailable) window.Vz2Downloads?.markLocal(name, [downloadFile(track)]);
 
             var state = document.createElement('span');
             state.className = 'mt-status-value mt-track-status-state';
@@ -614,7 +615,7 @@
         dom.offline.disabled = !!disabled || !available;
         dom.offline.setAttribute('aria-pressed', String(!!isCached));
         if (dom.offlineIcon) dom.offlineIcon.className = isCached ? 'ti ti-trash' : 'ti ti-wifi-off';
-        if (dom.offlineLabel) dom.offlineLabel.textContent = isCached ? 'Odebrat offline kopii' : 'Uložit pro offline poslech';
+        if (dom.offlineLabel) dom.offlineLabel.textContent = isCached ? 'Odebrat ze zařízení' : 'Podržet v zařízení';
         if (dom.offlineStatus) dom.offlineStatus.textContent = status || (isCached ? 'uloženo offline' : '');
     }
 
@@ -836,6 +837,7 @@
 
             var title = createElement('div', 'mt-channel-name', track.name);
             title.title = track.name + ' · ' + track.file;
+            if (config.cachePrefix && !track.unavailable) window.Vz2Downloads?.markLocal(title, [downloadFile(track)]);
             var actions = createElement('div', 'mt-channel-buttons mt-channel-actions');
             var solo = createElement('button', 'mt-channel-button mt-solo', 'S');
             solo.type = 'button';

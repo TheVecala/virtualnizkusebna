@@ -83,6 +83,7 @@
                 render();
             };
             const text = make('span'); text.append(make('strong', M.name(r)), make('small', (collections.get(String(r.collection_id))?.title || '') + ' · ' + (r.duration_ms == null ? 'délka neznámá' : M.format(r.duration_ms))));
+            window.Vz2Downloads.markLocal(text.firstElementChild, r.files || []);
             label.append(input, text); host.append(label);
         }
         if (!host.childElementCount) host.append(make('p', 'Žádná nahrávka neodpovídá filtru.'));
@@ -145,7 +146,7 @@
         const params = new URLSearchParams({ v: '2', collection_id: r.collection_id, recording_id: r.id, view: r.kind === 'multitrack' ? 'mixer' : 'looper', time_ms: Math.round(s.start_ms) });
         if (workspace && r.kind === 'single') params.set('workspace', 'segments');
         $('segments-open').href = 'index.php?' + params;
-        $('segments-open').textContent = r.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v looperu';
+        $('segments-open').textContent = r.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v editoru';
         $('segments-audio-status').textContent = r.kind === 'multitrack' ? 'Vícestopou nahrávku přehrajete v mixéru.' : file?.url ? loadedAudio ? 'Připraveno k přehrávání od vybrané značky.' : 'Audio se načte až po spuštění přehrávání.' : 'Audio není dostupné; značky zůstávají zobrazené.';
         $('segments-edit').textContent = s.kind === 'note' ? 'Upravit poznámku' : 'Upravit úsek';
         $('segments-edit').hidden = !s.can_edit || !['take', 'passage', 'note'].includes(s.kind);

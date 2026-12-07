@@ -45,7 +45,7 @@ module.exports = async ({ base, clients, id, collection, wav, check, temp, reque
         await page.waitForFunction(id => document.querySelector('#recording-' + id + ' .recording-duration')?.textContent === '00:05', id);
         const actions = page.locator('#recording-actions-' + id);
         if (await actions.isVisible()) await actions.getByRole('button', { name: 'Zavřít', exact: true }).click();
-        await card.getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await card.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         const panel = page.locator('#looper-timestamps');
         await page.getByRole('button', { name: 'Otevřít časové značky', exact: true }).click();
         await panel.getByText('— Mimo délku nahrávky', { exact: true }).waitFor();

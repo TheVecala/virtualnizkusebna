@@ -45,7 +45,7 @@ module.exports = async ({ base, clients, good, upload, wav, request, check, temp
         await page.goto(base + 'index.php?v=2&collection_id=' + collection.id);
         const card = page.locator('#recording-' + recording.id);
         await card.locator('.recording-toggle').click();
-        await card.getByRole('button', { name: 'Otevřít v Looperu' }).click();
+        await card.getByRole('button', { name: 'Otevřít v editoru' }).click();
         await page.waitForFunction(id => {
             const state = window.Vz2Player?.getState();
             return state?.id === String(id) && state.phase === 'ready';

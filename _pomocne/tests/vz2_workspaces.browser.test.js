@@ -450,7 +450,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#song-details').getByText('Pracovní poznámka ke zkoušce', { exact: true }).waitFor();
         const looperRecording = page.locator('#recording-11');
         await looperRecording.locator('.recording-toggle').click();
-        await looperRecording.getByRole('button', { name: /Otevřít v looperu/i }).click();
+        await looperRecording.getByRole('button', { name: /Otevřít v editoru/i }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         await page.locator('#looper-view-wave').click();
         const normalWaveHeight = (await page.locator('#looper-wave').boundingBox()).height;
@@ -719,15 +719,15 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await recordingTab.press('End');
         await page.evaluate(() => { window.segmentTabsBeforeResize = document.getElementById('segments-tabs'); });
         await page.locator('.shell-menu > summary').click();
-        await page.getByRole('button', { name: 'Správa offline souborů', exact: true }).click();
-        const offlineFiles = page.getByRole('region', { name: 'Offline soubory', exact: true });
+        await page.getByRole('button', { name: 'Správa souborů v zařízení', exact: true }).click();
+        const offlineFiles = page.getByRole('region', { name: 'Správa souborů v zařízení', exact: true });
         await offlineFiles.getByRole('heading', { name: 'Soubory v zařízení', exact: true }).waitFor();
-        await offlineFiles.getByRole('button', { name: 'Zavřít offline soubory' }).click();
+        await offlineFiles.getByRole('button', { name: 'Zavřít správu souborů' }).click();
         assert(await sections.isVisible());
         const segment = sections.locator('[data-segment-id="t101"]');
         await segment.click();
         assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
-        const openLooper = sections.getByRole('link', { name: 'Otevřít v looperu', exact: true });
+        const openLooper = sections.getByRole('link', { name: 'Otevřít v editoru', exact: true });
         assert.match(await openLooper.getAttribute('href'), /recording_id=11.*view=looper.*time_ms=1000.*workspace=segments/);
         const crossed = sections.locator('#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, #segments-loop');
         assert.equal(await crossed.filter({ visible: true }).count(), 0);
@@ -1105,14 +1105,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(await group.getByRole('heading', { name: 'Úseky ze zkoušek', exact: true }).isVisible());
         assert.deepEqual(await cards.locator('.recording-title').allTextContents(), ['Úsek 00:05–00:10', 'Úsek 00:15–00:20']);
         await cards.first().locator('.recording-toggle').click();
-        const source = cards.first().getByRole('button', { name: 'Otevřít ve zkoušce', exact: true });
-        const segments = card => card.getByRole('button', { name: 'Otevřít v úsecích', exact: true });
-        assert.equal((await source.boundingBox()).y, (await segments(cards.first()).boundingBox()).y);
+        const source = cards.first().getByRole('button', { name: 'Najít ve zkoušce', exact: true });
+        assert.equal(await cards.getByRole('button', { name: 'Otevřít v úsecích', exact: true }).count(), 0);
         await source.click();
         await page.waitForFunction(() => document.body.dataset.workspace === 'rehearsals');
         assert.equal(await page.locator('#recording-11 .recording-toggle').getAttribute('aria-expanded'), 'true');
         await page.goBack();
-        await cards.first().getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await cards.first().getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready' && Math.abs(window.Vz2Player.getState().position - 5) < .1);
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
         await page.locator('#looper-play').click();
@@ -1123,8 +1122,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await page.locator('#segments-selected-time').textContent(), range);
             assert.equal(await page.locator('body').getAttribute('data-workspace'), 'segments');
         };
-        await cards.last().locator('.recording-toggle').click();
-        await segments(cards.last()).click();
+        await page.getByRole('button', { name: 'Porovnat úseky', exact: true }).click();
+        await page.locator('#segments-panel [data-segment-id="recording"][aria-pressed=true]').waitFor();
+        await page.locator(`#segments-panel [data-segment-id="t${later.start_timestamp_id}"]`).click();
         await assertSelection(later.start_timestamp_id, 'Další pokus', '00:15 – 00:20');
         assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused && node.currentTime < 15));
         await page.locator('#sidebar-open').click();
@@ -1135,11 +1135,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#segments-recordings input[value="14"]').check();
         await page.locator('#sidebar-close').click();
         await page.goBack();
-        await segments(cards.first()).click();
-        await assertSelection(first.start_timestamp_id, 'Začátek skladby', '00:05 – 00:10');
+        await page.locator('#player-collapse').click();
+        await page.getByRole('button', { name: 'Porovnat úseky', exact: true }).click();
+        await page.locator('#segments-panel [data-segment-id="recording"][aria-pressed=true]').waitFor();
         assert.equal(await page.locator('#segments-panel .segment-recording').count(), 1);
         await page.reload(); await ready();
-        await assertSelection(first.start_timestamp_id, 'Začátek skladby', '00:05 – 00:10');
+        await page.locator('#segments-panel [data-segment-id="recording"][aria-pressed=true]').waitFor();
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
         assert.deepEqual(errors, []);
         console.log('PASS: linked rehearsal segment labels, adjacent links, exact selection on cold and warm routes, reload and background audio');
@@ -1165,7 +1166,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         };
         const detached = cards.first();
         await detached.locator('.recording-toggle').click();
-        await detached.getByRole('button', { name: 'Otevřít v úsecích', exact: true }).click();
+        await detached.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
+        await page.getByRole('button', { name: 'Porovnat úseky', exact: true }).click();
         await assertFullClip(13, 'Délka neznámá');
         await page.goBack();
         const paired = cards.last();
@@ -1175,13 +1177,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             return audio?.readyState >= 1 && audio.currentTime < .1;
         });
         assert.equal(await paired.locator('.vz2-audio-transport input').getAttribute('max'), '180');
-        await paired.getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await paired.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => {
             const player = window.Vz2Player.getState();
             return player?.id === '15' && player.phase === 'ready' && player.position < .1;
         });
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října');
-        await paired.getByRole('button', { name: 'Otevřít v úsecích', exact: true }).click();
+        await page.getByRole('button', { name: 'Porovnat úseky', exact: true }).click();
         await assertFullClip(15, '00:00 – 03:00');
         const baseline = page.locator('#segments-panel [data-recording-id="15"][data-segment-id="recording"][aria-pressed=true]');
         await baseline.waitFor();
@@ -1702,7 +1704,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#recording-11 .recording-actions > button:visible').count(), 4, 'Looper, offline, car mode and more actions remain on mobile');
         assert.equal(await page.locator('#recording-11 .vz2-audio-trigger').count(), 0, 'No separate player disclosure button');
         assert.deepEqual(await page.locator('#recording-11 .recording-actions > button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label') || button.textContent)),
-            ['Otevřít v looperu', 'Uložit offline', 'Poslech v autě', 'Další'], 'The action row keeps its controls');
+            ['Otevřít v editoru', 'Podržet v zařízení', 'Poslech v autě', 'Další'], 'The action row keeps its controls');
         assert(await page.locator('#recording-11 .vz2-audio-transport').isVisible(), 'Opening the recording reveals the player');
         assert(await page.locator('#recording-11 audio').evaluate(audio => audio.paused), 'Opening the recording waits for Play');
         const playerJoin = await page.evaluate(() => {
@@ -1751,7 +1753,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#edit-form').getByRole('button', { name: 'Uložit' }).click();
         await page.waitForFunction(() => document.querySelector('#recording-11 .recording-title')?.textContent === 'Nový název.wav');
         if (await page.locator('#recording-actions-11').isVisible()) await page.locator('#recording-actions-11 .modal-close').click();
-        await page.locator('#recording-11').getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await page.locator('#recording-11').getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         await page.locator('.looper-timestamp-actions').getByRole('button', { name: 'Otevřít časové značky' }).click();
         await page.locator('#looper-timestamps .ts-song_start').getByRole('button', { name: 'Smyčka' }).click();
@@ -1855,7 +1857,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const rehearsalInterval = rehearsalGroup.locator('.linked-recording-card').first();
         await rehearsalInterval.locator('.recording-toggle').click();
         assert.equal(await rehearsalInterval.locator('audio').count(), 1, 'The linked interval has an inline player');
-        assert.equal(await rehearsalInterval.getByRole('button', { name: /Otevřít ve zkoušce/ }).count(), 1);
+        assert.equal(await rehearsalInterval.getByRole('button', { name: /Najít ve zkoušce/ }).count(), 1);
         assert.equal(await rehearsalInterval.getByRole('button', { name: /Smazat|Odstranit|Přesunout|Upravit/ }).count(), 0, 'Source management is absent from the linked card');
         await page.waitForFunction(() => {
             const audio = document.querySelector('.linked-recordings audio');
@@ -1880,7 +1882,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert((await page.locator('#move-links-info').textContent()).includes('matici'));
         assert.deepEqual(await page.locator('#move-form select option').allTextContents(), ['Nová skladba', 'Poslední vlak']);
         await page.locator('#move-cancel').click();
-        await page.locator('.linked-recordings').getByRole('button', { name: 'Otevřít v looperu', exact: true }).first().click();
+        await page.locator('.linked-recordings').getByRole('button', { name: 'Otevřít v editoru', exact: true }).first().click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         assert.equal(await page.locator('body').getAttribute('data-workspace'), 'songs');
         await verifyMobileNavigation('songs');
@@ -1896,14 +1898,14 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
         assert.equal(await page.evaluate(() => window.Vz2Player.getState()?.id), '11');
         await page.locator('.linked-recordings .recording-toggle').first().click();
-        await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít ve zkoušce/ }).first().click();
+        await page.locator('.linked-recordings').getByRole('button', { name: /Najít ve zkoušce/ }).first().click();
         assert.equal(await page.locator('#recording-11 .recording-toggle').getAttribute('aria-expanded'), 'true', 'The source recording opens in its rehearsal');
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října');
         assert.equal(await page.locator('.linked-recordings li').count(), 1, 'Rehearsal links the song-owned clip without duplicating its own card');
         const songClip = page.locator('.linked-recordings .linked-recording-card');
         await songClip.locator('.recording-toggle').click();
         assert.equal(await songClip.locator('audio').count(), 1, 'The song clip has a full inline player');
-        await songClip.getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await songClip.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.id === '13');
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října', 'Opening the player keeps the rehearsal folder');
         await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít ve skladbě/ }).click();

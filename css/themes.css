@@ -297,3 +297,16 @@
   --color-help-support-link-bg: #F8FAF3;
   --color-help-support-link-text: #40531E;
 }
+
+.device-audio-dot:not([hidden]) {
+    display: inline-block;
+    width: .68rem;
+    height: .68rem;
+    margin-inline-end: .4rem;
+    vertical-align: baseline;
+    border: 2px solid var(--color-source-offline);
+    border-radius: 50%;
+    background: var(--color-source-offline);
+    box-sizing: border-box;
+}
+.device-audio-dot[data-partial=true] { background: transparent; }

@@ -179,7 +179,10 @@ function detail(p){
   const deleted=!p.source||p.source.audio_state==='deleted',contents=[];
   const player=audioButton(p.source,'Původní nahrávka ze zkoušky',p.start_ms);
   if(p.source){
-   const line=n('div',undefined,'history-source-line');line.append(n('strong',recordingName(p.source),'history-card-filename'));
+   const line=n('div',undefined,'history-source-line');
+   const name=n('strong',recordingName(p.source),'history-card-filename');
+   if(player)window.Vz2Downloads.markLocal(name,p.source.files);
+   line.append(name);
    if(p.start_ms!=null&&p.end_ms!=null){
     const range='Úsek '+clock(p.start_ms)+'–'+clock(p.end_ms);
     if(player){
@@ -196,9 +199,11 @@ function detail(p){
  }
  const clipContents=[];
  if(p.clip){
-  clipContents.push(n('strong',recordingName(p.clip),'history-card-filename'));
+  const name=n('strong',recordingName(p.clip),'history-card-filename');
+  clipContents.push(name);
   if(p.clip.summary)clipContents.push(n('small',p.clip.summary,'history-card-range'));
-  const player=audioButton(p.clip,'Výstřižek');if(player)clipContents.push(player);
+  const player=audioButton(p.clip,'Výstřižek');
+  if(player){window.Vz2Downloads.markLocal(name,p.clip.files);clipContents.push(player);}
  }else if(p.clip_recording_id)clipContents.push(n('p','Výstřižek už není dostupný.','history-card-unavailable'));
  if(p.can_edit){
   const clips=data.unassigned_clips.filter(c=>c.collection_id==p.song_collection_id),sel=n('select'),label=n('label','Připojený výstřižek');

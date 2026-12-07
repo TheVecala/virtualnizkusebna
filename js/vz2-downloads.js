@@ -6,7 +6,7 @@
     const key = f => prefix() + 'audio:' + f.id + ':' + f.sha256;
     const valid = (blob, f) => blob instanceof Blob && (f.byte_size == null || blob.size === Number(f.byte_size));
     const checkAbort = signal => { if (signal?.aborted) throw new DOMException('Načítání audia bylo zrušeno.', 'AbortError'); };
-    let running = false;
+    let running = false, removalRevision = 0;
     const notify = () => {
         try { sessionStorage.setItem(prefix() + 'downloads:pending', JSON.stringify(snapshot().filter(t => !['complete', 'cancelled'].includes(t.state)).map(t => t.file))); } catch (_) { /* Queue can still run when session storage is full. */ }
         listeners.forEach(fn => fn()); document.dispatchEvent(new Event('vz2:downloads-updated'));
@@ -78,7 +78,7 @@
     }
     async function removeKey(id) {
         if (!id.startsWith(prefix())) throw Error('Neplatný místní soubor.');
-        await cancel(id); await root.idbKeyval.del(id, db); tasks.delete(id); notify();
+        await cancel(id); await root.idbKeyval.del(id, db); tasks.delete(id); ++removalRevision; notify();
     }
     async function inventory() {
         const rows = [];
@@ -93,17 +93,40 @@
         key, local, read, enqueue, cancel, removeKey, snapshot, inventory,
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
         watch(file, element, fn) {
-            let previous = null, serial = 0;
+            let previous, active = true;
             const listener = () => {
-                if (!element.isConnected) { listeners.delete(listener); return; }
+                if (!active || !element.isConnected) { listeners.delete(listener); return; }
                 const state = tasks.get(key(file))?.state || 'absent';
-                if (state === previous) return;
-                previous = state;
                 if (['queued', 'checking', 'downloading', 'saving'].includes(state)) return;
-                const token = ++serial;
-                local(file).then(blob => { if (token === serial && element.isConnected) fn(!!blob); }).catch(() => {});
+                const version = state + ':' + removalRevision;
+                if (version === previous) return;
+                previous = version;
+                local(file).then(blob => {
+                    if (active && previous === version && element.isConnected) fn(!!blob, blob);
+                }).catch(() => {});
             };
-            listeners.add(listener); return () => listeners.delete(listener);
+            listeners.add(listener);
+            queueMicrotask(listener);
+            return () => { active = false; listeners.delete(listener); };
+        },
+        markLocal(label, files) {
+            const playable = files.filter(file => file?.url && file.sha256);
+            if (!playable.length) return;
+            const dot = document.createElement('span');
+            dot.className = 'device-audio-dot';
+            dot.setAttribute('role', 'img');
+            dot.hidden = true;
+            label.prepend(dot);
+            const saved = new Set();
+            playable.forEach(file => api.watch(file, dot, available => {
+                if (available) saved.add(file);
+                else saved.delete(file);
+                const text = saved.size === playable.length ? 'V zařízení' : saved.size + ' z ' + playable.length + ' stop v zařízení';
+                dot.hidden = !saved.size;
+                dot.dataset.partial = String(saved.size < playable.length);
+                dot.title = text;
+                dot.setAttribute('aria-label', text);
+            }));
         },
         async source(file, options) {
             const result = await read(file, options);
@@ -115,7 +138,7 @@
         async clear() {
             await Promise.all([...tasks.keys()].map(cancel));
             for (const id of await root.idbKeyval.keys(db)) if (typeof id === 'string' && id.startsWith(prefix())) await root.idbKeyval.del(id, db);
-            tasks.clear(); notify();
+            tasks.clear(); ++removalRevision; notify();
         },
         async plan(recordings) {
             const files = new Map(), saved = new Map((await inventory()).map(r => [r.key, r]));

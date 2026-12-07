@@ -12,7 +12,9 @@
     function message(value) { $('status').textContent = value; }
     function rowCopy(item) {
         const copy = node('div', undefined, 'pl-row-copy');
-        copy.append(node('strong', item.title), node('small', item.source + (!item.available ? ' · Nedostupná nahrávka' : ''))); return copy;
+        const title = node('strong', item.title);
+        window.Vz2Downloads.markLocal(title, [item.file]);
+        copy.append(title, node('small', item.source + (!item.available ? ' · Nedostupná nahrávka' : ''))); return copy;
     }
     function renderSelected() {
         $('title').textContent = selected?.title || 'Co si dnes pustíme?';
@@ -42,7 +44,7 @@
         $('seek').max = state.duration;
         if (document.activeElement !== $('seek')) $('seek').value = state.position;
         $('time').textContent = clock(state.position); $('duration').textContent = clock(state.duration);
-        const key = JSON.stringify(state.items.map(i => [i.id, i.title, i.source, i.available, i.duration_ms]));
+        const key = JSON.stringify(state.items.map(i => [i.id, i.title, i.source, i.available, i.duration_ms, i.file?.sha256]));
         if (key !== queueVersion) {
             queueVersion = key; queueRows = []; $('queue').replaceChildren();
             state.items.forEach((item, index) => {

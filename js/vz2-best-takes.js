@@ -204,7 +204,9 @@
     function takeDetails(play, showLabel = true) {
         const text = node('div', 'best-details');
         const caption = node('div', 'best-caption-line');
-        caption.append(node('strong', 'best-rehearsal', play.rehearsal_title));
+        const rehearsal = node('strong', 'best-rehearsal', play.rehearsal_title);
+        if (play.audio) window.Vz2Downloads.markLocal(rehearsal, play.audio.files || [play.audio.file]);
+        caption.append(rehearsal);
         const attempt = attemptLabel(play);
         if (attempt) caption.append(' ', node('span', 'best-attempt', attempt));
         if (showLabel && play.label) caption.append(' ', node('span', 'best-label', play.label));
@@ -366,6 +368,7 @@
             const title = node('div', 'best-song-caption');
             const link = node('a', 'best-song-link', song.title);
             link.href = '?song_id=' + song.id;
+            if (!compact && winner?.audio) window.Vz2Downloads.markLocal(link, winner.audio.files || [winner.audio.file]);
             title.append(link);
             if (winner?.label) title.append(' ', node('span', 'best-label', winner.label));
             if (compact) {

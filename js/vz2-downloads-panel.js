@@ -21,7 +21,7 @@
             const all = button('Vybrat zobrazené', () => { records().forEach(r => selected.add(String(r.id))); showChoices(); });
             const none = button('Zrušit výběr', () => { selected.clear(); showChoices(); });
             const section = (title, ...items) => { const block = el('section'); block.className = 'download-section'; block.append(el('h3', title), ...items); return block; };
-            const selection = section('Uložit do zařízení', filter, all, none, choices, estimate, add, status);
+            const selection = section('Podržet v zařízení', filter, all, none, choices, estimate, add, status);
             selection.classList.add('download-selection'); choices.className = 'download-choices';
             const storedSection = section('Soubory v zařízení', usage, stored);
             const clearFooter = host.closest('#offline-files')?.querySelector('.offline-footer');
@@ -43,7 +43,9 @@
                     const label = el('label'), box = el('input'); box.type = 'checkbox'; box.checked = selected.has(String(r.id));
                     box.onchange = () => { if (box.checked) selected.add(String(r.id)); else selected.delete(String(r.id)); void showEstimate(); };
                     const files = (r.files || []).filter(f => f.url);
-                    label.append(box, document.createTextNode((files.map(f => f.display_name || f.original_name || f.title).filter(Boolean).join(', ') || 'Nahrávka ' + r.id) + ' · ' + files.length + ' souborů'));
+                    const name = el('span', (files.map(f => f.display_name || f.original_name || f.title).filter(Boolean).join(', ') || 'Nahrávka ' + r.id) + ' · ' + files.length + ' souborů');
+                    D.markLocal(name, files);
+                    label.append(box, name);
                     choices.append(label);
                 }
                 void showEstimate();

@@ -87,15 +87,15 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await page.waitForFunction(() => document.querySelector('#recording-11 audio').readyState >= 1);
         assert.equal(await mini.locator('.vz2-audio-transport button').count(), 1);
         assert.equal(await mini.locator('.recording-timestamps').count(), 0);
-        assert.equal(await mini.locator('.recording-looper-entry').textContent(), 'Otevřít v looperu');
-        assert.equal(await mini.locator('.recording-offline').textContent(), 'Uložit offline');
+        assert.equal(await mini.locator('.recording-looper-entry').textContent(), 'Otevřít v editoru');
+        assert.equal(await mini.locator('.recording-offline').textContent(), 'Podržet v zařízení');
         await mini.getByRole('button', { name: 'Přehrát', exact: true }).click();
         await page.waitForFunction(() => !document.querySelector('#recording-11 audio').paused);
         assert.equal(await state(), null, 'quick listening does not open the Looper');
         await mini.locator('input[type=range]').evaluate(e => { e.value = 5; e.dispatchEvent(new Event('input')); });
         await mini.getByRole('button', { name: 'Pozastavit', exact: true }).click();
         await mini.locator('.recording-offline').click();
-        await page.waitForFunction(() => document.querySelector('#recording-11 .recording-offline').textContent === 'Odebrat offline kopii');
+        await page.waitForFunction(() => document.querySelector('#recording-11 .recording-offline').textContent === 'Odebrat ze zařízení');
         assert.match(await mini.locator('.recording-audio-source').textContent(), /Uloženo v zařízení/);
         await mini.locator('.recording-looper-entry').click();
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
