@@ -86,10 +86,7 @@ input::placeholder { color: var(--muted); }
 .recording-context, .recording-summary { margin: -.4rem 0 .75rem; overflow-wrap: anywhere; line-height: 1.5; }
 .recording-context { color: var(--muted); font-size: .875rem; }
 .recording-summary { white-space: pre-wrap; }
-audio { display: block; width: 100%; min-width: 0; height: 48px; }
 .audio-fallback { display: inline-block; font-size: .9rem; color: var(--accent); margin-top: .6rem; }
-.recording-play { display: none; width: 100%; margin-bottom: .6rem; background: var(--accent); color: var(--ink); border: 0; font-weight: 650; }
-.recording-play:hover:not(:disabled) { background: #c5f2de; }
 .file-link { display: block; padding: .85rem 0; line-height: 1.5; color: var(--accent); overflow-wrap: anywhere; }
 .note p { white-space: pre-wrap; line-height: 1.6; overflow-wrap: anywhere; }
 .section-caption { font-size: .875rem; color: var(--muted); line-height: 1.5; }
@@ -104,7 +101,6 @@ body[data-layout="compact"] .score { line-height: 1.4; }
 body[data-layout="compact"] .panel h2 { margin-bottom: .6rem; }
 body[data-layout="compact"] .recording + .recording, body[data-layout="compact"] .note + .note { padding-top: .65rem; margin-top: .65rem; }
 body[data-layout="large"] { --target: 64px; --score-size: 1.25rem; }
-body[data-layout="large"] .recording-play { display: block; }
 body[data-layout="large"] .song-navigation button { padding: 1rem 1.5rem; font-size: 1.2rem; }
 body[data-distance="wall"] { --target: 64px; --score-size: clamp(1.6rem, 2vw, 2.4rem); --panel-padding: 1.6rem; }
 body[data-distance="wall"] main { max-width: none; }
@@ -114,7 +110,6 @@ body[data-distance="wall"] .song-name strong { font-size: clamp(1.7rem, 2.6vw, 3
 body[data-distance="wall"] .song-row { min-height: 96px; }
 body[data-distance="wall"] .song-assets, body[data-distance="wall"] .song-recordings, body[data-distance="wall"] .note p, body[data-distance="wall"] .recording-name, body[data-distance="wall"] .file-link { font-size: 1.45rem; }
 body[data-distance="wall"] .song-content { grid-template-columns: minmax(0, 1.7fr) minmax(24rem, 1fr); }
-body[data-distance="wall"] .recording-play { display: block; font-size: 1.3rem; }
 body[data-distance="wall"] .song-navigation button { font-size: 1.3rem; }
 
 .app-header .header-menu-toggle { display: none; }
@@ -202,3 +197,14 @@ body[data-distance="wall"] :is(#song-overview, #song-extra) :is(.overview-entry-
   .app-header .content-control { gap: .1rem; padding-inline: .15rem; }
   .app-header .content-control button { padding-inline: .35rem; }
 }
+
+
+.recording .vz2-audio-transport {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .45rem;
+}
+.recording .vz2-audio-transport input { width: 100%; }
+.recording .vz2-audio-play-pause { min-width: var(--target); }
+.recording .vz2-audio-volume { grid-column: 3 / -1; max-width: 10rem; justify-self: end; }

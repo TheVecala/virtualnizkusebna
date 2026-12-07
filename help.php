@@ -121,7 +121,7 @@
       <section id="offline" class="help-section searchable">
         <div class="section-heading"><span class="section-icon"><i class="ti ti-wifi-off"></i></span><div><p>08</p><h2>Offline nahrávky</h2></div></div>
         <ol class="number-list"><li><b>Otevřete nahrávku v editoru.</b><span>V jeho nabídce zvolte „Podržet v zařízení“.</span></li><li><b>Počkejte na dokončení.</b><span>Nezavírejte stránku, dokud aplikace nepotvrdí uložení.</span></li><li><b>Spravujte úložiště.</b><span>V horní nabídce přes „Správa souborů v zařízení“ odstraníte jednotlivé kopie nebo vše.</span></li></ol>
-        <p>Barevná tečka u názvu označuje kopii v zařízení už před přehráním. Obrys tečky u vícestopé nahrávky označuje částečně uloženou sadu.</p>
+        <p>Zelená tečka u názvu označuje kopii v zařízení, červená zdroj na webu. Dutá červená tečka označuje částečně uloženou vícestopou sadu. Stejné barvy na tlačítku Přehrát ukazují, odkud přehrávač bere zvuk.</p>
         <p>U <a href="#multitracky">Multitracků</a> použijte tlačítko <b>Podržet v zařízení</b> přímo v jejich přehrávači. Ukládá se celá sada stop.</p>
         <div class="callout"><i class="ti ti-device-mobile"></i><p>Offline kopie zůstává pouze v tomto prohlížeči a zařízení. Soukromý režim nebo vymazání dat webu ji může odstranit.</p></div>
       </section>

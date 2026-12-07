@@ -6,6 +6,7 @@
     const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
     const button = (text, fn, label) => { const b = node('button', text); b.type = 'button'; b.onclick = fn; if (label) b.setAttribute('aria-label', label); return b; };
     let selected = null, canEdit = false, draft = null, sources = [], saving = false, dirty = false;
+    let unwatchPlayAll;
     let loadSerial = 0, editorSerial = 0, pickerSerial = 0, queueVersion = '', queueRows = [];
     const player = new window.Vz2PlaylistQueue({ host: $('audio-host'), resolve: store.resolve,
         source: (...args) => window.Vz2Downloads.source(...args), onChange: renderPlayer });
@@ -24,7 +25,18 @@
         $('edit').disabled = !selected || !canEdit;
         $('new').hidden = !canEdit;
         $('share').disabled = !selected;
-        $('play-all').disabled = !items.some(i => i.available);
+        const first = items.find(item => item.available);
+        const playAll = $('play-all');
+        playAll.disabled = !first;
+        unwatchPlayAll?.();
+        window.Vz2Downloads.playSource(playAll, null);
+        unwatchPlayAll = window.Vz2Downloads.watchFiles([first?.file], playAll, source => window.Vz2Downloads.playSource(playAll, source));
+    }
+    function colorTransport(state) {
+        const first = state.items.findIndex(item => item.available);
+        const row = queueRows[state.index < 0 ? first : state.index];
+        const fromRow = row?.dataset.playSource;
+        window.Vz2Downloads.playSource($('play'), state.source || fromRow);
     }
     function renderPlayer(state) {
         const count = state.items.length;
@@ -51,8 +63,13 @@
                 const li = node('li'), b = button('', () => { void player.select(index, true); }); b.className = 'pl-queue-row';
                 b.append(node('span', String(index + 1)), rowCopy(item), node('span', item.duration_ms === null ? '—' : clock(item.duration_ms / 1000)));
                 b.disabled = !item.available; li.append(b); $('queue').append(li); queueRows.push(b);
+                window.Vz2Downloads.watchFiles([item.file], b, source => {
+                    window.Vz2Downloads.playSource(b, source);
+                    colorTransport(player.state());
+                });
             });
         }
+        colorTransport(state);
         queueRows.forEach((b, i) => b.setAttribute('aria-current', String(i === state.index)));
         $('queue-empty').hidden = !!count;
         $('queue-empty').textContent = selected ? 'Playlist zatím nemá žádné nahrávky.' : 'Nejprve vyber playlist.';

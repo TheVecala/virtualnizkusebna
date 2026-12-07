@@ -66,7 +66,8 @@ function hrani_song_files(mysqli $db, int $id, bool $includeAssigned = false): a
     foreach ($recordings as $recording) {
         $tracks = $byRecording[$recording['id']] ?? [];
         $name = $recording['title'] ?: ($tracks[0]['title'] ?? 'Nahrávka');
-        $file = ['name'=>$name, 'audio'=>true, 'url'=>null];
+        $sources = array_map(static fn($track) => vz2_file_public($track, 'audio'), $tracks);
+        $file = ['name'=>$name, 'audio'=>true, 'url'=>null, 'sources'=>$sources];
         if ($includeAssigned) $file['fileNames'] = array_column($tracks, 'original_name');
         if (isset($recording['rehearsal_title'])) {
             $label = trim($recording['start_body']);
@@ -81,7 +82,7 @@ function hrani_song_files(mysqli $db, int $id, bool $includeAssigned = false): a
             $file['openUrl'] = 'index.php?v=2&collection_id='.$recording['collection_id'].'&recording_id='.$recording['id'].'&view=mixer';
             if (isset($file['startMs'])) $file['openUrl'] .= '&kind=rehearsal&time_ms='.$file['startMs'];
         } else {
-            $public = $tracks ? vz2_file_public($tracks[0], 'audio') : null;
+            $public = $sources[0] ?? null;
             $file['url'] = $public['url'] ?? null;
             $file['state'] = $public['state'] ?? 'missing';
         }

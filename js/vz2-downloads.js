@@ -6,7 +6,13 @@
     const key = f => prefix() + 'audio:' + f.id + ':' + f.sha256;
     const valid = (blob, f) => blob instanceof Blob && (f.byte_size == null || blob.size === Number(f.byte_size));
     const checkAbort = signal => { if (signal?.aborted) throw new DOMException('Načítání audia bylo zrušeno.', 'AbortError'); };
-    let running = false, removalRevision = 0;
+    let running = false, cacheRevision = 0;
+    const cacheChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(prefix() + 'audio-cache') : null;
+    if (cacheChannel) cacheChannel.onmessage = () => {
+        ++cacheRevision;
+        listeners.forEach(fn => fn());
+    };
+    const cacheChanged = () => { ++cacheRevision; cacheChannel?.postMessage(null); };
     const notify = () => {
         try { sessionStorage.setItem(prefix() + 'downloads:pending', JSON.stringify(snapshot().filter(t => !['complete', 'cancelled'].includes(t.state)).map(t => t.file))); } catch (_) { /* Queue can still run when session storage is full. */ }
         listeners.forEach(fn => fn()); document.dispatchEvent(new Event('vz2:downloads-updated'));
@@ -52,6 +58,7 @@
                         if (task.cancelled) { await root.idbKeyval.del(task.key, db); throw new DOMException('Stažení zrušeno.', 'AbortError'); }
                     }
                     task.state = 'complete'; task.progress = 100; task.resolve(blob);
+                    cacheChannel?.postMessage(null);
                 } catch (e) {
                     task.state = task.cancelled ? 'cancelled' : 'failed';
                     task.error = e.name === 'QuotaExceededError' ? 'V zařízení není dost místa. Odeberte nepotřebné místní kopie.' : e.message;
@@ -78,7 +85,7 @@
     }
     async function removeKey(id) {
         if (!id.startsWith(prefix())) throw Error('Neplatný místní soubor.');
-        await cancel(id); await root.idbKeyval.del(id, db); tasks.delete(id); ++removalRevision; notify();
+        await cancel(id); await root.idbKeyval.del(id, db); tasks.delete(id); cacheChanged(); notify();
     }
     async function inventory() {
         const rows = [];
@@ -98,7 +105,7 @@
                 if (!active || !element.isConnected) { listeners.delete(listener); return; }
                 const state = tasks.get(key(file))?.state || 'absent';
                 if (['queued', 'checking', 'downloading', 'saving'].includes(state)) return;
-                const version = state + ':' + removalRevision;
+                const version = state + ':' + cacheRevision;
                 if (version === previous) return;
                 previous = version;
                 local(file).then(blob => {
@@ -109,24 +116,43 @@
             queueMicrotask(listener);
             return () => { active = false; listeners.delete(listener); };
         },
+        playSource(button, source) {
+            const value = source ? source === 'offline' ? 'offline' : 'web' : '';
+            if ((button.dataset.playSource || '') === value) return;
+            if (value) {
+                button.dataset.playSource = value;
+                button.setAttribute('aria-description', value === 'offline' ? 'Přehrávání ze zařízení' : 'Přehrávání ze sítě');
+            } else {
+                delete button.dataset.playSource;
+                button.removeAttribute('aria-description');
+            }
+        },
+        watchFiles(files, element, onChange) {
+            const playable = files.filter(file => file?.url);
+            if (!playable.length) return () => {};
+            const saved = new Set();
+            const update = () => onChange(saved.size === playable.length ? 'offline' : 'web', saved.size, playable.length);
+            update();
+            const watches = playable.filter(file => file.sha256).map(file => api.watch(file, element, available => {
+                if (available) saved.add(file);
+                else saved.delete(file);
+                update();
+            }));
+            return () => watches.forEach(unwatch => unwatch());
+        },
         markLocal(label, files) {
-            const playable = files.filter(file => file?.url && file.sha256);
-            if (!playable.length) return;
+            if (!files.some(file => file?.url)) return;
             const dot = document.createElement('span');
             dot.className = 'device-audio-dot';
             dot.setAttribute('role', 'img');
-            dot.hidden = true;
             label.prepend(dot);
-            const saved = new Set();
-            playable.forEach(file => api.watch(file, dot, available => {
-                if (available) saved.add(file);
-                else saved.delete(file);
-                const text = saved.size === playable.length ? 'V zařízení' : saved.size + ' z ' + playable.length + ' stop v zařízení';
-                dot.hidden = !saved.size;
-                dot.dataset.partial = String(saved.size < playable.length);
+            api.watchFiles(files, dot, (source, saved, total) => {
+                const text = source === 'offline' ? 'V zařízení' : saved ? saved + ' z ' + total + ' stop v zařízení' : 'Ze sítě';
+                label.dataset.deviceSource = source;
+                dot.dataset.partial = String(saved > 0 && saved < total);
                 dot.title = text;
                 dot.setAttribute('aria-label', text);
-            }));
+            });
         },
         async source(file, options) {
             const result = await read(file, options);
@@ -138,7 +164,7 @@
         async clear() {
             await Promise.all([...tasks.keys()].map(cancel));
             for (const id of await root.idbKeyval.keys(db)) if (typeof id === 'string' && id.startsWith(prefix())) await root.idbKeyval.del(id, db);
-            tasks.clear(); ++removalRevision; notify();
+            tasks.clear(); cacheChanged(); notify();
         },
         async plan(recordings) {
             const files = new Map(), saved = new Map((await inventory()).map(r => [r.key, r]));

@@ -923,6 +923,7 @@
         if (dom.totalTime) dom.totalTime.textContent = formatTime(set.duration);
         if (dom.currentTime) dom.currentTime.textContent = '00:00';
         setTransportEnabled(true);
+        updatePlaybackUi(false);
         setHidden(dom.empty, true);
         setLoadState('ready');
         if (typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('multitrack:ready'));
@@ -1083,8 +1084,14 @@
         return clamp(set.offset + elapsed, 0, set.duration || 0);
     }
 
+    function playbackSource(set) {
+        if (!set?.activeTracks?.length) return null;
+        return set.activeTracks.every(function(track) { return track.source === 'offline'; }) ? 'offline' : 'web';
+    }
+
     function updatePlaybackUi(playing) {
         if (!dom.play) return;
+        window.Vz2Downloads?.playSource(dom.play, playbackSource(currentSet));
         var label = playing ? 'Pozastavit' : 'Přehrát';
         dom.play.classList.toggle('on', !!playing);
         dom.play.setAttribute('aria-pressed', String(!!playing));
@@ -1644,7 +1651,7 @@
                 name: currentSet.metadata ? currentSet.metadata.name : currentSet.item.name,
                 phase: currentSet.phase,
                 playing: currentSet.playing,
-                source: currentSet.activeTracks && currentSet.activeTracks.length && currentSet.activeTracks.every(function(track) { return track.source === 'offline'; }) ? 'offline' : 'web',
+                source: playbackSource(currentSet),
                 position: currentPosition(currentSet),
                 duration: currentSet.duration,
                 tracks: currentSet.tracks.map(function(track) {

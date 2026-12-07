@@ -387,7 +387,7 @@
         audioSources.push(() => { unwatch(); source?.release(); source = null; });
         const sourceStatus = node('small', 'Ověřuji místní kopii…', 'recording-audio-source vz2-attribution');
         parent.append(sourceStatus);
-        const updateSource = () => { sourceStatus.textContent = (offlineSaved ? 'Uloženo v zařízení · ' : '') + (audio.dataset.source === 'offline' ? 'Přehrávání ze zařízení' : 'Přehrávání ze sítě'); };
+        const updateSource = () => { audio.dispatchEvent(new Event('vz2:source-change')); sourceStatus.textContent = (offlineSaved ? 'Uloženo v zařízení · ' : '') + (audio.dataset.source === 'offline' ? 'Přehrávání ze zařízení' : 'Přehrávání ze sítě'); };
         const useLocal = blob => {
             const url = window.Vz2Offline.useBlob(audio, blob, text => message(text, true));
             source?.release();
@@ -436,6 +436,7 @@
         menuActions.append(button('Kopírovat odkaz na čas', () => window.Vz2CarMode.openShare(recording.id, '', Math.round(audio.currentTime * 1000))));
         return {
             audio,
+            source: () => audio.dataset.source,
             cache,
             file,
             prepare: async () => { await sourceReady; if (audio.preload === 'none') { audio.preload = 'metadata'; audio.load(); } },
@@ -458,6 +459,7 @@
     function mixerAdapter(id) {
         const current = () => { const s = window.MultitrackApp?.getState(); return String(s?.id) === String(id) ? s : null; };
         return {
+            source: () => current()?.source,
             canPlay: () => current()?.phase === 'ready',
             isPlaying: () => !!current()?.playing,
             pause: () => { if (current()) window.MultitrackApp.pause(); },
@@ -548,8 +550,9 @@
             await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'looper', time_ms: String(Math.round(seconds * 1000)) });
         }, 'recording-text-action recording-looper-entry'), adapter.cache);
         const inlinePlayer = adapter?.audio ? window.Vz2Audio.mount(adapter.audio, {
-            inlineControls: true, knownDurationMs: r.duration_ms, label: primaryName, minimal: true
+            file: adapter.file, inlineControls: true, knownDurationMs: r.duration_ms, label: primaryName, minimal: true
         }) : null;
+        if (inlinePlayer) audioSources.push(inlinePlayer.unwatch);
         if (r.lifecycle === 'active' && r.kind === 'multitrack' && !mixed) actions.append(recordingIconButton('Otevřít v Mixéru', 'adjustments-horizontal', async () => {
             await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'mixer' });
             if (mixerId === String(r.id)) mixerPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });

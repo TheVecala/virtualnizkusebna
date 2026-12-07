@@ -108,7 +108,8 @@
 #segments-workspace :is(#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, label:has(#segments-loop)) { display: none; }
 #segments-play { background: var(--color-primary-bg); color: var(--color-primary-text); border-color: var(--color-primary); }
 .segments-player-actions a { font-size: 12px; margin-left: auto; }
-#segments-audio { display: block; margin-top: 18px; width: min(100%, 620px); height: 36px; }
+#segments-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#segments-transport label { display: flex; align-items: center; gap: 8px; margin: 0; }
 #segments-audio-status { font-size: 12px; color: var(--color-text-muted); margin-bottom: 0; }
 @media (max-width: 680px) {
     .segments-topbar { padding: 13px 14px; flex-wrap: wrap; gap: 10px; }

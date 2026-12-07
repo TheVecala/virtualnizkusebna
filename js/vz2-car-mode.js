@@ -34,7 +34,7 @@
     function playerState() {
         if (!single) return window.Vz2Player.getState();
         const duration = Number.isFinite(audio.duration) ? audio.duration : Number(single.file.duration_ms || 0) / 1000;
-        return { id: single.id, mode: 'audio', phase: single.phase, loading: single.phase === 'loading',
+        return { id: single.id, mode: 'audio', source: single.audioSource ? single.audioSource.local ? 'offline' : 'web' : null, phase: single.phase, loading: single.phase === 'loading',
             playing: single.phase === 'ready' && !audio.paused && !audio.ended,
             position: single.phase === 'ready' ? audio.currentTime : single.seconds, duration };
     }
@@ -225,9 +225,10 @@
         seek.max = String(duration); seek.disabled = !ready || duration <= 0;
         if (document.activeElement !== seek) seek.value = String(Math.min(position, duration));
         for (const id of ['car-back', 'car-forward']) $(id).disabled = !ready;
+        window.Vz2Downloads.playSource($('car-play'), player?.source);
         $('car-play').disabled = !ready && !(single?.phase === 'error');
         for (const id of ['car-up', 'car-down']) $(id).disabled = !ready || !timestampList?.can_create || ratingBusy;
-        $('car-chapter-list').querySelectorAll('.car-chapter').forEach(button => { button.disabled = !ready; });
+        $('car-chapter-list').querySelectorAll('.car-chapter').forEach(button => { button.disabled = !ready; window.Vz2Downloads.playSource(button, player?.source); });
         $('car-play').querySelector('span').classList.toggle('is-playing', !!player?.playing);
         $('car-play').setAttribute('aria-label', player?.playing ? 'Pozastavit' : 'Přehrát');
         const current = timestampList ? Model.activeTakes(timestampList, position * 1000) : [];
@@ -282,8 +283,10 @@
                 const button = text('button', '', 'car-picker-row'); button.type = 'button';
                 button.disabled = !available(row);
                 button.setAttribute('aria-label', recordingName(row));
+                const name = nameParts(recordingName(row));
+                if (!button.disabled) window.Vz2Downloads.markLocal(name, row.files);
                 button.append(text('span', row.kind === 'multitrack' ? '≋' : '♪', 'car-picker-icon'),
-                    nameParts(recordingName(row)), text('small', button.disabled ? 'Audio není dostupné' : row.kind === 'multitrack' ? 'Mixér' : format(Number(row.files?.[0]?.duration_ms || 0) / 1000)));
+                    name, text('small', button.disabled ? 'Audio není dostupné' : row.kind === 'multitrack' ? 'Mixér' : format(Number(row.files?.[0]?.duration_ms || 0) / 1000)));
                 if (String(row.id) === String(context?.player?.id)) button.classList.add('is-selected');
                 button.addEventListener('click', () => chooseRecording(row));
                 host.append(button);

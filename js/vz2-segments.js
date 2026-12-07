@@ -3,7 +3,17 @@
     const $ = id => document.getElementById(id), M = window.Vz2SegmentsModel;
     const make = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     let catalog = null, selectedIds = new Set(), selection = null, loadedAudio = null, loadSerial = 0, playSerial = 0, animation = null;
-    let audioSource = null;
+    let audioSource = null, expectedSource, unwatchPlay;
+    function updatePlaySource() {
+        window.Vz2Downloads.playSource($('segments-play'), adapter.source());
+    }
+    function watchPlaySource(file) {
+        unwatchPlay?.(); expectedSource = null;
+        unwatchPlay = window.Vz2Downloads.watchFiles([file], $('segments-play'), source => {
+            expectedSource = source; updatePlaySource();
+        });
+        updatePlaySource();
+    }
     const audio = $('segments-audio'), workspace = $('segments-workspace');
     if (!audio) return;
     const collectionDialog = $('segments-collection-dialog');
@@ -67,7 +77,7 @@
     function stop() { stopRange(); ++playSerial; audio.pause(); cancelAnimationFrame(animation); animation = null; }
     function clearSelection() {
         stop(); selection = null; loadedAudio = null; audioSource?.release(); audioSource = null; audio.removeAttribute('src'); audio.load();
-        $('segments-selection').hidden = true; panel.clearSelection();
+        $('segments-selection').hidden = true; panel.clearSelection(); watchPlaySource(null);
     }
     function list() {
         const host = $('segments-recordings'); host.replaceChildren();
@@ -141,7 +151,9 @@
         $('segments-selected-time').textContent = s.kind === 'recording' && s.end_ms === null
             ? 'Délka neznámá' : M.format(s.start_ms) + (s.end_ms === null ? ' · bod' : ' – ' + M.format(s.end_ms));
         $('segments-selected-body').textContent = s.boundary === 'derived' ? 'Pasáž končí na následující hranici nebo na konci úseku či nahrávky.' : s.boundary === 'open' ? 'Začátek zatím nemá spárovaný konec.' : '';
-        $('segments-play').disabled = !file?.url; audio.hidden = !file?.url;
+        watchPlaySource(file);
+        $('segments-play').disabled = $('segments-transport').hidden = !file?.url;
+        updateTransport();
         $('segments-loop').disabled = s.end_ms === null; if (s.end_ms === null) $('segments-loop').checked = false;
         const params = new URLSearchParams({ v: '2', collection_id: r.collection_id, recording_id: r.id, view: r.kind === 'multitrack' ? 'mixer' : 'looper', time_ms: Math.round(s.start_ms) });
         if (workspace && r.kind === 'single') params.set('workspace', 'segments');
@@ -169,7 +181,26 @@
         if (loadedAudio === selectedFile()?.url && audio.readyState > 0) audio.currentTime = time_ms / 1000;
         panel.setPlayhead(recording_id, time_ms);
     }
+    function updateTransport() {
+        const seek = $('segments-seek');
+        const duration = Number.isFinite(audio.duration) && loadedAudio ? audio.duration : 0;
+        seek.max = String(duration);
+        seek.disabled = !duration;
+        if (document.activeElement !== seek) seek.value = String(duration ? audio.currentTime : 0);
+        $('segments-position').textContent = M.format(duration ? audio.currentTime * 1000 : 0);
+    }
+    $('segments-seek').oninput = e => {
+        if (!selection || !loadedAudio) return;
+        seekPosition({ ...selection, time_ms: Number(e.target.value) * 1000 });
+    };
+    $('segments-volume').oninput = e => { audio.volume = Number(e.target.value); };
+    $('segments-mute').onclick = e => {
+        audio.muted = !audio.muted;
+        e.currentTarget.setAttribute('aria-pressed', String(audio.muted));
+        e.currentTarget.textContent = audio.muted ? 'Zapnout zvuk' : 'Ztlumit';
+    };
     function atBoundary() {
+        updateTransport();
         if (selection) panel.setPlayhead(selection.recording_id, audio.currentTime * 1000);
     }
     function tick() { atBoundary(); if (!audio.paused) animation = requestAnimationFrame(tick); }
@@ -182,7 +213,7 @@
                 const source = await window.Vz2Downloads.source(file);
                 if (token !== playSerial) { source.release(); return; }
                 audioSource?.release(); audioSource = source;
-                audio.src = source.url; loadedAudio = file.url; audio.load();
+                audio.src = source.url; loadedAudio = file.url; audio.load(); updatePlaySource();
             }
             await window.Vz2TimestampPlayback.play(adapter, { ...value.segment, recording_id: value.recording_id }, {
                 repeat: $('segments-loop').checked, onError: text => { $('segments-audio-status').textContent = text; }
@@ -197,6 +228,7 @@
     audio.addEventListener('pause', () => { $('segments-play').textContent = '▶ Přehrát úsek'; cancelAnimationFrame(animation); });
     audio.addEventListener('timeupdate', atBoundary); audio.addEventListener('ended', atBoundary);
     audio.addEventListener('loadedmetadata', () => {
+        updateTransport();
         if (selection && loadedAudio) audio.currentTime = Math.min((selection.time_ms ?? selection.segment.start_ms) / 1000, Number.isFinite(audio.duration) ? audio.duration : Infinity);
     });
     audio.addEventListener('error', () => { $('segments-audio-status').textContent = 'Audio se nepodařilo načíst. Zkuste ho otevřít v přehrávači.'; });
@@ -283,6 +315,7 @@
             } render(); }
     });
     const adapter = {
+        source: () => audioSource ? audioSource.local ? 'offline' : 'web' : expectedSource,
         canPlay: () => !!loadedAudio,
         isLoading: () => audio.readyState === 0 || audio.seeking,
         pause: () => audio.pause(),
@@ -294,7 +327,7 @@
             if (!file?.url || loadedAudio === file.url) return;
             const source = await window.Vz2Downloads.source(file);
             if (selection !== owner) { source.release(); return; }
-            audioSource?.release(); audioSource = source; audio.src = source.url; loadedAudio = file.url; audio.load();
+            audioSource?.release(); audioSource = source; audio.src = source.url; loadedAudio = file.url; audio.load(); updatePlaySource();
         },
         play: () => audio.play(),
         playRange: async start => { audio.currentTime = start / 1000; await audio.play(); },

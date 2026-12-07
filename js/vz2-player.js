@@ -43,7 +43,7 @@
         $('looper-offline-icon').className = cached ? 'ti ti-trash' : 'ti ti-wifi-off';
     }
     function getState() {
-        if (mode === 'looper' && looper) return { mode, id, phase: looper.phase, loading: looper.phase === 'loading', playing: !looper.audio.paused, position: looper.audio.currentTime, duration: looper.audio.duration, collapsed, fullscreen: !!fullscreen };
+        if (mode === 'looper' && looper) return { mode, id, source: looper.source, phase: looper.phase, loading: looper.phase === 'loading', playing: !looper.audio.paused, position: looper.audio.currentTime, duration: looper.audio.duration, collapsed, fullscreen: !!fullscreen };
         if (mode === 'mixer') { const s = window.MultitrackApp.getState(); return { ...s, mode, id, loading: mixerPending || ['metadata', 'loading', 'awaiting-confirmation'].includes(s?.phase), collapsed, fullscreen: !!fullscreen }; }
         return null;
     }
@@ -51,7 +51,8 @@
     function error(text) { if (mode === 'looper') $('looper-status').textContent = text; else { $('mt-notice').hidden = false; $('mt-notice').textContent = text; } }
     function update() {
         const s = getState();
-        shell.dataset.source = mode === 'looper' ? looper?.source || '' : mode === 'mixer' ? s?.source || '' : '';
+        shell.dataset.source = s?.source || '';
+        for (const control of ['player-play', 'looper-play']) window.Vz2Downloads.playSource($(control), s?.source);
         $('player-play').disabled = !s || s.phase !== 'ready';
         $('player-play').textContent = s?.playing ? '❚❚' : '▶';
         $('player-play').setAttribute('aria-label', s?.playing ? 'Pozastavit' : 'Přehrát');
@@ -200,6 +201,7 @@
         const live = () => looper === current;
         const adapter = {
             file,
+            source: () => current.source,
             isPlaying: () => live() && !audio.paused && !audio.ended,
             pause: () => { if (live()) audio.pause(); },
             play: () => { if (!live()) throw Error('Editor již není otevřený.'); return audio.play(); },

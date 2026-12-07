@@ -114,6 +114,7 @@
         function sync() {
             cancelAnimationFrame(frame);
             const state = mixer.getState();
+            window.Vz2Downloads.playSource(button, state?.source);
             if (!state || ['error', 'archived'].includes(state.phase)) { fail(); return; }
             if (state.phase !== 'ready') { frame = requestAnimationFrame(sync); return; }
             if (loading) { void play(); return; }
@@ -181,6 +182,7 @@
             panel.hidden = !open;
         }
         setOpen(false);
+        window.Vz2Downloads.watchFiles(audio.files || [audio.file], button, source => window.Vz2Downloads.playSource(button, source));
         button.addEventListener('click', () => {
             const wasOpen = expanded?.button === button;
             closePreview();

@@ -92,18 +92,43 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.goto('http://offline.test/index.php?v=2&collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
         const localDot = page.locator('#recording-2 .recording-title .device-audio-dot');
-        assert(await localDot.isHidden());
+        const assertSource = async (source, color) => {
+            await page.waitForFunction(value => document.querySelector('#recording-2 .vz2-audio-play-pause')?.dataset.playSource === value, source);
+            assert(await localDot.isVisible());
+            assert.equal(await localDot.evaluate(dot => getComputedStyle(dot).backgroundColor), color);
+        };
+        await assertSource('web', 'rgb(238, 59, 80)');
+        const sibling = process.argv.includes('--device-indicator') ? await context.newPage() : null;
+        if (sibling) {
+            await sibling.goto('http://offline.test/index.php?v=2&collection_id=1');
+            await sibling.locator('#recording-2 .recording-title[data-device-source=web]').waitFor();
+        }
         await page.evaluate(file => Vz2Downloads.enqueue(file), recordings[1].files[0]);
-        await localDot.waitFor({ state: 'visible' });
+        await assertSource('offline', 'rgb(18, 206, 76)');
+        if (sibling) {
+            await sibling.locator('#recording-2 .recording-title[data-device-source=offline]').waitFor();
+            await sibling.close();
+        }
         await page.reload();
-        await localDot.waitFor({ state: 'visible' });
+        await assertSource('offline', 'rgb(18, 206, 76)');
         assert.equal(await localDot.getAttribute('aria-label'), 'V zařízení');
         assert(await page.locator('#recording-2 audio').evaluate(audio => audio.paused));
-        await page.evaluate(file => Vz2Downloads.removeKey(Vz2Downloads.key(file)), recordings[1].files[0]);
-        await localDot.waitFor({ state: 'hidden' });
         if (process.argv.includes('--device-indicator')) {
+            await page.locator('#recording-2 .recording-toggle').click();
+            await page.locator('#recording-2 .recording-looper-entry').click();
+            await page.waitForFunction(() => document.getElementById('looper-play').dataset.playSource === 'offline');
+            await page.locator('#looper-compare-segments').click();
+            await page.waitForFunction(() => document.getElementById('segments-play').dataset.playSource === 'offline');
+        }
+        await page.evaluate(file => Vz2Downloads.removeKey(Vz2Downloads.key(file)), recordings[1].files[0]);
+        // An already-loaded local blob can still be played after its saved copy is removed.
+        await page.waitForFunction(() => document.querySelector('#recording-2 .recording-title')?.dataset.deviceSource === 'web');
+        assert.equal(await localDot.getAttribute('aria-label'), 'Ze sítě');
+        if (process.argv.includes('--device-indicator')) {
+            await page.goto('http://offline.test/index.php?v=2&collection_id=1');
+            await assertSource('web', 'rgb(238, 59, 80)');
             assert.deepEqual(errors, []);
-            console.log('PASS: device indicator updates before playback, survives reload and clears on removal');
+            console.log('PASS: web and local colors before playback, after reload, in Editor and Segments, and after removal');
             return;
         }
         // Existing server peaks must work with saved audio, even when Web Audio

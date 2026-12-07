@@ -136,14 +136,14 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         console.log('PASS matrix audio: local source and clip, initial seek, exclusive playback and URL cleanup');
 
         await page.evaluate(() => {
-            window.originalGet = idbKeyval.get; window.originalSource = Vz2Downloads.source; window.pendingSources = [];
-            idbKeyval.get = (key, db) => key.includes('audio:1:') ? new Promise(resolve => { window.finishAudioRead = async () => resolve(await originalGet(key, db)); }) : originalGet(key, db);
+            window.originalGet = idbKeyval.get; window.originalSource = Vz2Downloads.source; window.pendingSources = []; window.finishAudioReads = [];
+            idbKeyval.get = (key, db) => key.includes('audio:1:') ? new Promise(resolve => { finishAudioReads.push(async () => resolve(await originalGet(key, db))); }) : originalGet(key, db);
             Vz2Downloads.source = (...args) => { const p = originalSource(...args); pendingSources.push(p.catch(() => {})); return p; };
         });
-        await openAttempt(1); await page.waitForFunction(() => !!window.finishAudioRead);
+        await openAttempt(1); await page.waitForFunction(() => finishAudioReads.length > 0);
         await page.evaluate(() => { window.closedAudio = document.querySelector('#history-detail audio'); });
         await closeDetail();
-        await page.evaluate(async () => { await finishAudioRead(); await Promise.all(pendingSources); idbKeyval.get = originalGet; Vz2Downloads.source = originalSource; });
+        await page.evaluate(async () => { await Promise.all(finishAudioReads.map(finish => finish())); await Promise.all(pendingSources); idbKeyval.get = originalGet; Vz2Downloads.source = originalSource; });
         assert.equal(await page.evaluate(() => closedAudio.getAttribute('src')), null);
         assert.equal(audioRequests, savedRequests);
         console.log('PASS matrix lifecycle: late storage read cannot restore a closed player');

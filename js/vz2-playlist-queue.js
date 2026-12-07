@@ -10,6 +10,7 @@
         state() {
             return { items: this.items, index: this.index, item: this.items[this.index], phase: this.phase,
                 playing: !!this.audio && !this.audio.paused && !this.audio.ended, wantsPlay: this.wantsPlay,
+                source: this.audioSource ? this.audioSource.local ? 'offline' : 'web' : null,
                 position: this.audio?.currentTime || 0,
                 duration: Number.isFinite(this.audio?.duration) ? this.audio.duration : (this.items[this.index]?.duration_ms || 0) / 1000,
                 message: this.message };

@@ -381,10 +381,6 @@ dialog form { margin-top: 0; }
 #looper-options > summary:hover { color: var(--color-primary); border-color: var(--color-primary); }
 .looper-header-controls button:disabled { opacity: .5; cursor: default; }
 #looper-play { color: var(--color-primary); border-color: var(--color-primary); }
-#player-shell[data-source=offline] { --player-source-color: var(--color-source-offline); --player-source-bg: var(--color-source-offline-bg); }
-#player-shell[data-source=web] { --player-source-color: var(--color-source-web); --player-source-bg: var(--color-source-web-bg); }
-#player-shell:is([data-source=offline], [data-source=web]) #player-play,
-#player-shell:is([data-source=offline], [data-source=web]) #looper-play { color: var(--player-source-color); border-color: var(--player-source-color); background: var(--player-source-bg); }
 .recording-card audio[data-source=offline] { accent-color: var(--color-source-offline); }
 .recording-card audio[data-source=web] { accent-color: var(--color-source-web); }
 #looper-loop[aria-pressed=true], #looper-mute[aria-pressed=true] { color: var(--color-primary); border-color: var(--color-primary); }
