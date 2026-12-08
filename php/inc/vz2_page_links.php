@@ -3,3 +3,4 @@
 <?php if (($standalonePage ?? null) !== 'nejlepsi.php'): ?><a class="shell-beta-link" href="nejlepsi.php"><span>Ladění playlistu</span><small class="beta-badge">beta</small></a><?php endif; ?>
 <?php if (($standalonePage ?? null) !== 'useky.php'): ?><a class="shell-beta-link" href="useky.php"><span>Úseky nahrávek</span><small class="beta-badge">beta</small></a><?php endif; ?>
 <?php if (($standalonePage ?? null) !== 'prehled.php'): ?><a class="shell-beta-link" href="prehled.php"><span>Kompaktní přehled</span><small class="beta-badge">beta</small></a><?php endif; ?>
+<?php if (($standalonePage ?? null) !== 'soubory.php'): ?><a class="shell-beta-link" href="soubory.php"><span>Soubory</span><small class="beta-badge">beta</small></a><?php endif; ?>

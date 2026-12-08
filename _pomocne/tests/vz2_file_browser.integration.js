@@ -1,0 +1,107 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+module.exports = async ({ base, clients, request, good, upload, wav, db, check, media, root }) => {
+    const song = await good('alice', { action: 'collection_create', kind: 'song', title: 'Píseň & text' });
+    const rehearsal = await good('alice', { action: 'collection_create', kind: 'rehearsal', title: 'Zkouška' });
+    const archived = await good('alice', { action: 'collection_create', kind: 'song', title: 'Archivovaná skladba' });
+    const add = async (collection, name, kind, filenames, bodies) => {
+        const response = await upload('alice', collection.id, name, kind, filenames, bodies);
+        assert.equal(response.status, 201, response.text);
+        return response.json().id;
+    };
+    await add(rehearsal, 'Kapela', 'multitrack', ['kytara.wav','basa.wav'], [wav(4),wav(4)]);
+    await add(archived, 'Archivní stopa', 'single', ['old.wav'], [wav(4)]);
+    const text = 'První řádek\n    <img src=x> druhý řádek';
+    await add(song, 'Poznámky', 'attachment', ['notes.txt'], [Buffer.from(text)]);
+    await add(song, 'Obal', 'attachment', ['cover.png'], [fs.readFileSync(path.join(root, 'meat/ikona_text.png'))]);
+    await add(song, 'Noty', 'attachment', ['notes.pdf'], [Buffer.from('%PDF-1.0\n')]);
+    await add(archived, 'Nepřístupná příloha', 'attachment', ['archived.txt'], [Buffer.from('Archivní text')]);
+    const missing = await add(song, 'Chybějící příloha', 'attachment', ['missing.txt'], [Buffer.from('Chybí na disku')]);
+    const relative = db('SELECT relative_path FROM vz2_attachments WHERE id=?', [missing])[0].relative_path;
+    fs.unlinkSync(path.join(media, relative));
+    db("UPDATE vz2_collections SET lifecycle='archived' WHERE id=?", [archived.id]);
+    const content = await request(clients.alice, 'php/ajax/vz2_content.php', {
+        action: 'document_save', collection_id: song.id, kind: 'lyrics_chords',
+        current_revision: 0, title: 'Text a akordy', body: '  C      G\nText z editoru',
+    });
+    assert.equal(content.status, 200, content.text);
+
+    const denied = await request(clients.anon, 'soubory.php');
+    check(denied.status === 302 && denied.headers.get('location') === 'index.php?v=2&continue=soubory',
+        'file browser redirects anonymous visitors to login');
+    const visitor = {};
+    await request(visitor, 'index.php?v=2&continue=soubory');
+    const login = await request(visitor, 'index.php?v=2&continue=soubory',
+        { submit_single: '1', username: 'host', heslo: 'guest-test' }, { form: true });
+    check(login.status === 302 && login.headers.get('location') === 'soubory.php',
+        'login returns visitors to the file browser');
+    const pageResponse = await request(clients.guest, 'soubory.php');
+    check(pageResponse.status === 200 && pageResponse.text.includes('Píseň &amp; text')
+        && pageResponse.text.includes('old.wav') && !pageResponse.text.includes(relative)
+        && !pageResponse.text.includes('Nepřístupná příloha') && !pageResponse.text.includes('Chybějící příloha'),
+        'guest sees readable files, including archive audio, with no private paths or unavailable files');
+    check((await request(clients.alice, 'soubory.php', {})).status === 405, 'file browser accepts read-only requests');
+
+    const browser = await chromium.launch({
+        headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || chromium.executablePath(),
+    });
+    try {
+        const context = await browser.newContext({ viewport: { width: 320, height: 760 } });
+        const [name, value] = clients.guest.cookie.split('=');
+        await context.addCookies([{ name, value, url: base }]);
+        const page = await context.newPage();
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.goto(base + 'soubory.php');
+        await page.waitForFunction(() => document.getElementById('file-count').textContent === '7 souborů');
+        await page.getByRole('button', { name: 'Sbalit vše', exact: true }).click();
+        assert.equal(await page.locator('#file-tree details[open]').count(), 0);
+        await page.getByRole('button', { name: 'Rozbalit vše' }).click();
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 7);
+        await page.getByRole('button', { name: 'Sbalit podsložky' }).click();
+        assert.equal(await page.locator('#file-tree details[open]').count(), 3);
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 0);
+        const filter = page.getByLabel('Zobrazit');
+        await filter.selectOption('image');
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 1);
+        assert.match(await page.getByRole('link', { name: 'Obal.png' }).getAttribute('href'), /preview=1$/);
+        await filter.selectOption('pdf');
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 1);
+        await filter.selectOption('other');
+        assert.equal(await page.locator('#file-tree').isVisible(), false);
+        await filter.selectOption('text');
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 2);
+        await page.getByRole('button', { name: 'Poznámky.txt' }).click();
+        await page.locator('#file-preview pre').waitFor();
+        assert.equal(await page.locator('#file-preview pre').textContent(), text);
+        assert.equal(await page.locator('#file-preview pre img').count(), 0);
+        await page.getByRole('button', { name: 'Zavřít' }).click();
+        await page.getByRole('button', { name: 'Text a akordy', exact: true }).click();
+        await page.locator('#file-preview pre').filter({ hasText: 'Text z editoru' }).waitFor();
+        await page.getByRole('button', { name: 'Zavřít' }).click();
+        await filter.selectOption('audio');
+        const play = page.getByRole('button', { name: 'Přehrát old.wav', exact: true });
+        await play.waitFor();
+        assert.equal(await play.getAttribute('data-play-source'), 'web');
+        const audio = JSON.parse(await play.getAttribute('data-audio'));
+        await page.evaluate(file => Vz2Downloads.enqueue(file), audio);
+        await page.locator('.file-play[data-play-source=offline]').waitFor();
+        await play.click();
+        await page.waitForFunction(() => {
+            const audio = document.querySelector('#file-preview audio');
+            return audio?.paused === false && audio.currentSrc.startsWith('blob:');
+        });
+        await page.getByRole('button', { name: 'Zavřít' }).click();
+        await filter.selectOption('all');
+        assert.equal(await page.locator('#file-tree details[open]').count(), 3);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.locator('.standalone-menu > summary').click();
+        assert.equal(await page.locator('.standalone-menu .beta-badge').count(), 5);
+        assert.deepEqual(errors, []);
+        check(true, 'mobile browser: tree, filters, previews, local playback colors and shared navigation');
+    } finally { await browser.close(); }
+};

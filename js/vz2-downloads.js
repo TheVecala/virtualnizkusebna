@@ -140,7 +140,7 @@
             }));
             return () => watches.forEach(unwatch => unwatch());
         },
-        markLocal(label, files) {
+        markLocal(label, files, onChange) {
             if (!files.some(file => file?.url)) return;
             const dot = document.createElement('span');
             dot.className = 'device-audio-dot';
@@ -152,6 +152,7 @@
                 dot.dataset.partial = String(saved > 0 && saved < total);
                 dot.title = text;
                 dot.setAttribute('aria-label', text);
+                onChange?.(source);
             });
         },
         async source(file, options) {
