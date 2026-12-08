@@ -39,8 +39,11 @@ module.exports=async({base,clients,check,playlist,phase})=>{
     await page.click('#pl-play');await page.click('#pl-menu-open');await page.getByRole('button',{name:'Upravit playlist: Úseky a výstřižky',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
     assert.match(await page.locator('#pl-draft').innerText(),/Úsek/);
+    assert.equal(await page.locator('#pl-sources details[open]').count(),0);
+    assert.equal(await page.locator('#pl-search').isVisible(),false);
+    await page.locator('#pl-sources summary').filter({hasText:'Zkouška s úseky'}).click();
     assert(await page.locator('#pl-sources').getByRole('button',{name:/Přidáno: Píseň s úsekem · První pokus/}).isDisabled());
-    await page.fill('#pl-search','Druhy pokus');
+    await page.click('#pl-search-toggle');await page.fill('#pl-search','Druhy pokus');
     await page.getByRole('button',{name:/Přidat: Píseň s úsekem · Druhý pokus/}).click();
     await page.click('#pl-save');await page.waitForFunction(()=>!document.querySelector('#pl-editor').open);
     await page.reload();await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Úseky a výstřižky');

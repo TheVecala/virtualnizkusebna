@@ -138,18 +138,29 @@
         }
     }
     const normalize = s => s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+    const openGroups = new Set();
     function renderSources() {
         $('sources').replaceChildren();
         const filter = normalize($('search').value);
         const visible = sources.filter(r => normalize(r.title + ' ' + r.source + ' ' + (r.file_name || '')).includes(filter));
+        const groups = new Map();
         for (const item of visible) {
+            const key = item.group_id || item.source;
+            if (!groups.has(key)) {
+                const group = node('details', undefined, 'pl-source-group');
+                group.open = !!filter || openGroups.has(key);
+                const kind = item.group_kind === 'song' ? 'Skladba' : item.group_kind === 'rehearsal' ? 'Zkouška' : 'Skupina';
+                group.append(node('summary', kind + ' · ' + item.source));
+                group.addEventListener('toggle', () => { if (!filter && group.isConnected) { if (group.open) openGroups.add(key); else openGroups.delete(key); } });
+                groups.set(key, group); $('sources').append(group);
+            }
             const row = node('div', undefined, 'pl-edit-row');
             const included = draft.items.some(i => itemKey(i) === itemKey(item));
             const add = button(included ? 'Přidáno' : '+ Přidat', () => {
                 if (draft.items.length >= 500) { $('editor-status').textContent = 'Playlist může mít nejvýše 500 položek.'; return; }
                 draft.items.push({ ...item }); dirty = true; renderDraft(); renderSources();
             }, (included ? 'Přidáno: ' : 'Přidat: ') + item.title);
-            add.disabled = included || saving; row.append(rowCopy(item),add); $('sources').append(row);
+            add.disabled = included || saving; row.append(rowCopy(item),add); groups.get(item.group_id || item.source).append(row);
         }
         if (!visible.length) $('sources').append(node('p', 'Žádné dostupné nahrávky nebo zahrání pro tento výběr.', 'pl-muted'));
     }
@@ -163,7 +174,8 @@
         if ($('picker').open) $('picker').close();
         draft = create ? { title:'', description:'', items:[] } : structuredClone(target);
         if (!draft) return;
-        dirty = false; sources = [];
+        dirty = false; sources = []; openGroups.clear();
+        $('search').hidden = true; $('search-toggle').setAttribute('aria-expanded', 'false');
         $('editor-title').textContent = create ? 'Nový playlist' : 'Změnit playlist';
         $('name').value = draft.title; $('desc').value = draft.description; $('search').value = '';
         $('delete').hidden = !draft.id; $('editor-status').textContent = 'Načítám dostupné nahrávky…';
@@ -219,6 +231,7 @@
     document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.dataset.close === 'pl-editor' ? closeEditor() : document.getElementById(b.dataset.close).close());
     $('name').oninput = $('desc').oninput = () => { dirty = true; };
     $('search').oninput = renderSources;
+    $('search-toggle').onclick = () => { const show = $('search').hidden; $('search').hidden = !show; $('search-toggle').setAttribute('aria-expanded', String(show)); if (show) $('search').focus(); else { $('search').value = ''; renderSources(); } };
     $('new').onclick = () => void edit(true);
     $('queue-toggle').onclick = () => { const open = $('queue-panel').hidden; $('queue-panel').hidden = !open; $('queue-toggle').setAttribute('aria-expanded',String(open)); $('queue-arrow').textContent = open ? '⌄' : '›'; };
     $('play').onclick = () => player.toggle(); $('prev').onclick = () => void player.previous(); $('next').onclick = () => void player.next();

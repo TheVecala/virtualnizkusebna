@@ -135,3 +135,13 @@ dialog::backdrop { background: var(--color-overlay); }
 .pl-playlist-choice strong { overflow-wrap: anywhere; }
 .pl-playlist-entry > button:not(.pl-playlist-choice) { padding: 4px; min-width: 30px; min-height: 34px; }
 #pl-new { margin-top: 12px; }
+
+.pl-source-heading { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.pl-source-heading h3 { margin: 0; }
+#pl-search-toggle { min-height: 26px; padding: 3px 5px; line-height: 1; }
+.pl-source-group { border-bottom: 1px solid var(--color-divider); }
+.pl-source-group summary { padding: 7px 4px; cursor: pointer; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.pl-source-group .pl-edit-row { padding: 6px 4px 6px 12px; }
+.pl-editor-hint, #pl-draft > .pl-muted { font-size: 11px; line-height: 1.3; margin: 3px 0; padding: 0; }
+.pl-editor-columns h3 { margin-bottom: 5px; }
+#pl-draft { margin-top: 5px; }

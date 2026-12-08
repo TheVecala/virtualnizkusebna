@@ -10,7 +10,7 @@ function vz2_playlists_can_edit(): bool {
 
 // Resolve whole recordings and matrix plays through the same public source contract.
 function vz2_playlist_sources(mysqli $db): array {
-    $recordings = vz2_rows($db, "SELECT r.id,r.title,r.lifecycle,c.title source,c.kind collection_kind,c.lifecycle collection_lifecycle
+    $recordings = vz2_rows($db, "SELECT r.id,r.title,r.lifecycle,c.id collection_id,c.title source,c.kind collection_kind,c.lifecycle collection_lifecycle
         FROM vz2_recordings r JOIN vz2_collections c ON c.id=r.collection_id
         WHERE r.kind='single' ORDER BY c.kind,c.sort_order,r.sort_order,r.id");
     $files = vz2_rows($db, "SELECT f.* FROM vz2_audio_files f JOIN vz2_recordings r ON r.id=f.recording_id
@@ -28,6 +28,7 @@ function vz2_playlist_sources(mysqli $db): array {
         $available = $r['lifecycle'] === 'active' && $r['collection_lifecycle'] === 'active' && !empty($file['url']);
         $result[(int)$r['id']] = ['recording_id'=>(int)$r['id'],
             'title'=>$r['title'] ?: ($file['display_name'] ?? 'Nahrávka'), 'source'=>$r['source'],
+            'group_id'=>$r['collection_kind'].':'.$r['collection_id'], 'group_kind'=>$r['collection_kind'],
             'song_title'=>$r['collection_kind'] === 'song' ? $r['source'] : null,
             'item_kind'=>'recording', 'play_id'=>null, 'playback_kind'=>'file',
             'start_ms'=>0, 'end_ms'=>null, 'file_name'=>$file['display_name'] ?? '',
@@ -76,6 +77,7 @@ function vz2_playlist_plays(mysqli $db): array {
         $name = $p['song_title'] ?? $p['song_title_snapshot'];
         if ($label !== '' && $label !== '↑' && $label !== $name) $name .= ' · '.$label;
         $result['play:'.$p['id']] = ['item_kind'=>'play', 'play_id'=>(int)$p['id'], 'recording_id'=>$recordingId,
+            'group_id'=>'rehearsal:'.($p['rehearsal_collection_id'] ?? $p['rehearsal_title_snapshot']), 'group_kind'=>'rehearsal',
             'song_title'=>$p['song_title'] ?? $p['song_title_snapshot'],
             'title'=>iconv_substr($name, 0, 500, 'UTF-8'), 'source'=>$p['rehearsal_title'] ?? $p['rehearsal_title_snapshot'],
             'file_name'=>$chosen['display_name'] ?? ($clip['files'][0]['display_name'] ?? $source['files'][0]['display_name'] ?? ''),

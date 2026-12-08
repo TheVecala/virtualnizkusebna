@@ -17,7 +17,9 @@ položky o `item_kind`, `play_id` a uložený název souboru. Existující polo�
 zůstávají typu `recording`; jejich ID a pořadí se nemění. Preflight nadále
 kontroluje 19 tabulek a navíc sloupce migrace 015.
 
-Editor nabízí také zahrání z matice. Nová položka `{play_id:123}` drží stabilní
+Editor nabízí také zahrání z matice. Nabídka je seskupená podle zkoušek
+a skladeb a při otevření sbalená. Lupa vedle nadpisu zobrazí vyhledávání;
+výsledky hledání se automaticky rozbalí. Nová položka `{play_id:123}` drží stabilní
 ID `vz2_rehearsal_plays`, nikoli ID časové značky či právě vybraného souboru.
 Při každém načtení položky se vybere dostupný jednostopý výstřižek, jinak
 původní jednostopý úsek. Nedostupný multitrack se nepoužije. Později připojený

@@ -47,7 +47,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.click('#pl-new');
         await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
         await page.fill('#pl-name','Mobilní playlist');
-        await page.fill('#pl-search','Prvni');
+        await page.click('#pl-search-toggle');await page.fill('#pl-search','Prvni');
         await page.getByRole('button',{name:'Přidat: První nahrávka',exact:true}).click();
         await page.click('#pl-save');
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Mobilní playlist');
