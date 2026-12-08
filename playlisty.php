@@ -33,32 +33,29 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <body>
 <header class="pl-topbar"><a class="pl-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><span><?=auth_h($_SESSION['user_name']??'Host')?></span><?php $standalonePage = 'playlisty.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
 <main class="pl-main">
-    <header class="pl-heading"><div><p class="pl-eyebrow">SPOLEČNÝ POSLECH</p><h1>Playlisty</h1></div><div class="pl-actions">
+    <header class="pl-heading"><div><h1>Playlisty</h1></div><div class="pl-actions">
         <button id="pl-select" type="button" class="pl-primary">Vybrat playlist</button>
         <button id="pl-edit" type="button" disabled>Změnit playlist</button>
         <button id="pl-new" type="button" hidden>+ Nový playlist</button>
     </div></header>
     <p id="pl-status" role="status" aria-live="polite">Načítám playlisty…</p>
-    <section class="pl-cover" aria-labelledby="pl-title">
-        <div class="pl-art" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="47"/><circle cx="60" cy="60" r="34"/><circle cx="60" cy="60" r="21"/><circle cx="60" cy="60" r="6"/><path d="M94 15v43m0-31 16-5v28"/></svg></div>
-        <div class="pl-cover-copy"><p class="pl-eyebrow">PLAYLIST KAPELY</p><h2 id="pl-title">Co si dnes pustíme?</h2>
-        <p id="pl-description">Vyber společný playlist nebo sestav nový z nahrávek ve zkušebně.</p><p id="pl-meta" class="pl-muted"></p>
+    <section class="pl-summary" aria-labelledby="pl-title">
+        <h2 id="pl-title">Co si dnes pustíme?</h2>
+        <p id="pl-description" hidden></p><p id="pl-meta" class="pl-muted"></p>
         <div class="pl-actions"><button id="pl-play-all" class="pl-primary" type="button" disabled>▶︎ Přehrát vše</button><button id="pl-share" type="button" disabled>Sdílet odkaz</button></div>
         <p id="pl-snapshot" class="pl-muted" hidden>Playlist je uložený. Rozehraná fronta pokračuje v původním pořadí; nové pořadí spustíš přes Přehrát vše.</p>
-        </div>
     </section>
-    <p class="pl-tip">Nahrávky hrají za sebou. Seznam rozbalíš ve spodním přehrávači.</p>
-    <noscript>Pro přehrávání a úpravy playlistů povol JavaScript.</noscript>
-</main>
 <section id="pl-player" class="pl-player" aria-label="Přehrávač playlistu">
-    <button id="pl-queue-toggle" class="pl-queue-toggle" type="button" aria-expanded="false" aria-controls="pl-queue-panel"><span>☷ &nbsp; Skladby v playlistu <span id="pl-queue-count">0</span></span><span id="pl-queue-arrow" aria-hidden="true">⌃</span></button>
-    <div id="pl-queue-panel" class="pl-queue-panel" hidden><ol id="pl-queue"></ol><p id="pl-queue-empty" class="pl-muted">Nejprve vyber playlist.</p></div>
     <div class="pl-player-body"><div class="pl-now"><span class="pl-player-mark" aria-hidden="true">♫</span><div><small id="pl-position">PŘEHRÁVAČ</small><strong id="pl-now-title">Žádná vybraná nahrávka</strong><span id="pl-now-source" class="pl-muted">Vyber playlist nahoře</span></div></div>
     <div class="pl-transport"><button id="pl-prev" type="button" aria-label="Předchozí nahrávka" disabled>❮❮</button><button id="pl-back" type="button" aria-label="Zpět o 10 sekund" disabled>−10</button><button id="pl-play" class="pl-primary pl-play" type="button" aria-label="Přehrát" disabled>▶︎</button><button id="pl-forward" type="button" aria-label="Vpřed o 10 sekund" disabled>+10</button><button id="pl-next" type="button" aria-label="Další nahrávka" disabled>❯❯</button></div>
     <div class="pl-timeline"><output id="pl-time">0:00</output><input id="pl-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Pozice přehrávání" disabled><output id="pl-duration">0:00</output></div>
     <p id="pl-player-status" role="status" aria-live="polite"></p></div>
+    <button id="pl-queue-toggle" class="pl-queue-toggle" type="button" aria-expanded="true" aria-controls="pl-queue-panel"><span>☷ &nbsp; Skladby v playlistu <span id="pl-queue-count">0</span></span><span id="pl-queue-arrow" aria-hidden="true">⌄</span></button>
+    <div id="pl-queue-panel" class="pl-queue-panel"><ol id="pl-queue"></ol><p id="pl-queue-empty" class="pl-muted">Nejprve vyber playlist.</p></div>
     <div id="pl-audio-host" hidden></div>
 </section>
+<noscript>Pro přehrávání a úpravy playlistů povol JavaScript.</noscript>
+</main>
 <dialog id="pl-picker" aria-labelledby="pl-picker-title"><header class="pl-dialog-head"><h2 id="pl-picker-title">Vybrat playlist</h2><button type="button" data-close="pl-picker" aria-label="Zavřít výběr">×</button></header><p id="pl-picker-status" role="status"></p><div id="pl-playlists" class="pl-playlists"></div></dialog>
 <dialog id="pl-editor" class="pl-editor" aria-labelledby="pl-editor-title"><form id="pl-form">
     <header class="pl-dialog-head"><h2 id="pl-editor-title">Změnit playlist</h2><button type="button" data-close="pl-editor" aria-label="Zavřít editor">×</button></header>

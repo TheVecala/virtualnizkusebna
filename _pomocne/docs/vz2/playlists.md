@@ -2,8 +2,9 @@
 
 První krok navazuje na commit `20a581151e61bd942b28993afda9b7c8fd3cb2c1`.
 Vstup: `playlisty.php`, také **Další možnosti → Playlisty** v hlavní zkušebně.
-Stránka má stejné barevné téma, samostatný výběr/editor a spodní přehrávač
-s frontou rozbalovanou nahoru. Nezapíná ani nemění původní Looper nebo Mixér.
+Stránka má stejné barevné téma, samostatný výběr/editor a kompaktní název
+s tlačítky. Přehrávač je v horní části stránky; seznam skladeb pod ním je
+ve výchozím stavu rozbalený a lze jej sbalit. Nezapíná ani nemění původní Looper nebo Mixér.
 
 ## Druhá etapa: úseky a výstřižky
 
@@ -57,7 +58,7 @@ Je součástí úplné sady `playlists`; browser režim zůstává `playlists`.
 1. **Vybrat playlist** otevře společné seznamy kapely.
 2. **Nový playlist** založí seznam; **Změnit playlist** upraví název, popis,
    výběr a pořadí nahrávek. Šipky fungují i na mobilu a klávesnicí.
-3. **Přehrát vše** spustí nové pořadí od začátku. Ve spodní frontě lze začít
+3. **Přehrát vše** spustí nové pořadí od začátku. Ve frontě pod přehrávačem lze začít
    libovolnou dostupnou položkou. Po poslední nahrávce poslech skončí.
 4. **Sdílet odkaz** používá systémové sdílení nebo kopírování adresy
    `playlisty.php?playlist_id=123`. Odkaz po přihlášení otevře správný playlist,

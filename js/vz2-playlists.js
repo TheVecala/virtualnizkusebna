@@ -209,7 +209,7 @@
     $('name').oninput = $('desc').oninput = () => { dirty = true; };
     $('search').oninput = renderSources;
     $('select').onclick = showPicker; $('edit').onclick = () => void edit(); $('new').onclick = () => void edit(true);
-    $('queue-toggle').onclick = () => { const open = $('queue-panel').hidden; $('queue-panel').hidden = !open; $('queue-toggle').setAttribute('aria-expanded',String(open)); $('queue-arrow').textContent = open ? '⌄' : '⌃'; };
+    $('queue-toggle').onclick = () => { const open = $('queue-panel').hidden; $('queue-panel').hidden = !open; $('queue-toggle').setAttribute('aria-expanded',String(open)); $('queue-arrow').textContent = open ? '⌄' : '›'; };
     $('play-all').onclick = () => { player.replace(selected.items); $('snapshot').hidden = true; void player.select(0,true); };
     $('play').onclick = () => player.toggle(); $('prev').onclick = () => void player.previous(); $('next').onclick = () => void player.next();
     $('back').onclick = () => player.seek(player.state().position-10); $('forward').onclick = () => player.seek(player.state().position+10);
@@ -232,7 +232,6 @@
         if (id) void openPlaylist(id,false);
         else { ++loadSerial; selected = null; player.replace([]); renderSelected(); message('Vyber playlist.'); }
     });
-    new ResizeObserver(() => document.documentElement.style.setProperty('--pl-player-height', $('player').offsetHeight+'px')).observe($('player'));
     async function init() {
         try {
             const result = await store.list(); canEdit = result.can_edit; renderSelected();

@@ -9,7 +9,7 @@ module.exports=async({base,clients,check,playlist,phase})=>{
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'playlisty.php?playlist_id='+playlist.id);
   await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Úseky a výstřižky');
-  await page.click('#pl-queue-toggle');
+  if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
   if(phase==='deleted'){
    assert.equal(await page.locator('#pl-queue button:disabled').count(),playlist.items.length);
    assert.equal(await page.locator('#pl-queue .is-unavailable').count(),playlist.items.length);
@@ -44,7 +44,7 @@ module.exports=async({base,clients,check,playlist,phase})=>{
     await page.getByRole('button',{name:/Přidat: Píseň s úsekem · Druhý pokus/}).click();
     await page.click('#pl-save');await page.waitForFunction(()=>!document.querySelector('#pl-editor').open);
     await page.reload();await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Úseky a výstřižky');
-    await page.click('#pl-queue-toggle');assert.equal(await page.locator('#pl-queue button').count(),3);
+    if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');assert.equal(await page.locator('#pl-queue button').count(),3);
     assert.match(await page.locator('#pl-queue').innerText(),/Druhý pokus/);
    }
   }

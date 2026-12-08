@@ -13,7 +13,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         page.on('pageerror',e=>errors.push(e.message));
         await page.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Cesta na zkoušku');
-        await page.click('#pl-queue-toggle');
+        if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
         assert.equal(await page.locator('#pl-queue button').count(),2);
         await page.click('#pl-play-all');
         await page.waitForFunction(()=>{const a=document.querySelector('#pl-audio-host audio');return a && !a.paused && a.currentTime>0;});
