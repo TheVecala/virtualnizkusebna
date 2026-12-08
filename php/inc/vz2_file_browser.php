@@ -29,7 +29,7 @@ function vz2_file_browser_tree(mysqli $db): array {
         $file = vz2_file_public($row, 'audio');
         if (!$file['url']) continue;
         $entry = ['name'=>$file['display_name'], 'kind'=>'audio', 'url'=>$file['url'].'&download=1',
-            'type'=>strtoupper($file['format']), 'audio'=>array_intersect_key($file, array_flip(['id','sha256','byte_size','original_name','url']))];
+            'type'=>strtoupper($file['format']), 'byte_size'=>$file['byte_size'], 'audio'=>array_intersect_key($file, array_flip(['id','sha256','byte_size','original_name','url']))];
         $collectionId = (int)$row['collection_id'];
         if ($row['collection_state'] === 'active') {
             $entry['open'] = 'index.php?'.http_build_query([
@@ -59,7 +59,7 @@ function vz2_file_browser_tree(mysqli $db): array {
             'image/jpeg', 'image/png', 'image/gif' => 'image',
             default => 'other',
         };
-        $entry = ['name'=>$file['display_name'], 'kind'=>$kind, 'type'=>strtoupper($file['format']), 'url'=>$file['url']];
+        $entry = ['name'=>$file['display_name'], 'kind'=>$kind, 'type'=>strtoupper($file['format']), 'byte_size'=>$file['byte_size'], 'url'=>$file['url']];
         if ($kind === 'image') $entry['url'] .= '&preview=1';
         if ($kind === 'text') $entry['preview'] = $file['url'];
         $collections[(int)$row['collection_id']][] = $entry;
@@ -67,14 +67,15 @@ function vz2_file_browser_tree(mysqli $db): array {
 
     $documentTypes = ['lyrics_chords'=>'Text a akordy', 'tablature'=>'Tabulatura',
         'rehearsal_starts'=>'Začátky skladeb', 'song_map'=>'Mapa skladby'];
-    $documents = vz2_rows($db, "SELECT d.collection_id,d.kind,d.title
+    $documents = vz2_rows($db, "SELECT d.collection_id,d.kind,d.title,OCTET_LENGTH(v.body) byte_size
         FROM vz2_documents d JOIN vz2_collections c ON c.id=d.collection_id
-        WHERE c.lifecycle IN ('active','archived') AND d.current_revision IS NOT NULL
+        JOIN vz2_document_versions v ON v.document_id=d.id AND v.revision=d.current_revision
+        WHERE c.lifecycle IN ('active','archived')
         ORDER BY d.collection_id,d.title,d.id");
     foreach ($documents as $doc) {
         $collections[(int)$doc['collection_id']][] = [
             'name'=>$doc['title'], 'kind'=>$doc['kind'] === 'song_map' ? 'other' : 'text',
-            'type'=>$documentTypes[$doc['kind']],
+            'type'=>$documentTypes[$doc['kind']], 'byte_size'=>(int)$doc['byte_size'],
             'document'=>'php/ajax/vz2_content.php?'.http_build_query([
                 'action'=>'document', 'collection_id'=>$doc['collection_id'], 'kind'=>$doc['kind'],
             ]),

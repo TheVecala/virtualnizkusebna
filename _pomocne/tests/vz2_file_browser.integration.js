@@ -59,22 +59,72 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(base + 'soubory.php');
         await page.waitForFunction(() => document.getElementById('file-count').textContent === '8 souborů');
-        await page.getByRole('button', { name: 'Sbalit vše', exact: true }).click();
+        const opener = page.getByRole('button', { name: 'Otevřít nastavení zobrazení' });
+        const drawer = page.getByRole('dialog', { name: 'Nastavení zobrazení' });
+        const openSettings = async () => {
+            await opener.click();
+            await drawer.waitFor();
+        };
+        const closeSettings = async () => {
+            await drawer.getByRole('button', { name: 'Zavřít nastavení' }).click();
+            await drawer.waitFor({ state: 'hidden' });
+            assert(await opener.evaluate(button => button === document.activeElement));
+        };
+        const fold = async name => {
+            await openSettings();
+            await drawer.getByRole('button', { name, exact: true }).click();
+            await closeSettings();
+        };
+        const setFilter = async (label, value) => {
+            await openSettings();
+            await drawer.getByLabel(label).selectOption(value);
+            await closeSettings();
+        };
+        await openSettings();
+        assert.equal(await drawer.getByLabel('Typ souboru').count(), 1);
+        await page.setViewportSize({ width: 1100, height: 760 });
+        const sidebar = page.getByRole('complementary', { name: 'Nastavení zobrazení' });
+        await sidebar.getByLabel('Typ souboru').waitFor();
+        assert(await drawer.isHidden());
+        assert(await sidebar.evaluate(panel => {
+            const panelBox = panel.getBoundingClientRect();
+            const treeBox = document.getElementById('file-tree').getBoundingClientRect();
+            return panelBox.right < treeBox.left && Math.abs(panelBox.top - treeBox.top) < 1;
+        }));
+        await page.setViewportSize({ width: 320, height: 760 });
+        await openSettings();
+        await page.waitForFunction(() => {
+            const box = document.getElementById('file-settings-drawer').getBoundingClientRect();
+            return Math.abs(box.left) < 1 && box.top === 16 && box.right < innerWidth;
+        });
+        await page.mouse.click(318, 100);
+        await drawer.waitFor({ state: 'hidden' });
+
+        await fold('Sbalit vše');
         assert.equal(await page.locator('#file-tree details[open]').count(), 0);
-        await page.getByRole('button', { name: 'Rozbalit vše' }).click();
+        await fold('Rozbalit vše');
         assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 8);
-        await page.getByRole('button', { name: 'Sbalit podsložky' }).click();
+        assert.equal(await page.locator('#file-tree .file-size:visible').count(), 8);
+        const exactSize = name => page.locator('.file-entry').filter({
+            has: page.locator('.file-name').getByText(name, { exact: true }),
+        }).locator('.file-size').getAttribute('title');
+        assert.equal(await exactSize('demo.wav'), wav(4).length + ' B');
+        assert.equal(await exactSize('Poznámky.txt'), Buffer.byteLength(text) + ' B');
+        assert.equal(await exactSize('Text a akordy'), Buffer.byteLength('  C      G\nText z editoru') + ' B');
+        await fold('Sbalit podsložky');
         assert.equal(await page.locator('#file-tree details[open]').count(), 3);
         assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 0);
-        const filter = page.getByLabel('Zobrazit');
-        await filter.selectOption('image');
+        await setFilter('Dostupnost', 'offline');
+        assert(await page.getByText('Žádné soubory k zobrazení.').isVisible());
+        await setFilter('Dostupnost', 'all');
+        await setFilter('Typ souboru', 'image');
         assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 1);
         assert.match(await page.getByRole('link', { name: 'Obal.png' }).getAttribute('href'), /preview=1$/);
-        await filter.selectOption('pdf');
+        await setFilter('Typ souboru', 'pdf');
         assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 1);
-        await filter.selectOption('other');
+        await setFilter('Typ souboru', 'other');
         assert.equal(await page.locator('#file-tree').isVisible(), false);
-        await filter.selectOption('text');
+        await setFilter('Typ souboru', 'text');
         assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 2);
         await page.getByRole('button', { name: 'Poznámky.txt' }).click();
         await page.locator('#file-preview pre').waitFor();
@@ -84,7 +134,7 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         await page.getByRole('button', { name: 'Text a akordy', exact: true }).click();
         await page.locator('#file-preview pre').filter({ hasText: 'Text z editoru' }).waitFor();
         await page.getByRole('button', { name: 'Zavřít' }).click();
-        await filter.selectOption('audio');
+        await setFilter('Typ souboru', 'audio');
         assert.equal(await page.locator('#file-tree .folder-icon').count(), 7);
         const fileMenu = name => page.locator('.file-actions').filter({ has: page.locator('summary').getByText(name, { exact: true }) });
         const demo = fileMenu('demo.wav');
@@ -113,12 +163,25 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
             .some(label => label.textContent === 'old.wav' && label.dataset.deviceSource === 'offline'));
         assert.equal(await page.getByRole('button', { name: /Přehrát/ }).count(), 0);
         assert.equal(await page.locator('audio').count(), 0);
-        await filter.selectOption('all');
+        await setFilter('Dostupnost', 'offline');
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 1);
+        assert(await archivedFile.isVisible());
+        await setFilter('Typ souboru', 'text');
+        assert(await page.getByText('Žádné soubory k zobrazení.').isVisible());
+        await setFilter('Typ souboru', 'audio');
+        await setFilter('Dostupnost', 'web');
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 3);
+        const cachedAudio = JSON.parse(await archivedFile.getAttribute('data-audio'));
+        await page.evaluate(file => Vz2Downloads.removeKey(Vz2Downloads.key(file)), cachedAudio);
+        await archivedFile.waitFor();
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 4);
+        await setFilter('Dostupnost', 'all');
+        await setFilter('Typ souboru', 'all');
         assert.equal(await page.locator('#file-tree details[open]').count(), 3);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await page.locator('.standalone-menu > summary').click();
         assert.equal(await page.locator('.standalone-menu .beta-badge').count(), 5);
         assert.deepEqual(errors, []);
-        check(true, 'mobile browser: tree, filters, previews, compact audio actions, device storage and shared navigation');
+        check(true, 'browser: settings drawer and desktop sidebar, combined filters, byte sizes, file actions and navigation');
     } finally { await browser.close(); }
 };

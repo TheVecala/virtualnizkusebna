@@ -1,15 +1,51 @@
 (function () {
     'use strict';
-    const tree = document.getElementById('file-tree');
-    const filter = document.getElementById('file-filter');
-    const status = document.getElementById('file-count');
+    const root = document.getElementById('file-browser');
+    const find = id => root.querySelector('#' + id);
+    const tree = find('file-tree');
+    const filter = find('file-filter');
+    const availability = find('file-availability');
+    const status = find('file-count');
+    const empty = find('file-empty');
     const rows = [...tree.querySelectorAll('[data-file-kind]')];
     const folders = [...tree.querySelectorAll('[data-file-folder]')];
-    const preview = document.getElementById('file-preview');
-    const title = document.getElementById('file-preview-title');
-    const content = document.getElementById('file-preview-content');
+    const preview = find('file-preview');
+    const title = find('file-preview-title');
+    const content = find('file-preview-content');
     const menus = [...tree.querySelectorAll('.file-actions')];
-    let request, unfilteredOpen;
+    let request, unfilteredOpen, updatePending = false;
+
+    const mobile = matchMedia('(max-width: 767px)');
+    const openSettings = document.getElementById('file-settings-open');
+    const drawer = find('file-settings-drawer');
+    const sidebar = find('file-settings-sidebar');
+    const drawerSlot = find('file-settings-slot');
+    const controls = find('file-settings-controls');
+
+    function placeSettings() {
+        const wasOpen = drawer.open;
+        const target = mobile.matches ? drawerSlot : sidebar;
+        if (!mobile.matches && wasOpen) drawer.close();
+        if (controls.parentElement !== target) target.append(controls);
+        if (!mobile.matches && wasOpen) filter.focus();
+    }
+    mobile.addEventListener('change', placeSettings);
+    placeSettings();
+    openSettings.onclick = () => {
+        if (!mobile.matches || drawer.open) return;
+        drawer.showModal();
+        openSettings.setAttribute('aria-expanded', 'true');
+    };
+    drawer.addEventListener('close', () => {
+        openSettings.setAttribute('aria-expanded', 'false');
+        if (mobile.matches) openSettings.focus();
+    });
+    drawer.addEventListener('click', event => {
+        if (event.target !== drawer) return;
+        const bounds = drawer.getBoundingClientRect();
+        if (event.clientX > bounds.right || event.clientX < bounds.left ||
+            event.clientY > bounds.bottom || event.clientY < bounds.top) drawer.close();
+    });
 
     function closeMenus(except) {
         for (const menu of menus) {
@@ -27,23 +63,32 @@
         open.querySelector('summary').focus();
     });
 
-    function applyFilter() {
-        closeMenus();
+    function applyFilter(revealMatches = false) {
+        if (revealMatches) closeMenus();
         const kind = filter.value;
-        const filtered = kind !== 'all';
+        const source = availability.value;
+        const filtered = kind !== 'all' || source !== 'all';
         if (filtered && !unfilteredOpen) unfilteredOpen = folders.map(folder => folder.firstElementChild.open);
+
         let count = 0;
-        for (const row of rows) {
-            row.hidden = filtered && row.dataset.fileKind !== kind;
-            if (!row.hidden) count++;
-        }
-        // A directory stays visible only when it contains a matching file.
         const visibleFolders = new Set();
         for (const row of rows) {
-            if (row.hidden) continue;
+            const wasHidden = row.hidden;
+            const onDevice = row.dataset.deviceSource === 'offline';
+            const matchesKind = kind === 'all' || row.dataset.fileKind === kind;
+            row.hidden = !matchesKind || (source !== 'all' && onDevice !== (source === 'offline'));
+            if (row.hidden) {
+                if (!wasHidden) {
+                    const menu = row.querySelector('.file-actions');
+                    if (menu) menu.open = false;
+                }
+                continue;
+            }
+            count++;
+            // Keep only directories containing a match. Cache changes open only new matches.
             for (let folder = row.parentElement.closest('[data-file-folder]'); folder; folder = folder.parentElement.closest('[data-file-folder]')) {
                 visibleFolders.add(folder);
-                if (filtered) folder.firstElementChild.open = true;
+                if (filtered && (revealMatches || wasHidden)) folder.firstElementChild.open = true;
             }
         }
         folders.forEach((folder, index) => {
@@ -52,12 +97,23 @@
         });
         if (!filtered) unfilteredOpen = null;
         tree.hidden = count === 0;
-        status.textContent = count ? count + (count === 1 ? ' soubor' : count < 5 ? ' soubory' : ' souborů') : 'Žádné soubory k zobrazení.';
+        empty.hidden = count !== 0;
+        status.textContent = count + (count === 1 ? ' soubor' : count >= 2 && count <= 4 ? ' soubory' : ' souborů');
     }
-    filter.addEventListener('change', applyFilter);
-    applyFilter();
 
-    for (const button of document.querySelectorAll('[data-fold]')) {
+    for (const select of [filter, availability]) select.addEventListener('change', () => applyFilter(true));
+    applyFilter(true);
+
+    function refreshAvailability() {
+        if (availability.value === 'all' || updatePending) return;
+        updatePending = true;
+        queueMicrotask(() => {
+            updatePending = false;
+            applyFilter();
+        });
+    }
+
+    for (const button of controls.querySelectorAll('[data-fold]')) {
         button.onclick = () => {
             for (const folder of folders) {
                 if (folder.hidden) continue;
@@ -83,9 +139,14 @@
             keep.disabled = busy || saved;
             keep.textContent = saved ? 'V zařízení' : busy ? 'Stahuji…' : 'Podržet v zařízení';
         }
+        const row = menu.closest('.file-entry');
         window.Vz2Downloads.markLocal(name, [file], source => {
             saved = source === 'offline';
             updateAction();
+            if (row.dataset.deviceSource !== source) {
+                row.dataset.deviceSource = source;
+                refreshAvailability();
+            }
         });
         keep.onclick = async () => {
             busy = true;
