@@ -3,7 +3,7 @@
 První krok navazuje na commit `20a581151e61bd942b28993afda9b7c8fd3cb2c1`.
 Vstup: `playlisty.php`, také **Další možnosti → Playlisty** v hlavní zkušebně.
 Stránka má stejné barevné téma, samostatný výběr/editor a kompaktní název
-s tlačítky. Přehrávač je v horní části stránky; seznam skladeb pod ním je
+s tlačítky. Přehrávač je přilepený přímo k hornímu okraji stránky a obsahuje výběr, úpravu, vytvoření i sdílení playlistu; seznam skladeb pod ním je
 ve výchozím stavu rozbalený a lze jej sbalit. Nezapíná ani nemění původní Looper nebo Mixér.
 
 ## Druhá etapa: úseky a výstřižky
@@ -58,7 +58,7 @@ Je součástí úplné sady `playlists`; browser režim zůstává `playlists`.
 1. **Vybrat playlist** otevře společné seznamy kapely.
 2. **Nový playlist** založí seznam; **Změnit playlist** upraví název, popis,
    výběr a pořadí nahrávek. Šipky fungují i na mobilu a klávesnicí.
-3. **Přehrát vše** spustí nové pořadí od začátku. Ve frontě pod přehrávačem lze začít
+3. **Play** spustí poslech od vybrané položky. Ve frontě pod přehrávačem lze začít
    libovolnou dostupnou položkou. Po poslední nahrávce poslech skončí.
 4. **Sdílet odkaz** používá systémové sdílení nebo kopírování adresy
    `playlisty.php?playlist_id=123`. Odkaz po přihlášení otevře správný playlist,
@@ -69,7 +69,7 @@ nebo muzikant s právem `reorder`, pouze při povolených zápisech. Playlist je
 společný, nezávisí na účtu ani zařízení autora. Odebrání nemaže nahrávky.
 
 Rozehraná fronta má vlastní kopii pořadí. Uložení změn do společného playlistu
-nepřeruší audio ani nepřepíše frontu; použij Přehrát vše pro nové pořadí.
+nepřeruší audio ani nepřepíše frontu; pro nové pořadí playlist znovu vyber.
 Při přechodu na položku server znovu ověří aktuální zdroj, takže náhrada audia
 použije nový hash. Smazaný zdroj zůstane označený a přeskočí se. Síťová chyba
 poslech zastaví s možností opakovat Play nebo zvolit další položku.

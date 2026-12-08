@@ -85,3 +85,20 @@ dialog::backdrop { background: var(--color-overlay); }
 
 .pl-now strong.is-unavailable, .pl-row-copy.is-unavailable, .pl-queue-row:disabled strong, .pl-queue-row:disabled small { color: var(--color-text-muted); }
 .pl-queue-row:disabled { opacity: .65; }
+
+/* Top-attached player; its queue expands downwards. */
+.pl-main { max-width: none; padding: 0; margin: 0; }
+.pl-player { position: fixed; inset: 0 0 auto; max-height: 100dvh; display: flex; flex-direction: column; border-radius: 0; border-width: 0 0 1px; }
+.pl-player-head, .pl-player-body { width: 100%; flex-shrink: 0; }
+.pl-queue-toggle { flex-shrink: 0; }
+.pl-player-head { max-width: 1160px; margin: auto; padding: 12px 24px 0; }
+.pl-heading { margin-bottom: 10px; gap: 12px; }
+.pl-heading h1 { font-size: 19px; overflow-wrap: anywhere; min-width: 0; }
+#pl-meta { margin: 8px 0 0; }
+#pl-status { margin: 4px 0 0; min-height: 0; }
+.pl-queue-panel { max-height: 48dvh; min-height: 0; }
+.pl-row-copy .pl-file-line { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.pl-file-name { overflow-wrap: anywhere; min-width: 0; }
+.pl-file-line .device-audio-dot { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; }
+.pl-kind-badge { font-size: 10px; font-weight: 600; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 5px; color: var(--color-text-muted); }
+@media (max-width: 700px) { .pl-main { padding: 0; } .pl-player-head { padding: 10px 16px 0; } .pl-actions { gap: 6px; } .pl-actions button { padding: 7px 10px; font-size: 13px; } }

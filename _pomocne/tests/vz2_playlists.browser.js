@@ -15,7 +15,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Cesta na zkoušku');
         if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
         assert.equal(await page.locator('#pl-queue button').count(),2);
-        await page.click('#pl-play-all');
+        await page.locator('#pl-queue button').first().click();
         await page.waitForFunction(()=>{const a=document.querySelector('#pl-audio-host audio');return a && !a.paused && a.currentTime>0;});
         assert.equal(await page.locator('#pl-now-title').textContent(),'Druhá nahrávka');
         // Natural end advances exactly once, and the final item stops.
@@ -25,7 +25,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.evaluate(()=>{const a=document.querySelector('#pl-audio-host audio');a.currentTime=a.duration-.1;});
         await page.waitForFunction(()=>document.querySelector('#pl-player-status').textContent==='Playlist dohrál.');
         check(true,'playlist browser: real audio advances automatically and stops after the final recording');
-        await page.click('#pl-play-all');
+        await page.locator('#pl-queue button').first().click();
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
         await page.click('#pl-play');
         const identity = await page.evaluate(()=>{window.retainedAudio=document.querySelector('#pl-audio-host audio');return window.retainedAudio.currentTime;});
@@ -64,7 +64,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         check(true,'playlist browser: create, search without diacritics, persist, share, and mobile queue without horizontal overflow');
         // Slow source resolution must not undo a pause during loading.
         await page.route('**/vz2_playlists.php?view=source*',async route=>{await new Promise(r=>setTimeout(r,350));await route.continue();});
-        await page.click('#pl-play-all');
+        await page.locator('#pl-queue button').first().click();
         await page.click('#pl-play');
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
         assert.equal(await page.evaluate(()=>document.querySelector('#pl-audio-host audio').paused),true);
@@ -74,7 +74,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent.includes('upraveno'));
         await page.route('**/vz2_playlists.php?view=source*',async route=>route.fulfill({json:{ok:true,recording:null}}));
-        await page.click('#pl-play-all');
+        await page.locator('#pl-queue button').first().click();
         await page.waitForFunction(()=>document.querySelector('#pl-player-status').textContent==='Žádná další dostupná nahrávka.');
         assert.equal(await page.locator('#pl-audio-host audio').count(),0);
         assert.deepEqual(errors,[]);

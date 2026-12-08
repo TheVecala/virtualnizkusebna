@@ -6,7 +6,6 @@
     const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
     const button = (text, fn, label) => { const b = node('button', text); b.type = 'button'; b.onclick = fn; if (label) b.setAttribute('aria-label', label); return b; };
     let selected = null, canEdit = false, draft = null, sources = [], saving = false, dirty = false;
-    let unwatchPlayAll;
     let loadSerial = 0, editorSerial = 0, pickerSerial = 0, queueVersion = '', queueRows = [];
     const player = new window.Vz2PlaylistQueue({ host: $('audio-host'), resolve: store.resolve,
         source: (...args) => window.Vz2Downloads.source(...args), onChange: renderPlayer });
@@ -20,10 +19,12 @@
     }
     function rowCopy(item) {
         const copy = node('div', undefined, 'pl-row-copy');
-        const title = node('strong', item.title);
+        const title = node('strong', undefined, 'pl-file-line');
+        title.append(node('span', item.file_name || item.title, 'pl-file-name'));
+        if (item.song_title) title.append(node('span', item.song_title, 'pl-kind-badge'));
         if (item.available) window.Vz2Downloads.markLocal(title, [item.file]);
         copy.classList.toggle('is-unavailable', !item.available);
-        copy.append(title, node('small', sourceLabel(item))); return copy;
+        copy.append(title, node('small', [item.title, {segment:'Úsek',clip:'Výstřižek',file:'Samostatný soubor'}[item.playback_kind], item.source, !item.available ? item.status === 'deleted' ? 'Smazáno' : 'Nedostupné' : ''].filter(Boolean).join(' · '))); return copy;
     }
     function renderSelected() {
         $('title').textContent = selected?.title || 'Co si dnes pustíme?';
@@ -33,12 +34,7 @@
         $('edit').disabled = !selected || !canEdit;
         $('new').hidden = !canEdit;
         $('share').disabled = !selected;
-        const first = items.find(item => item.available);
-        const playAll = $('play-all');
-        playAll.disabled = !first;
-        unwatchPlayAll?.();
-        window.Vz2Downloads.playSource(playAll, null);
-        unwatchPlayAll = window.Vz2Downloads.watchFiles([first?.file], playAll, source => window.Vz2Downloads.playSource(playAll, source));
+
     }
     function colorTransport(state) {
         const first = state.items.findIndex(item => item.available);
@@ -65,7 +61,7 @@
         $('seek').max = state.duration;
         if (document.activeElement !== $('seek')) $('seek').value = state.position;
         $('time').textContent = clock(state.position); $('duration').textContent = clock(state.duration);
-        const key = JSON.stringify(state.items.map(i => [i.id, i.title, i.source, i.available, i.duration_ms, i.file?.sha256, i.status, i.file_name, i.playback_kind]));
+        const key = JSON.stringify(state.items.map(i => [i.id, i.title, i.source, i.available, i.duration_ms, i.file?.sha256, i.status, i.file_name, i.playback_kind, i.song_title]));
         if (key !== queueVersion) {
             queueVersion = key; queueRows = []; $('queue').replaceChildren();
             state.items.forEach((item, index) => {
@@ -210,7 +206,6 @@
     $('search').oninput = renderSources;
     $('select').onclick = showPicker; $('edit').onclick = () => void edit(); $('new').onclick = () => void edit(true);
     $('queue-toggle').onclick = () => { const open = $('queue-panel').hidden; $('queue-panel').hidden = !open; $('queue-toggle').setAttribute('aria-expanded',String(open)); $('queue-arrow').textContent = open ? '⌄' : '›'; };
-    $('play-all').onclick = () => { player.replace(selected.items); $('snapshot').hidden = true; void player.select(0,true); };
     $('play').onclick = () => player.toggle(); $('prev').onclick = () => void player.previous(); $('next').onclick = () => void player.next();
     $('back').onclick = () => player.seek(player.state().position-10); $('forward').onclick = () => player.seek(player.state().position+10);
     $('seek').oninput = () => player.seek(Number($('seek').value));
