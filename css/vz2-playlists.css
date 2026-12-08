@@ -118,3 +118,6 @@ dialog::backdrop { background: var(--color-overlay); }
 }
 @keyframes pl-menu-slide { from { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) { #pl-menu-drawer[open] { animation: none; } }
+
+.pl-queue-toggle #pl-meta, .pl-queue-toggle #pl-status { display: block; margin: 0; }
+.pl-queue-toggle { align-items: center; }

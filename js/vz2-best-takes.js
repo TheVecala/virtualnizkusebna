@@ -3,17 +3,15 @@
     const $ = id => document.getElementById('best-' + id);
     const endpoint = 'php/ajax/vz2_best_takes.php';
     const sharedTitle = 'Dohodnuté pořadí';
-    const catalogTitle = 'Původní pořadí';
     const emptyTake = 'Bez výběru nahrávky';
     const status = $('status'), cancel = $('cancel'), save = $('save');
     const boards = $('boards'), candidates = $('candidates'), selected = $('selected'), search = $('search');
     const editor = $('edit-dialog'), editStatus = $('edit-status'), editorScroll = $('edit-scroll');
     const overviewRows = $('songs');
-    const orderUser = $('order-user'), mobileUser = $('mobile-user');
+    const mobileUser = $('mobile-user');
     const mobile = window.matchMedia('(max-width: 680px)');
-    const orderEdit = $('order-edit'), orderCancel = $('order-cancel'), orderSave = $('order-save'), orderList = $('order-list');
     const songId = new URLSearchParams(location.search).get('song_id');
-    let data = null, draft = null, songOrder = null, saving = false, stale = false;
+    let data = null, draft = null, saving = false, stale = false;
     let activeMix = null, expanded = null, playerId = 0;
 
     function node(tag, className, value) {
@@ -342,15 +340,14 @@
         const byId = new Map(data.plays.map(play => [play.id, play]));
         const winners = new Map(data.winners.map(item => [item.song_id + ':' + (item.owner_id ?? 0), byId.get(item.play_id)]));
         const shared = { id: 0, name: sharedTitle };
-        const selection = (mobile.matches ? mobileUser : orderUser).value;
+        const selection = mobile.matches ? mobileUser.value : 'all';
         const selectedOwner = data.owners.find(owner => String(owner.id) === selection);
         const showAll = !mobile.matches || selection === 'all';
         const primary = showAll ? shared : (selectedOwner ?? shared);
         const columns = showAll ? [...data.owners, shared] : [primary];
         const compact = mobile.matches && columns.length === 1;
-        const songIds = selection === 'catalog' ? data.catalog_song_ids : selectedOwner?.song_ids;
         const songsById = new Map(data.songs.map(song => [song.id, song]));
-        const ordered = songIds ? songIds.map(id => songsById.get(id)) : data.songs;
+        const ordered = data.catalog_song_ids.map(id => songsById.get(id)).filter(Boolean);
         $('overview').style.setProperty('--winner-columns', columns.length);
         $('song-table').classList.toggle('has-single-winner', compact);
         const headings = compact ? ['Skladba'] : ['Skladba', ...columns.map(column => column.name)];
@@ -415,56 +412,16 @@
         return cell;
     }
 
-    function moveSong(index, step) {
-        const next = index + step;
-        [songOrder[index], songOrder[next]] = [songOrder[next], songOrder[index]];
-        renderSongOrder();
-        const row = orderList.children[next];
-        const sameDirection = row.querySelector(`[data-action="${step < 0 ? 'up' : 'down'}"]:not(:disabled)`);
-        (sameDirection || row.querySelector('button:not(:disabled)'))?.focus();
-    }
-
-    function renderSongOrder() {
-        const editing = songOrder !== null;
-        $('order-panel').hidden = $('order-controls').hidden = !editing;
-        $('winners-panel').hidden = editing;
-        $('order-view').hidden = $('mobile-view').hidden = editing;
-        orderEdit.hidden = editing || !data.can_order || data.songs.length < 2;
-        orderCancel.disabled = saving;
-        orderList.inert = saving;
-        orderList.replaceChildren();
-        if (!editing) return;
-        orderSave.disabled = saving || stale || songOrder.every((song, index) => song.id === data.songs[index].id);
-        songOrder.forEach((song, index) => {
-            const li = node('li', 'best-order-row');
-            li.dataset.songId = song.id;
-            const controls = node('div', 'best-actions');
-            const up = action('↑', 'Posunout výš: ' + song.title, 'up', () => moveSong(index, -1));
-            const down = action('↓', 'Posunout níž: ' + song.title, 'down', () => moveSong(index, 1));
-            up.disabled = index === 0;
-            down.disabled = index === songOrder.length - 1;
-            controls.append(up, down);
-            li.append(node('span', 'best-position', (index + 1) + '.'), node('strong', '', song.title), controls);
-            orderList.append(li);
-        });
-    }
-
     async function load() {
         const path = songId === null ? '?view=overview' : '?song_id=' + encodeURIComponent(songId);
         try {
             data = await request(endpoint + path);
             if (songId === null) {
-                const viewer = data.owners.find(owner => owner.id === data.viewer_id);
-                if (viewer) $('order-title').textContent = 'Pořadí skladeb podle: ' + viewer.name;
-                for (const select of [orderUser, mobileUser]) {
-                    select.append(new Option(catalogTitle, 'catalog'), ...data.owners.map(owner => new Option(owner.name, owner.id)));
-                }
-                orderUser.value = viewer ? String(viewer.id) : 'catalog';
+                mobileUser.append(...data.owners.map(owner => new Option(owner.name, owner.id)));
                 mobileUser.append(new Option(sharedTitle, 'shared'), new Option('Všichni', 'all'));
                 mobileUser.value = 'shared';
                 $('overview').hidden = false;
                 renderOverview();
-                renderSongOrder();
             } else {
                 $('song-title').textContent = data.songs.find(song => song.id === data.song_id).title;
                 $('detail').hidden = false;
@@ -479,49 +436,12 @@
         }
     }
 
-    orderUser.addEventListener('change', renderOverview);
     mobileUser.addEventListener('change', renderOverview);
-    mobile.addEventListener('change', () => { if (data && songId === null && songOrder === null) renderOverview(); });
+    mobile.addEventListener('change', () => { if (data && songId === null) renderOverview(); });
     overviewRows.addEventListener('click', event => {
         const target = event.target;
         if (event.defaultPrevented || !(target instanceof Element) || target.closest('a, button, .best-player-slot')) return;
         target.closest('tr')?.querySelector('.best-song-link')?.click();
-    });
-    orderEdit.addEventListener('click', () => {
-        songOrder = [...data.songs];
-        clear(overviewRows);
-        message('');
-        renderSongOrder();
-        orderCancel.focus();
-    });
-    orderCancel.addEventListener('click', () => {
-        if (stale) { location.reload(); return; }
-        songOrder = null;
-        message('');
-        renderOverview();
-        renderSongOrder();
-        orderEdit.focus();
-    });
-    orderSave.addEventListener('click', async () => {
-        saving = true;
-        renderSongOrder();
-        try {
-            const result = await write({ action: 'song_order', revision: data.song_order_revision, song_ids: songOrder.map(song => song.id) });
-            data.song_order_revision = result.song_order_revision;
-            data.songs = songOrder;
-            data.owners.find(owner => owner.id === data.viewer_id).song_ids = songOrder.map(song => song.id);
-            orderUser.value = mobileUser.value = String(data.viewer_id);
-            songOrder = null;
-            message('Pořadí skladeb uloženo.');
-            renderOverview();
-        } catch (error) {
-            stale = error.status === 409;
-            message(stale ? error.message + ' Použijte Zrušit úpravy pro načtení aktuálního pořadí.' : error.message, true);
-        } finally {
-            saving = false;
-            renderSongOrder();
-            (songOrder ? orderCancel : orderEdit).focus();
-        }
     });
     search.addEventListener('input', renderCandidates);
     function cancelEdit() {

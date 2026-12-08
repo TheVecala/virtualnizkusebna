@@ -27,7 +27,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Ladění playlistu · Zkušebna DK!</title>
+<title>Porovnávač nahrávek · Zkušebna DK!</title>
 <?php foreach (['themes', 'vz2', 'vz2-workspaces', 'vz2-segments', 'vz2-best-takes'] as $name): ?>
 <link rel="stylesheet" href="css/<?=$name?>.css?v=<?=filemtime(__DIR__.'/css/'.$name.'.css')?>">
 <?php endforeach; ?>
@@ -45,19 +45,13 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
 </header>
 <main>
     <header class="segments-intro">
-        <h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Ladění playlistu</h1>
+        <h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Porovnávač nahrávek</h1>
         <a class="best-guide-link" href="navod-playlist.php">Návod</a>
     </header>
     <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar best-overview-toolbar">
-            <label id="best-order-view" class="best-picker best-desktop-view"><span>Pořadí skladeb</span><select id="best-order-user"></select></label>
             <label id="best-mobile-view" class="best-picker best-mobile-view"><span>Výběr podle:</span><select id="best-mobile-user"></select></label>
-            <button type="button" id="best-order-edit" hidden>Změnit pořadí podle mne</button>
-            <div class="best-edit-controls" id="best-order-controls" hidden>
-                <button type="button" id="best-order-cancel">Zrušit úpravy</button>
-                <button type="button" id="best-order-save">Uložit pořadí skladeb</button>
-            </div>
         </div>
         <div id="best-winners-panel" class="best-panel best-overview-panel" role="region" aria-label="Vítězná zahrání podle skladeb" tabindex="0">
             <table class="best-overview-table" id="best-song-table">
@@ -66,15 +60,12 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
             </table>
             <p id="best-no-songs" class="best-empty" hidden>V katalogu zatím nejsou žádné skladby.</p>
         </div>
-        <section id="best-order-panel" class="best-panel best-order-panel" aria-labelledby="best-order-title" hidden>
-            <header class="best-panel-header"><h2 id="best-order-title"></h2></header>
-            <ol id="best-order-list" class="best-list"></ol>
-        </section>
+
     </section>
     <section id="best-detail" aria-labelledby="best-song-title" hidden>
         <div class="best-toolbar best-detail-toolbar">
             <h2 id="best-song-title"></h2>
-            <a class="best-back-link" href="nejlepsi.php"><span aria-hidden="true">←</span> Zpět na playlist</a>
+            <a class="best-back-link" href="nejlepsi.php"><span aria-hidden="true">←</span> Zpět na přehled</a>
         </div>
         <div id="best-boards" class="best-boards"></div>
         <dialog id="best-edit-dialog" class="best-ranking-dialog" aria-labelledby="best-edit-title">
@@ -103,7 +94,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
             </div>
         </dialog>
     </section>
-    <noscript>Pro ladění playlistu je potřeba JavaScript.</noscript>
+    <noscript>Pro porovnávání nahrávek je potřeba JavaScript.</noscript>
 </main>
 </body>
 </html>

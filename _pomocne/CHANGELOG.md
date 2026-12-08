@@ -2,6 +2,14 @@
 
 U každého vydání evidujeme změny pro uživatele, změny databáze a skutečné datum a revizi nasazení pro alfu a betu.
 
+## Připraveno k nasazení — porovnávač nahrávek
+
+- Ladění playlistu se jmenuje Porovnávač nahrávek. Zachovává osobní a společný
+  výběr zahrání; ovládání pořadí skladeb bylo odstraněno. Přehled se řadí podle katalogu.
+- Veřejný návod a navigace odpovídají novému názvu a rozsahu.
+- Souhrn playlistu a stav přehrávání jsou v rozbalovací liště nad seznamem.
+- Bez nové databázové migrace; zatím nenasazeno.
+
 ## Připraveno k nasazení — úseky v playlistech
 
 - Playlisty přijímají zahrání z matice se stabilním ID. Přednost má připojený

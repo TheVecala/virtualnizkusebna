@@ -139,7 +139,7 @@ Snímky testovacího rozhraní ukládá do `_pomocne/artifacts/playlists/`.
 ## Další kroky
 
 Napojení do univerzálního režimu auta a hlavních pracovních ploch je další
-etapa. Stejně tak import z Ladění playlistu, drag-and-drop řazení
+etapa. Stejně tak import z Porovnávač nahrávek, drag-and-drop řazení
 nebo stahování celého playlistu. Současná verze přehrává celé jednostopé
 nahrávky i zahrání z matice a ověřuje zdroj online. Zamčený displej a ovládání přes zařízení auta
 vyžadují následné ověření na skutečných telefonech.
