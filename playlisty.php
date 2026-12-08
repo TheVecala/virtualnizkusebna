@@ -31,6 +31,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <?php endforeach; ?>
 </head>
 <body>
+<header class="pl-topbar"><a class="pl-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'playlisty.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
 <aside id="pl-sidebar" aria-label="Playlisty">        <div id="pl-menu-controls" class="pl-actions">
             <button id="pl-select" type="button" class="pl-primary">Vybrat playlist</button>
             <button id="pl-edit" type="button" disabled>Změnit playlist</button>
@@ -41,12 +42,11 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <dialog id="pl-menu-drawer" aria-labelledby="pl-menu-title"><header class="pl-dialog-head"><h2 id="pl-menu-title">Playlisty</h2><button id="pl-menu-close" type="button" aria-label="Zavřít panel">×</button></header><div id="pl-menu-slot"></div></dialog>
 <main class="pl-main">
 <section id="pl-player" class="pl-player" aria-label="Přehrávač playlistu">
-    <div class="pl-player-head">
-        <div class="pl-heading"><button id="pl-menu-open" type="button" aria-label="Otevřít panel playlistu" aria-controls="pl-menu-drawer" aria-haspopup="dialog" aria-expanded="false">☰</button><h1 id="pl-title">Playlisty</h1><?php $standalonePage = 'playlisty.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></div>
-        <p id="pl-description" hidden></p>
-        <p id="pl-snapshot" class="pl-muted" hidden>Playlist je uložený. Rozehraná fronta pokračuje v původním pořadí; nové pořadí načteš opětovným výběrem playlistu.</p>
-    </div>
-    <div class="pl-player-body"><div class="pl-now"><span class="pl-player-mark" aria-hidden="true">♫</span><div><small id="pl-position">PŘEHRÁVAČ</small><strong id="pl-now-title">Žádná vybraná nahrávka</strong><span id="pl-now-source" class="pl-muted">Vyber playlist nahoře</span></div></div>
+    <div class="pl-player-body">
+    <div class="pl-playlist-heading"><h1 id="pl-title">Playlisty</h1><button id="pl-menu-open" type="button" aria-controls="pl-menu-drawer" aria-haspopup="dialog" aria-expanded="false">Playlisty</button></div>
+    <p id="pl-description" hidden></p>
+    <p id="pl-snapshot" class="pl-muted" hidden>Playlist je uložený. Rozehraná fronta pokračuje v původním pořadí; nové pořadí načteš opětovným výběrem playlistu.</p>
+    <div class="pl-now"><span class="pl-player-mark" aria-hidden="true">♫</span><div><small id="pl-position">PŘEHRÁVAČ</small><strong id="pl-now-title">Žádná vybraná nahrávka</strong><span id="pl-now-source" class="pl-muted">Vyber playlist nahoře</span></div></div>
     <div class="pl-transport"><button id="pl-prev" type="button" aria-label="Předchozí nahrávka" disabled>❮❮</button><button id="pl-back" type="button" aria-label="Zpět o 10 sekund" disabled>−10</button><button id="pl-play" class="pl-primary pl-play" type="button" aria-label="Přehrát" disabled>▶︎</button><button id="pl-forward" type="button" aria-label="Vpřed o 10 sekund" disabled>+10</button><button id="pl-next" type="button" aria-label="Další nahrávka" disabled>❯❯</button></div>
     <div class="pl-timeline"><output id="pl-time">0:00</output><input id="pl-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Pozice přehrávání" disabled><output id="pl-duration">0:00</output></div>
     <p id="pl-player-status" role="status" aria-live="polite"></p></div>

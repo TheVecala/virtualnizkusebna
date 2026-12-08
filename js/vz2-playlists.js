@@ -232,12 +232,13 @@
         if (!mobileMenu.matches && drawer.open) drawer.close();
         (mobileMenu.matches ? $('menu-slot') : $('sidebar')).append($('menu-controls'));
     }
-    $('menu-open').onclick = () => { drawer.showModal(); $('menu-open').setAttribute('aria-expanded', 'true'); };
+    $('menu-open').onclick = () => { $('menu-slot').append($('menu-controls')); drawer.showModal(); $('menu-open').setAttribute('aria-expanded', 'true'); };
     $('menu-close').onclick = () => drawer.close();
-    drawer.addEventListener('close', () => { $('menu-open').setAttribute('aria-expanded', 'false'); });
+    drawer.addEventListener('close', () => { $('menu-open').setAttribute('aria-expanded', 'false'); placeMenu(); });
     drawer.addEventListener('click', event => { if (event.target === drawer && event.clientX > drawer.getBoundingClientRect().right) drawer.close(); });
     $('menu-controls').addEventListener('click', event => { if (event.target.closest('button') && drawer.open) drawer.close(); }, true);
     mobileMenu.addEventListener('change', placeMenu); placeMenu();
+    new ResizeObserver(([entry]) => document.documentElement.style.setProperty('--pl-topbar-height', entry.target.offsetHeight + 'px')).observe(document.querySelector('.pl-topbar'));
     async function init() {
         try {
             const result = await store.list(); canEdit = result.can_edit; renderSelected();

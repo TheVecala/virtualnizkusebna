@@ -3,8 +3,10 @@
 První krok navazuje na commit `20a581151e61bd942b28993afda9b7c8fd3cb2c1`.
 Vstup: `playlisty.php`, také **Další možnosti → Playlisty** v hlavní zkušebně.
 Stránka má stejné barevné téma, samostatný výběr/editor a kompaktní název
-s tlačítky. Přehrávač je přilepený přímo k hornímu okraji stránky a výběr, úprava, vytvoření i sdílení playlistu jsou v levém panelu na desktopu a ve vysouvacím bočním menu na mobilu; seznam skladeb pod ním je
-ve výchozím stavu rozbalený a lze jej sbalit. Nezapíná ani nemění původní Looper nebo Mixér.
+s tlačítky. Přehrávač je přilepený pod samostatnou horní lištou stránky a výběr, úprava, vytvoření i sdílení playlistu jsou v levém panelu na desktopu a ve vysouvacím bočním menu na mobilu; seznam skladeb pod ním je
+ve výchozím stavu rozbalený a lze jej sbalit. Malé tlačítko Playlisty vpravo
+od názvu otevře celou levou nabídku. Souhrn a stav v rozbalovací liště jsou
+na jednom řádku. Nezapíná ani nemění původní Looper nebo Mixér.
 
 ## Druhá etapa: úseky a výstřižky
 
