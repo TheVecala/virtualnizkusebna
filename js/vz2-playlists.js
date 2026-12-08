@@ -39,7 +39,7 @@
     function colorTransport(state) {
         const first = state.items.findIndex(item => item.available);
         const row = queueRows[state.index < 0 ? first : state.index];
-        const fromRow = row?.dataset.playSource;
+        const fromRow = row?.dataset.audioSource;
         window.Vz2Downloads.playSource($('play'), state.source || fromRow);
     }
     function renderPlayer(state) {
@@ -69,7 +69,7 @@
                 b.append(node('span', String(index + 1)), rowCopy(item), node('span', item.duration_ms === null ? '—' : clock(item.duration_ms / 1000)));
                 b.disabled = !item.available; li.append(b); $('queue').append(li); queueRows.push(b);
                 window.Vz2Downloads.watchFiles([item.file], b, source => {
-                    window.Vz2Downloads.playSource(b, source);
+                    b.dataset.audioSource = source;
                     colorTransport(player.state());
                 });
             });
@@ -227,6 +227,17 @@
         if (id) void openPlaylist(id,false);
         else { ++loadSerial; selected = null; player.replace([]); renderSelected(); message('Vyber playlist.'); }
     });
+    const mobileMenu = matchMedia('(max-width: 700px)'), drawer = $('menu-drawer');
+    function placeMenu() {
+        if (!mobileMenu.matches && drawer.open) drawer.close();
+        (mobileMenu.matches ? $('menu-slot') : $('sidebar')).append($('menu-controls'));
+    }
+    $('menu-open').onclick = () => { drawer.showModal(); $('menu-open').setAttribute('aria-expanded', 'true'); };
+    $('menu-close').onclick = () => drawer.close();
+    drawer.addEventListener('close', () => { $('menu-open').setAttribute('aria-expanded', 'false'); });
+    drawer.addEventListener('click', event => { if (event.target === drawer && event.clientX > drawer.getBoundingClientRect().right) drawer.close(); });
+    $('menu-controls').addEventListener('click', event => { if (event.target.closest('button') && drawer.open) drawer.close(); }, true);
+    mobileMenu.addEventListener('change', placeMenu); placeMenu();
     async function init() {
         try {
             const result = await store.list(); canEdit = result.can_edit; renderSelected();

@@ -31,16 +31,18 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <?php endforeach; ?>
 </head>
 <body>
-<main class="pl-main">
-<section id="pl-player" class="pl-player" aria-label="Přehrávač playlistu">
-    <div class="pl-player-head">
-        <div class="pl-heading"><h1 id="pl-title">Playlisty</h1><?php $standalonePage = 'playlisty.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></div>
-        <div class="pl-actions">
+<aside id="pl-sidebar" aria-label="Playlisty">        <div id="pl-menu-controls" class="pl-actions">
             <button id="pl-select" type="button" class="pl-primary">Vybrat playlist</button>
             <button id="pl-edit" type="button" disabled>Změnit playlist</button>
             <button id="pl-new" type="button" hidden>+ Nový playlist</button>
             <button id="pl-share" type="button" disabled>Sdílet odkaz</button>
         </div>
+</aside>
+<dialog id="pl-menu-drawer" aria-labelledby="pl-menu-title"><header class="pl-dialog-head"><h2 id="pl-menu-title">Playlisty</h2><button id="pl-menu-close" type="button" aria-label="Zavřít panel">×</button></header><div id="pl-menu-slot"></div></dialog>
+<main class="pl-main">
+<section id="pl-player" class="pl-player" aria-label="Přehrávač playlistu">
+    <div class="pl-player-head">
+        <div class="pl-heading"><button id="pl-menu-open" type="button" aria-label="Otevřít panel playlistu" aria-controls="pl-menu-drawer" aria-haspopup="dialog" aria-expanded="false">☰</button><h1 id="pl-title">Playlisty</h1><?php $standalonePage = 'playlisty.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></div>
         <p id="pl-description" hidden></p><p id="pl-meta" class="pl-muted"></p>
         <p id="pl-status" role="status" aria-live="polite">Načítám playlisty…</p>
         <p id="pl-snapshot" class="pl-muted" hidden>Playlist je uložený. Rozehraná fronta pokračuje v původním pořadí; nové pořadí načteš opětovným výběrem playlistu.</p>

@@ -102,3 +102,19 @@ dialog::backdrop { background: var(--color-overlay); }
 .pl-file-line .device-audio-dot { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; }
 .pl-kind-badge { font-size: 10px; font-weight: 600; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 5px; color: var(--color-text-muted); }
 @media (max-width: 700px) { .pl-main { padding: 0; } .pl-player-head { padding: 10px 16px 0; } .pl-actions { gap: 6px; } .pl-actions button { padding: 7px 10px; font-size: 13px; } }
+
+#pl-sidebar { position: fixed; inset: 0 auto 0 0; width: 240px; padding: 20px 16px; background: var(--color-shell); border-right: 1px solid var(--color-border); }
+#pl-menu-controls { display: flex; flex-direction: column; align-items: stretch; }
+#pl-menu-controls button { text-align: left; }
+.pl-player { left: 240px; }
+#pl-menu-open { display: none; }
+.pl-heading h1 { margin-right: auto; }
+@media (max-width: 700px) {
+ #pl-sidebar { display: none; }
+ .pl-player { left: 0; }
+ #pl-menu-open { display: block; }
+ #pl-menu-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(320px, 88vw); height: 100dvh; max-height: 100dvh; border-radius: 0; }
+ #pl-menu-drawer[open] { animation: pl-menu-slide .18s ease-out; }
+}
+@keyframes pl-menu-slide { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { #pl-menu-drawer[open] { animation: none; } }
