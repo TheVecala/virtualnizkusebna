@@ -121,3 +121,8 @@
 @media (max-width: 330px) {
     .best-overview-table tr { grid-template-columns: minmax(0, 1fr); }
 }
+
+.best-takes-page .best-detail-toolbar h2 { font-size: clamp(24px, 3vw, 32px); }
+.best-takes-page .best-detail-toolbar .best-back-link { font-size: 12px; padding: 3px 7px; font-weight: 500; }
+.best-takes-page .best-overview-toolbar { display: none; }
+@media (max-width: 680px) { .best-takes-page .best-overview-toolbar { display: flex; } }

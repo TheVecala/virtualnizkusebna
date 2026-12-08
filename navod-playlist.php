@@ -15,11 +15,11 @@ require_once __DIR__.'/config.theme.php';
 <body class="segments-page playlist-guide">
 <header class="segments-topbar">
     <a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a>
-    <nav aria-label="Navigace"><a href="nejlepsi.php">Otevřít Porovnávač nahrávek</a></nav>
+    <nav aria-label="Navigace"><a href="srovnavac.php">Otevřít Porovnávač nahrávek</a></nav>
 </header>
 <main>
     <h1>Jak porovnávat nahrávky</h1>
-    <p class="guide-intro">Návod je dostupný bez přihlášení. Pro poslech nebo změnu výběru otevři <a href="nejlepsi.php">Porovnávač nahrávek</a> a přihlas se.</p>
+    <p class="guide-intro">Návod je dostupný bez přihlášení. Pro poslech nebo změnu výběru otevři <a href="srovnavac.php">Porovnávač nahrávek</a> a přihlas se.</p>
     <nav class="guide-contents" aria-label="Obsah návodu">
         <ul>
             <li><a href="#prvni-vyber">Vybrat nahrávku skladby</a></li>
@@ -40,13 +40,10 @@ require_once __DIR__.'/config.theme.php';
     <section id="prvni-vyber">
         <h2>Vybrat nahrávku skladby</h2>
         <ol>
-            <li>V přehledu klikni na název skladby. Otevře se detail s výběry všech muzikantů.</li>
+            <li>V přehledu klikni na název skladby. Otevře se detail s výběry členů kapely.</li>
             <li>Najdi oddíl se svým jménem a klikni na <strong>Upravit pořadí</strong>. Ondřej v ukázce otevře oddíl <strong>Výběr nejlepší nahrávky podle: Ondřej</strong>.</li>
         </ol>
-        <figure>
-            <a href="meat/navod-playlist/detail-skladby.png" aria-label="Zvětšit ukázku detailu skladby"><img src="meat/navod-playlist/detail-skladby.png" width="1054" height="339" loading="lazy" alt="Detail Ukázkové skladby s osobními výběry a společným výběrem. V záhlaví Ondřejova výběru je tlačítko Upravit pořadí."></a>
-            <figcaption>V detailu skladby najdeš osobní výběry i Dohodnuté pořadí.</figcaption>
-        </figure>
+
         <ol start="3">
             <li>V části <strong>Zahrání k přidání</strong> si pokusy pusť tlačítkem <strong>Přehrát</strong>. Název zkoušky a číslo pokusu pomůžou rozlišit více zahrání z jednoho souboru.</li>
             <li>Klikni na <strong>Přidat</strong> u nahrávky, která se ti líbí. Přesune se do části <strong>Vybraná zahrání</strong>.</li>
@@ -57,15 +54,13 @@ require_once __DIR__.'/config.theme.php';
             <img src="meat/navod-playlist/vyber-nahravky.png" width="356" height="422" loading="lazy" alt="Okno osobního výběru Ondřeje s Pokusem 2 na prvním místě, dalším zahráním k přidání a tlačítkem Uložit pořadí nahoře.">
             <figcaption>Pokus 2 je mezi vybranými první. Další pokusy můžeš přidat níž a srovnat si je poslechem.</figcaption>
         </figure>
-        <h3>Společný výběr kapely</h3>
-        <p>V oddílu <strong>Dohodnuté pořadí</strong> funguje úprava stejně. Po domluvě kapely dej společně vybranou nahrávku na první místo a ulož pořadí.</p>
     </section>
 
     <section id="prehled">
         <h2>Prohlížet výběry nahrávek</h2>
         <ul>
             <li><strong>Na počítači</strong> vidíš výběry muzikantů ve sloupcích. Nahrávku si pusť v příslušném sloupci; tabulku lze posunout do strany.</li>
-            <li><strong>Na mobilu</strong> nabídka <strong>Výběr podle:</strong> mění pouze to, čí nahrávky uvidíš. <strong>Všichni</strong> zobrazí všechny výběry a <strong>Dohodnuté pořadí</strong> společný výběr kapely.</li>
+            <li><strong>Na mobilu</strong> nabídka <strong>Výběr podle:</strong> mění pouze to, čí nahrávky uvidíš. Vybrat lze pouze konkrétního člena kapely.</li>
             <li>Skladby jsou vždy v pořadí katalogu. Porovnávač mění výběr a pořadí zahrání uvnitř jedné skladby, nikoli pořadí skladeb.</li>
         </ul>
     </section>
@@ -83,7 +78,7 @@ require_once __DIR__.'/config.theme.php';
             <dd>Zkontroluj jméno v nabídce na mobilu nebo sloupec na počítači. V detailu skladby ověř první místo příslušného výběru.</dd>
         </dl>
     </section>
-    <p><a class="guide-open" href="nejlepsi.php">Otevřít Porovnávač nahrávek</a></p>
+    <p><a class="guide-open" href="srovnavac.php">Otevřít Porovnávač nahrávek</a></p>
 </main>
 </body>
 </html>

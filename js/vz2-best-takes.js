@@ -205,7 +205,6 @@
         const text = node('div', 'best-details');
         const caption = node('div', 'best-caption-line');
         const rehearsal = node('strong', 'best-rehearsal', play.rehearsal_title);
-        if (play.audio) window.Vz2Downloads.markLocal(rehearsal, play.audio.files || [play.audio.file]);
         caption.append(rehearsal);
         const attempt = attemptLabel(play);
         if (attempt) caption.append(' ', node('span', 'best-attempt', attempt));
@@ -306,8 +305,6 @@
         clear(boards);
         const byId = new Map(data.plays.map(play => [play.id, play]));
         const lists = data.lists.filter(list => list.owner_id !== null);
-        const sharedList = data.lists.find(list => list.owner_id === null);
-        if (sharedList) lists.push(sharedList);
         for (const list of lists) {
             const title = listTitle(list), key = list.owner_id ?? 0;
             const panel = node('section', 'best-panel best-board');
@@ -339,12 +336,11 @@
         clear(overviewRows);
         const byId = new Map(data.plays.map(play => [play.id, play]));
         const winners = new Map(data.winners.map(item => [item.song_id + ':' + (item.owner_id ?? 0), byId.get(item.play_id)]));
-        const shared = { id: 0, name: sharedTitle };
         const selection = mobile.matches ? mobileUser.value : 'all';
         const selectedOwner = data.owners.find(owner => String(owner.id) === selection);
-        const showAll = !mobile.matches || selection === 'all';
-        const primary = showAll ? shared : (selectedOwner ?? shared);
-        const columns = showAll ? [...data.owners, shared] : [primary];
+        const showAll = !mobile.matches;
+        const primary = selectedOwner ?? data.owners[0] ?? {id: 0};
+        const columns = showAll ? data.owners : data.owners.length ? [primary] : [];
         const compact = mobile.matches && columns.length === 1;
         const songsById = new Map(data.songs.map(song => [song.id, song]));
         const ordered = data.catalog_song_ids.map(id => songsById.get(id)).filter(Boolean);
@@ -367,7 +363,6 @@
             const title = node('div', 'best-song-caption');
             const link = node('a', 'best-song-link', song.title);
             link.href = '?song_id=' + song.id;
-            if (!compact && winner?.audio) window.Vz2Downloads.markLocal(link, winner.audio.files || [winner.audio.file]);
             title.append(link);
             if (winner?.label) title.append(' ', node('span', 'best-label', winner.label));
             if (compact) {
@@ -418,8 +413,7 @@
             data = await request(endpoint + path);
             if (songId === null) {
                 mobileUser.append(...data.owners.map(owner => new Option(owner.name, owner.id)));
-                mobileUser.append(new Option(sharedTitle, 'shared'), new Option('Všichni', 'all'));
-                mobileUser.value = 'shared';
+                mobileUser.value = String(data.owners.find(owner => owner.id === data.viewer_id)?.id ?? data.owners[0]?.id ?? '');
                 $('overview').hidden = false;
                 renderOverview();
             } else {

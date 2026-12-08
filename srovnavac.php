@@ -10,7 +10,7 @@ try {
     vz2_login();
 } catch (Vz2Error $e) {
     if ($e->status === 401) {
-        $loginQuery = ['v'=>'2', 'continue'=>'nejlepsi'];
+        $loginQuery = ['v'=>'2', 'continue'=>'srovnavac'];
         if (is_string($_GET['song_id'] ?? null)) $loginQuery['song_id'] = $_GET['song_id'];
         header('Location: index.php?'.http_build_query($loginQuery), true, 302);
         exit;
@@ -41,7 +41,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
 <header class="segments-topbar">
     <a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a>
     <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>
-    <?php $standalonePage = 'nejlepsi.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?>
+    <?php $standalonePage = 'srovnavac.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?>
 </header>
 <main>
     <header class="segments-intro">
@@ -65,7 +65,7 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
     <section id="best-detail" aria-labelledby="best-song-title" hidden>
         <div class="best-toolbar best-detail-toolbar">
             <h2 id="best-song-title"></h2>
-            <a class="best-back-link" href="nejlepsi.php"><span aria-hidden="true">←</span> Zpět na přehled</a>
+            <a class="best-back-link" href="srovnavac.php"><span aria-hidden="true">←</span> Zpět na přehled</a>
         </div>
         <div id="best-boards" class="best-boards"></div>
         <dialog id="best-edit-dialog" class="best-ranking-dialog" aria-labelledby="best-edit-title">
