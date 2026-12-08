@@ -3,9 +3,10 @@
 První krok navazuje na commit `20a581151e61bd942b28993afda9b7c8fd3cb2c1`.
 Vstup: `playlisty.php`, také **Další možnosti → Playlisty** v hlavní zkušebně.
 Stránka má stejné barevné téma, samostatný výběr/editor a kompaktní název
-s tlačítky. Přehrávač je přilepený pod samostatnou horní lištou stránky a výběr, úprava, vytvoření i sdílení playlistu jsou v levém panelu na desktopu a ve vysouvacím bočním menu na mobilu; seznam skladeb pod ním je
+s tlačítky. Přehrávač je přilepený pod samostatnou horní lištou stránky a seznam playlistů je v levém panelu na desktopu a v modalu na mobilu; seznam skladeb pod ním je
 ve výchozím stavu rozbalený a lze jej sbalit. Malé tlačítko Playlisty vpravo
-od názvu otevře celou levou nabídku. Souhrn a stav v rozbalovací liště jsou
+od názvu otevře na mobilu přímo výběr playlistu. Každý řádek obsahuje název,
+tužku pro úpravu (podle oprávnění) a ikonu pro sdílení. Pod seznamem je Nový playlist. Souhrn a stav v rozbalovací liště jsou
 na jednom řádku. Nezapíná ani nemění původní Looper nebo Mixér.
 
 ## Druhá etapa: úseky a výstřižky
@@ -58,11 +59,11 @@ Je součástí úplné sady `playlists`; browser režim zůstává `playlists`.
 ## Použití
 
 1. **Vybrat playlist** otevře společné seznamy kapely.
-2. **Nový playlist** založí seznam; **Změnit playlist** upraví název, popis,
+2. **Nový playlist** založí seznam; **tužka u playlistu** upraví název, popis,
    výběr a pořadí nahrávek. Šipky fungují i na mobilu a klávesnicí.
 3. **Play** spustí poslech od vybrané položky. Ve frontě pod přehrávačem lze začít
    libovolnou dostupnou položkou. Po poslední nahrávce poslech skončí.
-4. **Sdílet odkaz** používá systémové sdílení nebo kopírování adresy
+4. **Ikona sdílení u playlistu** používá systémové sdílení nebo kopírování adresy
    `playlisty.php?playlist_id=123`. Odkaz po přihlášení otevře správný playlist,
    sám nespouští audio. Nedostupné schránce pomůže ruční kopírování.
 

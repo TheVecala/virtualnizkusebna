@@ -29,8 +29,8 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
         await page.click('#pl-play');
         const identity = await page.evaluate(()=>{window.retainedAudio=document.querySelector('#pl-audio-host audio');return window.retainedAudio.currentTime;});
-        await page.click('#pl-edit');
-        await page.waitForFunction(()=>document.querySelector('#pl-editor-status').textContent==='');
+        await page.getByRole('button',{name:'Upravit playlist: Cesta na zkoušku',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
         await page.fill('#pl-name','Cesta na zkoušku — upraveno');
         await page.locator('#pl-draft li').first().getByRole('button',{name:/Posunout níže/}).click();
         await page.click('#pl-save');
@@ -40,12 +40,12 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         assert.equal(await page.locator('#pl-snapshot').isVisible(),true);
         assert(Math.abs(await page.evaluate(()=>document.querySelector('#pl-audio-host audio').currentTime)-identity)<.4);
         check(true,'playlist browser: editing shared order preserves current audio, position and snapshot queue');
-        await page.click('#pl-share');
+        await page.getByRole('button',{name:/Sdílet playlist: Cesta na zkoušku/}).click();
         await page.waitForSelector('#pl-share-dialog[open]');
         assert.equal(await page.locator('#pl-share-url').inputValue(),base+'playlisty.php?playlist_id='+playlist.id);
         await page.locator('[data-close=pl-share-dialog]').click();
         await page.click('#pl-new');
-        await page.waitForFunction(()=>document.querySelector('#pl-editor-status').textContent==='');
+        await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
         await page.fill('#pl-name','Mobilní playlist');
         await page.fill('#pl-search','Prvni');
         await page.getByRole('button',{name:'Přidat: První nahrávka',exact:true}).click();
@@ -82,7 +82,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         const gc=clients.guest.cookie.split('=');await guest.addCookies([{name:gc[0],value:gc.slice(1).join('='),url:base}]);
         const gp=await guest.newPage();await gp.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await gp.waitForFunction(()=>document.querySelector('#pl-title').textContent.includes('upraveno'));
-        assert.equal(await gp.locator('#pl-new').isVisible(),false);assert.equal(await gp.locator('#pl-edit').isDisabled(),true);
+        assert.equal(await gp.locator('#pl-new').isVisible(),false);assert.equal(await gp.getByRole('button',{name:/Upravit playlist:/}).count(),0);
         check(true,'playlist browser: all-unavailable queue terminates and guests receive read-only UI');
         await guest.close();await context.close();
     } finally { await browser.close(); }

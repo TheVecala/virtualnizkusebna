@@ -32,18 +32,11 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 </head>
 <body>
 <header class="pl-topbar"><a class="pl-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'playlisty.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
-<aside id="pl-sidebar" aria-label="Playlisty">        <div id="pl-menu-controls" class="pl-actions">
-            <button id="pl-select" type="button" class="pl-primary">Vybrat playlist</button>
-            <button id="pl-edit" type="button" disabled>Změnit playlist</button>
-            <button id="pl-new" type="button" hidden>+ Nový playlist</button>
-            <button id="pl-share" type="button" disabled>Sdílet odkaz</button>
-        </div>
-</aside>
-<dialog id="pl-menu-drawer" aria-labelledby="pl-menu-title"><header class="pl-dialog-head"><h2 id="pl-menu-title">Playlisty</h2><button id="pl-menu-close" type="button" aria-label="Zavřít panel">×</button></header><div id="pl-menu-slot"></div></dialog>
+<aside id="pl-sidebar" aria-label="Playlisty"></aside>
 <main class="pl-main">
 <section id="pl-player" class="pl-player" aria-label="Přehrávač playlistu">
     <div class="pl-player-body">
-    <div class="pl-playlist-heading"><h1 id="pl-title">Playlisty</h1><button id="pl-menu-open" type="button" aria-controls="pl-menu-drawer" aria-haspopup="dialog" aria-expanded="false">Playlisty</button></div>
+    <div class="pl-playlist-heading"><h1 id="pl-title">Playlisty</h1><button id="pl-menu-open" type="button" aria-controls="pl-picker" aria-haspopup="dialog" aria-expanded="false">Playlisty</button></div>
     <p id="pl-description" hidden></p>
     <p id="pl-snapshot" class="pl-muted" hidden>Playlist je uložený. Rozehraná fronta pokračuje v původním pořadí; nové pořadí načteš opětovným výběrem playlistu.</p>
     <div class="pl-now"><span class="pl-player-mark" aria-hidden="true">♫</span><div><small id="pl-position">PŘEHRÁVAČ</small><strong id="pl-now-title">Žádná vybraná nahrávka</strong><span id="pl-now-source" class="pl-muted">Vyber playlist nahoře</span></div></div>
@@ -56,7 +49,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 </section>
 <noscript>Pro přehrávání a úpravy playlistů povol JavaScript.</noscript>
 </main>
-<dialog id="pl-picker" aria-labelledby="pl-picker-title"><header class="pl-dialog-head"><h2 id="pl-picker-title">Vybrat playlist</h2><button type="button" data-close="pl-picker" aria-label="Zavřít výběr">×</button></header><p id="pl-picker-status" role="status"></p><div id="pl-playlists" class="pl-playlists"></div></dialog>
+<dialog id="pl-picker" aria-labelledby="pl-picker-title"><div id="pl-picker-slot"><section id="pl-picker-content"><header class="pl-dialog-head"><h2 id="pl-picker-title">Vybrat playlist</h2><button id="pl-picker-close" type="button" data-close="pl-picker" aria-label="Zavřít výběr">×</button></header><p id="pl-picker-status" role="status"></p><div id="pl-playlists" class="pl-playlists"></div><button id="pl-new" type="button" hidden>+ Nový playlist</button></section></div></dialog>
 <dialog id="pl-editor" class="pl-editor" aria-labelledby="pl-editor-title"><form id="pl-form">
     <header class="pl-dialog-head"><h2 id="pl-editor-title">Změnit playlist</h2><button type="button" data-close="pl-editor" aria-label="Zavřít editor">×</button></header>
     <div class="pl-fields"><label>Název playlistu<input id="pl-name" maxlength="200" required autocomplete="off"></label><label>Popis <span class="pl-muted">(nepovinný)</span><textarea id="pl-desc" maxlength="4000" rows="2"></textarea></label></div>

@@ -36,8 +36,8 @@ module.exports=async({base,clients,check,playlist,phase})=>{
    assert.match(await page.locator('#pl-now-source').textContent(),/Samostatný soubor/);
    // The interval ends before the 12-second source file ends; transport is relative.
    if(phase==='segment'){
-    await page.click('#pl-play');await page.click('#pl-menu-open');await page.click('#pl-edit');
-    await page.waitForFunction(()=>document.querySelector('#pl-editor-status').textContent==='');
+    await page.click('#pl-play');await page.click('#pl-menu-open');await page.getByRole('button',{name:'Upravit playlist: Úseky a výstřižky',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
     assert.match(await page.locator('#pl-draft').innerText(),/Úsek/);
     assert(await page.locator('#pl-sources').getByRole('button',{name:/Přidáno: Píseň s úsekem · První pokus/}).isDisabled());
     await page.fill('#pl-search','Druhy pokus');
