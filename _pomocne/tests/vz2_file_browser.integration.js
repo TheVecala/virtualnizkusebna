@@ -14,6 +14,7 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         return response.json().id;
     };
     await add(rehearsal, 'Kapela', 'multitrack', ['kytara.wav','basa.wav'], [wav(4),wav(4)]);
+    await add(song, 'Demo', 'single', ['demo.wav'], [wav(4)]);
     await add(archived, 'Archivní stopa', 'single', ['old.wav'], [wav(4)]);
     const text = 'První řádek\n    <img src=x> druhý řádek';
     await add(song, 'Poznámky', 'attachment', ['notes.txt'], [Buffer.from(text)]);
@@ -57,11 +58,11 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(base + 'soubory.php');
-        await page.waitForFunction(() => document.getElementById('file-count').textContent === '7 souborů');
+        await page.waitForFunction(() => document.getElementById('file-count').textContent === '8 souborů');
         await page.getByRole('button', { name: 'Sbalit vše', exact: true }).click();
         assert.equal(await page.locator('#file-tree details[open]').count(), 0);
         await page.getByRole('button', { name: 'Rozbalit vše' }).click();
-        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 7);
+        assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 8);
         await page.getByRole('button', { name: 'Sbalit podsložky' }).click();
         assert.equal(await page.locator('#file-tree details[open]').count(), 3);
         assert.equal(await page.locator('#file-tree .file-entry:visible').count(), 0);
@@ -84,24 +85,40 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         await page.locator('#file-preview pre').filter({ hasText: 'Text z editoru' }).waitFor();
         await page.getByRole('button', { name: 'Zavřít' }).click();
         await filter.selectOption('audio');
-        const play = page.getByRole('button', { name: 'Přehrát old.wav', exact: true });
-        await play.waitFor();
-        assert.equal(await play.getAttribute('data-play-source'), 'web');
-        const audio = JSON.parse(await play.getAttribute('data-audio'));
-        await page.evaluate(file => Vz2Downloads.enqueue(file), audio);
-        await page.locator('.file-play[data-play-source=offline]').waitFor();
-        await play.click();
-        await page.waitForFunction(() => {
-            const audio = document.querySelector('#file-preview audio');
-            return audio?.paused === false && audio.currentSrc.startsWith('blob:');
-        });
-        await page.getByRole('button', { name: 'Zavřít' }).click();
+        assert.equal(await page.locator('#file-tree .folder-icon').count(), 7);
+        const fileMenu = name => page.locator('.file-actions').filter({ has: page.locator('summary').getByText(name, { exact: true }) });
+        const demo = fileMenu('demo.wav');
+        await demo.locator('summary').click();
+        assert.match(await demo.getByRole('link', { name: 'Otevřít v editoru' }).getAttribute('href'), /view=looper$/);
+        const track = fileMenu('kytara.wav');
+        await track.locator('summary').click();
+        assert.equal(await demo.getAttribute('open'), null);
+        assert.match(await track.getByRole('link', { name: 'Otevřít v mixéru' }).getAttribute('href'), /view=mixer$/);
+        assert(await track.locator('.file-action-list').evaluate(menu => {
+            const width = menu.getBoundingClientRect();
+            return width.left >= 0 && width.right <= innerWidth && width.width < innerWidth;
+        }));
+        await page.keyboard.press('Escape');
+        assert.equal(await track.getAttribute('open'), null);
+        assert(await track.locator('summary').evaluate(node => document.activeElement === node));
+
+        const archivedFile = fileMenu('old.wav');
+        assert.equal(await archivedFile.locator('.file-name').getAttribute('data-device-source'), 'web');
+        await archivedFile.locator('summary').click();
+        assert.equal(await archivedFile.getByRole('link', { name: /^Otevřít/ }).count(), 0);
+        assert.match(await archivedFile.getByRole('link', { name: 'Stáhnout' }).getAttribute('href'), /download=1$/);
+        await archivedFile.getByRole('button', { name: 'Podržet v zařízení' }).click();
+        await archivedFile.getByRole('button', { name: 'V zařízení' }).waitFor();
+        await page.waitForFunction(() => [...document.querySelectorAll('.file-name')]
+            .some(label => label.textContent === 'old.wav' && label.dataset.deviceSource === 'offline'));
+        assert.equal(await page.getByRole('button', { name: /Přehrát/ }).count(), 0);
+        assert.equal(await page.locator('audio').count(), 0);
         await filter.selectOption('all');
         assert.equal(await page.locator('#file-tree details[open]').count(), 3);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await page.locator('.standalone-menu > summary').click();
         assert.equal(await page.locator('.standalone-menu .beta-badge').count(), 5);
         assert.deepEqual(errors, []);
-        check(true, 'mobile browser: tree, filters, previews, local playback colors and shared navigation');
+        check(true, 'mobile browser: tree, filters, previews, compact audio actions, device storage and shared navigation');
     } finally { await browser.close(); }
 };

@@ -19,7 +19,7 @@ function vz2_file_browser_tree(mysqli $db): array {
     }
 
     $recordings = [];
-    $audio = vz2_rows($db, "SELECT f.*,r.collection_id,r.kind recording_kind,r.title recording_title
+    $audio = vz2_rows($db, "SELECT f.*,r.collection_id,r.kind recording_kind,r.title recording_title,c.lifecycle collection_state
         FROM vz2_audio_files f JOIN vz2_recordings r ON r.id=f.recording_id
         JOIN vz2_collections c ON c.id=r.collection_id
         WHERE f.state='available' AND r.lifecycle='active'
@@ -29,8 +29,15 @@ function vz2_file_browser_tree(mysqli $db): array {
         $file = vz2_file_public($row, 'audio');
         if (!$file['url']) continue;
         $entry = ['name'=>$file['display_name'], 'kind'=>'audio', 'url'=>$file['url'].'&download=1',
-            'type'=>strtoupper($file['format']), 'audio'=>array_intersect_key($file, array_flip(['id','sha256','byte_size','duration_ms','url']))];
+            'type'=>strtoupper($file['format']), 'audio'=>array_intersect_key($file, array_flip(['id','sha256','byte_size','original_name','url']))];
         $collectionId = (int)$row['collection_id'];
+        if ($row['collection_state'] === 'active') {
+            $entry['open'] = 'index.php?'.http_build_query([
+                'v'=>2, 'collection_id'=>$collectionId, 'recording_id'=>$row['recording_id'],
+                'view'=>$row['recording_kind'] === 'multitrack' ? 'mixer' : 'looper',
+            ]);
+            $entry['open_label'] = $row['recording_kind'] === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v editoru';
+        }
         if ($row['recording_kind'] === 'multitrack') {
             $recordingId = (int)$row['recording_id'];
             if (!isset($recordings[$recordingId])) {

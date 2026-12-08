@@ -8,9 +8,27 @@
     const preview = document.getElementById('file-preview');
     const title = document.getElementById('file-preview-title');
     const content = document.getElementById('file-preview-content');
-    let player, request, unfilteredOpen;
+    const menus = [...tree.querySelectorAll('.file-actions')];
+    let request, unfilteredOpen;
+
+    function closeMenus(except) {
+        for (const menu of menus) {
+            if (menu.open && menu !== except) menu.open = false;
+        }
+    }
+
+    document.addEventListener('click', event => closeMenus(event.target.closest('.file-actions')));
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const open = menus.find(menu => menu.open);
+        if (!open) return;
+        event.preventDefault();
+        closeMenus();
+        open.querySelector('summary').focus();
+    });
 
     function applyFilter() {
+        closeMenus();
         const kind = filter.value;
         const filtered = kind !== 'all';
         if (filtered && !unfilteredOpen) unfilteredOpen = folders.map(folder => folder.firstElementChild.open);
@@ -52,26 +70,37 @@
     function closeContent() {
         request?.abort();
         request = null;
-        player?.destroy();
-        player = null;
         content.replaceChildren();
     }
     preview.addEventListener('close', closeContent);
-    window.addEventListener('pagehide', () => player?.audio.pause());
-
-    for (const row of rows) {
-        const button = row.querySelector('[data-audio]');
-        if (!button) continue;
-        const file = JSON.parse(button.dataset.audio);
-        const name = row.querySelector('.file-name');
-        window.Vz2Downloads.markLocal(name, [file], source => window.Vz2Downloads.playSource(button, source));
-        button.onclick = () => {
-            closeContent();
-            title.textContent = name.textContent;
-            player = window.Vz2Audio.mountFile(file, { label: title.textContent, inlineControls: true, knownDurationMs: file.duration_ms });
-            content.append(player.root);
-            preview.showModal();
-            void player.play();
+    for (const menu of menus) {
+        const file = JSON.parse(menu.dataset.audio);
+        const name = menu.querySelector('.file-name');
+        const keep = menu.querySelector('.file-keep');
+        const feedback = menu.querySelector('.file-action-status');
+        let busy = false, saved = false;
+        function updateAction() {
+            keep.disabled = busy || saved;
+            keep.textContent = saved ? 'V zařízení' : busy ? 'Stahuji…' : 'Podržet v zařízení';
+        }
+        window.Vz2Downloads.markLocal(name, [file], source => {
+            saved = source === 'offline';
+            updateAction();
+        });
+        keep.onclick = async () => {
+            busy = true;
+            feedback.hidden = true;
+            updateAction();
+            try {
+                await window.Vz2Downloads.enqueue(file);
+                saved = true;
+            } catch (_) {
+                feedback.hidden = false;
+                feedback.textContent = 'Soubor se nepodařilo uložit.';
+            } finally {
+                busy = false;
+                updateAction();
+            }
         };
     }
 

@@ -38,21 +38,31 @@ function vz2_file_browser_nodes(array $nodes, int $depth = 0): void {
         if (isset($node['children'])) { ?>
 <li data-file-folder>
     <details<?= $depth === 0 ? ' open' : '' ?>>
-        <summary><?= auth_h($node['name']) ?></summary>
+        <summary class="file-folder-name"><span class="folder-icon" aria-hidden="true"></span><?= auth_h($node['name']) ?></summary>
         <ul><?php vz2_file_browser_nodes($node['children'], $depth + 1); ?></ul>
     </details>
 </li>
         <?php } else { ?>
 <li class="file-entry" data-file-kind="<?= auth_h($node['kind']) ?>">
-    <?php if (isset($node['document']) || isset($node['preview'])): ?>
-        <button type="button" class="file-name" data-preview="<?= auth_h($node['document'] ?? $node['preview']) ?>"<?= isset($node['document']) ? ' data-document' : '' ?>><?= auth_h($node['name']) ?></button>
+    <?php if (isset($node['audio'])): ?>
+        <details class="file-actions" data-audio="<?= auth_h(json_encode($node['audio'], JSON_THROW_ON_ERROR)) ?>">
+            <summary><span class="file-icon" aria-hidden="true"></span><span class="file-name"><?= auth_h($node['name']) ?></span><span class="file-menu-indicator" aria-hidden="true">⋯</span></summary>
+            <div class="file-action-list" role="group" aria-label="Akce souboru">
+                <?php if (isset($node['open'])): ?>
+                    <a href="<?= auth_h($node['open']) ?>"><?= auth_h($node['open_label']) ?></a>
+                <?php endif; ?>
+                <a href="<?= auth_h($node['url']) ?>">Stáhnout</a>
+                <button type="button" class="file-keep">Podržet v zařízení</button>
+                <small class="file-action-status" role="status" hidden></small>
+            </div>
+        </details>
+    <?php elseif (isset($node['document']) || isset($node['preview'])): ?>
+        <button type="button" class="file-name file-direct" data-preview="<?= auth_h($node['document'] ?? $node['preview']) ?>"<?= isset($node['document']) ? ' data-document' : '' ?>><span class="file-icon" aria-hidden="true"></span><?= auth_h($node['name']) ?></button>
     <?php else: ?>
-        <a class="file-name" href="<?= auth_h($node['url']) ?>"><?= auth_h($node['name']) ?></a>
+        <a class="file-name file-direct" href="<?= auth_h($node['url']) ?>"><span class="file-icon" aria-hidden="true"></span><?= auth_h($node['name']) ?></a>
     <?php endif; ?>
     <small><?= auth_h($node['type']) ?></small>
-    <?php if (isset($node['audio'])): ?>
-        <button type="button" class="file-play" data-audio="<?= auth_h(json_encode($node['audio'], JSON_THROW_ON_ERROR)) ?>" aria-label="<?= auth_h('Přehrát '.$node['name']) ?>">▶ Přehrát</button>
-    <?php elseif (isset($node['preview'])): ?>
+    <?php if (isset($node['preview'])): ?>
         <a href="<?= auth_h($node['url']) ?>" aria-label="<?= auth_h('Stáhnout '.$node['name']) ?>">Stáhnout</a>
     <?php endif; ?>
 </li>
@@ -73,7 +83,7 @@ $config = isset($tree) ? ['cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONM
 <link rel="stylesheet" href="css/<?= $name ?>.css?v=<?= filemtime(__DIR__.'/css/'.$name.'.css') ?>">
 <?php endforeach; ?>
 <script>window.VZ2=<?= json_encode($config, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;</script>
-<?php if ($config !== null) foreach (['vz2-cache', 'vz2-downloads', 'vz2-audio', 'vz2-file-browser'] as $name): ?>
+<?php if ($config !== null) foreach (['vz2-cache', 'vz2-downloads', 'vz2-file-browser'] as $name): ?>
 <script defer src="js/<?= $name ?>.js?v=<?= filemtime(__DIR__.'/js/'.$name.'.js') ?>"></script>
 <?php endforeach; ?>
 </head>
