@@ -73,4 +73,5 @@ module.exports = async function (ctx) {
         assert.equal((await call('admin',{action:'create',title:'Read only'})).status,403);
     } finally { fs.writeFileSync(configPath,before); }
     check(true,'playlists: read-only deployment rejects mutations even for administrator');
+    await require('./vz2_playlist_plays.integration')(ctx);
 };

@@ -11,11 +11,19 @@
     const player = new window.Vz2PlaylistQueue({ host: $('audio-host'), resolve: store.resolve,
         source: (...args) => window.Vz2Downloads.source(...args), onChange: renderPlayer });
     function message(value) { $('status').textContent = value; }
+    const itemKey = item => item.item_kind === 'play' ? 'play:' + item.play_id : 'recording:' + item.recording_id;
+    function sourceLabel(item) {
+        let type = { segment: 'Úsek', clip: 'Výstřižek', file: 'Samostatný soubor' }[item.playback_kind] || 'Samostatný soubor';
+        if (item.playback_kind === 'segment' && item.end_ms != null) type += ' ' + clock(item.start_ms / 1000) + '–' + clock(item.end_ms / 1000);
+        const status = !item.available ? item.status === 'deleted' ? 'Smazáno' : 'Nedostupné' : '';
+        return [item.file_name, type, item.source, status].filter(Boolean).join(' · ');
+    }
     function rowCopy(item) {
         const copy = node('div', undefined, 'pl-row-copy');
         const title = node('strong', item.title);
-        window.Vz2Downloads.markLocal(title, [item.file]);
-        copy.append(title, node('small', item.source + (!item.available ? ' · Nedostupná nahrávka' : ''))); return copy;
+        if (item.available) window.Vz2Downloads.markLocal(title, [item.file]);
+        copy.classList.toggle('is-unavailable', !item.available);
+        copy.append(title, node('small', sourceLabel(item))); return copy;
     }
     function renderSelected() {
         $('title').textContent = selected?.title || 'Co si dnes pustíme?';
@@ -43,7 +51,8 @@
         $('queue-count').textContent = count;
         $('position').textContent = state.index >= 0 ? `${state.index + 1} Z ${count}` : 'PŘEHRÁVAČ';
         $('now-title').textContent = state.item?.title || 'Žádná vybraná nahrávka';
-        $('now-source').textContent = state.item?.source || 'Vyber playlist nahoře';
+        $('now-title').classList.toggle('is-unavailable', !!state.item && !state.item.available);
+        $('now-source').textContent = state.item ? sourceLabel(state.item) : 'Vyber playlist nahoře';
         $('player-status').textContent = state.message;
         $('play').disabled = !count;
         const active = state.playing || state.wantsPlay;
@@ -56,7 +65,7 @@
         $('seek').max = state.duration;
         if (document.activeElement !== $('seek')) $('seek').value = state.position;
         $('time').textContent = clock(state.position); $('duration').textContent = clock(state.duration);
-        const key = JSON.stringify(state.items.map(i => [i.id, i.title, i.source, i.available, i.duration_ms, i.file?.sha256]));
+        const key = JSON.stringify(state.items.map(i => [i.id, i.title, i.source, i.available, i.duration_ms, i.file?.sha256, i.status, i.file_name, i.playback_kind]));
         if (key !== queueVersion) {
             queueVersion = key; queueRows = []; $('queue').replaceChildren();
             state.items.forEach((item, index) => {
@@ -129,17 +138,17 @@
     function renderSources() {
         $('sources').replaceChildren();
         const filter = normalize($('search').value);
-        const visible = sources.filter(r => normalize(r.title + ' ' + r.source).includes(filter));
+        const visible = sources.filter(r => normalize(r.title + ' ' + r.source + ' ' + (r.file_name || '')).includes(filter));
         for (const item of visible) {
             const row = node('div', undefined, 'pl-edit-row');
-            const included = draft.items.some(i => i.recording_id === item.recording_id);
+            const included = draft.items.some(i => itemKey(i) === itemKey(item));
             const add = button(included ? 'Přidáno' : '+ Přidat', () => {
                 if (draft.items.length >= 500) { $('editor-status').textContent = 'Playlist může mít nejvýše 500 položek.'; return; }
                 draft.items.push({ ...item }); dirty = true; renderDraft(); renderSources();
             }, (included ? 'Přidáno: ' : 'Přidat: ') + item.title);
             add.disabled = included || saving; row.append(rowCopy(item),add); $('sources').append(row);
         }
-        if (!visible.length) $('sources').append(node('p', 'Žádné dostupné jednostopé nahrávky pro tento výběr.', 'pl-muted'));
+        if (!visible.length) $('sources').append(node('p', 'Žádné dostupné nahrávky nebo zahrání pro tento výběr.', 'pl-muted'));
     }
     async function edit(create = false) {
         if (!canEdit) return;
@@ -171,7 +180,7 @@
         busy(true); $('editor-status').textContent = 'Ukládám playlist…';
         try {
             const payload = { id:draft.id, revision:draft.revision, title:$('name').value, description:$('desc').value,
-                items:draft.items.map(item => item.id ? { id:item.id } : { recording_id:item.recording_id }) };
+                items:draft.items.map(item => item.id ? { id:item.id } : item.item_kind === 'play' ? { play_id:item.play_id } : { recording_id:item.recording_id }) };
             const result = await store.save(payload);
             const same = selected?.id === result.playlist.id;
             selected = result.playlist; canEdit = result.can_edit; dirty = false;

@@ -24,6 +24,10 @@ pro stránku `playlisty.php`. Proveďte ji před nasazením závislého kódu.
 Návod a API kontrakt jsou v `2_migrace/playlists.md`. Stávající výběry zahrání
 a nahrávky se touto migrací nemění.
 
+Po migraci 014 proveďte jednou `2_migrace/015_vz2_playlist_plays.sql`.
+Přidává stabilní vazbu položek playlistu na zahrání v matici, úseky a výstřižky.
+Existující playlisty a nahrávky zachovává.
+
 ## Jednorázový přechod Mapy skladby na schéma 2
 
 Pro tento balíček platí koordinovaný postup pro alfu i betu podle

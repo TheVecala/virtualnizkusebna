@@ -85,3 +85,6 @@ dialog::backdrop { background: var(--color-overlay); }
  .pl-queue-panel { max-height: 30dvh; }
 }
 @media (prefers-reduced-motion: no-preference) { button { transition: background .15s,border-color .15s; } }
+
+.pl-now strong.is-unavailable, .pl-row-copy.is-unavailable, .pl-queue-row:disabled strong, .pl-queue-row:disabled small { color: var(--color-text-muted); }
+.pl-queue-row:disabled { opacity: .65; }

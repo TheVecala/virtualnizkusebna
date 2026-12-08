@@ -5,6 +5,53 @@ Vstup: `playlisty.php`, také **Další možnosti → Playlisty** v hlavní zku�
 Stránka má stejné barevné téma, samostatný výběr/editor a spodní přehrávač
 s frontou rozbalovanou nahoru. Nezapíná ani nemění původní Looper nebo Mixér.
 
+## Druhá etapa: úseky a výstřižky
+
+Základ druhé etapy: `d25c17b` (aktuální beta při zahájení). Před novým kódem
+spusť jednou migraci `015_vz2_playlist_plays.sql` po migraci 014. Rozšiřuje
+položky o `item_kind`, `play_id` a uložený název souboru. Existující položky
+zůstávají typu `recording`; jejich ID a pořadí se nemění. Preflight nadále
+kontroluje 19 tabulek a navíc sloupce migrace 015.
+
+Editor nabízí také zahrání z matice. Nová položka `{play_id:123}` drží stabilní
+ID `vz2_rehearsal_plays`, nikoli ID časové značky či právě vybraného souboru.
+Při každém načtení položky se vybere dostupný jednostopý výstřižek, jinak
+původní jednostopý úsek. Nedostupný multitrack se nepoužije. Později připojený
+výstřižek se projeví při dalším spuštění položky; rozehrané audio se nevymění
+uprostřed poslechu.
+
+Úsek má čas `0:00` až délka úseku. Posuvník a ±10 s se přepočítávají relativně,
+nikdy neposouvají přehrávání mimo hranice. Konec úseku přejde na další položku,
+i když zdrojový soubor pokračuje. Hranice se omezí skutečnou délkou audia;
+úsek začínající za koncem je nedostupný. Výstřižek se přehrává od začátku
+v celé vlastní délce, ne s časovým posunem původního úseku.
+
+U názvu souboru je označení **Úsek**, **Výstřižek** nebo **Samostatný soubor**.
+Dostupnost v zařízení zůstává označená standardní tečkou a barvou Play.
+Smazané položky zůstávají šedé na původním místě s textem **Smazáno**;
+souvislý poslech je přeskočí. Chybějící soubor, neplatný rozsah nebo probíhající
+operace se označují **Nedostupné**, nikoli jako prokázané smazání.
+
+Odstranění audia zkoušky nezruší připojený výstřižek. Smazání intervalových
+značek existující potvrzenou operací zachová ID zahrání s výstřižkem. Po
+odpojení všech vazeb lze stávajícím postupem úplně smazat zdrojovou nahrávku;
+výstřižek i položka playlistu zůstanou přehratelné. Pravidla mazání v matici
+se nemění. Pokud zmizí i samotné zahrání, FK nastaví `play_id=NULL`, ale
+položka typu `play` a její uložené názvy zůstanou. Nemůže se přesměrovat na
+nesouvisející nahrávku se stejným číselným ID.
+
+API `view=sources` vrací pod `recordings` oba druhy kandidátů. Resolving:
+`?view=source&type=play&id=123`, původní `type=recording` zůstává výchozí.
+Položky poskytují `item_kind`, `play_id`, `playback_kind`, `file_name`, `status`,
+`start_ms`, `end_ms` a relativní `duration_ms`. `recording_id` u rozřešeného
+zahrání je aktuální audio zdroj; při ukládání nové položky zahrání se posílá
+pouze `play_id`. Existující položky se dál ukládají přes `{id}`.
+
+Test `VZ2_TEST_SUITE=playlist-plays` ověřuje relativní přehrávání, úpravu
+hranic při zkrácení audia, přednost i nedostupnost výstřižku, odstranění
+zdrojového audia, značek i celé nahrávky, archivovanou skladbu a šedé záznamy.
+Je součástí úplné sady `playlists`; browser režim zůstává `playlists`.
+
 ## Použití
 
 1. **Vybrat playlist** otevře společné seznamy kapely.
@@ -28,11 +75,12 @@ poslech zastaví s možností opakovat Play nebo zvolit další položku.
 
 ## Nasazení
 
-Před aplikací proveď SQL migraci `014_vz2_playlists.sql` v existující databázi
-s migracemi do 013. Přidává dvě InnoDB tabulky; původní data nemění.
-`vz2_preflight.php` ověřuje celkem 19 VZ2 tabulek. Úplný release automaticky
-zahrne nové provozní soubory a přiloží migraci i tento dokument mimo web root.
-Chybějící tabulky endpoint hlásí jako HTTP 503 s označením migrace 014.
+V databázi s migracemi do 013 nejprve proveď `014_vz2_playlists.sql`, která
+přidává dvě InnoDB tabulky. Poté proveď `015_vz2_playlist_plays.sql` pro
+podporu zahrání. Již provedené migrace neopakuj. `vz2_preflight.php` ověřuje
+celkem 19 VZ2 tabulek a nové sloupce položek. Úplný release automaticky
+zahrne provozní soubory a přiloží migrace i tento dokument mimo web root.
+Chybějící tabulky nebo sloupce endpoint hlásí jako HTTP 503 s označením migrací 014 a 015.
 
 ## Sdílené rozhraní pro další části zkušebny
 
@@ -45,18 +93,19 @@ GET nemění data a odpovědi se necachují v HTTP cache.
 | --- | --- |
 | Seznam | GET bez parametrů → `playlists`, `can_edit` |
 | Detail | GET `?id=123` → `playlist` s `revision` a položkami, `can_edit` |
-| Zdroje | GET `?view=sources` → `recordings` (pouze dostupné jednostopé) |
-| Aktuální zdroj | GET `?view=source&id=456` → `recording` nebo null |
+| Zdroje | GET `?view=sources` → `recordings` (dostupné jednostopé nahrávky a zahrání) |
+| Aktuální zdroj | GET `?view=source&type=recording&id=456` nebo `type=play` → `recording` nebo null |
 | Vytvořit | POST `{action:"create",title,description,items}` |
 | Uložit | POST `{action:"save",id,revision,title,description,items}` |
 | Odstranit | POST `{action:"delete",id,revision}` |
 
-POST vyžaduje `X-CSRF-Token`. Nová položka je `{recording_id:456}`, zachovaná
-položka `{id:789}`. ID existující položky se při přesunu nemění a nelze jím
-připojit položku z cizího playlistu. Její nahrávku nelze přepsat: pro jiný zdroj
+POST vyžaduje `X-CSRF-Token`. Nová položka je `{recording_id:456}` nebo
+`{play_id:123}`, zachovaná položka `{id:789}`. ID existující položky se při
+přesunu nemění a nelze jím připojit položku z cizího playlistu. Její vazbu nelze přepsat: pro jiný zdroj
 ji odeber a přidej novou. Pořadí odpovídá poli `items` (max. 500 položek).
-API dovoluje opakování nahrávky jako nové položky s vlastním ID; editor v této
-verzi nabízí každou nahrávku jednou. Nedostupné starší položky lze zachovat.
+API dovoluje opakování zdroje jako nové položky s vlastním ID; editor nabízí
+každou nahrávku či zahrání jednou. Různé úseky jedné nahrávky jsou samostatná
+zahrání a lze je přidat společně. Nedostupné starší položky lze zachovat.
 Uložení bez pole `items` je odmítnuté, aby nemohlo omylem vyprázdnit seznam.
 
 Úpravy probíhají transakčně se společným zápisovým zámkem VZ2, kontrolou
@@ -89,7 +138,7 @@ Snímky testovacího rozhraní ukládá do `_pomocne/artifacts/playlists/`.
 ## Další kroky
 
 Napojení do univerzálního režimu auta a hlavních pracovních ploch je další
-etapa. Stejně tak import z Ladění playlistu, výběr úseků, drag-and-drop řazení
+etapa. Stejně tak import z Ladění playlistu, drag-and-drop řazení
 nebo stahování celého playlistu. Současná verze přehrává celé jednostopé
-nahrávky a ověřuje zdroj online. Zamčený displej a ovládání přes zařízení auta
+nahrávky i zahrání z matice a ověřuje zdroj online. Zamčený displej a ovládání přes zařízení auta
 vyžadují následné ověření na skutečných telefonech.

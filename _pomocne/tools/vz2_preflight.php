@@ -97,8 +97,10 @@ try {
     $names = array_column($tables, 'TABLE_NAME');
     sort($names); sort($expected);
     $details['tables'] = $names;
-    vz2_preflight_report($names === $expected, '19 VZ2 tables (migrations through 014), exact names');
+    vz2_preflight_report($names === $expected, '19 VZ2 tables (migrations through 015), exact names');
     vz2_preflight_report(count($tables)===count($expected) && !array_filter($tables, static fn($table) => $table['ENGINE'] !== 'InnoDB'), 'All VZ2 tables use InnoDB');
+    $playlistColumns=array_column(vz2_rows($db,'SHOW COLUMNS FROM vz2_playlist_items'),'Field');
+    vz2_preflight_report(!array_diff(['item_kind','play_id','file_name_snapshot'],$playlistColumns),'Playlist play references (migration 015)');
     $collectionColumns=array_column(vz2_rows($db,'SHOW COLUMNS FROM vz2_collections'),'Field');
     vz2_preflight_report(!array_diff(['song_description','song_tempos','song_meters'],$collectionColumns),'Song description, tempos and meters (migration 010)');
     $timestampColumns=array_column(vz2_rows($db,'SHOW COLUMNS FROM vz2_timestamps'),'Field');

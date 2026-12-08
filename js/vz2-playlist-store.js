@@ -20,7 +20,12 @@
         list: signal => request({}, null, signal),
         get: (id, signal) => request({ id }, null, signal),
         sources: signal => request({ view: 'sources' }, null, signal),
-        resolve: async (id, signal) => (await request({ view: 'source', id }, null, signal)).recording,
+        resolve: async (item, signal) => {
+            if (typeof item !== 'object') item = { recording_id: item };
+            const type = item.item_kind === 'play' ? 'play' : 'recording';
+            const id = type === 'play' ? item.play_id : item.recording_id;
+            return id ? (await request({ view: 'source', id, type }, null, signal)).recording : null;
+        },
         save: (playlist, signal) => request({}, { ...playlist, action: playlist.id ? 'save' : 'create' }, signal),
         remove: (id, revision) => request({}, { action: 'delete', id, revision })
     };

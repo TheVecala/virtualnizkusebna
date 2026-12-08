@@ -24,7 +24,7 @@ try {
     http_response_code($e->status); echo json_encode(['ok'=>false,'error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     error_log('VZ2 playlists failed: '.$e->getMessage());
-    $migration = $e instanceof mysqli_sql_exception && $e->getCode() === 1146;
+    $migration = $e instanceof mysqli_sql_exception && in_array($e->getCode(), [1146,1054], true);
     http_response_code($migration ? 503 : 500);
-    echo json_encode(['ok'=>false,'error'=>$migration ? 'Playlisty vyžadují databázovou migraci 014.' : 'Playlist se nepodařilo načíst nebo uložit.'], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['ok'=>false,'error'=>$migration ? 'Playlisty vyžadují databázovou migrace 014 a 015.' : 'Playlist se nepodařilo načíst nebo uložit.'], JSON_UNESCAPED_UNICODE);
 }

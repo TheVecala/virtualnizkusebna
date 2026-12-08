@@ -7,17 +7,25 @@
             this.items = []; this.index = -1; this.serial = 0;
             this.phase = 'empty'; this.message = ''; this.wantsPlay = false;
         }
+        bounds() {
+            const item = this.items[this.index];
+            const start = (item?.start_ms || 0) / 1000;
+            const full = Number.isFinite(this.audio?.duration) ? this.audio.duration : (item?.file?.duration_ms ?? item?.duration_ms ?? 0) / 1000;
+            const end = item?.end_ms == null ? full : Math.min(full, item.end_ms / 1000);
+            return { start, end, duration: Math.max(0, end - start) };
+        }
         state() {
+            const bounds = this.bounds();
             return { items: this.items, index: this.index, item: this.items[this.index], phase: this.phase,
                 playing: !!this.audio && !this.audio.paused && !this.audio.ended, wantsPlay: this.wantsPlay,
                 source: this.audioSource ? this.audioSource.local ? 'offline' : 'web' : null,
-                position: this.audio?.currentTime || 0,
-                duration: Number.isFinite(this.audio?.duration) ? this.audio.duration : (this.items[this.index]?.duration_ms || 0) / 1000,
+                position: Math.max(0, Math.min(bounds.duration, (this.audio?.currentTime || 0) - bounds.start)),
+                duration: bounds.duration,
                 message: this.message };
         }
         notify() { this.onChange(this.state()); }
         release() {
-            ++this.serial; this.abort?.abort();
+            ++this.serial; this.abort?.abort(); clearInterval(this.boundaryTimer);
             const audio = this.audio; this.audio = null;
             if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); audio.remove(); }
             this.audioSource?.release(); this.audioSource = null;
@@ -39,10 +47,10 @@
             const live = () => serial === this.serial;
             try {
                 const item = this.items[index];
-                const resolved = item.recording_id ? await this.resolve(item.recording_id, controller.signal) : null;
+                const resolved = await this.resolve(item, controller.signal);
                 if (!live()) return;
                 if (!resolved?.available || !resolved.file?.url) {
-                    this.items[index] = { ...item, available: false, file: null };
+                    this.items[index] = { ...item, ...resolved, status: resolved?.status || 'deleted', available: false, file: null };
                     return this.select(index + direction, this.wantsPlay, direction, skipped + 1);
                 }
                 this.items[index] = { ...item, ...resolved };
@@ -52,16 +60,32 @@
                 const audio = document.createElement('audio');
                 this.audio = audio; audio.preload = 'auto'; audio.setAttribute('playsinline', '');
                 this.host.append(audio);
-                audio.addEventListener('loadedmetadata', () => {
-                    if (!live()) return;
-                    this.phase = 'ready'; this.notify();
-                    if (this.wantsPlay) void this.play();
-                });
-                audio.addEventListener('ended', () => {
-                    if (!live()) return;
+                let finished = false;
+                const finish = () => {
+                    if (!live() || finished || this.phase !== 'ready') return;
+                    finished = true; clearInterval(this.boundaryTimer); audio.pause();
                     if (index + 1 < this.items.length) void this.select(index + 1, true);
                     else { this.phase = 'ended'; this.wantsPlay = false; this.message = 'Playlist dohrál.'; this.notify(); }
+                };
+                const boundary = () => {
+                    if (!live() || this.phase !== 'ready' || !this.wantsPlay || audio.seeking) return;
+                    const { end } = this.bounds();
+                    if (audio.ended || audio.currentTime >= end) finish();
+                };
+                audio.addEventListener('loadedmetadata', () => {
+                    if (!live()) return;
+                    const bounds = this.bounds();
+                    if (bounds.duration <= 0) {
+                        this.items[index] = { ...this.items[index], available: false, status: 'unavailable' };
+                        void this.select(index + direction, this.wantsPlay, direction, skipped + 1); return;
+                    }
+                    audio.currentTime = bounds.start;
+                    this.phase = 'ready'; this.notify();
+                    this.boundaryTimer = setInterval(boundary, 25);
+                    if (this.wantsPlay) void this.play();
                 });
+                audio.addEventListener('ended', boundary);
+                audio.addEventListener('timeupdate', boundary);
                 audio.addEventListener('error', () => {
                     if (!live()) return;
                     this.phase = 'error'; this.wantsPlay = false;
@@ -95,7 +119,13 @@
         toggle() { if (this.wantsPlay || this.state().playing) this.pause(); else void this.play(); }
         next() { if (this.index + 1 < this.items.length) return this.select(this.index + 1, this.wantsPlay || this.state().playing); }
         previous() { if (this.index > 0) return this.select(this.index - 1, this.wantsPlay || this.state().playing, -1); }
-        seek(seconds) { if (this.audio && Number.isFinite(this.audio.duration)) this.audio.currentTime = Math.max(0, Math.min(this.audio.duration, seconds)); }
+        seek(seconds) {
+            if (this.audio && Number.isFinite(this.audio.duration)) {
+                const { start, duration } = this.bounds();
+                this.audio.currentTime = start + Math.max(0, Math.min(duration, seconds));
+                this.notify();
+            }
+        }
         destroy() { this.release(); this.items = []; this.index = -1; this.phase = 'empty'; }
     }
     root.Vz2PlaylistQueue = PlaylistQueue;

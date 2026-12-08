@@ -2,6 +2,14 @@
 
 U každého vydání evidujeme změny pro uživatele, změny databáze a skutečné datum a revizi nasazení pro alfu a betu.
 
+## Připraveno k nasazení — úseky v playlistech
+
+- Playlisty přijímají zahrání z matice se stabilním ID. Přednost má připojený
+  jednostopý výstřižek; jinak se přehrává původní úsek.
+- Posuvník a čas úseku začínají nulou a končí délkou úseku. U souboru je
+  označení varianty. Smazané položky zůstávají šedé a poslech je přeskočí.
+- Vyžaduje migraci `015_vz2_playlist_plays.sql` po 014. Zatím nenasazeno.
+
 ## Připraveno k nasazení — společné playlisty
 
 - Samostatná stránka `playlisty.php` s výběrem a editorem playlistů, spodním
