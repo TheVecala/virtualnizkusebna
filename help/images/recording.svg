@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110">
-  <title>Celá nahrávka zkoušky</title>
+
   <rect x="0" y="0" width="400" height="110" rx="3" fill="#171a16" opacity="1"/>
   <g font-family="system-ui, sans-serif" font-size="13" fill="#e1e4dc">
-    <text x="200" y="20" text-anchor="middle">Celá nahrávka zkoušky</text>
+
     <rect x="21" y="32" width="104" height="51" rx="3" fill="#a8b86b" opacity="0.28"/>
     <rect x="136" y="32" width="132" height="51" rx="3" fill="#7a9fb5" opacity="0.28"/>
     <rect x="282" y="32" width="78" height="51" rx="3" fill="#c6a05a" opacity="0.28"/>
     <path d="M10 58h380" stroke="#52594f"/>
     <path d="M10.0 56v4 M13.7 55v6 M17.5 56v4 M21.2 52v12 M24.9 47v22 M28.6 50v16 M32.4 56v4 M36.1 55v6 M39.8 48v20 M43.5 45v26 M47.3 53v10 M51.0 52v12 M54.7 53v10 M58.4 55v6 M62.2 54v8 M65.9 53v10 M69.6 48v20 M73.3 51v14 M77.1 56v4 M80.8 57v2 M84.5 53v10 M88.2 49v18 M92.0 52v12 M95.7 54v8 M99.4 51v14 M103.1 56v4 M106.9 54v8 M110.6 54v8 M114.3 45v26 M118.0 45v26 M121.8 52v12 M125.5 57v2 M129.2 54v8 M132.9 50v16 M136.7 52v12 M140.4 57v2 M144.1 54v8 M147.8 55v6 M151.6 55v6 M155.3 57v2 M159.0 49v18 M162.7 45v26 M166.5 50v16 M170.2 57v2 M173.9 55v6 M177.6 48v20 M181.4 47v22 M185.1 56v4 M188.8 50v16 M192.5 52v12 M196.3 56v4 M200.0 56v4 M203.7 53v10 M207.5 51v14 M211.2 52v12 M214.9 56v4 M218.6 57v2 M222.4 52v12 M226.1 48v20 M229.8 53v10 M233.5 51v14 M237.3 49v18 M241.0 55v6 M244.7 55v6 M248.4 52v12 M252.2 45v26 M255.9 47v22 M259.6 54v8 M263.3 56v4 M267.1 55v6 M270.8 52v12 M274.5 54v8 M278.2 55v6 M282.0 51v14 M285.7 54v8 M289.4 56v4 M293.1 55v6 M296.9 46v24 M300.6 44v28 M304.3 51v14 M308.0 56v4 M311.8 56v4 M315.5 50v16 M319.2 50v16 M322.9 55v6 M326.7 50v16 M330.4 52v12 M334.1 57v2 M337.8 57v2 M341.6 52v12 M345.3 48v20 M349.0 51v14 M352.7 57v2 M356.5 56v4 M360.2 52v12 M363.9 49v18 M367.6 56v4 M371.4 48v20 M375.1 48v20 M378.8 54v8 M382.5 56v4 M386.3 52v12 M390.0 47v22" fill="none" stroke="#acb3a5" stroke-width="1.25" stroke-linecap="round"/>
-    <text x="73" y="101" text-anchor="middle">Skladba 1</text>
-    <text x="202" y="101" text-anchor="middle">Skladba 2</text>
-    <text x="321" y="101" text-anchor="middle">Skladba 3</text>
+
+
+
   </g>
 </svg>

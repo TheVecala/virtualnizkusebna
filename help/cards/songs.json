@@ -1,0 +1,96 @@
+[
+  {
+    "id": "songs_recordings",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "recordings",
+      "rehearsals"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "song_recordings",
+        "alt": "@image_1_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "song_recordings_select"
+      },
+      {
+        "label": "@link_2",
+        "target": "lyrics_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "songmap_intro"
+      }
+    ]
+  },
+  {
+    "id": "songs_intro",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "workspaces",
+      "lyrics",
+      "song_map"
+    ],
+    "content": [
+      {
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "wave-sine",
+            "title": "@icon_rows_1_items_1_title",
+            "runs": [
+              "@icon_rows_1_items_1_runs_1"
+            ]
+          },
+          {
+            "icon": "file-text",
+            "title": "@icon_rows_1_items_2_title",
+            "runs": [
+              "@icon_rows_1_items_2_runs_1"
+            ]
+          },
+          {
+            "icon": "layout-grid",
+            "title": "@icon_rows_1_items_3_title",
+            "runs": [
+              "@icon_rows_1_items_3_runs_1"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songs_recordings"
+      },
+      {
+        "label": "@link_2",
+        "target": "lyrics_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "songmap_intro"
+      }
+    ]
+  }
+]

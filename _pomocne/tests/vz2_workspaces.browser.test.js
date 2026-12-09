@@ -7,10 +7,10 @@ const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
-const readJson = name => JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'));
-const help = readJson('help/catalog.json');
-help.cards = Object.fromEntries(Object.keys(help.areas).flatMap(area =>
-    readJson('help/cards/' + area + '.json').map(card => [card.id, { ...card, area }])));
+const { execFileSync } = require('node:child_process');
+const help = JSON.parse(execFileSync(process.env.PHP_BIN || 'php', [
+    '-r', 'require "php/inc/card_help.php"; echo card_help_json_for_page();',
+], { cwd: root, encoding: 'utf8' }));
 const config = { csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
 const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
@@ -1395,21 +1395,27 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 await page.setViewportSize({ width, height });
                 await openMain();
                 await go('Další funkce');
+                await go('Poslech a procvičování');
                 await go('Vícestopé nahrávky');
                 const bounds = await dialog.evaluate(n => {
                     const { x, y, width, height } = n.getBoundingClientRect();
-                    const buttons = [...n.querySelectorAll('.card-help-next')].map(b => {
+                    const navigation = n.querySelector('.card-help-navigation');
+                    const buttons = [...navigation.querySelectorAll('.card-help-next')].map(b => {
                         const r = b.getBoundingClientRect();
-                        return { y: r.top, w: r.width, h: r.height, overflow: b.scrollWidth > b.clientWidth };
+                        const arrow = b.querySelector('.ti-chevron-right').getBoundingClientRect();
+                        return { y: r.top, w: r.width, h: r.height, overflow: b.scrollWidth > b.clientWidth,
+                            arrow: arrow.width > 0 && arrow.right <= r.right && arrow.left >= r.left };
                     });
-                    return { x, y, width, height, vw: innerWidth, vh: innerHeight, buttons, overflow: n.scrollWidth > n.clientWidth };
+                    return { x, y, width, height, buttons, divider: getComputedStyle(navigation).borderTopWidth, overflow: n.scrollWidth > n.clientWidth };
                 });
                 assert(bounds.x >= 0 && bounds.y >= 0 && bounds.y + bounds.height <= height && bounds.x + bounds.width <= width);
                 assert(Math.abs(bounds.x - (width - bounds.width) / 2) <= 1 && Math.abs(bounds.y - (height - bounds.height) / 2) <= 1);
                 assert.equal(bounds.width, width >= 440 ? 440 : width - 24);
                 assert.equal(bounds.overflow, false);
                 assert.equal(bounds.buttons.length, 3);
-                for (const b of bounds.buttons) assert(!b.overflow && b.y === bounds.buttons[0].y && b.h === bounds.buttons[0].h && Math.abs(b.w - bounds.buttons[0].w) < 1);
+                assert.equal(bounds.divider, '1px');
+                assert.equal(await dialog.locator('.card-help-next-label').textContent(), 'POKRAČUJ NA');
+                for (const b of bounds.buttons) assert(b.arrow && !b.overflow && b.y === bounds.buttons[0].y && b.h === bounds.buttons[0].h && Math.abs(b.w - bounds.buttons[0].w) < 1);
                 await go('Úvod');
                 await page.keyboard.press('Escape');
             }
@@ -1417,16 +1423,53 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('#player-help').click();
             assert.equal(await title(), help.cards.recordings_player.title);
             await page.keyboard.press('Escape');
-            // Every illustration is reachable from a real card and loads as a local image.
-            for (const card of Object.values(help.cards).filter(card => card.content.some(block => block.type === 'image'))) {
-                await page.evaluate(id => sessionStorage.setItem('vz2:card-help:v1', JSON.stringify([id])), card.id);
-                await openMain();
-                await dialog.locator('img').evaluateAll(async images => { for (const img of images) await img.decode(); });
-                assert(await dialog.locator('img').first().isVisible());
-                await page.keyboard.press('Escape');
+            // Traverse the actual graph using only navigation buttons, with an explicit
+            // visited set so links back to a previously tested card cannot loop.
+            const visited = new Set();
+            async function traverse(id) {
+                visited.add(id);
+                const card = help.cards[id];
+                assert.equal(await title(), card.title);
+                assert.equal(await dialog.locator('.card-help-next').count(), card.links.length);
+                assert.equal(await dialog.locator('.card-help-next .ti-chevron-right').count(), card.links.length);
+                for (const image of await dialog.locator('img').all()) await image.evaluate(img => img.decode());
+                for (const block of card.content) {
+                    if (block.type === 'song_map') {
+                        assert.equal(await dialog.locator('.card-help-map-bars svg').count(), block.sections.reduce((sum, section) => sum + section.bars.length, 0));
+                    }
+                    if (block.type === 'matrix_example') {
+                        assert.equal(await dialog.locator('.card-help-matrix tbody td').count(), 20);
+                    }
+                }
+                for (const link of card.links) {
+                    if (visited.has(link.target)) continue;
+                    await go(link.label);
+                    await traverse(link.target);
+                    await go('Zpět');
+                    assert.equal(await title(), card.title);
+                }
             }
-
+            await openMain();
+            await go('Úvod');
+            await traverse('intro');
+            assert.equal(visited.size, Object.keys(help.cards).length);
+            await page.keyboard.press('Escape');
             await page.setViewportSize({ width: 1440, height: 900 });
+            const contextHelp = async (selector, id) => {
+                await page.locator(selector).click();
+                assert.equal(await title(), help.cards[id].title);
+                await page.keyboard.press('Escape');
+            };
+            await contextHelp('#collection-help[data-card-help=rehearsals]', 'rehearsals_intro');
+            assert(await page.locator('#songmap-help').isHidden());
+            assert(await page.locator('#lyrics-help').isHidden());
+            await switchTo('songs');
+            await contextHelp('#collection-help[data-card-help=songs]', 'songs_intro');
+            await contextHelp('#lyrics-help', 'lyrics_intro');
+            await contextHelp('#songmap-help', 'songmap_intro');
+            await switchTo('history');
+            await contextHelp('#matrix-help', 'matrix_intro');
+            await switchTo('rehearsals');
             await page.locator('.shell-menu > summary').click();
             await page.locator('#show-offline').click();
             await page.locator('#offline-files [data-card-help="offline"]').click();

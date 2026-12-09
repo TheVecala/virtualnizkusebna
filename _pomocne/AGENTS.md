@@ -43,7 +43,7 @@ Tato kontrola není potřeba pro pouhé vysvětlení nebo čtení kódu bez úpr
 
 ## Kartičková nápověda
 
-Při přidání, změně nebo odstranění uživatelské funkce Zkušebny vždy zkontroluj odpovídající kartičky nápovědy. Pokud změna ovlivňuje jejich správnost nebo úplnost, aktualizuj nápovědu v rámci stejné změny. Viz [HELP.md](docs/HELP.md).
+Při přidání, změně nebo odstranění uživatelské funkce Zkušebny vždy zkontroluj odpovídající kartičky nápovědy. Pokud změna ovlivňuje jejich správnost nebo úplnost, aktualizuj nápovědu v rámci stejné změny. Viz [HELP.md](docs/HELP.md). Strukturu, jazyk, ilustrace, prezentaci a navigaci udržuj oddělené. Identifikátory a vazby jsou společné pro všechny jazyky i šablony. Obsah pro jiné zobrazení neduplikuj a navigační prvky definuj ve společné šabloně.
 
 ## Texty v uživatelském rozhraní
 

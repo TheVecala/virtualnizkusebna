@@ -1,0 +1,308 @@
+[
+  {
+    "id": "songmap_intro",
+    "title": "@title",
+    "topics": [
+      "song_map",
+      "bars",
+      "passages"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "song_map",
+        "alt": "@song_map_1_alt",
+        "sections": [
+          {
+            "title": "@song_map_1_sections_1_title",
+            "bars": [
+              "crash",
+              "hihat",
+              "hihat",
+              "fill",
+              "hihat",
+              "hihat",
+              "hihat",
+              "fill"
+            ]
+          },
+          {
+            "title": "@song_map_1_sections_2_title",
+            "bars": [
+              "hihat",
+              "hihat",
+              "hihat",
+              "fill",
+              "hihat",
+              "hihat",
+              "pause",
+              "fill"
+            ]
+          },
+          {
+            "title": "@song_map_1_sections_3_title",
+            "bars": [
+              "crash",
+              "ride",
+              "ride",
+              "fill",
+              "ride",
+              "ride",
+              "pause",
+              "stop"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songmap_symbols"
+      },
+      {
+        "label": "@link_2",
+        "target": "songmap_play"
+      },
+      {
+        "label": "@link_3",
+        "target": "songmap_edit"
+      }
+    ]
+  },
+  {
+    "id": "songmap_symbols",
+    "title": "@title",
+    "topics": [
+      "song_map",
+      "bars",
+      "symbols"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "song_map",
+        "alt": "@song_map_1_alt",
+        "sections": [
+          {
+            "title": "@song_map_1_sections_1_title",
+            "bars": [
+              "hihat",
+              "ride",
+              "fill",
+              "pause",
+              "crash",
+              "stop"
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songmap_pauses"
+      },
+      {
+        "label": "@link_2",
+        "target": "songmap_play"
+      },
+      {
+        "label": "@link_3",
+        "target": "songmap_edit"
+      }
+    ]
+  },
+  {
+    "id": "songmap_pauses",
+    "title": "@title",
+    "topics": [
+      "song_map",
+      "bars",
+      "pause",
+      "stop"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "song_map",
+        "alt": "@song_map_1_alt",
+        "sections": [
+          {
+            "title": "@song_map_1_sections_1_title",
+            "bars": [
+              "pause",
+              "rest",
+              "stop"
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songmap_symbols"
+      },
+      {
+        "label": "@link_2",
+        "target": "songmap_intro"
+      }
+    ]
+  },
+  {
+    "id": "songmap_play",
+    "title": "@title",
+    "topics": [
+      "song_map",
+      "bars",
+      "passages",
+      "practice"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songmap_symbols"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "songmap_edit"
+      }
+    ]
+  },
+  {
+    "id": "songmap_edit",
+    "title": "@title",
+    "topics": [
+      "song_map",
+      "edit",
+      "bars",
+      "passages"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5",
+          {
+            "strong": "@paragraph_1_runs_6_strong"
+          },
+          "@paragraph_1_runs_7"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1",
+          {
+            "strong": "@paragraph_2_runs_2_strong"
+          },
+          "@paragraph_2_runs_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songmap_listen"
+      },
+      {
+        "label": "@link_2",
+        "target": "songmap_symbols"
+      }
+    ]
+  },
+  {
+    "id": "songmap_listen",
+    "title": "@title",
+    "topics": [
+      "song_map",
+      "listen",
+      "bars",
+      "passages"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songmap_edit"
+      },
+      {
+        "label": "@link_2",
+        "target": "songmap_play"
+      }
+    ]
+  }
+]

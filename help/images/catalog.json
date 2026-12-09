@@ -1,0 +1,132 @@
+{
+  "data": {
+    "file": "data.svg",
+    "viewBox": [
+      400,
+      110
+    ],
+    "labels": {
+      "label_1": [
+        12,
+        21,
+        "start"
+      ],
+      "label_2": [
+        12,
+        66,
+        "start"
+      ]
+    }
+  },
+  "recording": {
+    "file": "recording.svg",
+    "viewBox": [
+      400,
+      110
+    ],
+    "labels": {
+      "label_1": [
+        200,
+        20,
+        "middle"
+      ],
+      "label_2": [
+        73,
+        101,
+        "middle"
+      ],
+      "label_3": [
+        202,
+        101,
+        "middle"
+      ],
+      "label_4": [
+        321,
+        101,
+        "middle"
+      ]
+    }
+  },
+  "segment": {
+    "file": "segment.svg",
+    "viewBox": [
+      400,
+      110
+    ],
+    "labels": {
+      "label_1": [
+        200,
+        20,
+        "middle"
+      ],
+      "label_2": [
+        130,
+        101,
+        "middle"
+      ],
+      "label_3": [
+        270,
+        101,
+        "middle"
+      ]
+    }
+  },
+  "tracks": {
+    "file": "tracks.svg",
+    "viewBox": [
+      400,
+      143
+    ],
+    "labels": {
+      "label_1": [
+        18,
+        26,
+        "start"
+      ],
+      "label_2": [
+        18,
+        59,
+        "start"
+      ],
+      "label_3": [
+        18,
+        92,
+        "start"
+      ],
+      "label_4": [
+        18,
+        125,
+        "start"
+      ]
+    }
+  },
+  "song_recordings": {
+    "file": "song_recordings.svg",
+    "viewBox": [
+      400,
+      134
+    ],
+    "labels": {
+      "song": [
+        217,
+        32,
+        "middle"
+      ],
+      "first": [
+        88,
+        108,
+        "middle"
+      ],
+      "second": [
+        217,
+        108,
+        "middle"
+      ],
+      "third": [
+        346,
+        108,
+        "middle"
+      ]
+    }
+  }
+}

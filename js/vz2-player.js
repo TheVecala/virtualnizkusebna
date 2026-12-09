@@ -121,11 +121,7 @@
         $('looper-panel').hidden = mode !== 'looper'; mixer.hidden = mode !== 'mixer';
         $('player-mode').textContent = mode === 'mixer' ? 'Mixér' : mode === 'looper' ? 'Editor' : 'Přehrávač';
         $('mixer-beta').hidden = mode !== 'mixer';
-        const help = $('player-help');
-        const helpLabel = mode === 'mixer' ? 'Nápověda Mixéru' : mode === 'looper' ? 'Nápověda Looperu' : 'Nápověda přehrávače';
-        help.dataset.cardHelp = mode === 'empty' ? 'recordings' : mode;
-        help.setAttribute('aria-label', helpLabel);
-        help.title = helpLabel;
+        window.Vz2CardHelp?.labelContext($('player-help'), mode === 'empty' ? 'recordings' : mode);
         window.Vz2Layout.updatePlayerPosition();
         for (const name of ['player-collapse', 'player-fullscreen', 'player-close']) $(name).disabled = mode === 'empty';
         $('player-collapse').disabled = mode === 'empty' || !!fullscreen;

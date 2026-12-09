@@ -1,18 +1,30 @@
 {
   "intro": "intro",
-  "areas": {
-    "intro": "Začínáme",
-    "recordings": "Běžné nahrávky",
-    "offline": "Offline úložiště",
-    "looper": "Looper",
-    "multitrack": "Vícestopé nahrávky",
-    "mixer": "Mixér"
-  },
+  "areas": [
+    "intro",
+    "recordings",
+    "offline",
+    "looper",
+    "multitrack",
+    "mixer",
+    "songs",
+    "song_recordings",
+    "lyrics",
+    "rehearsals",
+    "matrix",
+    "play_history",
+    "songmap"
+  ],
   "contexts": {
-    "recordings": {"label": "Běžný přehrávač a akce nahrávky", "target": "recordings_player"},
-    "offline": {"label": "Správa souborů v zařízení", "target": "offline_storage"},
-    "looper": {"label": "Editor (Looper)", "target": "looper_intro"},
-    "mixer": {"label": "Mixér", "target": "mixer_intro"},
-    "multitrack": {"label": "Akce vícestopé nahrávky", "target": "multitrack_intro"}
+    "recordings": "recordings_player",
+    "offline": "offline_storage",
+    "looper": "looper_intro",
+    "mixer": "mixer_intro",
+    "multitrack": "multitrack_intro",
+    "songs": "songs_intro",
+    "lyrics": "lyrics_intro",
+    "rehearsals": "rehearsals_intro",
+    "matrix": "matrix_intro",
+    "songmap": "songmap_intro"
   }
 }

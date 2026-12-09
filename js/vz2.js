@@ -54,9 +54,7 @@
         close.setAttribute('aria-label', 'Zavřít akce nahrávky'); close.title = 'Zavřít';
         const help = node('button', undefined, 'card-help-trigger');
         help.type = 'button';
-        help.dataset.cardHelp = recording.kind === 'multitrack' ? 'multitrack' : 'recordings';
-        help.title = 'Nápověda k nahrávce';
-        help.setAttribute('aria-label', help.title);
+        window.Vz2CardHelp?.labelContext(help, recording.kind === 'multitrack' ? 'multitrack' : 'recordings');
         help.setAttribute('aria-haspopup', 'dialog');
         const helpIcon = node('i', undefined, 'ti ti-help-circle');
         helpIcon.setAttribute('aria-hidden', 'true');

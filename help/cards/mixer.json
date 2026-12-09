@@ -1,44 +1,165 @@
 [
   {
     "id": "mixer_intro",
-    "title": "Práce s Mixérem",
-    "topics": ["mixer","multitrack","tracks"],
+    "title": "@title",
+    "topics": [
+      "mixer",
+      "multitrack",
+      "tracks"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["U vícestopé nahrávky stiskni ",{"strong":"Otevřít v Mixéru"}, ". Tlačítko ",{"strong":"Mix"}, " rozbalí ovládání jednotlivých stop."]},
-      {"type":"example", "controls":[{"type":"button", "label":"Otevřít v Mixéru", "icon":"adjustments-horizontal"},{"type":"button", "label":"Mix"}]},
-      {"type":"paragraph", "runs":["U běžné nahrávky nastavuješ hlasitost celého zvuku. V Mixéru si upravíš každý nástroj zvlášť."]}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label",
+            "icon": "adjustments-horizontal"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
     ],
     "links": [
-      {"label":"Hlasitost, Mute a Solo", "target":"mixer_tracks"},
-      {"label":"Offline poslech mixu", "target":"mixer_offline"},
-      {"label":"Vícestopé nahrávky", "target":"multitrack_intro"}
+      {
+        "label": "@link_1",
+        "target": "mixer_tracks"
+      },
+      {
+        "label": "@link_2",
+        "target": "mixer_offline"
+      },
+      {
+        "label": "@link_3",
+        "target": "multitrack_intro"
+      }
     ]
   },
   {
     "id": "mixer_tracks",
-    "title": "Jak upravit jednotlivé stopy?",
-    "topics": ["mixer","tracks","volume","mute","solo"],
+    "title": "@title",
+    "topics": [
+      "mixer",
+      "tracks",
+      "volume",
+      "mute",
+      "solo"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Posuvníkem nastav hlasitost konkrétní stopy. Tlačítkem ",{"strong":"M"}, " ji ztlumíš. Tlačítkem ",{"strong":"S"}, " necháš hrát jen stopy se zapnutým Solo, pokud nejsou ztlumené."]},
-      {"type":"example", "controls":[{"type":"button", "label":"S", "style":"mixer"},{"type":"button", "label":"M", "style":"mixer"},{"type":"range", "label":"Hlasitost stopy", "value":70}], "title":"Ovládání stopy"}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          },
+          {
+            "type": "range",
+            "label": "@example_1_controls_3_label",
+            "value": 70
+          }
+        ],
+        "title": "@example_1_title"
+      }
     ],
     "links": [
-      {"label":"Zpět k Mixéru", "target":"mixer_intro"},
-      {"label":"Objem dat", "target":"multitrack_data"}
+      {
+        "label": "@link_1",
+        "target": "mixer_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_data"
+      }
     ]
   },
   {
     "id": "mixer_offline",
-    "title": "Jak uložit vícestopou sadu?",
-    "topics": ["mixer","multitrack","downloads","offline"],
+    "title": "@title",
+    "topics": [
+      "mixer",
+      "multitrack",
+      "downloads",
+      "offline"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["V Mixéru stiskni ",{"strong":"Podržet v zařízení"}, " a potvrď stažení. Uloží se dostupné stopy sady."]},
-      {"type":"example", "controls":[{"type":"button", "label":"Podržet v zařízení", "icon":"wifi-off"}]},
-      {"type":"paragraph", "runs":["Pokud je uložená jen část stop, u nahrávky uvidíš dutou červenou tečku. Přehrávání mixu využívajícího stopu z internetu spotřebovává data."]}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label",
+            "icon": "wifi-off"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
     ],
     "links": [
-      {"label":"Správa úložiště", "target":"offline_storage"},
-      {"label":"Objem dat", "target":"multitrack_data"}
+      {
+        "label": "@link_1",
+        "target": "offline_storage"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_data"
+      }
     ]
   }
 ]

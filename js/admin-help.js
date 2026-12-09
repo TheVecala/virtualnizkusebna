@@ -1,6 +1,8 @@
 (function () {
     'use strict';
     const { catalog, renderContent, preview } = window.Vz2CardHelp;
+    const { admin } = catalog;
+    const format = (key, values) => admin[key].replace(/\{(\w+)\}/g, (_, key) => values[key]);
     const cards = new Map(Object.entries(catalog.cards));
     const contexts = Object.entries(catalog.contexts);
     const get = id => document.getElementById(id);
@@ -16,7 +18,7 @@
         return node;
     }
     function cardLink(id, label) {
-        if (!cards.has(id)) return el('span', label + ' · kartička chybí');
+        if (!cards.has(id)) return el('span', label + ' · ' + admin.missing_card);
         const link = button(label, () => showDetail(id));
         link.className = 'card-help-detail-link';
         return link;
@@ -25,7 +27,7 @@
         const section = el('section');
         section.append(el('h3', title));
         if (!rows.length) {
-            section.append(el('p', 'Žádné.'));
+            section.append(el('p', admin.empty));
             return section;
         }
         const list = el('ul');
@@ -45,8 +47,8 @@
         heading.tabIndex = -1;
         const metadata = el('dl');
         for (const [label, value] of [
-            ['ID', card.id], ['Oblast', catalog.areas[card.area] || card.area],
-            ['Tematické štítky', card.topics.join(', ')], ['Zdrojový soubor', card.file],
+            [admin.id, card.id], [admin.area, catalog.areas[card.area] || card.area],
+            [admin.topics, card.topics.join(', ')], [admin.source, card.file], [admin.translation, catalog.localeFile],
         ]) {
             metadata.append(el('dt', label), el('dd', value));
         }
@@ -57,9 +59,9 @@
         const incoming = catalog.incoming[id].map(link => cardLink(link.source, cards.get(link.source).title + ' → „' + link.label + '“'));
         const outgoing = card.links.map(link => cardLink(link.target, '„' + link.label + '“ → ' + (cards.get(link.target)?.title || link.target)));
         const entries = contexts.filter(([, entry]) => entry.target === id).map(([key, entry]) => entry.label + ' (' + key + ')');
-        if (id === catalog.intro) entries.unshift('Hlavní nápověda');
-        detail.replaceChildren(heading, metadata, body, button('Otevřít modální náhled', () => preview(id)),
-            linkList('Příchozí vazby', incoming), linkList('Odchozí vazby', outgoing), linkList('Vstupní body', entries));
+        if (id === catalog.intro) entries.unshift(admin.main);
+        detail.replaceChildren(heading, metadata, body, button(admin.preview, () => preview(id)),
+            linkList(admin.incoming, incoming), linkList(admin.outgoing, outgoing), linkList(admin.entries, entries));
         detail.hidden = false;
         heading.focus();
     }
@@ -89,7 +91,7 @@
         details.append(el('summary', label));
         details.addEventListener('toggle', () => {
             if (!details.open || details.childElementCount > 1) return;
-            details.append(cardLink(id, 'Detail kartičky'));
+            details.append(cardLink(id, admin.detail));
             const children = el('ul');
             const ancestors = new Set([id]);
             for (let ancestor = parent.get(id); ancestor; ancestor = parent.get(ancestor.id)) ancestors.add(ancestor.id);
@@ -101,7 +103,7 @@
                     child.append(branch(link.target, title));
                 } else {
                     child.append(cardLink(link.target, title));
-                    if (target) child.append(el('small', ancestors.has(link.target) ? ' · cyklus' : ' · odkaz na kartičku'));
+                    if (target) child.append(el('small', ancestors.has(link.target) ? ' · ' + admin.cycle : ' · ' + admin.reference));
                 }
                 children.append(child);
             }
@@ -111,8 +113,8 @@
     }
     const tree = get('help-tree');
     if (cards.has(catalog.intro)) tree.append(branch(catalog.intro, cards.get(catalog.intro).title));
-    else tree.append(el('p', 'Úvodní kartička chybí.'));
-    tree.append(el('h2', 'Kontextové vstupy'));
+    else tree.append(el('p', admin.missing_intro));
+    tree.append(el('h2', admin.contexts));
     const renderedRoots = new Set([catalog.intro]);
     for (const [, entry] of contexts) {
         const label = entry.label + ' → ' + (cards.get(entry.target)?.title || entry.target);
@@ -123,12 +125,12 @@
             const row = el('div');
             row.className = 'card-help-context-row';
             row.append(cardLink(entry.target, label));
-            if (cards.has(entry.target)) row.append(el('small', ' · odkaz na kartičku'));
+            if (cards.has(entry.target)) row.append(el('small', ' · ' + admin.reference));
             tree.append(row);
         }
     }
 
-    const fold = text => text.toLocaleLowerCase('cs').normalize('NFD').replace(/\p{M}/gu, '');
+    const fold = text => text.toLocaleLowerCase(catalog.language).normalize('NFD').replace(/\p{M}/gu, '');
     const strings = value => {
         if (typeof value === 'string') return [value];
         if (value && typeof value === 'object') return Object.entries(value)
@@ -161,8 +163,8 @@
             }
             groups.append(section);
         }
-        if (!count) groups.append(el('p', 'Žádná kartička neodpovídá filtru.'));
-        get('help-count').textContent = 'Zobrazeno ' + count + ' z ' + cards.size + ' kartiček.';
+        if (!count) groups.append(el('p', admin.no_matches));
+        get('help-count').textContent = format('count', { count, total: cards.size });
     }
     get('help-filter').addEventListener('input', renderList);
     renderList();
@@ -177,11 +179,11 @@
     }
 
     const { errors, warnings, fileCount } = catalog;
-    get('help-check-summary').textContent = 'Kontrola konzistence · ' + errors.length + ' chyb · ' + warnings.length + ' upozornění';
+    get('help-check-summary').textContent = format('summary', { errors: errors.length, warnings: warnings.length });
     if (errors.length || warnings.length) get('help-check-summary').parentElement.open = true;
     const checks = get('help-check-results');
-    checks.append(el('p', 'Zkontrolováno ' + fileCount + ' JSON souborů a ' + cards.size + ' kartiček.'));
-    if (errors.length) checks.append(linkList('Chyby', errors));
-    if (warnings.length) checks.append(linkList('Upozornění', warnings));
-    if (!errors.length && !warnings.length) checks.append(el('p', 'Všechny strukturální kontroly prošly.'));
+    checks.append(el('p', format('checked', { files: fileCount, cards: cards.size })));
+    if (errors.length) checks.append(linkList(admin.errors, errors));
+    if (warnings.length) checks.append(linkList(admin.warnings, warnings));
+    if (!errors.length && !warnings.length) checks.append(el('p', admin.passed));
 }());

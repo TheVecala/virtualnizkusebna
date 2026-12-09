@@ -1,44 +1,151 @@
 [
   {
     "id": "looper_intro",
-    "title": "Procvičování v Looperu",
-    "topics": ["looper","practice","playback"],
+    "title": "@title",
+    "topics": [
+      "looper",
+      "practice",
+      "playback"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Looper najdeš pod tlačítkem ",{"strong":"Otevřít v editoru"}, " u běžné nahrávky. Přeskoč rovnou na vybranou část a pusť si ji ve smyčce, když ji chceš procvičit."]},
-      {"type":"example", "controls":[{"type":"button", "label":"Otevřít v editoru", "style":"recording"},{"type":"button", "label":"Smyčka", "icon":"repeat"}]}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label",
+            "icon": "repeat"
+          }
+        ]
+      }
     ],
     "links": [
-      {"label":"Výběr úseku", "target":"looper_select"},
-      {"label":"Opakované přehrávání", "target":"looper_repeat"},
-      {"label":"Vytváření úseků", "target":"recordings_create_segment"}
+      {
+        "label": "@link_1",
+        "target": "looper_select"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_repeat"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_create_segment"
+      }
     ]
   },
   {
     "id": "looper_select",
-    "title": "Jak vybrat úsek v Looperu?",
-    "topics": ["looper","segments","waveform"],
+    "title": "@title",
+    "topics": [
+      "looper",
+      "segments",
+      "waveform"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Přepni Editor na ",{"strong":"úseky"}, " a vyber označený úsek na časové ose. V pohledu ",{"strong":"značky"}, " se můžeš kliknutím na křivku posunout na vybraný čas."]},
-      {"type":"example", "controls":[{"type":"button", "label":"značky"},{"type":"button", "label":"úseky"}]},
-      {"type":"image", "file":"segment.svg", "alt":"Označený úsek na zvukové křivce s vyznačeným začátkem a koncem."}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "segment"
+      }
     ],
     "links": [
-      {"label":"Pustit úsek dokola", "target":"looper_repeat"},
-      {"label":"Jak úsek vytvořit?", "target":"recordings_create_segment"}
+      {
+        "label": "@link_1",
+        "target": "looper_repeat"
+      },
+      {
+        "label": "@link_2",
+        "target": "recordings_create_segment"
+      }
     ]
   },
   {
     "id": "looper_repeat",
-    "title": "Jak opakovat vybraný úsek?",
-    "topics": ["looper","looping","timestamp_playback"],
+    "title": "@title",
+    "topics": [
+      "looper",
+      "looping",
+      "timestamp_playback"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Otevři seznam časových značek. U úseku s vyplněným začátkem a koncem stiskni ",{"strong":"Smyčka"}, ". Po dosažení konce začne hrát znovu od začátku úseku."]},
-      {"type":"example", "controls":[{"type":"button", "label":"Smyčka", "icon":"repeat"}]},
-      {"type":"paragraph", "runs":["Stejná ikona v horní liště přehrávače zapíná opakování celé nahrávky."]}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label",
+            "icon": "repeat"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
     ],
     "links": [
-      {"label":"Výběr úseku", "target":"looper_select"},
-      {"label":"Zpět k Editoru", "target":"looper_intro"}
+      {
+        "label": "@link_1",
+        "target": "looper_select"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      }
     ]
   }
 ]

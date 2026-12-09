@@ -1,43 +1,113 @@
 [
   {
     "id": "multitrack_intro",
-    "title": "Co je vícestopá nahrávka?",
-    "topics": ["multitrack","mixer","tracks"],
+    "title": "@title",
+    "topics": [
+      "multitrack",
+      "mixer",
+      "tracks"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Jednotlivé nástroje jsou zaznamenané v samostatných zvukových stopách. V Mixéru můžeš měnit jejich hlasitost nebo je úplně vypnout."]},
-      {"type":"image", "file":"tracks.svg", "alt":"Čtyři samostatné zvukové křivky: Bicí, Basa, Kytara a Zpěv."}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "tracks"
+      }
     ],
     "links": [
-      {"label":"Práce s Mixérem", "target":"mixer_intro"},
-      {"label":"Objem dat", "target":"multitrack_data"},
-      {"label":"Uchovávání nahrávek", "target":"multitrack_retention"}
+      {
+        "label": "@link_1",
+        "target": "mixer_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_data"
+      },
+      {
+        "label": "@link_3",
+        "target": "multitrack_retention"
+      }
     ]
   },
   {
     "id": "multitrack_data",
-    "title": "Pozor na spotřebu dat",
-    "topics": ["multitrack","mobile_data","downloads"],
+    "title": "@title",
+    "topics": [
+      "multitrack",
+      "mobile_data",
+      "downloads"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Vícestopá nahrávka obsahuje několik zvukových souborů místo jednoho. Na přenos potřebuje víc dat než běžná nahrávka. Používej přednostně ",{"strong":"Wi-Fi"}, "."]},
-      {"type":"image", "file":"data.svg", "alt":"Běžná nahrávka: jeden blok. Vícestopá nahrávka s osmi stopami: osm bloků."},
-      {"type":"paragraph", "runs":["Ilustrační porovnání při stejné velikosti jednotlivých stop."]}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "data"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
     ],
     "links": [
-      {"label":"Offline úložiště", "target":"mixer_offline"},
-      {"label":"Uchovávání nahrávek", "target":"multitrack_retention"}
+      {
+        "label": "@link_1",
+        "target": "mixer_offline"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_retention"
+      }
     ]
   },
   {
     "id": "multitrack_retention",
-    "title": "Vícestopé nahrávky nejsou archiv",
-    "topics": ["multitrack","retention","storage"],
+    "title": "@title",
+    "topics": [
+      "multitrack",
+      "retention",
+      "storage"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Vícestopé nahrávky slouží hlavně k aktuální práci se skladbami, procvičování a přípravě mixů."]},
-      {"type":"paragraph", "runs":["Kvůli objemu dat se všechny sady na server dlouhodobě nevejdou. Starší vícestopé nahrávky mohou být odstraněny."]}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
     ],
     "links": [
-      {"label":"Běžné nahrávky", "target":"recordings_full"},
-      {"label":"Práce s Mixérem", "target":"mixer_intro"}
+      {
+        "label": "@link_1",
+        "target": "recordings_full"
+      },
+      {
+        "label": "@link_2",
+        "target": "mixer_intro"
+      }
     ]
   }
 ]

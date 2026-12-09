@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110">
-  <title>Ilustrační porovnání velikosti nahrávek</title>
+
   <rect x="0" y="0" width="400" height="110" rx="3" fill="#171a16" opacity="1"/>
   <g font-family="system-ui, sans-serif" font-size="13" fill="#e1e4dc">
-    <text x="12" y="21" text-anchor="start">Běžná nahrávka</text>
+
     <rect x="12" y="28" width="40" height="13" rx="3" fill="#a8b86b" opacity="1"/>
-    <text x="12" y="66" text-anchor="start">Vícestopá nahrávka – 8 stop</text>
+
     <rect x="12" y="74" width="40" height="13" rx="3" fill="#a8b86b" opacity="1"/>
     <rect x="59" y="74" width="40" height="13" rx="3" fill="#a8b86b" opacity="1"/>
     <rect x="106" y="74" width="40" height="13" rx="3" fill="#a8b86b" opacity="1"/>

@@ -1,61 +1,202 @@
 [
   {
     "id": "recordings_player",
-    "title": "Běžný přehrávač",
-    "topics": ["recordings","playback","audio_source"],
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "playback",
+      "audio_source"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["V seznamu nahrávek stačí stisknout přehrávání. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",{"strong":"Otevřít v editoru"}, "."]},
-      {"type":"example", "controls":[{"type":"button", "label":"Otevřít v editoru", "style":"recording"}]},
-      {"type":"paragraph", "runs":["Zelená tečka u názvu ti ukáže, že máš nahrávku po ruce v zařízení."]}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
     ],
     "links": [
-      {"label":"Zdroj přehrávání", "target":"intro"},
-      {"label":"Nahrávky zkoušek", "target":"recordings_full"},
-      {"label":"Looper", "target":"looper_intro"}
+      {
+        "label": "@link_1",
+        "target": "intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "recordings_full"
+      },
+      {
+        "label": "@link_3",
+        "target": "looper_intro"
+      }
     ]
   },
   {
     "id": "recordings_full",
-    "title": "Jedna nahrávka, více skladeb",
-    "topics": ["recordings","rehearsals","segments"],
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "rehearsals",
+      "segments"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Zkouška se ukládá jako souvislá nahrávka. Jednotlivé skladby označíš pomocí úseků, aniž bys původní nahrávku rozstříhal."]},
-      {"type":"image", "file":"recording.svg", "alt":"Celá nahrávka zkoušky. Na jedné křivce jsou tři různě dlouhé skladby, mezi nimi krátké mezery."}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "recording"
+      }
     ],
     "links": [
-      {"label":"Přehrávání úseků", "target":"recordings_segments"},
-      {"label":"Stahování", "target":"offline_full_recording"},
-      {"label":"Vytváření úseků", "target":"recordings_create_segment"}
+      {
+        "label": "@link_1",
+        "target": "recordings_segments"
+      },
+      {
+        "label": "@link_2",
+        "target": "offline_full_recording"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_create_segment"
+      }
     ]
   },
   {
     "id": "recordings_segments",
-    "title": "Co je úsek nahrávky?",
-    "topics": ["recordings","segments","playback"],
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "segments",
+      "playback"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Úsek je označený začátek a konec určité části nahrávky. Odkazuje na původní zvukový soubor."]},
-      {"type":"paragraph", "runs":["Při přehrávání úseku posloucháš jen vybranou část nahrávky."]},
-      {"type":"image", "file":"segment.svg", "alt":"Olivově zvýrazněný úsek má svislé hranice Začátek a Konec. Křivka pokračuje po obou stranách."}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "segment"
+      }
     ],
     "links": [
-      {"label":"Stažení nahrávky", "target":"offline_full_recording"},
-      {"label":"Looper", "target":"looper_intro"},
-      {"label":"Celá zkouška", "target":"recordings_full"}
+      {
+        "label": "@link_1",
+        "target": "offline_full_recording"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_full"
+      }
     ]
   },
   {
     "id": "recordings_create_segment",
-    "title": "Jak označit úsek skladby?",
-    "topics": ["recordings","segments","timestamp_editor"],
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "segments",
+      "timestamp_editor"
+    ],
     "content": [
-      {"type":"paragraph", "runs":["Otevři nahrávku v editoru. Zvol ",{"strong":"skladba"}, " nebo v seznamu značek vyber ",{"strong":"Přidat značku"}, " a založ úsek."]},
-      {"type":"paragraph", "runs":["Nastav přehrávač na začátek skladby a klikni na ",{"strong":"vložit začátek"}, ". Totéž udělej pro konec."]},
-      {"type":"example", "controls":[{"type":"button", "label":"vložit začátek"},{"type":"button", "label":"vložit konec"},{"type":"button", "label":"uložit"}]},
-      {"type":"paragraph", "runs":["Vyber skladbu a stiskni ",{"strong":"uložit"}, ". Uloží se časy úseku. Zvukový soubor zůstane beze změny."]}
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1",
+          {
+            "strong": "@paragraph_2_runs_2_strong"
+          },
+          "@paragraph_2_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_3_label"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_3_runs_1",
+          {
+            "strong": "@paragraph_3_runs_2_strong"
+          },
+          "@paragraph_3_runs_3"
+        ]
+      }
     ],
     "links": [
-      {"label":"Co je úsek?", "target":"recordings_segments"},
-      {"label":"Procvičování úseku", "target":"looper_repeat"}
+      {
+        "label": "@link_1",
+        "target": "recordings_segments"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_repeat"
+      }
     ]
   }
 ]

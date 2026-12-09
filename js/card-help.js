@@ -3,6 +3,7 @@
     const data = document.getElementById('card-help-data');
     if (!data?.textContent.trim()) return;
     const catalog = JSON.parse(data.textContent);
+    const { ui } = catalog;
     const cards = new Map(Object.entries(catalog.cards));
     const contexts = new Map(Object.entries(catalog.contexts));
     const storageKey = 'vz2:card-help:v1';
@@ -42,8 +43,7 @@
             play.dataset.playSource = control.source;
             return play;
         }
-        const style = { recording: 'recording-text-action', mixer: 'mt-channel-button' }[control.style] || '';
-        return button(control.label, 'card-help-control ' + style, control.icon);
+        return button(control.label, 'card-help-control', control.icon);
     }
     function example(block) {
         const row = el('div', 'card-help-example');
@@ -59,6 +59,77 @@
         }
         return row;
     }
+    function svgElement(tag, attributes) {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+        return node;
+    }
+    function illustration(block) {
+        const art = catalog.art[block.art];
+        const host = el('div', 'card-help-art');
+        const image = el('img', 'card-help-image');
+        image.src = 'help/images/' + art.file;
+        image.alt = block.alt;
+        host.append(image);
+        if (art.labels.length) {
+            const overlay = svgElement('svg', { viewBox: '0 0 ' + art.viewBox.join(' '), 'aria-hidden': 'true' });
+            for (const { x, y, anchor, label } of art.labels) {
+                const text = svgElement('text', { x, y, 'text-anchor': anchor });
+                text.textContent = label;
+                overlay.append(text);
+            }
+            host.append(overlay);
+        }
+        return host;
+    }
+    function iconRows(block) {
+        const group = el('div', block.type === 'comparison' ? 'card-help-comparison' : 'card-help-icon-rows');
+        for (const item of block.items) {
+            const row = el('div', 'card-help-icon-row');
+            const copy = el('div');
+            copy.append(el('strong', null, item.title), item.runs ? paragraph(item.runs) : el('p', null, item.caption));
+            row.append(icon(item.icon), copy);
+            group.append(row);
+        }
+        return group;
+    }
+    function matrixExample(block) {
+        const table = el('table', 'card-help-matrix');
+        const header = table.createTHead().insertRow();
+        for (const name of [block.axis, ...block.rehearsals]) {
+            const cell = el('th', null, name);
+            cell.scope = 'col';
+            header.append(cell);
+        }
+        const body = table.createTBody();
+        block.songs.forEach((name, index) => {
+            const row = body.insertRow();
+            const title = el('th', null, name);
+            title.scope = 'row';
+            row.append(title);
+            for (const count of block.counts[index]) {
+                row.insertCell().append(el('span', count ? 'card-help-matrix-count' : 'card-help-matrix-empty', count || '—'));
+            }
+        });
+        return table;
+    }
+    function mapExample(block) {
+        const map = el('div', 'card-help-map');
+        map.setAttribute('role', 'img');
+        map.setAttribute('aria-label', block.alt);
+        const meter = { numerator: 4, denominator: 4, groups: [1, 1, 1, 1] };
+        for (const section of block.sections) {
+            const bars = el('div', 'card-help-map-bars');
+            for (const symbol of section.bars) {
+                const mark = { fill: { unit: 4, state: 'fill' }, pause: { unit: 3, state: 'pause' }, crash: { unit: 1, crash: true } }[symbol];
+                const kind = { stop: 'stop', rest: 'pause' }[symbol] || 'rhythm';
+                bars.append(window.Vz2SongMapSvg.render({ kind, base: symbol === 'ride' ? 'ride' : 'hihat', meter, marks: mark ? [mark] : [] }));
+            }
+            map.append(el('div', 'card-help-map-title', section.title), bars);
+        }
+        return map;
+    }
+
     function renderContent(card) {
         const body = el('div', 'card-help-content');
         for (const block of card.content) {
@@ -75,13 +146,19 @@
                 case 'example':
                     body.append(example(block));
                     break;
-                case 'image': {
-                    const image = el('img', 'card-help-image');
-                    image.src = 'help/images/' + block.file;
-                    image.alt = block.alt;
-                    body.append(image);
+                case 'image':
+                    body.append(illustration(block));
                     break;
-                }
+                case 'icon_rows':
+                case 'comparison':
+                    body.append(iconRows(block));
+                    break;
+                case 'matrix_example':
+                    body.append(matrixExample(block));
+                    break;
+                case 'song_map':
+                    body.append(mapExample(block));
+                    break;
                 case 'download_flow': {
                     const flow = el('div', 'card-help-flow');
                     flow.append(icon('file-download'), icon('arrow-right'));
@@ -93,7 +170,7 @@
                         row.append(play, entry);
                         rows.append(row);
                     }
-                    flow.setAttribute('aria-label', 'Jedním stažením získáš tyto skladby');
+                    flow.setAttribute('aria-label', ui.download_flow);
                     flow.setAttribute('role', 'group');
                     flow.append(rows);
                     body.append(flow);
@@ -104,39 +181,60 @@
         return body;
     }
 
-    let dialog, heading, topic, content, nav, back, home;
-    let history = [], preview = false;
-    function save() {
-        if (preview) return;
-        try { sessionStorage.setItem(storageKey, JSON.stringify(history)); } catch (_) { /* Storage is optional. */ }
+    function createNavigation(hasCard, intro) {
+        let path = [], preview = false;
+        function save() {
+            if (preview) return;
+            try { sessionStorage.setItem(storageKey, JSON.stringify(path)); } catch (_) { /* Storage is optional. */ }
+        }
+        function restore() {
+            try {
+                const stored = JSON.parse(sessionStorage.getItem(storageKey));
+                if (Array.isArray(stored) && stored.length && stored.every(hasCard)) return stored;
+            } catch (_) { /* A missing or unreadable history starts at the intro. */ }
+            return [intro];
+        }
+        return {
+            get current() { return path.at(-1); },
+            get canGoBack() { return path.length > 1; },
+            open(id, isPreview) {
+                preview = isPreview;
+                path = id === undefined ? restore() : [hasCard(id) ? id : intro];
+                save();
+            },
+            visit(id) {
+                if (!hasCard(id)) return;
+                path.push(id);
+                save();
+            },
+            back() {
+                if (path.length > 1) path.pop();
+                save();
+            },
+            home() {
+                path = [intro];
+                save();
+            },
+        };
     }
-    function restore() {
-        try {
-            const stored = JSON.parse(sessionStorage.getItem(storageKey));
-            if (Array.isArray(stored) && stored.length && stored.every(id => cards.has(id))) return stored;
-        } catch (_) { /* A missing or unreadable history starts at the intro. */ }
-        return [catalog.intro];
-    }
-    function navigate(id) {
-        if (!cards.has(id)) return;
-        history.push(id);
-        save();
-        render();
-    }
+
+    const history = createNavigation(id => cards.has(id), catalog.intro);
+    let dialog, heading, topic, content, nav, navigation, back, home;
     function render() {
-        const card = cards.get(history.at(-1));
-        heading.textContent = card?.title || 'Nápověda není dostupná';
+        const card = cards.get(history.current);
+        heading.textContent = card?.title || ui.unavailable;
         topic.textContent = card && catalog.areas[card.area] && card.area !== 'intro' ? ' · ' + catalog.areas[card.area] : '';
-        content.replaceChildren(card ? renderContent(card) : el('p', null, 'Úvodní kartičku se nepodařilo načíst.'));
+        content.replaceChildren(card ? renderContent(card) : el('p', null, ui.missing_intro));
         nav.replaceChildren();
         for (const link of card?.links.slice(0, 3) || []) {
             if (!cards.has(link.target)) continue;
-            const next = button(link.label, 'card-help-next');
-            next.onclick = () => navigate(link.target);
+            const next = button('', 'card-help-next');
+            next.append(el('span', null, link.label), icon('chevron-right'));
+            next.onclick = () => { history.visit(link.target); render(); };
             nav.append(next);
         }
-        nav.hidden = !nav.childElementCount;
-        back.disabled = history.length < 2;
+        navigation.hidden = !nav.childElementCount;
+        back.disabled = !history.canGoBack;
         home.disabled = !cards.has(catalog.intro);
         dialog.scrollTop = 0;
         if (dialog.open) heading.focus({ preventScroll: true });
@@ -149,10 +247,10 @@
         const bar = el('div', 'card-help-bar');
         topic = el('span', 'card-help-topic');
         const label = el('div', 'card-help-label');
-        label.append(icon('help-circle'), 'Nápověda', topic);
+        label.append(icon('help-circle'), ui.help, topic);
         const close = button('', 'card-help-close', 'x');
-        close.setAttribute('aria-label', 'Zavřít nápovědu');
-        close.title = 'Zavřít nápovědu';
+        close.setAttribute('aria-label', ui.close);
+        close.title = ui.close;
         close.onclick = () => dialog.close();
         bar.append(label, close);
         heading = el('h2');
@@ -160,24 +258,18 @@
         heading.tabIndex = -1;
         content = el('div', 'card-help-card');
         nav = el('div', 'card-help-links');
-        nav.setAttribute('role', 'group');
-        nav.setAttribute('aria-label', 'Další kartičky');
+        navigation = el('nav', 'card-help-navigation');
+        navigation.setAttribute('aria-labelledby', 'card-help-next-label');
+        const nextLabel = el('p', 'card-help-next-label', ui.continue);
+        nextLabel.id = 'card-help-next-label';
+        navigation.append(nextLabel, nav);
         const bottom = el('div', 'card-help-bottom');
-        back = button('Zpět', null, 'arrow-left');
-        home = button('Úvod', null, 'home');
-        back.onclick = () => {
-            if (history.length < 2) return;
-            history.pop();
-            save();
-            render();
-        };
-        home.onclick = () => {
-            history = [catalog.intro];
-            save();
-            render();
-        };
+        back = button(ui.back, null, 'arrow-left');
+        home = button(ui.home, null, 'home');
+        back.onclick = () => { history.back(); render(); };
+        home.onclick = () => { history.home(); render(); };
         bottom.append(back, home);
-        dialog.append(bar, heading, content, nav, bottom);
+        dialog.append(bar, heading, content, navigation, bottom);
         // Keep shortcut handlers and click-away handlers of the underlying UI out of this dialog.
         // Let the browser handle Escape and restore focus to the opener.
         dialog.addEventListener('keydown', event => event.stopPropagation());
@@ -186,9 +278,7 @@
     }
     function open(id, isPreview = false) {
         if (dialog?.open) return;
-        preview = isPreview;
-        history = id === undefined ? restore() : [cards.has(id) ? id : catalog.intro];
-        save();
+        history.open(id, isPreview);
         render();
         dialog.showModal();
         dialog.scrollTop = 0;
@@ -197,7 +287,16 @@
     function openContext(key) {
         open(contexts.get(key)?.target || catalog.intro);
     }
+    function labelContext(trigger, key) {
+        const label = ui.context.replace('{area}', contexts.get(key)?.label || ui.help);
+        trigger.dataset.cardHelp = key;
+        trigger.title = label;
+        trigger.setAttribute('aria-label', label);
+    }
     createDialog();
+    document.querySelectorAll('button[data-card-help]:not([data-card-help=""])').forEach(trigger => {
+        labelContext(trigger, trigger.dataset.cardHelp);
+    });
     document.addEventListener('click', event => {
         const trigger = event.target.closest('button[data-card-help]');
         if (!trigger) return;
@@ -210,6 +309,7 @@
     });
     window.Vz2CardHelp = {
         openContext,
+        labelContext,
         ...(data.dataset.admin !== undefined ? { catalog, renderContent, preview: id => open(id, true) } : {})
     };
 }());

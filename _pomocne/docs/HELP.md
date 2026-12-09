@@ -2,83 +2,67 @@
 
 Hlavní nápovědu otevřeš z nabídky Zkušebny. Kontextové otazníky otevírají tematické kartičky. Odkazy tvoří síť, takže jedna kartička může být dostupná z více míst.
 
-## Soubory a architektura
+## Vrstvy a soubory
 
-| Soubor | Úloha |
+| Vrstva | Soubory a odpovědnost |
 | --- | --- |
-| `help/catalog.json` | ID úvodu, názvy oblastí a mapa kontextových vstupů |
-| `help/cards/<oblast>.json` | Obsah kartiček v jedné oblasti |
-| `help/images/` | Lokální ilustrace |
-| `php/inc/card_help.php` | Načtení JSON, strukturální kontrola a předání katalogu stránce |
-| `js/card-help.js`, `css/card-help.css` | Společný dialog, historie a vykreslování obsahu |
-| `admin-help.php`, `js/admin-help.js`, `css/admin-help.css` | Přehled přístupný administrátorům |
-| `_pomocne/tools/check_help.php` | Stejná kontrola spustitelná z terminálu |
+| Struktura | `help/catalog.json` obsahuje úvodní ID, oblasti a kontexty. `help/cards/<oblast>.json` určuje ID kartiček, vazby, typy komponent, tematické štítky a ID ilustrací. |
+| Jazyk a obsah | `help/locales/cs.json` drží české nadpisy, text, popisky odkazů, alternativní texty, popisky ilustrací a texty rozhraní. |
+| Grafické podklady | `help/images/` obsahuje obrázky bez textu. `help/images/catalog.json` přiřazuje ilustracím soubory, rozměry a pozice popisků. Mapa skladby používá vykreslování symbolů z `js/vz2-song-map-svg.js`. |
+| Načtení a kontrola | `php/inc/card_help.php` spojí strukturu, vybraný jazyk a grafické podklady do katalogu pro stránku. Stejnou kontrolu spouští `_pomocne/tools/check_help.php`. |
+| Prezentace | `js/card-help.js` vykresluje obsah i modální šablonu. `css/card-help.css` určuje vzhled. Čtyři části dialogu a hlavní šipky vytváří společná šablona. |
+| Navigace | Stav a operace nad historií jsou v `createNavigation` v `js/card-help.js`. Modul pracuje s ID a nezná DOM ani obsah kartiček. |
+| Administrace | `admin-help.php`, `js/admin-help.js` a `css/admin-help.css` zobrazují stejný lokalizovaný katalog a používají stejný vykreslovač obsahu i náhled. |
 
-PHP při vykreslení stránky předá katalog jako neaktivní JSON. Obsah se zobrazuje v jediném nativním dialogu pomocí DOM API. Texty jsou textové uzly a grafika načítá soubory v `help/images/`. Pro otevření se neposílá požadavek na audio ani na přehrávač. Stažené audio a historie nápovědy mají samostatná úložiště.
+PHP předá katalog jako neaktivní JSON. Vykreslovač používá textové uzly a známé typy komponent. Otevření nápovědy nenačítá audio. Historie se ukládá do `sessionStorage` pod stávajícím klíčem `vz2:card-help:v1`. Zpět odebere poslední ID. Úvod nahradí historii jediným úvodním ID. Kontextový vstup začne vlastní procházení a administrátorský náhled zůstává v paměti dialogu. Chybějící ID v uložené historii vrátí uživatele na úvod.
 
-Navigace běžné nápovědy používá `sessionStorage` pod klíčem `vz2:card-help:v1`. Hodnotou je pole ID v pořadí návštěv. Kontextový vstup začne novou historii. Úvod nastaví historii na začátek a Zpět odebere poslední navštívené ID. Po obnovení stránky se stav načte při příštím otevření hlavní nápovědy. Pokud je uložená historie neplatná nebo některé ID zmizelo, použije se úvod. Náhled v administraci má samostatnou historii v paměti dialogu a při každém otevření začíná vybranou kartičkou.
+## Formát struktury a překladů
 
-## Datový formát
+ID oblasti, kartičky, kontextu, ilustrace, tematického štítku i textového klíče začíná malým písmenem ASCII a používá malá písmena ASCII, číslice a podtržítka. ID kartičky je unikátní v celém katalogu a zůstává stejné i po přejmenování nadpisu nebo přesunu do jiné oblasti.
 
-`help/catalog.json` je objekt se třemi povinnými poli.
-
-- `intro` je ID úvodní kartičky.
-- `areas` je mapa `ID oblasti → český název`. ID oblasti odpovídá názvu souboru bez přípony.
-- `contexts` je mapa `ID kontextu → { "label": "Název místa v rozhraní", "target": "id_kartičky" }`.
-
-Každý tematický soubor obsahuje neprázdné pole objektů. Pole uvedená v příkladu jsou povinná.
+`help/catalog.json` obsahuje `intro` (ID kartičky), `areas` (seznam ID souborů bez přípony) a `contexts` (mapa ID kontextu na ID cílové kartičky). Příklad objektu uvnitř `help/cards/<oblast>.json`:
 
 ```json
-[
-  {
-    "id": "recordings_segments",
-    "title": "Co je úsek nahrávky?",
-    "topics": ["recordings", "segments", "playback"],
-    "content": [
-      {"type": "paragraph", "runs": ["Úsek je označený ", {"strong": "začátek a konec"}, " nahrávky."]},
-      {"type": "image", "file": "segment.svg", "alt": "Křivka s označeným začátkem a koncem úseku."}
-    ],
-    "links": [
-      {"label": "Stažení nahrávky", "target": "offline_full_recording"},
-      {"label": "Looper", "target": "looper_intro"}
-    ]
-  }
-]
+{
+  "id": "recordings_segments",
+  "title": "@title",
+  "topics": ["recordings", "segments", "playback"],
+  "content": [
+    {"type": "paragraph", "runs": ["@description", {"strong": "@boundary"}]},
+    {"type": "image", "art": "segment", "alt": "@image_alt"}
+  ],
+  "links": [
+    {"label": "@download", "target": "offline_full_recording"}
+  ]
+}
 ```
 
-ID kartiček, oblastí, kontextů a štítků začínají malým písmenem ASCII a dále smí obsahovat malá písmena ASCII, číslice a podtržítka. ID kartičky musí být unikátní ve všech souborech. Po zveřejnění ho zachovej i při změně nadpisu nebo přesunu do jiné oblasti. Pro `topics` použij aspoň jeden stabilní štítek podle skutečné funkce v kódu.
+Hodnota `@klíč` odkazuje na řetězec v `cards.recordings_segments.klíč` ve vybraném jazykovém souboru. Do struktury zapisuj odkazy na text, pořadí komponent a význam zvýraznění. Popisky oblastí a kontextů patří do map `areas` a `contexts` v jazykovém souboru. Texty rozhraní patří do `ui` a `admin`. Překlad zachovává klíče i zástupné parametry jako `{area}` nebo `{count}`. Diagnostika strukturální kontroly je určená vývojářům a používá češtinu.
 
-### Povolené bloky obsahu
+### Podporované komponenty
 
-| `type` | Další pole |
+| Typ | Struktura |
 | --- | --- |
-| `paragraph` | `runs`, neprázdné pole textových řetězců nebo objektů `{ "strong": "zvýrazněný text" }` |
-| `icon` | `name`, název ikony Tabler bez předpony `ti-`, a `label`, doprovodný text |
-| `image` | `file`, název místního souboru bez adresáře, a `alt`, alternativní text |
-| `example` | `controls`, neprázdné pole ovládacích prvků. Volitelně `title` a `runs` ve stejném formátu jako u odstavce |
-| `download_flow` | `entries`, neprázdné pole názvů skladeb pro ilustraci jednoho stažení |
+| `paragraph` | `runs` s odkazy na text a případnými objekty `{"strong":"@klíč"}`. Mezery a interpunkce patří do textu. |
+| `icon` | `name` je název ikony Tabler bez předpony `ti-`. `label` je doprovodný text. |
+| `image` | `art` je ID v katalogu ilustrací. `alt` je alternativní text. |
+| `example` | `controls` jsou neinteraktivní ukázky. `play` má `source` (`offline` nebo `web`), `button` má `label` a volitelnou `icon`, `range` má `label` a číselnou `value` od 0 do 100. Volitelné jsou `title` a `runs`. |
+| `download_flow` | `entries` je seznam lokalizovaných názvů skladeb. |
+| `icon_rows` | `items` obsahuje `icon`, `title` a `runs` pro každý řádek. |
+| `comparison` | Právě dvě `items` s `icon`, `title` a `caption`. |
+| `matrix_example` | `axis`, `songs` a `rehearsals` jsou textové odkazy. Dvourozměrné `counts` obsahuje počty záznamů, nula představuje prázdnou buňku. |
+| `song_map` | `alt` a `sections` s lokalizovaným `title` a až osmi `bars` v řádku. Symboly mají ID `hihat`, `ride`, `fill`, `pause`, `crash`, `stop` a `rest`. |
 
-Ukázky ovládání jsou neinteraktivní. Povolené typy v `controls` mají vlastní pole.
+Ilustrace ukládej lokálně do `help/images/`. Záznam v katalogu ilustrací obsahuje `file`, dvouprvkové `viewBox` s šířkou a výškou a mapu `labels`. Každý popisek určuje ID a trojici `[x,y,zarovnání]` v souřadnicích obrázku, kde zarovnání je `start`, `middle` nebo `end`. Text popisku patří pod `art.<ID ilustrace>.<ID popisku>` v jazykovém souboru. SVG kresli pomocí místních tvarů bez skriptů, externích odkazů a textů. Alternativní text patří ke konkrétní kartičce.
 
-- `{"type":"play","source":"offline"}` ukáže tlačítko Play pro zdroj `offline` nebo `web` se sdílenými barvami Zkušebny.
-- `{"type":"button","label":"Smyčka","icon":"repeat"}` ukáže tlačítko s volitelnou ikonou Tabler a volitelným stylem `default`, `recording` nebo `mixer`.
-- `{"type":"range","label":"Hlasitost stopy","value":70}` ukáže posuvník s celočíselnou hodnotou od 0 do 100.
+## Jak rozšířit nápovědu
 
-Ilustrace ukládej do `help/images/` jako SVG, PNG, JPG, JPEG, WebP nebo AVIF. Použij malé ASCII znaky, číslice, podtržítka a pomlčky v názvu. SVG má mít `viewBox`, čitelný kontrast a lokální tvary bez skriptů, externích odkazů a písem. Ikony přebírej ze stávající sady Tabler. Do textových bloků piš prostý text.
+1. Vyber tematický soubor. Novou oblast přidej do seznamu `areas`, její název do jazykového souboru a vytvoř k ní vlastní soubor.
+2. Zvol stabilní ID a věcné štítky podle skutečné funkce v kódu. Přidej komponenty a jejich texty do jazykového souboru. Při úpravě zachovej ID kartičky.
+3. Přidej jeden až tři odkazy s krátkým popiskem. Cíl může ležet v jiném souboru. Všechny kartičky zapoj do sítě. Cykly jsou přípustné.
+4. Kontextový vstup přidej do `contexts` v katalogu, pojmenuj ho v jazykovém souboru a v rozhraní použij tlačítko s `type="button"`, `data-card-help="id_kontextu"` a `aria-haspopup="dialog"`. Sdílený mechanismus doplní čitelný popisek. Pro dynamicky vytvořené tlačítko použij `Vz2CardHelp.labelContext`. Tlačítko s prázdným `data-card-help` pokračuje v běžné historii.
+5. Ověř popisy v rozhraní a spusť `php _pomocne/tools/check_help.php`. Chyby vrací nenulový kód. Nedostupné kartičky a kartičky bez příchozí vazby se vypisují jako upozornění.
 
-## Přidání nebo úprava kartičky
+Další jazyk přidáš vytvořením jazykového souboru se stejnými klíči. Při výběru jazyka na serveru lze předat jeho kód do `card_help_catalog`. Struktura i ID zůstávají společné. Alternativní šablona může použít stejný lokalizovaný katalog a vykreslit jeho komponenty po svém. Obsah ani strukturu pro jiné šablony neduplikuj. Šipky, popisek „POKRAČUJ NA“, Zpět a Úvod určuje společná modální šablona.
 
-1. Vyber tematický soubor. Novou oblast zaregistruj v `areas` a vytvoř k ní vlastní soubor.
-2. Přidej stabilní ID a věcné štítky nebo vyhledej stávající kartičku podle ID. Ověř postup a názvy tlačítek ve skutečném rozhraní.
-3. Napiš jednu stručnou informaci česky a tykej. Přidej jeden až tři odkazy s krátkým popiskem. Cíl může ležet v jiném souboru. Cyklus je přípustný, pokud pomáhá procházení.
-4. Připoj kartičku k existující cestě nebo ji zaregistruj jako kontextový vstup. Zkontroluj ji v reálném dialogu a spusť kontrolu.
-
-Kontextový otazník přidáš registrací položky v mapě `contexts` a tlačítkem `type="button"` s `data-card-help="id_kontextu"`, `aria-haspopup="dialog"` a srozumitelným `aria-label`. Atribut funguje i na dynamicky přidaném tlačítku uvnitř dialogu. Používej jeden otazník na funkční celek. Tlačítko bez hodnoty `data-card-help` pokračuje v běžné historii.
-
-## Kontrola a správa
-
-Spusť `php _pomocne/tools/check_help.php` z kořene repozitáře. Příkaz funguje bez databáze. Chyby vrátí nenulový kód. Nedostupné kartičky a kartičky bez příchozí vazby se vypíšou jako upozornění. Cykly kontrolou projdou.
-
-V administraci otevři **Přehled nápovědy**. Strom ukazuje vztahy z úvodu a kontexty. Každá dosažitelná kartička má jedno místo, kde se větev rozbaluje. Další výskyty vedou na její detail. V seznamu lze filtrovat podle názvu, ID nebo obsahu. Z detailu přejdeš po příchozích i odchozích vazbách a otevřeš skutečný modální náhled. Přehled slouží ke kontrole, obsah upravuj v Gitu.
-
-Při přidání, změně nebo odstranění uživatelské funkce porovnej dotčené ovládací prvky, chování a popisky se štítky `topics` a texty kartiček. Potřebnou opravu nápovědy zahrň do stejného commitu jako změnu funkce. Pro automatizovanou kontrolu porovnávej dotčená témata v diffu se statickými soubory `help/cards/*.json`. Strukturální kontrola ověřuje formát a vazby. Správnost pracovních postupů se ověřuje porovnáním s implementací a prohlížečem.
+Při přidání, změně nebo odstranění uživatelské funkce zkontroluj dotčené kartičky a potřebnou aktualizaci zahrň do stejné změny. Pro automatizovanou kontrolu lze porovnávat štítky `topics` a přeložené texty se změnami kódu. Přehled v administraci slouží ke kontrole a náhledu. Obsah upravuj v Gitu.
