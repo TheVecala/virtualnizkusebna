@@ -29,7 +29,8 @@ $config=['csrf'=>auth_csrf_token(),'write'=>$write,'admin'=>auth_is_admin(),'can
     'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONMENT.':'];
 ?>
 <!doctype html>
-<html lang="cs" data-theme="<?= site_theme() ?>" class="vz2-booting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="cs" data-theme="<?= site_theme() ?>" class="vz2-booting"><head><meta charset="utf-8">
+<?php require __DIR__.'/php/inc/browser_compat.php'; ?><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zkušebna DK!</title>
 <style><?php readfile(__DIR__ . '/css/themes.css'); ?></style>
 <!-- Critical startup UI stays inline: it must paint before external CSS and JS arrive. -->
@@ -37,7 +38,7 @@ $config=['csrf'=>auth_csrf_token(),'write'=>$write,'admin'=>auth_is_admin(),'can
 html.vz2-booting { background: var(--color-boot-bg); }
 html.vz2-booting body { margin: 0; overflow: hidden; }
 html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
-#vz2-boot { position: fixed; inset: 0; z-index: 100000; box-sizing: border-box; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); background: var(--color-boot-bg); color: var(--color-boot-text); font: 14px/1.6 system-ui, sans-serif; overflow: auto; transition: opacity .16s ease; }
+#vz2-boot { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 100000; box-sizing: border-box; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); background: var(--color-boot-bg); color: var(--color-boot-text); font: 14px/1.6 system-ui, sans-serif; overflow: auto; transition: opacity .16s ease; }
 #vz2-boot [hidden] { display: none !important; }
 #vz2-boot-inner { display: flex; flex-direction: column; width: min(100%, 420px); height: 100%; min-height: 360px; max-height: 720px; margin: auto; }
 #vz2-boot-brand { display: flex; align-items: center; gap: 10px; color: var(--color-text-muted); font-size: 11px; font-weight: 650; letter-spacing: .12em; }

@@ -9,11 +9,15 @@ const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const theme = process.env.VZ2_TEST_THEME === 'light' ? 'light' : 'dark';
 const config = { csrf: 'test', write: false, admin: false, canCreate: false, canUpload: false, canReorder: false, cachePrefix: 'boot-test:' };
 const html = php.slice(php.indexOf('<!doctype html>'))
+    .replace("<?php require __DIR__.'/php/inc/browser_compat.php'; ?>", require('./browser_compat_fixture').head)
+    .replace(/<\?php require __DIR__ \. '\/php\/inc\/(vz2_(?:segments_view|overview_view|page_links)\.php)'; \?>/g,
+        (_, name) => fs.readFileSync(path.join(root, 'php/inc', name), 'utf8'))
     .replace('<?= site_theme() ?>', theme)
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config))
     .replace(/<\?[\s\S]*?\?>/g, '');
 const catalog = { ok: true, collections: [{ id: 1, title: 'Zkušební skladba', kind: 'song', lifecycle: 'active', author: 'Tester' }], recordings: [], attachments: [], operations: [], orders: [{ kind: 'song', revision: 1 }] };
+const deferredStyles = new Set([...html.matchAll(/<link[^>]*data-vz2-style[^>]*href="([^"?]+)/g)].map(match => '/' + match[1]));
 function gate() { let release; const promise = new Promise(resolve => { release = resolve; }); return { promise, release }; }
 (async () => {
     const executablePath = [process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, chromium.executablePath(),
@@ -23,6 +27,7 @@ function gate() { let release; const promise = new Promise(resolve => { release 
         const context = await browser.newContext({ viewport: { width: options.width || 390, height: 844 },
             reducedMotion: options.reduced ? 'reduce' : 'no-preference', javaScriptEnabled: options.noJS !== true });
         const page = await context.newPage(), errors = [], requests = [];
+        if (options.legacy) await page.addInitScript(require('./browser_compat_fixture').legacy);
         const styles = gate(), scripts = gate(), data = gate(), sound = gate(), icons = gate();
         if (!options.holdStyles) styles.release();
         if (!options.holdScripts) scripts.release();
@@ -43,7 +48,7 @@ function gate() { let release; const promise = new Promise(resolve => { release 
                 return route.fulfill({ contentType: 'text/html', body: html });
             }
             if (url.pathname.startsWith('/css/')) {
-                await styles.promise;
+                if (deferredStyles.has(url.pathname)) await styles.promise;
                 if (options.styleFailure) return route.abort();
                 return route.fulfill({ contentType: 'text/css', body: fs.readFileSync(path.join(root, url.pathname), 'utf8') });
             }
@@ -68,9 +73,24 @@ function gate() { let release; const promise = new Promise(resolve => { release 
             async close() { styles.release(); scripts.release(); data.release(); sound.release(); icons.release(); await context.close(); } };
     }
     async function open(f, query = '') { await f.page.goto('http://vz2-boot.test/index.php?v=2' + query, { waitUntil: 'commit' }); }
-    async function ready(f) { await f.page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting')); await f.page.locator('#vz2-boot').waitFor({ state: 'detached' }); }
+    async function ready(f) {
+        try { await f.page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting')); }
+        catch (error) { console.error('Startup errors:', f.errors); throw error; }
+        await f.page.locator('#vz2-boot').waitFor({ state: 'detached' });
+    }
     try {
-        // Hold every application asset, then allow JS/data while CSS is still unavailable.
+        const legacy = await fixture({ legacy: true });
+        try {
+            await open(legacy); await ready(legacy);
+            assert(await legacy.page.locator('#topbar').isVisible());
+            await legacy.page.locator('#sidebar-open').click();
+            await legacy.page.waitForFunction(() => document.getElementById('catalog-dialog').open);
+            await legacy.page.keyboard.press('Escape');
+            await legacy.page.waitForFunction(() => !document.getElementById('catalog-dialog').open);
+            assert.deepEqual(legacy.errors, []);
+            console.log('PASS: full application boots and opens/closes catalogue with legacy APIs');
+        } finally { await legacy.close(); }
+        // Hold deferred application assets, then allow JS/data while deferred CSS is unavailable.
         const first = await fixture({ holdStyles: true, holdScripts: true, holdData: true });
         try {
             await open(first);
@@ -104,7 +124,7 @@ function gate() { let release; const promise = new Promise(resolve => { release 
             if (process.env.BOOT_SCREENSHOT_DIR) await first.page.screenshot({ path: path.join(process.env.BOOT_SCREENSHOT_DIR, `app-${theme}-390.png`) });
             assert.equal(await first.page.locator('#vz2-boot').count(), 0);
             assert.deepEqual(first.errors, []);
-            console.log('PASS: splash paints with all CSS/JS blocked; 320–1440px; reveals only after CSS and catalogue');
+            console.log('PASS: splash paints with deferred CSS/JS blocked; 320–1440px; reveals only after CSS and catalogue');
         } finally { await first.close(); }
 
         // Fast assets with a genuinely pending catalogue, long-wait messaging and recovery.

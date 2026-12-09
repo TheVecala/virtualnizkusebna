@@ -1,0 +1,12 @@
+{
+  "name": "vz2-browser-compat",
+  "private": true,
+  "scripts": { "build": "node build.js", "check": "node check.js" },
+  "dependencies": {
+    "acorn": "8.16.0",
+    "core-js": "3.49.0",
+    "dialog-polyfill": "0.5.6",
+    "esbuild": "0.28.2",
+    "postcss": "8.5.34"
+  }
+}

@@ -45,6 +45,7 @@ if (isset($_POST['submit_single'])) {
 <html lang="cs" data-theme="<?= site_theme() ?>">
 <head>
     <meta charset="utf-8">
+<?php require __DIR__.'/inc/browser_compat.php'; ?>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Zkušebna DK!</title>
     <style><?php readfile(__DIR__ . '/../css/themes.css'); ?></style>

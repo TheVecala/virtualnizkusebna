@@ -83,7 +83,7 @@
 .best-order-row strong { overflow-wrap: anywhere; }
 .best-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 256px)); align-items: start; gap: 8px; margin-bottom: 12px; }
 .best-board { min-width: 0; margin: 0; }
-.best-ranking-dialog { width: min(900px, calc(100% - 24px)); max-height: min(780px, calc(100dvh - 24px)); padding: 0; overflow: hidden; }
+.best-ranking-dialog { width: min(900px, calc(100% - 24px)); max-height: min(780px, calc(calc(var(--vz2-vh, 1vh) * 100) - 24px)); padding: 0; overflow: hidden; }
 .best-ranking-dialog[open] { display: flex; flex-direction: column; }
 .best-dialog-header { flex: 0 0 auto; justify-content: space-between; gap: 6px 12px; padding: 8px 10px; }
 .best-dialog-header h2 { margin: 0; }

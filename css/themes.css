@@ -309,6 +309,7 @@
     --audio-source-dot: #ee3b50;
 }
 [data-device-source]:not(button) {
+    color: var(--color-text);
     color: color-mix(in srgb, var(--color-text) 76%, var(--audio-source-color));
 }
 .device-audio-dot {

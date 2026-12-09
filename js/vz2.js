@@ -1143,7 +1143,7 @@
     let downloadsPanel;
     async function showOffline() {
         const panel = $('offline-files'); panel.hidden = false;
-        downloadsPanel ||= window.Vz2DownloadsPanel.mount(panel.querySelector('.offline-files-list'), () => data);
+        downloadsPanel = downloadsPanel || window.Vz2DownloadsPanel.mount(panel.querySelector('.offline-files-list'), () => data);
         downloadsPanel.open();
         $('offline-clear').disabled = false;
     }

@@ -69,7 +69,7 @@
             const lineEnd = value.indexOf('\n', end), stop = lineEnd < 0 ? value.length : lineEnd;
             end += graphemes(value.slice(end, stop)).slice(0, graphemes(inserted).length).join('').length;
         }
-        cursor ??= start + inserted.length;
+        if (cursor == null) cursor = start + inserted.length;
         return { value: value.slice(0, start) + inserted + value.slice(end), start: cursor, end: cursor };
     }
     function attach(text, onChange) {

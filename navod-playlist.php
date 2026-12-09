@@ -6,6 +6,7 @@ require_once __DIR__.'/config.theme.php';
 <html lang="cs" data-theme="<?= site_theme() ?>">
 <head>
     <meta charset="utf-8">
+<?php require __DIR__.'/php/inc/browser_compat.php'; ?>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Jak porovnávat nahrávky · Zkušebna DK!</title>
     <?php foreach (['themes', 'vz2-segments', 'playlist-guide'] as $name): ?>

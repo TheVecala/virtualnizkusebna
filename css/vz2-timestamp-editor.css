@@ -1,6 +1,6 @@
 /* Compact take, passage and note dialogs with controls below the shared player. */
 .vz2-annotation-editor {
-    width: min(620px, calc(100vw - 32px)); height: min(820px, calc(100dvh - 32px));
+    width: min(620px, calc(100vw - 32px)); height: min(820px, calc(calc(var(--vz2-vh, 1vh) * 100) - 32px));
     max-width: none; max-height: none; margin: auto; padding: 0; overflow: hidden;
     color: var(--color-text); background: var(--color-panel); border: 1px solid var(--color-dialog-border); border-radius: 12px;
 }
@@ -18,7 +18,7 @@
 .annotation-player { flex: 0 0 auto; min-width: 0; }
 .annotation-wave { position: relative; height: 112px; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
 .annotation-wave canvas { display: block; width: 100%; height: 100%; }
-.annotation-wave-message { position: absolute; inset: 45% 0 auto; text-align: center; font-size: 12px; color: var(--color-text-muted); background: var(--color-panel); pointer-events: none; }
+.annotation-wave-message { position: absolute; top: 45%; right: 0; bottom: auto; left: 0; inset: 45% 0 auto; text-align: center; font-size: 12px; color: var(--color-text-muted); background: var(--color-panel); pointer-events: none; }
 .annotation-playhead, .annotation-edge { position: absolute; top: 0; height: 100%; border-left: 2px solid var(--color-text); pointer-events: none; }
 .annotation-playhead { z-index: 2; }
 .annotation-playhead b, .annotation-edge b { position: absolute; top: 3px; left: 2px; padding: 2px 4px; border-radius: 4px; color: var(--color-panel); background: var(--color-text); font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -97,13 +97,13 @@
 .annotation-choice-list button[aria-selected=true] { background: var(--color-primary-bg); color: var(--color-primary); }
 .annotation-choice-list button:focus-visible { outline-offset: -2px; }
 .annotation-choice-list p { font-size: 13px; padding: 8px; }
-.annotation-note-dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 14px; overflow: auto; }
+.annotation-note-dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(calc(var(--vz2-vh, 1vh) * 100) - 24px); padding: 14px; overflow: auto; }
 .annotation-note-dialog h2 { margin-top: 0; font-size: 18px; }
 .annotation-note-dialog textarea { width: 100%; font-size: 16px; resize: vertical; }
 .annotation-note-dialog > div { display: flex; justify-content: flex-end; gap: 8px; }
 .annotation-note-dialog button { min-height: 42px; }
 @media (max-width: 767px) {
-    .vz2-annotation-editor { position: fixed; inset: var(--annotation-top, 0px) 0 auto; margin: 0; width: 100%; height: var(--annotation-height, 100dvh); border: 0; border-radius: 0; }
+    .vz2-annotation-editor { position: fixed; top: var(--annotation-top, 0px); right: 0; bottom: auto; left: 0; inset: var(--annotation-top, 0px) 0 auto; margin: 0; width: 100%; height: var(--annotation-height, calc(var(--vz2-vh, 1vh) * 100)); border: 0; border-radius: 0; }
     .vz2-annotation-editor .annotation-header { padding-top: max(6px, env(safe-area-inset-top)); }
 }
 @media (max-height: 650px) {
@@ -137,7 +137,7 @@
 #looper-timestamps.ts-editing.ts-drawer-open, #player-shell.player-fullscreen #looper-timestamps.ts-editing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); gap: 16px; align-content: start; align-items: start; }
 #looper-timestamps > .ts-editor-host { order: 2; min-width: 0; position: sticky; top: 0; }
 #looper-timestamps > .vz2-timestamps { order: 1; min-width: 0; }
-.vz2-annotation-editor.annotation-inline[open] { display: block; position: relative; inset: auto; width: 100%; height: auto; max-height: none; margin: 0; overflow: visible; border: 0; border-radius: 0; }
+.vz2-annotation-editor.annotation-inline[open] { display: block; position: relative; top: auto; right: auto; bottom: auto; left: auto; inset: auto; width: 100%; height: auto; max-height: none; margin: 0; overflow: visible; border: 0; border-radius: 0; }
 .vz2-annotation-editor.annotation-inline form { height: auto; }
 .vz2-annotation-editor.annotation-inline .annotation-scroll { overflow: visible; padding: 8px 0; }
 .vz2-annotation-editor.annotation-inline .annotation-header { padding: 0 0 6px; border: 0; }
@@ -152,5 +152,5 @@
 }
 
 /* Native popovers stay visible above the shared player, including fullscreen. */
-.annotation-choice-popup[popover] { inset: auto; margin: 0; color: var(--color-text); }
+.annotation-choice-popup[popover] { top: auto; right: auto; bottom: auto; left: auto; inset: auto; margin: 0; color: var(--color-text); }
 .annotation-choice-popup::backdrop { background: transparent; pointer-events: none; }

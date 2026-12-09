@@ -208,6 +208,11 @@
         if (editorHost) { editorHost.className = 'ts-editor-host'; editorHost.hidden = true; container.prepend(editorHost); }
         const actionsRow = looperPanel ? document.getElementById('looper-action-row') : null;
         const pinnedOpen = () => looperPanel && player.classList.contains('player-fullscreen');
+        const setWorkspaceInset = values => {
+            const pixels = values.map(px => px + 'px');
+            container.style.setProperty('--ts-workspace-inset', pixels.join(' '));
+            ['top', 'right', 'bottom', 'left'].forEach((side, index) => container.style.setProperty('--ts-workspace-' + side, pixels[index]));
+        };
         const positionDrawer = () => {
             if (pinnedOpen()) shell.open = true;
             if (looperPanel) {
@@ -218,12 +223,11 @@
                 const atBottom = workspace.dataset.playerPosition === 'bottom', gap = 6;
                 const top = atBottom ? area.top : bar.bottom;
                 const bottom = atBottom ? bar.top : area.bottom;
-                container.style.setProperty('--ts-workspace-inset',
-                    [top + gap, innerWidth - area.right + gap, innerHeight - bottom + gap, area.left + gap].map(px => px + 'px').join(' '));
+                setWorkspaceInset([top + gap, innerWidth - area.right + gap, innerHeight - bottom + gap, area.left + gap]);
             } else if (workspaceFrame) {
                 const top = workspaceFrame.getBoundingClientRect().top + 6;
                 const bottom = innerHeight - player.getBoundingClientRect().top + 6;
-                container.style.setProperty('--ts-workspace-inset', `${top}px 8px ${bottom}px`);
+                setWorkspaceInset([top, 8, bottom, 8]);
             } else if (mobileActions && (looperPanel || mobileMedia.matches)) {
                 const actionBottom = (actionsRow || mobileActions).getBoundingClientRect().bottom;
                 const bottom = looperPanel ? Math.min(actionBottom, player.getBoundingClientRect().bottom) : actionBottom;
@@ -404,6 +408,7 @@
                 window.removeEventListener('resize', positionDrawer); document.removeEventListener('keydown', onDrawerKey);
                 mobileActions?.remove(); container.classList.remove('ts-drawer-open'); container.style.removeProperty('--ts-drawer-top');
                 container.style.removeProperty('--ts-workspace-inset');
+                ['top', 'right', 'bottom', 'left'].forEach(side => container.style.removeProperty('--ts-workspace-' + side));
                 document.dispatchEvent(new Event('vz2:timestamp-actions-changed'));
             }
         };

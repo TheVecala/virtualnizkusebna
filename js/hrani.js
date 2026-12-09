@@ -301,13 +301,13 @@
     detailStatus('Načítání podkladů…');
     try {
       if (view === 'default') {
-        load.default ??= readSongView(load.id, load.signal);
+        if (load.default == null) load.default = readSongView(load.id, load.signal);
         const detail = await load.default;
         if (load !== songLoad || view !== songView) return;
         if (!load.rendered) { renderDetail(detail); load.rendered = true; }
         $('song-content').hidden = false;
       } else {
-        load.info ??= readSongView(load.id, load.signal, true);
+        if (load.info == null) load.info = readSongView(load.id, load.signal, true);
         const snapshot = await load.info;
         if (load !== songLoad || view !== songView) return;
         if (view === 'map') {

@@ -148,7 +148,7 @@ body[data-distance="wall"] :is(#song-overview, #song-extra) :is(.overview-entry-
     display: grid;
     justify-content: stretch;
     width: min(19rem, calc(100% - 2rem));
-    max-height: calc(100dvh - 5rem);
+    max-height: calc(calc(var(--vz2-vh, 1vh) * 100) - 5rem);
     overflow: auto;
     gap: .65rem;
     padding: .75rem;
