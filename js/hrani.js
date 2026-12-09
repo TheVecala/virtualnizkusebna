@@ -47,7 +47,7 @@
   const menuIsOpen = () => menuToggle.getAttribute('aria-expanded') === 'true';
   function setMenu(open, restoreFocus = false) {
     menuToggle.setAttribute('aria-expanded', String(open));
-    menuToggle.setAttribute('aria-label', open ? 'Zavřít menu' : 'Otevřít menu');
+    menuToggle.setAttribute('aria-label', open ? 'Zavřít nastavení zobrazení' : 'Nastavení zobrazení');
     if (restoreFocus) menuToggle.focus();
   }
   menuToggle.addEventListener('click', () => setMenu(!menuIsOpen()));
@@ -97,37 +97,12 @@
     $('main').focus();
   });
 
+  const recordingPlayers = [];
   function stopAudio() {
-    document.querySelectorAll('audio').forEach(audio => { audio.pause(); audio.removeAttribute('src'); audio.load(); });
-  }
-  function limitRecordingToRange(audio, start, end) {
-    const finish = () => Number.isFinite(audio.duration) ? Math.min(end, audio.duration) : end;
-    const beginning = () => Math.min(start, finish());
-    const seek = time => {
-      const ranges = audio.seekable;
-      for (let index = 0; index < ranges.length; index++) {
-        if (time >= ranges.start(index) && time <= ranges.end(index)) {
-          audio.currentTime = time;
-          return;
-        }
-      }
-    };
-    audio.addEventListener('loadedmetadata', () => { audio.currentTime = beginning(); });
-    audio.addEventListener('seeking', () => {
-      if (audio.currentTime < beginning() - .01) seek(beginning());
-      if (audio.currentTime > finish() + .01) seek(finish());
-    });
-    audio.addEventListener('timeupdate', () => {
-      if (!audio.paused && audio.currentTime >= finish()) {
-        audio.pause();
-        seek(finish());
-      }
-    });
-    audio.addEventListener('play', () => {
-      if (audio.currentTime < beginning() - .01 || audio.currentTime >= finish()) seek(beginning());
-    });
+    recordingPlayers.splice(0).forEach(player => player.destroy());
   }
   function renderRecordings(files) {
+    stopAudio();
     const recordings = files.filter(file => file.audio);
     $('recordings').replaceChildren();
     $('recording-count').textContent = String(recordings.length);
@@ -136,9 +111,20 @@
       const row = element('div', 'recording');
       const hasRange = Number.isFinite(file.startMs) && file.endMs > file.startMs;
       const label = file.label || file.name;
-      row.append(element('p', 'recording-name', label));
-      const filenames = (file.fileNames ?? [file.name]).filter(name => name && name !== label);
-      if (filenames.length) row.append(element('p', 'recording-context', filenames.join(', ')));
+      const sources = file.sources || (file.url ? [file] : []);
+      const name = element('p', 'recording-name', label);
+      window.Vz2Downloads.markLocal(name, sources);
+      row.append(name);
+      const filenames = element('p', 'recording-context');
+      sources.forEach((source, index) => {
+        const filename = file.fileNames?.[index] || source.original_name;
+        if (!filename || filename === label) return;
+        const entry = element('span', '', filename);
+        window.Vz2Downloads.markLocal(entry, [source]);
+        if (filenames.childElementCount) filenames.append(', ');
+        filenames.append(entry);
+      });
+      if (filenames.childElementCount) row.append(filenames);
       if (file.rehearsalTitle !== undefined) {
         const format = window.Vz2TimestampModel.format;
         const range = hasRange ? format(file.startMs) + '–' + format(file.endMs) : '';
@@ -157,33 +143,20 @@
         $('recordings').append(row);
         return;
       }
-      const audio = document.createElement('audio');
-      audio.controls = true;
-      audio.preload = 'none';
-      audio.playsInline = true;
-      audio.src = file.url;
-      audio.setAttribute('aria-label', label);
-      if (hasRange) limitRecordingToRange(audio, file.startMs / 1000, file.endMs / 1000);
-      const play = element('button', 'recording-play', 'Přehrát');
-      play.type = 'button';
-      play.setAttribute('aria-label', `Přehrát ${label}`);
+      const player = window.Vz2Audio.mountFile(sources[0], {
+        label, inlineControls: true, volumeControl: true, knownDurationMs: sources[0].duration_ms,
+        start: hasRange ? file.startMs / 1000 : 0,
+        end: hasRange ? file.endMs / 1000 : undefined
+      });
+      recordingPlayers.push(player);
+      player.audio.setAttribute('aria-label', label);
       const fallback = element('a', 'audio-fallback', 'Otevřít zvukový soubor');
       fallback.href = hasRange ? `${file.url}#t=${file.startMs / 1000},${file.endMs / 1000}` : file.url;
       fallback.target = '_blank';
       fallback.rel = 'noopener';
       fallback.hidden = true;
-      play.addEventListener('click', async () => {
-        if (!audio.paused) { audio.pause(); return; }
-        try { await audio.play(); } catch (_) { fallback.hidden = false; }
-      });
-      audio.addEventListener('play', () => {
-        document.querySelectorAll('audio').forEach(other => { if (other !== audio) other.pause(); });
-        play.textContent = 'Pozastavit';
-        play.setAttribute('aria-label', `Pozastavit ${label}`);
-      });
-      audio.addEventListener('pause', () => { play.textContent = 'Přehrát'; play.setAttribute('aria-label', `Přehrát ${label}`); });
-      audio.addEventListener('error', () => { fallback.hidden = false; });
-      row.append(play, audio, fallback);
+      player.audio.addEventListener('error', () => { fallback.hidden = false; });
+      row.append(player.root, fallback);
       $('recordings').append(row);
     });
   }
@@ -417,7 +390,7 @@
   }
   $('retry').addEventListener('click', () => { if (currentId) openSong(currentId); });
   window.addEventListener('hashchange', route);
-  window.addEventListener('pagehide', () => document.querySelectorAll('audio').forEach(audio => audio.pause()));
+  window.addEventListener('pagehide', () => recordingPlayers.forEach(player => player.audio.pause()));
   if (document.fullscreenEnabled) {
     $('fullscreen').hidden = false;
     $('fullscreen').addEventListener('click', async () => {

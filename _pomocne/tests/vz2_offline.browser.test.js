@@ -10,6 +10,9 @@ const config = { csrf: 'test', write: true, admin: true, canCreate: true, canUpl
 const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
+    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:overview|segments)_view\.php)'; \?>/g,
+        (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
+    .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
 const wav = Buffer.alloc(44 + 8000 * 40 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -88,6 +91,46 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
     try {
         await page.goto('http://offline.test/index.php?v=2&collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
+        const localDot = page.locator('#recording-2 .recording-title .device-audio-dot');
+        const assertSource = async (source, color) => {
+            await page.waitForFunction(value => document.querySelector('#recording-2 .vz2-audio-play-pause')?.dataset.playSource === value, source);
+            assert(await localDot.isVisible());
+            assert.equal(await localDot.evaluate(dot => getComputedStyle(dot).backgroundColor), color);
+        };
+        await assertSource('web', 'rgb(238, 59, 80)');
+        const sibling = process.argv.includes('--device-indicator') ? await context.newPage() : null;
+        if (sibling) {
+            await sibling.goto('http://offline.test/index.php?v=2&collection_id=1');
+            await sibling.locator('#recording-2 .recording-title[data-device-source=web]').waitFor();
+        }
+        await page.evaluate(file => Vz2Downloads.enqueue(file), recordings[1].files[0]);
+        await assertSource('offline', 'rgb(18, 206, 76)');
+        if (sibling) {
+            await sibling.locator('#recording-2 .recording-title[data-device-source=offline]').waitFor();
+            await sibling.close();
+        }
+        await page.reload();
+        await assertSource('offline', 'rgb(18, 206, 76)');
+        assert.equal(await localDot.getAttribute('aria-label'), 'V zařízení');
+        assert(await page.locator('#recording-2 audio').evaluate(audio => audio.paused));
+        if (process.argv.includes('--device-indicator')) {
+            await page.locator('#recording-2 .recording-toggle').click();
+            await page.locator('#recording-2 .recording-looper-entry').click();
+            await page.waitForFunction(() => document.getElementById('looper-play').dataset.playSource === 'offline');
+            await page.locator('#looper-compare-segments').click();
+            await page.waitForFunction(() => document.getElementById('segments-play').dataset.playSource === 'offline');
+        }
+        await page.evaluate(file => Vz2Downloads.removeKey(Vz2Downloads.key(file)), recordings[1].files[0]);
+        // An already-loaded local blob can still be played after its saved copy is removed.
+        await page.waitForFunction(() => document.querySelector('#recording-2 .recording-title')?.dataset.deviceSource === 'web');
+        assert.equal(await localDot.getAttribute('aria-label'), 'Ze sítě');
+        if (process.argv.includes('--device-indicator')) {
+            await page.goto('http://offline.test/index.php?v=2&collection_id=1');
+            await assertSource('web', 'rgb(238, 59, 80)');
+            assert.deepEqual(errors, []);
+            console.log('PASS: web and local colors before playback, after reload, in Editor and Segments, and after removal');
+            return;
+        }
         // Existing server peaks must work with saved audio, even when Web Audio
         // cannot decode the format (the media element can still play it).
         await page.evaluate(async r => {
@@ -161,7 +204,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         assert(catalogRequests >= 5);
         responseMode = 'ok';
         await page.locator(single(1)).evaluate(a => { a.currentTime = 12; });
-        await page.locator('#recording-1 [aria-label="Uložit offline"]').evaluate(b => b.click());
+        await page.locator('#recording-1 [aria-label="Podržet v zařízení"]').evaluate(b => b.click());
         await saved(single(1), true);
         const requests = audioRequests;
         await context.setOffline(true);
@@ -172,7 +215,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await reconnect(single(1), 'ok');
         await page.locator(single(1)).evaluate(a => a.pause());
         await start(single(2), false);
-        await page.locator('#recording-2 [aria-label="Uložit offline"]').evaluate(b => b.click());
+        await page.locator('#recording-2 [aria-label="Podržet v zařízení"]').evaluate(b => b.click());
         await saved(single(2), false);
         console.log('PASS: reconnect success/network/401/503 preserves playback; saving preserves playing and paused media state');
 

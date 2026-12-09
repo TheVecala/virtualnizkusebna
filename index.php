@@ -159,9 +159,9 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button id="car-mode-menu-open" class="car-entry" type="button" title="Poslech v autě" aria-label="Poslech v autě"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11 7 5h10l2 6M4 11h16v8H4zM7 19v2m10-2v2M7 15h2m6 0h2"/></svg></button>
 <details class="shell-menu"><summary aria-label="Další možnosti" title="Další možnosti"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></summary><nav aria-label="Další možnosti">
 <?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php endif;?>
-<a href="simple.php">zkušebna live!</a>
+<?php require __DIR__ . '/php/inc/vz2_page_links.php'; ?>
 <a href="help.php">Nápověda</a>
-<button id="show-offline">Správa offline souborů</button><button id="logout">Odhlásit</button></nav></details></header>
+<button id="show-offline">Správa souborů v zařízení</button><button id="logout">Odhlásit</button></nav></details></header>
 <svg class="section-icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="section-icon-recordings" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m4-15v18m4-13v8m4-11v14m3-9v4"/></symbol>
 <symbol id="section-icon-lyrics" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h13M4 20h9"/></symbol>
@@ -185,7 +185,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <p id="message" role="status" aria-live="polite"></p><p id="connection-status" class="notice" role="status" aria-live="polite" hidden></p>
 <?php if(!$write):?><p class="notice">Režim pouze pro čtení.</p><?php endif;?>
 <section id="player-shell" aria-label="Looper a Mixér" data-mode="empty">
-<div class="player-header"><div class="player-ident"><svg class="player-emblem" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 18c5 0 5-10 10-10s5 20 10 20 5-10 8-10"/></svg><span class="player-mode-label"><strong id="player-mode">Přehrávač</strong><small id="mixer-beta" hidden>beta</small></span><button id="player-title" type="button" title="Přejít ke zdroji nahrávky" disabled><span id="player-title-full"></span><span id="player-title-mobile"></span></button></div>
+<div class="player-header"><div class="player-ident"><svg class="player-emblem" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 18c5 0 5-10 10-10s5 20 10 20 5-10 8-10"/></svg><span class="player-mode-label"><strong id="player-mode">Přehrávač</strong><small id="mixer-beta" class="beta-badge" hidden>beta</small></span><button id="player-title" type="button" title="Přejít ke zdroji nahrávky" disabled><span id="player-title-full"></span><span id="player-title-mobile"></span></button></div>
 <div class="looper-header-controls" role="group" aria-label="Ovládání přehrávání">
 <button id="looper-restart" type="button" title="Na začátek" aria-label="Na začátek"><i class="ti ti-player-track-prev" aria-hidden="true"></i></button>
 <button id="looper-back" type="button" title="Zpět o 5 sekund" aria-label="Zpět o 5 sekund"><i class="ti ti-player-skip-back" aria-hidden="true"></i></button>
@@ -197,10 +197,10 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button id="player-play" type="button" aria-label="Přehrát" disabled>▶</button>
 <div class="player-layout-controls">
 <button id="player-collapse" type="button" aria-label="Sbalit přehrávač" aria-expanded="true" disabled><i class="ti ti-chevron-up" aria-hidden="true"></i></button>
-<details id="looper-options"><summary aria-label="Otevřít menu Looperu" title="Další možnosti" aria-controls="looper-menu"><i class="ti ti-dots-vertical" aria-hidden="true"></i></summary><div id="looper-menu">
-<div id="looper-menu-actions" class="looper-menu-section"><button id="looper-offline" type="button"><i id="looper-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="looper-offline-label">Uložit pro offline</span></span></button><button id="looper-copy-link" type="button"><i class="ti ti-link" aria-hidden="true"></i><span>Vytvořit odkaz na pozici</span></button><a id="looper-export"><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></a></div>
+<details id="looper-options"><summary aria-label="Otevřít nabídku editoru" title="Další možnosti" aria-controls="looper-menu"><i class="ti ti-dots-vertical" aria-hidden="true"></i></summary><div id="looper-menu">
+<div id="looper-menu-actions" class="looper-menu-section"><button id="looper-offline" type="button"><i id="looper-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="looper-offline-label">Podržet v zařízení</span></span></button><button id="looper-copy-link" type="button"><i class="ti ti-link" aria-hidden="true"></i><span>Vytvořit odkaz na pozici</span></button><a id="looper-export"><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></a></div>
 <div id="mixer-menu-actions" class="looper-menu-section" hidden><button id="mixer-export" type="button" disabled><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></button></div>
-<div class="looper-menu-section"><button id="looper-close" class="looper-menu-danger" type="button"><i class="ti ti-x" aria-hidden="true"></i><span>Zavřít looper</span></button></div>
+<div class="looper-menu-section"><button id="looper-close" class="looper-menu-danger" type="button"><i class="ti ti-x" aria-hidden="true"></i><span>Zavřít editor</span></button></div>
 </div></details>
 <button class="player-position-button" type="button" data-player-position="top" aria-label="Nahoře" title="Nahoře" aria-pressed="false"><span aria-hidden="true">↑</span></button>
 <button class="player-position-button" type="button" data-player-position="bottom" aria-label="Dole" title="Dole" aria-pressed="true"><span aria-hidden="true">↓</span></button>
@@ -208,15 +208,15 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </div>
 <button id="player-close" type="button" aria-label="Zavřít přehrávač" disabled>×</button></div>
 <div id="player-body" hidden>
-<section id="looper-panel" hidden aria-label="Looper">
+<section id="looper-panel" hidden aria-label="Editor">
 <div id="looper-visuals">
 <div id="looper-wave-scroll" hidden><div id="looper-wave-track"><canvas id="looper-wave" aria-label="Průběh nahrávky; kliknutím lze nastavit čas"></canvas><div id="looper-wave-markers"></div></div><span id="looper-wave-name" aria-hidden="true"></span></div>
 <div id="looper-segments" hidden></div>
 <div id="looper-view-controls">
 <div id="looper-zoom-controls" class="timeline-zoom-controls" role="group" aria-label="Přiblížení časové osy" hidden><button id="looper-zoom-out" type="button" title="Oddálit" aria-label="Oddálit">−</button><button id="looper-zoom-in" type="button" title="Přiblížit" aria-label="Přiblížit">+</button><button id="looper-zoom-reset" type="button">Celá nahrávka</button></div>
-<div class="looper-view-switch" role="group" aria-label="Zobrazení nahrávky"><button id="looper-view-slider" type="button" aria-pressed="true">posuvník</button><button id="looper-view-wave" type="button" aria-pressed="false">značky</button><button id="looper-view-segments" type="button" aria-pressed="false">úseky</button><label id="looper-wave-option" hidden><input id="looper-show-wave" type="checkbox"> wave</label></div>
+<div class="looper-view-switch" role="group" aria-label="Zobrazení nahrávky"><button id="looper-view-slider" type="button" aria-pressed="true">posuvník</button><button id="looper-view-wave" type="button" aria-pressed="false">značky</button><button id="looper-view-segments" type="button" aria-pressed="false">úseky</button><button id="looper-compare-segments" type="button">Porovnat úseky</button><label id="looper-wave-option" hidden><input id="looper-show-wave" type="checkbox"> wave</label></div>
 </div>
-<div class="timeline"><output id="looper-time">00:00</output><input id="looper-seek" aria-label="Čas Looperu" type="range" min="0" max="0" step="0.01" value="0"><output id="looper-duration">00:00</output></div>
+<div class="timeline"><output id="looper-time">00:00</output><input id="looper-seek" aria-label="Čas v editoru" type="range" min="0" max="0" step="0.01" value="0"><output id="looper-duration">00:00</output></div>
 </div>
 <small id="looper-offline-status">přehrávám ze sítě</small><div id="looper-wave-feedback"><p id="looper-status" role="status"></p><button id="looper-wave-retry" type="button" hidden>Zkusit znovu</button><button id="looper-wave-create" type="button" title="Vytvořit křivku z audia. Pokud není v zařízení, stáhne se celá nahrávka." hidden>Vytvořit křivku</button></div>
 <div id="looper-action-row"></div>
@@ -275,7 +275,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </nav>
 </div></div></div></div>
 <section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2><button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div><div class="log-entries"></div><button id="log-more">Starší změny</button></section>
-<section id="offline-files" class="utility-panel" hidden aria-label="Offline soubory"><div class="dialog-header"><h2>Offline soubory</h2><details class="offline-info"><summary aria-label="Informace o offline souborech" title="Informace o offline souborech">i</summary><p>Kopie uložené v tomto prohlížeči zůstanou dostupné i po odstranění audia ze serveru.</p></details><button class="modal-close" type="button" data-close-utility="offline-files" aria-label="Zavřít offline soubory" title="Zavřít offline soubory">×</button></div><div class="offline-files-list"></div><div class="offline-footer"><button id="offline-clear" class="danger">Odebrat vše</button></div></section>
+<section id="offline-files" class="utility-panel" hidden aria-label="Správa souborů v zařízení"><div class="dialog-header"><h2>Správa souborů v zařízení</h2><details class="offline-info"><summary aria-label="Informace o souborech v zařízení" title="Informace o souborech v zařízení">i</summary><p>Kopie uložené v tomto prohlížeči zůstanou dostupné i po odstranění audia ze serveru.</p></details><button class="modal-close" type="button" data-close-utility="offline-files" aria-label="Zavřít správu souborů" title="Zavřít správu souborů">×</button></div><div class="offline-files-list"></div><div class="offline-footer"><button id="offline-clear" class="danger">Odebrat vše</button></div></section>
 <section id="mixer-panel" class="mt-shell" hidden aria-label="Mixér vybrané nahrávky"><button id="mixer-copy-link" type="button" hidden><i class="ti ti-link" aria-hidden="true"></i><span>Vytvořit odkaz na pozici</span></button>
 <p id="mixer-context"></p>
 <div id="mt-notice" role="status" hidden></div>
@@ -283,7 +283,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div class="mt-internal-transport" hidden><button id="mt-restart" title="Na začátek">⏮</button><button id="mt-backward">−5 s</button>
 <button id="mt-play" aria-label="Přehrát"><span id="mt-play-icon"></span> Přehrát / pauza</button><button id="mt-forward">+5 s</button>
 <label>Hlasitost<input id="mt-master-volume" type="range" min="0" max="100" value="100"><output id="mt-master-value">100 %</output></label></div>
-<button id="mt-offline" aria-pressed="false" hidden><i id="mt-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="mt-offline-label">Uložit offline</span><small id="mt-offline-status"></small></span></button>
+<button id="mt-offline" aria-pressed="false" hidden><i id="mt-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="mt-offline-label">Podržet v zařízení</span><small id="mt-offline-status"></small></span></button>
 <div class="timeline"><output id="mt-current-time">00:00</output><input id="mt-seek" type="range" min="0" max="0" step="0.01" value="0"><output id="mt-total-time">00:00</output></div>
 <div id="mixer-action-row"><button id="mt-mixer-toggle" type="button" aria-label="Rozbalit mix" aria-expanded="false" aria-controls="mt-mixer" hidden>Mix</button></div>
 <div id="mt-loading-panel" hidden><p id="mt-load-summary"></p><div id="mt-track-statuses"></div><button id="mt-loading-cancel">Zrušit načítání</button></div>
@@ -301,7 +301,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <dialog id="editor"><form id="edit-form"><div class="dialog-header"><h2>Upravit</h2><button type="button" id="edit-cancel" class="modal-close" aria-label="Zavřít úpravu" title="Zavřít">×</button></div><label>Název<input name="title" maxlength="200" required></label><label id="summary-label">Popisek<textarea name="summary" maxlength="10000" rows="5"></textarea></label><p class="edit-error" role="alert"></p><div class="toolbar"><button>Uložit</button><button type="button" id="edit-reload" hidden>Načíst aktuální verzi</button></div></form></dialog>
 <dialog id="move-dialog" aria-labelledby="move-title"><form id="move-form"><div class="dialog-header"><h2 id="move-title">Přesunout <span id="move-item-title"></span></h2><button type="button" id="move-cancel" class="modal-close" aria-label="Zavřít přesun" title="Zavřít">×</button></div><p id="move-links-info" class="muted" hidden></p><label>Cílová skladba nebo zkouška<select name="collection_id" required></select></label><p class="edit-error" role="alert"></p><div class="toolbar"><button type="submit">Potvrdit přesun</button></div></form></dialog>
 <dialog id="logout-dialog" aria-labelledby="logout-title"><span class="logout-icon" aria-hidden="true">🎸</span><p id="logout-title">Opravdu chceš opustit zkušebnu?</p><p id="logout-error" class="edit-error" role="alert" hidden></p><button id="logout-confirm" type="button">zpět do reálného světa</button><button id="logout-cancel" type="button">zůstat ve zkušebně</button></dialog>
-<dialog id="player-help-dialog" aria-labelledby="player-help-title"><div class="dialog-header"><h2 id="player-help-title">Nápověda přehrávače</h2><button id="player-help-close" class="modal-close" type="button" aria-label="Zavřít nápovědu">×</button></div><p>Nejprve vyberte nahrávku ze seznamu a otevřete ji v Looperu nebo Mixéru.</p><p class="muted">Podrobnou nápovědu doplníme později.</p></dialog>
+<dialog id="player-help-dialog" aria-labelledby="player-help-title"><div class="dialog-header"><h2 id="player-help-title">Nápověda přehrávače</h2><button id="player-help-close" class="modal-close" type="button" aria-label="Zavřít nápovědu">×</button></div><p>Nejprve vyberte nahrávku ze seznamu a otevřete ji v editoru nebo mixéru.</p><p class="muted">Podrobnou nápovědu doplníme později.</p></dialog>
 <div id="car-mode" role="dialog" aria-modal="true" aria-label="Poslech v autě" hidden>
 <div class="car-screen"><audio id="car-audio" preload="metadata" playsinline hidden></audio><header class="car-header"><small class="car-mode-label"><span>REŽIM</span><span>POSLECHU</span></small><button id="car-folder" type="button">Vybrat složku</button><button id="car-close" type="button" aria-label="Zavřít režim poslechu"><span aria-hidden="true">×</span></button></header>
 <div class="car-recording-row"><strong id="car-recording-name">Vybrat nahrávku</strong><button id="car-recording" type="button">Změnit</button></div>

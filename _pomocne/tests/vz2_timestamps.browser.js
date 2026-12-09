@@ -121,7 +121,7 @@ module.exports = async function ({ base, clients, good, upload, wav, request, db
         assert.equal((await read(id)).annotations.find(i => i.id === chorus.id).end_ms, 4900);
         check(true, 'browser: mobile interval editor fits viewport and edits the same interval');
         await page.setViewportSize({ width: 1440, height: 1000 });
-        await card.getByRole('button', { name: 'Otevřít v Looperu', exact: true }).click();
+        await card.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready' && !Vz2Player.getState().loading);
         await page.evaluate(() => Vz2Player.seek(2));
         const looperPanel = page.locator('#looper-timestamps');

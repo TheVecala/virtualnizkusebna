@@ -551,6 +551,7 @@
             name.className = 'mt-status-name mt-track-status-name';
             name.textContent = track.file;
             name.title = track.name;
+            if (config.cachePrefix && !track.unavailable) window.Vz2Downloads?.markLocal(name, [downloadFile(track)]);
 
             var state = document.createElement('span');
             state.className = 'mt-status-value mt-track-status-state';
@@ -614,7 +615,7 @@
         dom.offline.disabled = !!disabled || !available;
         dom.offline.setAttribute('aria-pressed', String(!!isCached));
         if (dom.offlineIcon) dom.offlineIcon.className = isCached ? 'ti ti-trash' : 'ti ti-wifi-off';
-        if (dom.offlineLabel) dom.offlineLabel.textContent = isCached ? 'Odebrat offline kopii' : 'Uložit pro offline poslech';
+        if (dom.offlineLabel) dom.offlineLabel.textContent = isCached ? 'Odebrat ze zařízení' : 'Podržet v zařízení';
         if (dom.offlineStatus) dom.offlineStatus.textContent = status || (isCached ? 'uloženo offline' : '');
     }
 
@@ -836,6 +837,7 @@
 
             var title = createElement('div', 'mt-channel-name', track.name);
             title.title = track.name + ' · ' + track.file;
+            if (config.cachePrefix && !track.unavailable) window.Vz2Downloads?.markLocal(title, [downloadFile(track)]);
             var actions = createElement('div', 'mt-channel-buttons mt-channel-actions');
             var solo = createElement('button', 'mt-channel-button mt-solo', 'S');
             solo.type = 'button';
@@ -921,6 +923,7 @@
         if (dom.totalTime) dom.totalTime.textContent = formatTime(set.duration);
         if (dom.currentTime) dom.currentTime.textContent = '00:00';
         setTransportEnabled(true);
+        updatePlaybackUi(false);
         setHidden(dom.empty, true);
         setLoadState('ready');
         if (typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('multitrack:ready'));
@@ -1081,8 +1084,14 @@
         return clamp(set.offset + elapsed, 0, set.duration || 0);
     }
 
+    function playbackSource(set) {
+        if (!set?.activeTracks?.length) return null;
+        return set.activeTracks.every(function(track) { return track.source === 'offline'; }) ? 'offline' : 'web';
+    }
+
     function updatePlaybackUi(playing) {
         if (!dom.play) return;
+        window.Vz2Downloads?.playSource(dom.play, playbackSource(currentSet));
         var label = playing ? 'Pozastavit' : 'Přehrát';
         dom.play.classList.toggle('on', !!playing);
         dom.play.setAttribute('aria-pressed', String(!!playing));
@@ -1642,7 +1651,7 @@
                 name: currentSet.metadata ? currentSet.metadata.name : currentSet.item.name,
                 phase: currentSet.phase,
                 playing: currentSet.playing,
-                source: currentSet.activeTracks && currentSet.activeTracks.length && currentSet.activeTracks.every(function(track) { return track.source === 'offline'; }) ? 'offline' : 'web',
+                source: playbackSource(currentSet),
                 position: currentPosition(currentSet),
                 duration: currentSet.duration,
                 tracks: currentSet.tracks.map(function(track) {

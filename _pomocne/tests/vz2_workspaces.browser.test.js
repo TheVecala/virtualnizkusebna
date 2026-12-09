@@ -10,7 +10,7 @@ const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const config = { csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
 const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
-    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:overview|segments)_view\.php)'; \?>/g,
+    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:(?:overview|segments)_view|page_links)\.php)'; \?>/g,
         (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
     .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
@@ -450,7 +450,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#song-details').getByText('Pracovní poznámka ke zkoušce', { exact: true }).waitFor();
         const looperRecording = page.locator('#recording-11');
         await looperRecording.locator('.recording-toggle').click();
-        await looperRecording.getByRole('button', { name: /Otevřít v looperu/i }).click();
+        await looperRecording.getByRole('button', { name: /Otevřít v editoru/i }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         await page.locator('#looper-view-wave').click();
         const normalWaveHeight = (await page.locator('#looper-wave').boundingBox()).height;
@@ -719,15 +719,20 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await recordingTab.press('End');
         await page.evaluate(() => { window.segmentTabsBeforeResize = document.getElementById('segments-tabs'); });
         await page.locator('.shell-menu > summary').click();
-        await page.getByRole('button', { name: 'Správa offline souborů', exact: true }).click();
-        const offlineFiles = page.getByRole('region', { name: 'Offline soubory', exact: true });
+        const betaLinks = page.locator('.shell-menu .shell-beta-link');
+        assert.deepEqual(await betaLinks.evaluateAll(links => links.map(link => [
+            link.getAttribute('href'), link.querySelector('.beta-badge')?.textContent
+        ])), ['simple.php', 'playlisty.php', 'srovnavac.php', 'useky.php', 'prehled.php', 'soubory.php'].map(href => [href, 'beta']));
+        assert(await betaLinks.last().isVisible());
+        await page.getByRole('button', { name: 'Správa souborů v zařízení', exact: true }).click();
+        const offlineFiles = page.getByRole('region', { name: 'Správa souborů v zařízení', exact: true });
         await offlineFiles.getByRole('heading', { name: 'Soubory v zařízení', exact: true }).waitFor();
-        await offlineFiles.getByRole('button', { name: 'Zavřít offline soubory' }).click();
+        await offlineFiles.getByRole('button', { name: 'Zavřít správu souborů' }).click();
         assert(await sections.isVisible());
         const segment = sections.locator('[data-segment-id="t101"]');
         await segment.click();
         assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
-        const openLooper = sections.getByRole('link', { name: 'Otevřít v looperu', exact: true });
+        const openLooper = sections.getByRole('link', { name: 'Otevřít v editoru', exact: true });
         assert.match(await openLooper.getAttribute('href'), /recording_id=11.*view=looper.*time_ms=1000.*workspace=segments/);
         const crossed = sections.locator('#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, #segments-loop');
         assert.equal(await crossed.filter({ visible: true }).count(), 0);
@@ -931,6 +936,48 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: embedded workspaces, shared sidebar controls, mobile drawer at 320–767 px, catalogue selection, focus and tablet transition; Looper continues playing');
     }
+    async function verifySongMapMenu() {
+        page.setDefaultTimeout(8000);
+        await page.setViewportSize({ width: 390, height: 844 });
+        savedMaps.set('1', JSON.stringify({ schema_version: 1, sections: [{
+            id: 'section-1', name: 'Intro', bars: [{ id: 'bar-1', base: 'ride', fill: null, crash: false, special: null, detail: '' }]
+        }] }));
+        for (const fallback of [false, true]) {
+            if (fallback) await page.addInitScript(() => {
+                for (const name of ['showPopover', 'hidePopover', 'togglePopover']) delete HTMLElement.prototype[name];
+                const matches = Element.prototype.matches;
+                Element.prototype.matches = function (selector) {
+                    if (selector === ':popover-open') throw new DOMException('The string did not match the expected pattern.', 'SyntaxError');
+                    return matches.call(this, selector);
+                };
+            });
+            await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1'); await ready();
+            await page.locator('[data-mobile-panel=tablature]').click();
+            await page.locator('#song-map-content .song-map-bar').waitFor();
+            const toggle = page.getByRole('button', { name: 'Nabídka mapy', exact: true });
+            const menu = page.locator('#song-map-actions-menu');
+            assert.equal(await menu.evaluate(element => element.hasAttribute('data-menu-fallback')), fallback);
+            assert(await menu.isHidden());
+            await toggle.click();
+            await menu.waitFor();
+            const map = page.locator('#song-map-content .song-map');
+            const oldSize = await map.evaluate(element => element.style.getPropertyValue('--song-map-icon-size'));
+            await menu.getByRole('button', { name: 'Zmenšit velikost ikon' }).click();
+            assert.notEqual(await map.evaluate(element => element.style.getPropertyValue('--song-map-icon-size')), oldSize);
+            assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+            await page.keyboard.press('Escape');
+            await menu.waitFor({ state: 'hidden' });
+            assert(await toggle.evaluate(element => element === document.activeElement));
+            await toggle.click();
+            await menu.waitFor();
+            const bounds = await menu.boundingBox();
+            await page.mouse.click(bounds.x - 8, bounds.y + bounds.height / 2);
+            await menu.waitFor({ state: 'hidden' });
+            assert(await page.locator('#song-map-content .song-map-bar').isVisible());
+        }
+        assert.deepEqual(errors, []);
+        console.log('PASS: song map renders and its menu works with and without native popovers');
+    }
     async function verifySectionControls() {
         page.setDefaultTimeout(8000);
         await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
@@ -952,10 +999,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await reloadPanel('panel-lyrics', '_content', { kind: 'lyrics_chords' });
         await reloadPanel('panel-tablature', '_content', { kind: 'song_map' });
         const map = page.locator('#song-map-content');
-        const createMap = map.getByRole('button', { name: 'Vytvořit mapu', exact: true });
+        const createMap = map.getByRole('button', { name: 'Edit', exact: true });
         await createMap.click();
-        await map.getByRole('button', { name: 'Upravit', exact: true }).click();
-        await map.getByRole('button', { name: 'Vytvořit první pasáž' }).click();
+        await map.getByRole('button', { name: 'Úprava pasáží', exact: true }).click();
+        await map.getByRole('button', { name: '+ Sekce', exact: true }).click();
         await page.getByRole('textbox', { name: 'Název sekce' }).fill('Test rozpracované mapy');
         await page.getByRole('button', { name: 'Vytvořit sekci' }).click();
         await page.locator('#tablature-reload').click();
@@ -1105,14 +1152,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(await group.getByRole('heading', { name: 'Úseky ze zkoušek', exact: true }).isVisible());
         assert.deepEqual(await cards.locator('.recording-title').allTextContents(), ['Úsek 00:05–00:10', 'Úsek 00:15–00:20']);
         await cards.first().locator('.recording-toggle').click();
-        const source = cards.first().getByRole('button', { name: 'Otevřít ve zkoušce', exact: true });
-        const segments = card => card.getByRole('button', { name: 'Otevřít v úsecích', exact: true });
-        assert.equal((await source.boundingBox()).y, (await segments(cards.first()).boundingBox()).y);
+        const source = cards.first().getByRole('button', { name: 'Najít ve zkoušce', exact: true });
+        assert.equal(await cards.getByRole('button', { name: 'Otevřít v úsecích', exact: true }).count(), 0);
         await source.click();
         await page.waitForFunction(() => document.body.dataset.workspace === 'rehearsals');
         assert.equal(await page.locator('#recording-11 .recording-toggle').getAttribute('aria-expanded'), 'true');
         await page.goBack();
-        await cards.first().getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await cards.first().getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready' && Math.abs(window.Vz2Player.getState().position - 5) < .1);
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
         await page.locator('#looper-play').click();
@@ -1123,8 +1169,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await page.locator('#segments-selected-time').textContent(), range);
             assert.equal(await page.locator('body').getAttribute('data-workspace'), 'segments');
         };
-        await cards.last().locator('.recording-toggle').click();
-        await segments(cards.last()).click();
+        await page.getByRole('button', { name: 'Porovnat úseky', exact: true }).click();
+        await page.locator('#segments-panel [data-segment-id="recording"][aria-pressed=true]').waitFor();
+        await page.locator(`#segments-panel [data-segment-id="t${later.start_timestamp_id}"]`).click();
         await assertSelection(later.start_timestamp_id, 'Další pokus', '00:15 – 00:20');
         assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused && node.currentTime < 15));
         await page.locator('#sidebar-open').click();
@@ -1135,11 +1182,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#segments-recordings input[value="14"]').check();
         await page.locator('#sidebar-close').click();
         await page.goBack();
-        await segments(cards.first()).click();
-        await assertSelection(first.start_timestamp_id, 'Začátek skladby', '00:05 – 00:10');
+        await page.locator('#player-collapse').click();
+        await page.getByRole('button', { name: 'Porovnat úseky', exact: true }).click();
+        await page.locator('#segments-panel [data-segment-id="recording"][aria-pressed=true]').waitFor();
         assert.equal(await page.locator('#segments-panel .segment-recording').count(), 1);
         await page.reload(); await ready();
-        await assertSelection(first.start_timestamp_id, 'Začátek skladby', '00:05 – 00:10');
+        await page.locator('#segments-panel [data-segment-id="recording"][aria-pressed=true]').waitFor();
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
         assert.deepEqual(errors, []);
         console.log('PASS: linked rehearsal segment labels, adjacent links, exact selection on cold and warm routes, reload and background audio');
@@ -1165,7 +1213,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         };
         const detached = cards.first();
         await detached.locator('.recording-toggle').click();
-        await detached.getByRole('button', { name: 'Otevřít v úsecích', exact: true }).click();
+        await detached.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
+        await page.getByRole('button', { name: 'Porovnat úseky', exact: true }).click();
         await assertFullClip(13, 'Délka neznámá');
         await page.goBack();
         const paired = cards.last();
@@ -1175,13 +1224,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             return audio?.readyState >= 1 && audio.currentTime < .1;
         });
         assert.equal(await paired.locator('.vz2-audio-transport input').getAttribute('max'), '180');
-        await paired.getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await paired.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => {
             const player = window.Vz2Player.getState();
             return player?.id === '15' && player.phase === 'ready' && player.position < .1;
         });
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října');
-        await paired.getByRole('button', { name: 'Otevřít v úsecích', exact: true }).click();
+        await page.getByRole('button', { name: 'Porovnat úseky', exact: true }).click();
         await assertFullClip(15, '00:00 – 03:00');
         const baseline = page.locator('#segments-panel [data-recording-id="15"][data-segment-id="recording"][aria-pressed=true]');
         await baseline.waitFor();
@@ -1292,6 +1341,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         if (mobileLooper) { await verifyMobileLooper(); return; }
         if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
         if (process.argv.includes('--embedded-workspaces')) { await verifyEmbeddedWorkspaces(); return; }
+        if (process.argv.includes('--song-map-menu')) { await verifySongMapMenu(); return; }
         if (process.argv.includes('--section-controls')) { await verifySectionControls(); return; }
         if (process.argv.includes('--linked-segments')) { await verifyLinkedSegments(); return; }
         if (process.argv.includes('--rehearsal-clips')) { await verifyRehearsalClips(); return; }
@@ -1333,8 +1383,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const topbarBounds = await page.locator('#topbar').boundingBox();
         assert(sidebarBounds.x + sidebarBounds.width <= playerBounds.x && sidebarBounds.y === topbarBounds.y + topbarBounds.height,
             'The desktop sidebar starts under the topbar, alongside the player');
-        await page.locator('#tablature-content').getByRole('button', { name: 'Vytvořit mapu', exact: true }).click();
-        await page.locator('.song-map-add-bar').click();
+        await page.locator('#tablature-content').getByRole('button', { name: 'Edit', exact: true }).click();
+        await page.getByRole('button', { name: 'Zápis poslechem', exact: true }).click();
+        await page.getByRole('button', { name: 'Takt hi-hat', exact: true }).click();
         await switchTo('rehearsals');
         assert.equal(await page.locator('#panel-tablature').isVisible(), true);
         assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Časové značky');
@@ -1347,7 +1398,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#collections .collection > button').filter({ hasText: 'Poslední vlak' }).click();
         await page.getByRole('dialog', { name: 'Neuložené změny', exact: true }).getByRole('button', { name: 'Zůstat', exact: true }).click();
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
-        await page.locator('#tablature-actions').getByRole('button', { name: 'Uložit', exact: true }).click();
+        await page.locator('#song-map-content').getByRole('button', { name: 'Uložit mapu', exact: true }).click();
         await page.getByText('Mapa uložena · verze 1', { exact: true }).waitFor();
         console.log('PASS: existing map editor and save; rehearsal has its own panels; draft survives workspace changes, collection guard remains');
 
@@ -1701,7 +1752,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#recording-11 .recording-actions > button:visible').count(), 4, 'Looper, offline, car mode and more actions remain on mobile');
         assert.equal(await page.locator('#recording-11 .vz2-audio-trigger').count(), 0, 'No separate player disclosure button');
         assert.deepEqual(await page.locator('#recording-11 .recording-actions > button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label') || button.textContent)),
-            ['Otevřít v looperu', 'Uložit offline', 'Poslech v autě', 'Další'], 'The action row keeps its controls');
+            ['Otevřít v editoru', 'Podržet v zařízení', 'Poslech v autě', 'Další'], 'The action row keeps its controls');
         assert(await page.locator('#recording-11 .vz2-audio-transport').isVisible(), 'Opening the recording reveals the player');
         assert(await page.locator('#recording-11 audio').evaluate(audio => audio.paused), 'Opening the recording waits for Play');
         const playerJoin = await page.evaluate(() => {
@@ -1750,7 +1801,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#edit-form').getByRole('button', { name: 'Uložit' }).click();
         await page.waitForFunction(() => document.querySelector('#recording-11 .recording-title')?.textContent === 'Nový název.wav');
         if (await page.locator('#recording-actions-11').isVisible()) await page.locator('#recording-actions-11 .modal-close').click();
-        await page.locator('#recording-11').getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await page.locator('#recording-11').getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         await page.locator('.looper-timestamp-actions').getByRole('button', { name: 'Otevřít časové značky' }).click();
         await page.locator('#looper-timestamps .ts-song_start').getByRole('button', { name: 'Smyčka' }).click();
@@ -1854,7 +1905,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const rehearsalInterval = rehearsalGroup.locator('.linked-recording-card').first();
         await rehearsalInterval.locator('.recording-toggle').click();
         assert.equal(await rehearsalInterval.locator('audio').count(), 1, 'The linked interval has an inline player');
-        assert.equal(await rehearsalInterval.getByRole('button', { name: /Otevřít ve zkoušce/ }).count(), 1);
+        assert.equal(await rehearsalInterval.getByRole('button', { name: /Najít ve zkoušce/ }).count(), 1);
         assert.equal(await rehearsalInterval.getByRole('button', { name: /Smazat|Odstranit|Přesunout|Upravit/ }).count(), 0, 'Source management is absent from the linked card');
         await page.waitForFunction(() => {
             const audio = document.querySelector('.linked-recordings audio');
@@ -1879,7 +1930,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert((await page.locator('#move-links-info').textContent()).includes('matici'));
         assert.deepEqual(await page.locator('#move-form select option').allTextContents(), ['Nová skladba', 'Poslední vlak']);
         await page.locator('#move-cancel').click();
-        await page.locator('.linked-recordings').getByRole('button', { name: 'Otevřít v looperu', exact: true }).first().click();
+        await page.locator('.linked-recordings').getByRole('button', { name: 'Otevřít v editoru', exact: true }).first().click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
         assert.equal(await page.locator('body').getAttribute('data-workspace'), 'songs');
         await verifyMobileNavigation('songs');
@@ -1895,14 +1946,14 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
         assert.equal(await page.evaluate(() => window.Vz2Player.getState()?.id), '11');
         await page.locator('.linked-recordings .recording-toggle').first().click();
-        await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít ve zkoušce/ }).first().click();
+        await page.locator('.linked-recordings').getByRole('button', { name: /Najít ve zkoušce/ }).first().click();
         assert.equal(await page.locator('#recording-11 .recording-toggle').getAttribute('aria-expanded'), 'true', 'The source recording opens in its rehearsal');
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října');
         assert.equal(await page.locator('.linked-recordings li').count(), 1, 'Rehearsal links the song-owned clip without duplicating its own card');
         const songClip = page.locator('.linked-recordings .linked-recording-card');
         await songClip.locator('.recording-toggle').click();
         assert.equal(await songClip.locator('audio').count(), 1, 'The song clip has a full inline player');
-        await songClip.getByRole('button', { name: 'Otevřít v looperu', exact: true }).click();
+        await songClip.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.id === '13');
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října', 'Opening the player keeps the rehearsal folder');
         await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít ve skladbě/ }).click();

@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 const php = process.env.PHP_BIN;
 const dbPort = Number(process.env.VZ2_TEST_DB_PORT);
-const vz2TableCount = 17;
+const vz2TableCount = 19;
 assert(php && Number.isInteger(dbPort) && dbPort > 1024 && dbPort < 65536 && dbPort !== 3306, 'Set PHP_BIN and dedicated VZ2_TEST_DB_PORT');
 const root = path.resolve(__dirname, '..', '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vz2-integration-'));
@@ -29,7 +29,7 @@ const write = (name, value) => { fs.mkdirSync(path.dirname(name), { recursive: t
 const phpString = value => "'" + String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 for (const dir of ['php', 'js', 'css', 'meat']) fs.cpSync(path.join(root, dir), path.join(web, dir), { recursive: true });
 for (const dir of ['migrations', 'tools']) fs.cpSync(path.join(root, '_pomocne', dir), path.join(web, dir), { recursive: true });
-for (const file of ['index.php', 'admin.php', 'help.php', 'prehled.php', 'useky.php', 'nejlepsi.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
+for (const file of ['index.php', 'admin.php', 'help.php', 'prehled.php', 'useky.php', 'srovnavac.php', 'playlisty.php', 'navod-playlist.php', 'soubory.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
 write(path.join(media, '.vz2-storage-id'), database);
 write(path.join(temp, 'db.php'), `<?php
 if(PHP_SAPI!=='cli')exit;
@@ -40,7 +40,7 @@ $command=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
 if($command['action']==='init'){
  $db->query('CREATE DATABASE ${database} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$db->select_db('${database}');
  $db->query("SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION,NO_ZERO_DATE'");
- foreach(['001_personal_accounts.sql','002_vz2.sql','003_vz2_discussion_body.sql','004_vz2_song_map.sql','005_vz2_rehearsal_history.sql','006_vz2_rehearsal_starts.sql','007_login_usernames.sql','008_login_usernames_finalize.sql','009_timestamp_intervals.sql','010_vz2_song_details.sql','011_vz2_audio_replacement.sql','012_vz2_best_takes.sql','013_vz2_best_take_song_orders.sql'] as $file){$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations') + '/')}.$file));do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());}
+ foreach(['001_personal_accounts.sql','002_vz2.sql','003_vz2_discussion_body.sql','004_vz2_song_map.sql','005_vz2_rehearsal_history.sql','006_vz2_rehearsal_starts.sql','007_login_usernames.sql','008_login_usernames_finalize.sql','009_timestamp_intervals.sql','010_vz2_song_details.sql','011_vz2_audio_replacement.sql','012_vz2_best_takes.sql','013_vz2_best_take_song_orders.sql','014_vz2_playlists.sql','015_vz2_playlist_plays.sql'] as $file){$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations') + '/')}.$file));do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());}
  foreach([['Admin','admin','admin-test'],['Alice','muzikant','alice-test'],['Bob','muzikant','bob-test']] as $u){$s=$db->prepare('INSERT INTO users(username,name,role,password_hash) VALUES (?,?,?,?)');$s->execute([strtolower($u[0]),$u[0],$u[1],password_hash($u[2],PASSWORD_DEFAULT)]);}
  $s=$db->prepare('UPDATE auth_settings SET guest_enabled=1,guest_password_hash=? WHERE id=1');$s->execute([password_hash('guest-test',PASSWORD_DEFAULT)]);
  echo json_encode(['version'=>$db->server_info,'mode'=>$db->query('SELECT @@SESSION.sql_mode')->fetch_row()[0]]);
@@ -155,6 +155,18 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             check((await request(clients.anon, 'maintenance.html')).status === 200, 'maintenance target exists');
         } finally { write(entryPath, normalEntry); }
         check((await request(clients.admin, 'index.php?v=2')).status === 200, 'application resumes after maintenance switch is disabled');
+        if (process.env.VZ2_TEST_SUITE === 'file-browser') {
+            await require('./vz2_file_browser.integration')({ base, clients, request, good, upload, wav, db, check, media, root });
+            console.log('PASS file browser suite: ' + checks + ' checks'); return;
+        }
+        if (process.env.VZ2_TEST_SUITE === 'playlist-plays') {
+            await require('./vz2_playlist_plays.integration')({ base, clients, request, good, upload, wav, db, check, web });
+            console.log('PASS playlist plays suite: ' + checks + ' checks'); return;
+        }
+        if (process.env.VZ2_TEST_SUITE === 'playlists') {
+            await require('./vz2_playlists.integration')({ base, clients, request, good, upload, wav, db, check, web });
+            console.log('PASS playlists suite: ' + checks + ' checks'); return;
+        }
         if (process.env.VZ2_TEST_SUITE === 'best-takes') {
             await require('./vz2_best_takes.integration')({ base, clients, request, good, upload, wav, db, check });
             console.log('PASS best takes suite: ' + checks + ' checks'); return;

@@ -27,7 +27,7 @@
         <a href="#zacatek" class="active">Začínáme</a>
         <a href="#skladby">Vály</a>
         <a href="#nahravky">Nahrávky</a>
-        <a href="#looper">Looper</a>
+        <a href="#looper">Editor</a>
         <a href="#multitracky">Multitracky</a>
         <a href="#materialy">Text a mapa skladby</a>
         <a href="#spoluprace">Spolupráce</a>
@@ -67,11 +67,12 @@
       <section id="nahravky" class="help-section searchable">
         <div class="section-heading"><span class="section-icon"><i class="ti ti-music"></i></span><div><p>03</p><h2>Nahrávky</h2></div></div>
         <div class="split-copy"><div><h3>Nahrání souboru</h3><p>U vybrané skladby nebo zkoušky zvolte <b>Vložit</b>, vyberte druh Běžná, Vícestopá nebo Příloha a soubory. Potvrďte tlačítkem <b>Nahrát</b>.</p></div><div><h3>Úpravy nahrávky</h3><p>Rozbalte kartu nahrávky. Její nabídka umožňuje podle vašich práv upravit popisek, přesunout záznam, odstranit audio se zachováním zápisu nebo úplně smazat vlastní nahrávku. Nahrávku propojenou s historií lze odstranit jen se zachováním zápisu.</p></div></div>
+        <p><a href="navod-playlist.php">Jak porovnávat nahrávky</a></p>
       </section>
 
       <section id="looper" class="help-section searchable">
-        <div class="section-heading"><span class="section-icon"><i class="ti ti-repeat"></i></span><div><p>04</p><h2>Looper</h2></div></div>
-        <p class="lead">Looper je pracovní přehrávač pro rozbor a přesné označování nahrávky.</p>
+        <div class="section-heading"><span class="section-icon"><i class="ti ti-repeat"></i></span><div><p>04</p><h2>Editor</h2></div></div>
+        <p class="lead">Editor je pracovní přehrávač pro rozbor a přesné označování nahrávky.</p>
         <div class="looper-demo" aria-label="Přehled ovládání looperu">
           <div class="demo-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
           <div class="demo-controls"><b><i class="ti ti-player-skip-back"></i><small>začátek</small></b><b><i class="ti ti-rewind-backward-5"></i><small>−5 s</small></b><b class="primary"><i class="ti ti-player-play-filled"></i><small>přehrát</small></b><b><i class="ti ti-rewind-forward-5"></i><small>+5 s</small></b><b><i class="ti ti-repeat"></i><small>smyčka</small></b></div>
@@ -119,8 +120,9 @@
 
       <section id="offline" class="help-section searchable">
         <div class="section-heading"><span class="section-icon"><i class="ti ti-wifi-off"></i></span><div><p>08</p><h2>Offline nahrávky</h2></div></div>
-        <ol class="number-list"><li><b>Otevřete nahrávku v looperu.</b><span>V jeho nabídce zvolte „Uložit pro offline“.</span></li><li><b>Počkejte na dokončení.</b><span>Nezavírejte stránku, dokud aplikace nepotvrdí uložení.</span></li><li><b>Spravujte úložiště.</b><span>V horní nabídce přes „Správa offline souborů“ odstraníte jednotlivé kopie nebo vše.</span></li></ol>
-        <p>U <a href="#multitracky">Multitracků</a> použijte tlačítko <b>Uložit pro offline poslech</b> přímo v jejich přehrávači. Ukládá se celá sada stop.</p>
+        <ol class="number-list"><li><b>Otevřete nahrávku v editoru.</b><span>V jeho nabídce zvolte „Podržet v zařízení“.</span></li><li><b>Počkejte na dokončení.</b><span>Nezavírejte stránku, dokud aplikace nepotvrdí uložení.</span></li><li><b>Spravujte úložiště.</b><span>V horní nabídce přes „Správa souborů v zařízení“ odstraníte jednotlivé kopie nebo vše.</span></li></ol>
+        <p>Zelená tečka u názvu označuje kopii v zařízení, červená zdroj na webu. Dutá červená tečka označuje částečně uloženou vícestopou sadu. Stejné barvy na tlačítku Přehrát ukazují, odkud přehrávač bere zvuk.</p>
+        <p>U <a href="#multitracky">Multitracků</a> použijte tlačítko <b>Podržet v zařízení</b> přímo v jejich přehrávači. Ukládá se celá sada stop.</p>
         <div class="callout"><i class="ti ti-device-mobile"></i><p>Offline kopie zůstává pouze v tomto prohlížeči a zařízení. Soukromý režim nebo vymazání dat webu ji může odstranit.</p></div>
       </section>
 
@@ -135,7 +137,7 @@
 		  <details><summary>Jsem opravdu takový kokot?<i class="ti ti-chevron-down"></i></summary><p>Ano, ale dá se na tom pracovat.</p></details>
           <details><summary>Proč nemohu něco upravit nebo smazat?<i class="ti ti-chevron-down"></i></summary><p>Akce je omezená vaší uživatelskou rolí. Zamčené tlačítko se dá zobrazit, ale změnu musí provést oprávněný člen nebo správce. Nebo jsi kokot.</p></details>
           <details><summary>Proč se nahrávka nenačte?<i class="ti ti-chevron-down"></i></summary><p>Zkontrolujte připojení, obnovte stránku a zkuste soubor znovu. U velké nahrávky může vytvoření zvukové vlny chvíli trvat, jsi netrpělivý jako mladý kokot.</p></details>
-          <details><summary>Kde najdu své offline soubory?<i class="ti ti-chevron-down"></i></summary><p>V horní nabídce klikněte na „Správa offline souborů“. Otevře se přehled uložených nahrávek včetně velikosti.</p></details>
+          <details><summary>Kde najdu své offline soubory?<i class="ti ti-chevron-down"></i></summary><p>V horní nabídce klikněte na „Správa souborů v zařízení“. Otevře se přehled uložených nahrávek včetně velikosti.</p></details>
           <details><summary>Co se stane po smazání skladby?<i class="ti ti-chevron-down"></i></summary><p>Smaže se vál i jeho uložené materiály. Tato operace je nevratná, proto potvrzení čtěte pečlivě a nebuďte kokot, co si něco důležitího smaže.</p></details>
           <details><summary>Jak pošlu spoluhráči přesné místo nahrávky?<i class="ti ti-chevron-down"></i></summary><p>Přesuňte looper na požadovaný čas, otevřete jeho nabídku, zvolte kopírování odkazu a odkaz odešlete.</p></details>
         </div>

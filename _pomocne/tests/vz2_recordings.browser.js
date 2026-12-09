@@ -77,17 +77,17 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         assert.equal(await card(ids[0]).locator(':scope > button:not(.recording-toggle)').count(), 0, 'Open action is not detached at the top of the recording card');
         assert.equal(await card(ids[0]).locator('.vz2-audio-trigger').count(), 0);
         assert.deepEqual((await actions.locator(':scope > button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')))).slice(0, 2),
-            ['Otevřít v Looperu', 'Uložit offline'], 'Looper and offline start the action row');
+            ['Otevřít v editoru', 'Podržet v zařízení'], 'Looper and offline start the action row');
         let finishDownload;
         const heldDownload = new Promise(resolve => { finishDownload = resolve; });
         await page.route('**/php/ajax/vz2_files.php?**', async route => {
             if (route.request().resourceType() === 'xhr') await heldDownload;
             await route.continue();
         });
-        await actions.getByRole('button', { name: 'Uložit offline', exact: true }).click();
+        await actions.getByRole('button', { name: 'Podržet v zařízení', exact: true }).click();
         await actions.getByRole('button', { name: 'Stahuji offline…', exact: true }).waitFor();
         finishDownload();
-        await actions.getByRole('button', { name: 'Odebrat offline kopii', exact: true }).waitFor();
+        await actions.getByRole('button', { name: 'Odebrat ze zařízení', exact: true }).waitFor();
         await page.unroute('**/php/ajax/vz2_files.php?**');
         const transfer = await page.evaluate(async () => {
             const Original = window.XMLHttpRequest, updates = [];
@@ -136,10 +136,10 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         await page.reload();
         await card(ids[2]).waitFor(); assert.equal(await expanded(), 0);
         await card(ids[0]).locator('.recording-toggle').click();
-        await actions.getByRole('button', { name: 'Odebrat offline kopii', exact: true }).waitFor();
+        await actions.getByRole('button', { name: 'Odebrat ze zařízení', exact: true }).waitFor();
         assert((await audio.getAttribute('src')).startsWith('blob:'));
-        await actions.getByRole('button', { name: 'Odebrat offline kopii', exact: true }).click();
-        await actions.getByRole('button', { name: 'Uložit offline', exact: true }).waitFor();
+        await actions.getByRole('button', { name: 'Odebrat ze zařízení', exact: true }).click();
+        await actions.getByRole('button', { name: 'Podržet v zařízení', exact: true }).waitFor();
         check(true, 'recordings: actions menu retains offline cache, time links and rename; refresh preserves expansion but reload clears it');
         await page.goto(link);
         await card(ids[0]).waitFor(); assert.equal(await expanded(), 0);

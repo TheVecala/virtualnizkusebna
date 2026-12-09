@@ -32,7 +32,7 @@ try {
 <script src="js/vz2-overview.js?v=<?=filemtime(__DIR__.'/js/vz2-overview.js')?>" defer></script>
 </head>
 <body class="overview-page">
-<header class="overview-topbar"><a class="overview-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><a href="index.php?v=2">← Zpět do zkušebny</a></header>
+<header class="overview-topbar"><a class="overview-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'prehled.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
 <main>
 <div class="overview-intro">
 <p class="overview-kicker">SAMOSTATNÝ NÁHLED</p>

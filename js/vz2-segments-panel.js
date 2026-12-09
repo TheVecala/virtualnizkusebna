@@ -59,7 +59,9 @@
                     : { start: range.start * duration, end: range.end * duration };
                 const card = el('section', undefined, 'segment-recording'); card.dataset.recordingId = model.id;
                 const header = el('header', undefined, 'segment-recording-header');
-                header.append(el('strong', model.name), el('span', (model.collection?.title || '') + ' · ' + (model.duration_ms === null ? 'Délka neznámá; osa po poslední značku' : M.format(model.duration_ms))));
+                const title = el('strong', model.name);
+                if (!options.compact) window.Vz2Downloads?.markLocal(title, model.recording.files || []);
+                header.append(title, el('span', (model.collection?.title || '') + ' · ' + (model.duration_ms === null ? 'Délka neznámá; osa po poslední značku' : M.format(model.duration_ms))));
                 card.append(header);
                 const ruler = el('div', undefined, 'segment-ruler');
                 for (let i = 0; i <= 8; i++) { const tick = el('span', M.format(view.start + (view.end - view.start) * i / 8)); tick.style.left = (i * 12.5) + '%'; ruler.append(tick); }

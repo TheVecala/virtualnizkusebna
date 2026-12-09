@@ -106,10 +106,10 @@
   --color-timestamp-note: #A9C7CF;
   --color-timestamp-editor-border: #83936B;
   --color-timestamp-editor-ring: #A8B87940;
-  --color-source-offline: #A7CBAA;
-  --color-source-offline-bg: #2F4A36;
-  --color-source-web: #E0B1A4;
-  --color-source-web-bg: #4A3632;
+  --color-source-offline: #6BF389;
+  --color-source-offline-bg: #183923;
+  --color-source-web: #FF8F94;
+  --color-source-web-bg: #4C2027;
 
   /* Mixer */
   --color-mixer-notice-bg: #2C3B2E;
@@ -255,10 +255,10 @@
   --color-timestamp-note: #356274;
   --color-timestamp-editor-border: #9CAC91;
   --color-timestamp-editor-ring: #5E722B40;
-  --color-source-offline: #386444;
-  --color-source-offline-bg: #EAF4E9;
-  --color-source-web: #9A4A39;
-  --color-source-web-bg: #F8EBE7;
+  --color-source-offline: #16632C;
+  --color-source-offline-bg: #D9F7DF;
+  --color-source-web: #A3182A;
+  --color-source-web-bg: #FCE0E3;
 
   /* Mixer */
   --color-mixer-notice-bg: #EEF4E9;
@@ -297,3 +297,59 @@
   --color-help-support-link-bg: #F8FAF3;
   --color-help-support-link-text: #40531E;
 }
+
+[data-device-source=offline], [data-play-source=offline] {
+    --audio-source-color: var(--color-source-offline);
+    --audio-source-bg: var(--color-source-offline-bg);
+    --audio-source-dot: #12ce4c;
+}
+[data-device-source=web], [data-play-source=web] {
+    --audio-source-color: var(--color-source-web);
+    --audio-source-bg: var(--color-source-web-bg);
+    --audio-source-dot: #ee3b50;
+}
+[data-device-source]:not(button) {
+    color: color-mix(in srgb, var(--color-text) 76%, var(--audio-source-color));
+}
+.device-audio-dot {
+    display: inline-block;
+    width: .68rem;
+    height: .68rem;
+    margin-inline-end: .4rem;
+    vertical-align: baseline;
+    border: 2px solid var(--audio-source-dot);
+    border-radius: 50%;
+    background: var(--audio-source-dot);
+    box-sizing: border-box;
+}
+.device-audio-dot[data-partial=true] { background: transparent; }
+
+/* Playback source colors take precedence over each player's control theme. */
+button[data-play-source] {
+    color: var(--audio-source-color) !important;
+    background: var(--audio-source-bg) !important;
+    border-color: var(--audio-source-color) !important;
+}
+
+.shell-menu { position: relative; flex: 0 0 auto; margin-left: 0; }
+.shell-menu > summary { display: flex; width: 34px; height: 32px; flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; padding: 6px 7px; }
+.shell-menu > summary > span { display: block; width: 100%; height: 2px; border-radius: 2px; background: currentColor; }
+.shell-menu nav { box-sizing: border-box; position: absolute; right: 0; top: calc(100% + 6px); width: max-content; max-width: calc(100vw - 16px); max-height: 75vh; overflow: auto; display: flex; align-items: stretch; flex-direction: column; flex-wrap: nowrap; margin: 0; padding: 8px; gap: 6px; background: var(--color-shell); border: 1px solid var(--color-border); border-radius: 5px; box-shadow: 0 6px 18px var(--color-shadow-medium); }
+.shell-menu nav a, .shell-menu nav button { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); color: var(--color-text); font: inherit; text-align: center; text-decoration: none; white-space: nowrap; }
+.beta-badge { padding: 1px 5px; border: 1px solid var(--color-danger-border); border-radius: 4px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 10px; font-weight: 650; line-height: 1.15; }
+.shell-menu nav .shell-beta-link { justify-content: space-between; gap: 10px; text-align: left; white-space: normal; }
+.shell-beta-link .beta-badge { flex: 0 0 auto; }
+.shell-menu nav a:hover, .shell-menu nav button:hover { border-color: var(--color-primary-hover); background: var(--color-dropdown-hover-bg); }
+
+.shell-menu > summary {
+    box-sizing: border-box;
+    cursor: pointer;
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    color: var(--color-text);
+}
+.shell-menu > summary::-webkit-details-marker { display: none; }
+.shell-menu[open] > summary { color: var(--color-primary); }
+.standalone-menu { margin-inline-start: auto; z-index: 20; }
+.standalone-menu > summary { width: 44px; height: 44px; padding: 10px; }

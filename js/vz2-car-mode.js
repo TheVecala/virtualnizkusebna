@@ -2,7 +2,9 @@
     'use strict';
     const Model = window.Vz2TimestampModel, Store = window.Vz2TimestampStore;
     const $ = id => document.getElementById(id);
-    const mode = $('car-mode'), picker = $('car-picker'), linkDialog = $('time-link-dialog'), audio = $('car-audio');
+    const mode = $('car-mode'), picker = $('car-picker'), linkDialog = $('time-link-dialog');
+    let audio = $('car-audio');
+    const audioHost = audio.parentElement;
     const mobile = matchMedia('(max-width: 767px)');
     let context, browseCollectionId, browseKind = 'song', pickerLevel = 'recordings';
     let timestampList = null, timestampId = null, timestampSerial = 0, activeChapter = null;
@@ -32,7 +34,7 @@
     function playerState() {
         if (!single) return window.Vz2Player.getState();
         const duration = Number.isFinite(audio.duration) ? audio.duration : Number(single.file.duration_ms || 0) / 1000;
-        return { id: single.id, mode: 'audio', phase: single.phase, loading: single.phase === 'loading',
+        return { id: single.id, mode: 'audio', source: single.audioSource ? single.audioSource.local ? 'offline' : 'web' : null, phase: single.phase, loading: single.phase === 'loading',
             playing: single.phase === 'ready' && !audio.paused && !audio.ended,
             position: single.phase === 'ready' ? audio.currentTime : single.seconds, duration };
     }
@@ -63,7 +65,10 @@
             audio.load();
         } catch (error) { if (single === current) { current.phase = 'error'; setStatus(error.message, true); tick(); } }
     }
-    audio.addEventListener('loadedmetadata', () => {
+    function onAudio(type, handler) {
+        audioHost.addEventListener(type, event => { if (event.target === audio) handler(); }, true);
+    }
+    onAudio('loadedmetadata', () => {
         if (!single) return;
         const duration = Number.isFinite(audio.duration) ? Math.max(0, audio.duration) : single.seconds;
         audio.currentTime = Math.min(duration, single.seconds);
@@ -85,10 +90,10 @@
             if (single === current && current.phase !== 'error') setStatus('Nahrávka se načítá. Po načtení stiskni Play.');
         });
     }
-    audio.addEventListener('timeupdate', () => {
+    onAudio('timeupdate', () => {
         if (single?.phase === 'ready' && Number.isFinite(audio.currentTime)) single.seconds = audio.currentTime;
     });
-    audio.addEventListener('error', () => {
+    onAudio('error', () => {
         const current = single;
         if (!current) return;
         if (!current.autoRetried && current.audioSource) {
@@ -97,7 +102,7 @@
         current.phase = 'error'; current.recovering = false;
         setStatus('Audio nelze načíst. Stiskni Play pro další pokus.', true); tick();
     });
-    audio.addEventListener('play', () => {
+    onAudio('play', () => {
         document.querySelectorAll('audio').forEach(other => { if (other !== audio) other.pause(); });
         window.MultitrackApp?.pause();
         if (single) single.autoRetried = false;
@@ -220,9 +225,10 @@
         seek.max = String(duration); seek.disabled = !ready || duration <= 0;
         if (document.activeElement !== seek) seek.value = String(Math.min(position, duration));
         for (const id of ['car-back', 'car-forward']) $(id).disabled = !ready;
+        window.Vz2Downloads.playSource($('car-play'), player?.source);
         $('car-play').disabled = !ready && !(single?.phase === 'error');
         for (const id of ['car-up', 'car-down']) $(id).disabled = !ready || !timestampList?.can_create || ratingBusy;
-        $('car-chapter-list').querySelectorAll('.car-chapter').forEach(button => { button.disabled = !ready; });
+        $('car-chapter-list').querySelectorAll('.car-chapter').forEach(button => { button.disabled = !ready; window.Vz2Downloads.playSource(button, player?.source); });
         $('car-play').querySelector('span').classList.toggle('is-playing', !!player?.playing);
         $('car-play').setAttribute('aria-label', player?.playing ? 'Pozastavit' : 'Přehrát');
         const current = timestampList ? Model.activeTakes(timestampList, position * 1000) : [];
@@ -277,8 +283,10 @@
                 const button = text('button', '', 'car-picker-row'); button.type = 'button';
                 button.disabled = !available(row);
                 button.setAttribute('aria-label', recordingName(row));
+                const name = nameParts(recordingName(row));
+                if (!button.disabled) window.Vz2Downloads.markLocal(name, row.files);
                 button.append(text('span', row.kind === 'multitrack' ? '≋' : '♪', 'car-picker-icon'),
-                    nameParts(recordingName(row)), text('small', button.disabled ? 'Audio není dostupné' : row.kind === 'multitrack' ? 'Mixér' : format(Number(row.files?.[0]?.duration_ms || 0) / 1000)));
+                    name, text('small', button.disabled ? 'Audio není dostupné' : row.kind === 'multitrack' ? 'Mixér' : format(Number(row.files?.[0]?.duration_ms || 0) / 1000)));
                 if (String(row.id) === String(context?.player?.id)) button.classList.add('is-selected');
                 button.addEventListener('click', () => chooseRecording(row));
                 host.append(button);
@@ -324,12 +332,25 @@
         refreshContext(); $('car-close').focus();
         if (!context?.player && manual) showPicker(initialLevel);
     }
+    function takeAudio(file) {
+        if (single?.phase !== 'ready' || !single.audioSource || audio.error ||
+            window.Vz2Downloads.key(file) !== window.Vz2Downloads.key(single.file)) return null;
+        const transferred = { audio, source: single.audioSource };
+        ++audioSerial;
+        single.abort.abort(); single = null;
+        // Keep the playing element connected until Looper takes ownership.
+        audio = audio.cloneNode(false);
+        audio.removeAttribute('src');
+        transferred.audio.removeAttribute('id');
+        audioHost.insertBefore(audio, transferred.audio);
+        return transferred;
+    }
     function close(manual = false) {
         if (mode.hidden) return;
         const current = playerState();
         picker.hidden = true; mode.hidden = true; pendingSelection = null;
         document.body.classList.remove('car-mode-open');
-        if (manual) window.Vz2App?.setCarRoute(false, current);
+        if (manual) window.Vz2App?.setCarRoute(false, current, takeAudio);
         if (single) releaseSingle();
         previousFocus?.focus?.();
     }

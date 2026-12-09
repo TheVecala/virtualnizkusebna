@@ -185,7 +185,7 @@
         if (data) await applyRoute(!!params.recording_id);
         return true;
     }
-    async function applyRoute(openRecording = false) {
+    async function applyRoute(openRecording = false, takeAudio) {
         const params = Object.fromEntries(qs), next = resolveRoute(params), target = next.target;
         // Non-collection workspaces preserve the mounted song/rehearsal surface.
         if (!next.auxiliary || renderedData === undefined) {
@@ -245,7 +245,7 @@
         if (nextLooper) {
             if (next.looperInSegments) document.dispatchEvent(new Event('vz2:segments-open-looper'));
             const loading = window.Vz2Player.openLooper(withSource(target), looperFile, Number(params.time_ms || 0) / 1000,
-                !next.editTimestamps || params.time_ms !== undefined);
+                !next.editTimestamps || params.time_ms !== undefined, takeAudio);
             if (next.editTimestamps) {
                 window.Vz2Layout.exitFullscreen($('panel-tablature'));
                 window.Vz2Player.openTimestamps();
@@ -387,26 +387,26 @@
         audioSources.push(() => { unwatch(); source?.release(); source = null; });
         const sourceStatus = node('small', 'Ověřuji místní kopii…', 'recording-audio-source vz2-attribution');
         parent.append(sourceStatus);
-        const updateSource = () => { sourceStatus.textContent = (offlineSaved ? 'Uloženo v zařízení · ' : '') + (audio.dataset.source === 'offline' ? 'Přehrávání ze zařízení' : 'Přehrávání ze sítě'); };
+        const updateSource = () => { audio.dispatchEvent(new Event('vz2:source-change')); sourceStatus.textContent = (offlineSaved ? 'Uloženo v zařízení · ' : '') + (audio.dataset.source === 'offline' ? 'Přehrávání ze zařízení' : 'Přehrávání ze sítě'); };
         const useLocal = blob => {
             const url = window.Vz2Offline.useBlob(audio, blob, text => message(text, true));
             source?.release();
             source = { release: () => URL.revokeObjectURL(url) };
             updateSource();
         };
-        const cache = button('Uložit offline', async () => {
+        const cache = button('Podržet v zařízení', async () => {
             await sourceReady;
             const current = await window.Vz2Downloads.local(file);
             if (current) {
-                if (!confirm('Odebrat offline kopii pouze z tohoto prohlížeče?')) return;
-                await window.Vz2Downloads.removeKey(window.Vz2Downloads.key(file)); setCacheLabel('Uložit offline');
+                if (!confirm('Odebrat místní kopii z tohoto prohlížeče?')) return;
+                await window.Vz2Downloads.removeKey(window.Vz2Downloads.key(file)); setCacheLabel('Podržet v zařízení');
             } else {
-                setCacheLabel('Stahuji offline…');
+                setCacheLabel('Stahuji do zařízení…');
                 try {
                     const blob = await window.Vz2Downloads.enqueue(file);
-                    if (audio.isConnected) useLocal(blob);
-                    setCacheLabel('Odebrat offline kopii', true);
-                } catch (error) { setCacheLabel('Uložit offline'); throw error; }
+                    if (audio.isConnected && audio.dataset.source !== 'offline') useLocal(blob);
+                    setCacheLabel('Odebrat ze zařízení', true);
+                } catch (error) { setCacheLabel('Podržet v zařízení'); throw error; }
             }
         }, 'recording-text-action recording-offline');
         const setCacheLabel = (label, saved = false) => {
@@ -416,13 +416,16 @@
             offlineSaved = saved;
             if (audio.hasAttribute('src')) updateSource();
         };
-        const unwatch = window.Vz2Downloads.watch(file, audio, saved => setCacheLabel(saved ? 'Odebrat offline kopii' : 'Uložit offline', saved));
+        const unwatch = window.Vz2Downloads.watch(file, audio, (saved, blob) => {
+            if (saved && audio.dataset.source === 'web') useLocal(blob);
+            setCacheLabel(saved ? 'Odebrat ze zařízení' : 'Podržet v zařízení', saved);
+        });
         cache.setAttribute('aria-pressed', 'false');
         actions.append(cache);
         const sourceReady = window.Vz2Downloads.source(file).then(next => {
             if (!audio.isConnected) { next.release(); return; }
             source = next; audio.src = next.url; audio.dataset.source = next.local ? 'offline' : 'web'; updateSource();
-            if (next.local) setCacheLabel('Odebrat offline kopii', true);
+            if (next.local) setCacheLabel('Odebrat ze zařízení', true);
             if (next.storageError) { setCacheLabel('Offline úložiště není dostupné'); cache.disabled = true; }
         });
         const seek = () => {
@@ -433,6 +436,7 @@
         menuActions.append(button('Kopírovat odkaz na čas', () => window.Vz2CarMode.openShare(recording.id, '', Math.round(audio.currentTime * 1000))));
         return {
             audio,
+            source: () => audio.dataset.source,
             cache,
             file,
             prepare: async () => { await sourceReady; if (audio.preload === 'none') { audio.preload = 'metadata'; audio.load(); } },
@@ -455,6 +459,7 @@
     function mixerAdapter(id) {
         const current = () => { const s = window.MultitrackApp?.getState(); return String(s?.id) === String(id) ? s : null; };
         return {
+            source: () => current()?.source,
             canPlay: () => current()?.phase === 'ready',
             isPlaying: () => !!current()?.playing,
             pause: () => { if (current()) window.MultitrackApp.pause(); },
@@ -504,6 +509,8 @@
         const heading = node('div', undefined, 'recording-heading');
         heading.append(toggle);
         card.append(heading);
+        if (r.lifecycle === 'active') window.Vz2Downloads.markLocal(title, r.files);
+
         const caption = node('div', undefined, 'recording-caption');
         const canEditCaption = cfg.write && r.can_edit;
         if (r.title || canEditCaption) {
@@ -538,13 +545,14 @@
         if (!r.title && cfg.write && r.can_edit) fileActions.append(button('Přidat popisek', () => openEdit(r, 'recording')));
         if (r.lifecycle === 'active' && r.kind === 'single') adapter = singlePlayer(body, r.files[0], r, actions, fileActions);
         const mixed = mixerId === String(r.id);
-        if (r.lifecycle === 'active' && r.kind === 'single' && r.files[0]?.url) actions.insertBefore(button('Otevřít v looperu', async () => {
+        if (r.lifecycle === 'active' && r.kind === 'single' && r.files[0]?.url) actions.insertBefore(button('Otevřít v editoru', async () => {
             const seconds = adapter.audio.currentTime || 0;
             await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'looper', time_ms: String(Math.round(seconds * 1000)) });
         }, 'recording-text-action recording-looper-entry'), adapter.cache);
         const inlinePlayer = adapter?.audio ? window.Vz2Audio.mount(adapter.audio, {
-            inlineControls: true, knownDurationMs: r.duration_ms, label: primaryName, minimal: true
+            file: adapter.file, inlineControls: true, knownDurationMs: r.duration_ms, label: primaryName, minimal: true
         }) : null;
+        if (inlinePlayer) audioSources.push(inlinePlayer.unwatch);
         if (r.lifecycle === 'active' && r.kind === 'multitrack' && !mixed) actions.append(recordingIconButton('Otevřít v Mixéru', 'adjustments-horizontal', async () => {
             await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'mixer' });
             if (mixerId === String(r.id)) mixerPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -572,6 +580,7 @@
                     reorderControls(controls, r.files, f, { scope: 'tracks', recording_id: Number(r.id), revision: Number(r.revision) });
                     li.append(controls);
                 }
+                if (r.lifecycle === 'active') window.Vz2Downloads.markLocal(li.querySelector('.recording-track-label') || li, [f]);
                 files.append(li);
             }
         });
@@ -828,6 +837,7 @@
             toggle.append(label);
             if (!groupedInterval) toggle.append(node('small', recording.duration_ms == null ? 'délka nezjištěna' : time(recording.duration_ms), 'recording-duration'));
             toggle.setAttribute('aria-controls', body.id);
+            if (recording.lifecycle === 'active') window.Vz2Downloads.markLocal(toggle.querySelector('.recording-title'), recording.files);
             let audio, player;
             const prepareAudio = () => {
                 if (audio?.preload === 'none') { audio.preload = 'metadata'; void player.prepare(); }
@@ -867,8 +877,7 @@
                 body.append(node('p', 'Přehrávání vícestopé nahrávky je v mixéru.', 'linked-recording-context'));
             }
             const actions = node('div', undefined, 'action-list linked-recording-actions');
-            const playerName = recording.kind === 'multitrack' ? 'mixéru' : 'looperu';
-            const open = button('Otevřít v ' + playerName, async () => {
+            const open = button(recording.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v editoru', async () => {
                 await navigate({
                     workspace: collection.kind === 'rehearsal' ? 'rehearsals' : 'songs', kind: collection.kind,
                     collection_id: String(collection.id), keep_collection: '1',
@@ -877,7 +886,7 @@
                 });
             });
             open.disabled = !playable;
-            const source = button(owner.kind === 'rehearsal' ? 'Otevřít ve zkoušce' : 'Otevřít ve skladbě', async () => {
+            const source = button(owner.kind === 'rehearsal' ? 'Najít ve zkoušce' : 'Otevřít ve skladbě', async () => {
                 const changed = await navigate({ workspace: owner.kind === 'rehearsal' ? 'rehearsals' : 'songs', kind: owner.kind, collection_id: String(owner.id) });
                 if (!changed) return;
                 window.Vz2Layout.revealRecording();
@@ -886,16 +895,7 @@
                 if (disclosure?.getAttribute('aria-expanded') === 'false') disclosure.click();
                 sourceCard?.scrollIntoView({ block: 'nearest' });
             });
-            actions.append(open);
-            if (!groupedInterval || link.start_timestamp_id != null) {
-                const segments = button('Otevřít v úsecích', () => navigate({
-                    workspace: 'segments', kind: collection.kind, collection_id: String(collection.id), keep_collection: '1',
-                    recording_id: String(recording.id), segment_id: groupedInterval ? 't' + link.start_timestamp_id : 'recording'
-                }));
-                segments.disabled = recording.lifecycle !== 'active';
-                const destinations = node('div', undefined, 'linked-recording-destinations');
-                destinations.append(source, segments); actions.append(destinations);
-            } else actions.append(source);
+            actions.append(open, source);
             body.append(actions);
             if (!body.hidden) prepareAudio();
             item.append(body); return item;
@@ -911,7 +911,9 @@
                 const { recording, owner } = group[0];
                 const item = node('li', undefined, 'linked-recording-group');
                 const header = node('div', undefined, 'linked-recording-group-header');
-                header.append(node('h4', recordingName(recording), 'linked-recording-group-title'));
+                const heading = node('h4', recordingName(recording), 'linked-recording-group-title');
+                if (recording.lifecycle === 'active') window.Vz2Downloads.markLocal(heading, recording.files);
+                header.append(heading);
                 const caption = node('div', undefined, 'recording-caption');
                 if (recording.title) caption.append(node('span', recording.title, 'recording-caption-text'));
                 caption.append(node('small', 'Vložil ' + recording.author, 'recording-author vz2-attribution'));
@@ -1051,6 +1053,14 @@
         if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         navigate(Object.fromEntries(new URL(link.href).searchParams)).catch(error => message(error.message, true));
+    });
+    $('looper-compare-segments').addEventListener('click', () => {
+        const recording = data?.recordings.find(r => String(r.id) === window.Vz2Player.getState()?.id);
+        if (!recording) return;
+        navigate({ workspace: 'segments', kind, collection_id: String(selected ?? recording.collection_id), keep_collection: '1',
+            recording_id: String(recording.id), segment_id: 'recording' })
+            .then(changed => { if (changed) window.Vz2Player.collapse(); })
+            .catch(error => message(error.message, true));
     });
     document.addEventListener('vz2:player-source', () => {
         const current = window.Vz2Player.getState();
@@ -1222,14 +1232,25 @@
         },
         getCarContext() { return { collections: data?.collections || [], recordings: data?.recordings || [], linkedRecordings: Object.fromEntries((data?.collections || []).map(c => [String(c.id), linkedRecordingRows(c).map(row => row.recording.id)])), selected, kind, player: window.Vz2Player.getState() }; },
         openCarRecording(recording) { return navigate({ collection_id: String(recording.collection_id), recording_id: String(recording.id), view: recording.kind === 'multitrack' ? 'mixer' : 'audio', time_ms: '0', listen: '1' }, true); },
-        setCarRoute(enabled, player = null) {
+        setCarRoute(enabled, player = null, takeAudio) {
             const params = Object.fromEntries(qs);
             if (enabled) {
                 params.listen = '1';
                 if (player?.id) { params.recording_id = String(player.id); params.view = player.mode === 'mixer' ? 'mixer' : 'audio'; params.time_ms = String(Math.round((player.position || 0) * 1000)); }
             } else {
                 delete params.listen;
-                if (player?.mode === 'audio') { params.view = 'audio'; params.time_ms = String(Math.round((player.position || 0) * 1000)); }
+                ++navigationSerial;
+                if (player?.mode === 'audio') {
+                    rememberSurface();
+                    if (window.Vz2Layout.isAuxiliaryWorkspace(params.workspace)) delete params.workspace;
+                    delete params.edit_timestamps;
+                    params.recording_id = String(player.id);
+                    params.view = 'looper';
+                    params.time_ms = String(Math.round((player.position || 0) * 1000));
+                    setRoute(params, true);
+                    applyRoute(true, takeAudio).catch(e => message(e.message, true));
+                    return;
+                }
             }
             setRoute(params, true);
         }

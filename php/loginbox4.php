@@ -5,11 +5,13 @@ require_once __DIR__ . "/../config.php";
 
 header('Cache-Control: no-store');
 $login_action = $_SERVER['PHP_SELF'];
-$best_takes_return = null;
-if (($_GET['continue'] ?? null) === 'nejlepsi') {
-    $best_takes_query = is_string($_GET['song_id'] ?? null) ? ['song_id'=>$_GET['song_id']] : [];
-    $login_action .= '?'.http_build_query(['v'=>'2', 'continue'=>'nejlepsi'] + $best_takes_query);
-    $best_takes_return = 'nejlepsi.php'.($best_takes_query ? '?'.http_build_query($best_takes_query) : '');
+$standalone_return = null;
+if (in_array($_GET['continue'] ?? null, ['srovnavac', 'playlisty', 'soubory'], true)) {
+    $destination = $_GET['continue'];
+    $idKey = ['playlisty'=>'playlist_id', 'srovnavac'=>'song_id'][$destination] ?? null;
+    $standalone_query = $idKey !== null && is_string($_GET[$idKey] ?? null) ? [$idKey=>$_GET[$idKey]] : [];
+    $login_action .= '?'.http_build_query(['v'=>'2', 'continue'=>$destination] + $standalone_query);
+    $standalone_return = $destination.'.php'.($standalone_query ? '?'.http_build_query($standalone_query) : '');
 }
 $login_username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
 $wrong_credentials = false;
@@ -21,7 +23,7 @@ if (isset($_POST['submit_single'])) {
             unset($_SESSION['chyba_prihlaseni_single']);
             $deep_link_query = $_SESSION['deep_link_after_login'] ?? '';
             unset($_SESSION['deep_link_after_login']);
-            $after_login = $best_takes_return ?? ('/index.php' . ($deep_link_query !== '' ? '?' . $deep_link_query : ''));
+            $after_login = $standalone_return ?? ('/index.php' . ($deep_link_query !== '' ? '?' . $deep_link_query : ''));
             header('Location: ' . $after_login);
             exit;
         }

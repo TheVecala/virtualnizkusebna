@@ -68,6 +68,11 @@ try {
   <title>zkušebna live!</title>
   <link rel="stylesheet" href="css/vz2-song-map-symbol.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-song-map-symbol.css')?>">
   <link rel="stylesheet" href="css/vz2-overview-render.css?v=<?=filemtime(__DIR__.'/css/vz2-overview-render.css')?>">
+  <link rel="stylesheet" href="css/themes.css?v=<?=filemtime(__DIR__.'/css/themes.css')?>">
+  <script>window.VZ2=<?=json_encode(['cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONMENT.':'], JSON_HEX_TAG | JSON_THROW_ON_ERROR)?>;</script>
+  <?php foreach (['vz2-cache','vz2-downloads','vz2-audio'] as $name): ?>
+  <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
+  <?php endforeach; ?>
   <link rel="stylesheet" href="css/hrani.css?v=<?=filemtime(__DIR__.'/css/hrani.css')?>">
   <script src="js/vz2-song-map-model.js?v=<?=filemtime(__DIR__.'/js/vz2-song-map-model.js')?>" defer></script>
   <script defer src="js/vz2-song-map-svg.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map-svg.js')?>"></script>
@@ -84,8 +89,8 @@ try {
       <button type="button" data-song-view="info" aria-pressed="false">Nahrávky</button>
       <button type="button" data-song-view="default" aria-pressed="false">Text</button>
     </div>
-    <button type="button" id="header-menu-toggle" class="header-menu-toggle quiet-button" aria-label="Otevřít menu" aria-controls="header-menu" aria-expanded="false">
-      <span aria-hidden="true">☰</span>
+    <button type="button" id="header-menu-toggle" class="header-menu-toggle quiet-button" aria-label="Nastavení zobrazení" aria-controls="header-menu" aria-expanded="false">
+      <span aria-hidden="true">⚙</span>
     </button>
     <div id="header-menu" class="header-menu">
       <div class="segmented layout-control" role="group" aria-label="Kompaktnost zobrazení">
@@ -100,8 +105,8 @@ try {
         </div>
         <button type="button" id="fullscreen" class="quiet-button" hidden>Celá obrazovka</button>
       </div>
-      <a class="quiet-button edit-link" href="index.php">Zpět do zkušebny</a>
     </div>
+    <?php $standalonePage = 'simple.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?>
   </header>
   <main id="main" tabindex="-1">
     <section id="list-view" aria-labelledby="list-title">

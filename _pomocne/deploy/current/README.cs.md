@@ -14,10 +14,19 @@ potřeba opakovat pro druhou instalaci.
 
 Podle stavu společné databáze použijte následně migraci
 `2_migrace/011_vz2_audio_replacement.sql` pro výměnu audia a migraci
-`2_migrace/012_vz2_best_takes.sql` pro sdílený výběr na stránce `nejlepsi.php`.
+`2_migrace/012_vz2_best_takes.sql` pro sdílený výběr na stránce `srovnavac.php`.
 Výběr zahrání se po migraci plní ručně přes tlačítko **Upravit pořadí**.
 Migrace `2_migrace/013_vz2_best_take_song_orders.sql` přidává osobní pořadí
 skladeb v přehledu. Lze ji spustit po migraci 012.
+
+Migrace `2_migrace/014_vz2_playlists.sql` přidává společné pojmenované playlisty
+pro stránku `playlisty.php`. Proveďte ji před nasazením závislého kódu.
+Návod a API kontrakt jsou v `2_migrace/playlists.md`. Stávající výběry zahrání
+a nahrávky se touto migrací nemění.
+
+Po migraci 014 proveďte jednou `2_migrace/015_vz2_playlist_plays.sql`.
+Přidává stabilní vazbu položek playlistu na zahrání v matici, úseky a výstřižky.
+Existující playlisty a nahrávky zachovává.
 
 ## Jednorázový přechod Mapy skladby na schéma 2
 

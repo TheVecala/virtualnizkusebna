@@ -378,8 +378,11 @@
             playback() {
                 if (!adapter) return;
                 const duration = this.adapter?.durationMs();
-                shell.querySelectorAll('[data-playback]').forEach(b => b.disabled = b.dataset.playback === 'unknown' || !this.adapter?.canPlay()
-                    || (duration != null && Number(b.dataset.startMs) >= duration));
+                shell.querySelectorAll('[data-playback]').forEach(b => {
+                    window.Vz2Downloads?.playSource(b, adapter.source?.());
+                    b.disabled = b.dataset.playback === 'unknown' || !adapter.canPlay()
+                        || (duration != null && Number(b.dataset.startMs) >= duration);
+                });
                 stop.hidden = Playback.state()?.owner !== this;
             },
             async load() {

@@ -32,7 +32,6 @@
 .player-layout-controls { display: flex; flex: none; align-items: center; gap: 5px; margin-inline-start: auto; }
 #player-shell[data-mode=empty] .player-layout-controls { display: none; }
 .player-mode-label { display: inline-flex; flex: none; align-items: center; gap: 5px; }
-#mixer-beta { padding: 1px 5px; border: 1px solid var(--color-danger-border); border-radius: 4px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 10px; font-weight: 650; line-height: 1.15; }
 #player-title { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; text-align: left; font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #player-title:not(:disabled):hover { color: var(--color-primary-hover); text-decoration: underline; text-underline-offset: 3px; }
 #player-title:disabled { opacity: 1; cursor: default; }
@@ -91,8 +90,6 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
 .linked-recording-context { margin: 0 0 8px; color: var(--color-text-muted); font-size: 12px; overflow-wrap: anywhere; }
 .linked-recording-card audio { display: block; width: 100%; max-width: 100%; margin: 0 0 8px; }
 .linked-recording-actions { margin-top: 0; }
-.linked-recording-destinations { display: flex; gap: inherit; }
-.linked-recording-destinations > button { min-width: 0; }
 .recording-heading { display: flex; align-items: center; min-width: 0; }
 .recording-heading > .recording-toggle { flex: 1 1 auto; min-width: 0; }
 .recording-heading > .recording-order-controls { display: flex; flex: 0 0 auto; gap: 4px; padding-right: 7px; }

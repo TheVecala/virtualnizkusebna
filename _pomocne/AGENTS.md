@@ -40,3 +40,19 @@ nasazované na web. Platí pro práci v celém projektu, nejen v `_pomocne/`.
 - Nepoužívej `git reset --hard`, `git push --force` ani `git push --force-with-lease` bez výslovného souhlasu uživatele s konkrétním přepsáním historie či odstraněním změn.
 
 Tato kontrola není potřeba pro pouhé vysvětlení nebo čtení kódu bez úprav.
+
+## Texty v uživatelském rozhraní
+
+- Pro uložení místní kopie používej „Podržet v zařízení“. Dostupnost v zařízení
+  označ u nahrávky nebo stopy už před přehráním.
+- Jednostopou nahrávku otevírá akce „Otevřít v editoru“. Akce „Najít ve zkoušce“
+  přejde ke zdrojové nahrávce. Porovnání úseků se spouští z editoru tlačítkem
+  „Porovnat úseky“.
+
+- Ve všech přehrávačích a seznamech používej stejné označení zdroje audia
+  z `css/themes.css` a `Vz2Downloads`. Tečka u názvu je zelená pro kopii
+  v zařízení a červená pro web. Dutá červená tečka označuje částečně
+  uloženou vícestopou sadu. Tlačítko Play/Pauza je zelené pro přehrávání
+  ze zařízení a červené pro web, včetně mixu používajícího webovou stopu.
+  Před načtením použij dostupnost místní kopie, po načtení skutečný zdroj.
+  Nové přehrávače mají používat ovladatelné tlačítko ze sdíleného rozhraní.

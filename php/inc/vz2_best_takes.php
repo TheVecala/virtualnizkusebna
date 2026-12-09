@@ -178,6 +178,7 @@ function vz2_best_take_audio(?array $recording, int $start = 0, ?int $end = null
     if (!$files) return null;
     $audio = ['file_name'=>vz2_best_take_filename($recording), 'start_ms'=>$start, 'end_ms'=>$end];
     if ($recording['kind'] === 'multitrack') {
+        $audio['files'] = $files;
         $audio['mix'] = ['id'=>(int)$recording['id'], 'name'=>$audio['file_name'],
             'metadataUrl'=>'php/ajax/vz2.php?action=mixer&id='.$recording['id']];
         $audio['mixer_url'] = 'index.php?'.http_build_query(['v'=>2, 'collection_id'=>$recording['collection_id'],

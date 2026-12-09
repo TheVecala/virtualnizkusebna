@@ -31,12 +31,16 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await openMenu(page);
         await menu(page).getByRole('button', { name, exact: true }).click();
     };
-    const mode = menuAction;
+    const editAction = (page, name) => mapHost(page).getByRole('button', { name, exact: true }).click();
+    const mode = async (page, name) => {
+        if (await mapHost(page).getByRole('button', { name: 'Edit', exact: true }).isVisible()) await editAction(page, 'Edit');
+        await editAction(page, name);
+    };
     const type = (page, name) => mapHost(page).locator('[data-type=' + JSON.stringify(name) + ']').click();
     const bars = page => mapHost(page).locator('.song-map-bar');
     const dialog = (page, name) => page.getByRole('dialog', { name, exact: true });
     const save = async (page, revision) => {
-        await menuAction(page, 'Uložit mapu');
+        await editAction(page, 'Uložit mapu');
         await mapHost(page).getByText('Mapa uložena · verze ' + revision, { exact: true }).waitFor();
     };
     try {
@@ -44,28 +48,24 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         assert.equal(await page.locator('[data-desktop-panel]').count(), 4);
         assert.equal(await page.locator('[data-mobile-panel]').count(), 4);
         assert.equal((await getMap()).json().document, null);
-        await host.getByRole('button', { name: 'Vytvořit mapu', exact: true }).click();
+        await editAction(page, 'Edit');
         assert.equal(await host.locator('.song-map-section').count(), 0);
         const empty = host.locator('.song-map-empty');
-        await empty.getByText('Zvol, jak chceš začít tvořit mapu skladby.').waitFor();
-        await openMenu(page);
-        assert(await menu(page).getByRole('button', { name: 'Uložit mapu', exact: true }).isDisabled());
-        await page.keyboard.press('Escape');
+        assert(await host.getByRole('button', { name: 'Uložit mapu', exact: true }).isDisabled());
+        assert.equal(await host.locator('[aria-pressed=true][data-edit-mode]').textContent(), 'Detail taktů');
         assert.equal(await page.evaluate(() => window.Vz2SongMap.canLeave(-1)), true);
-        await empty.getByRole('button', { name: 'Zápis poslechem', exact: true }).click();
+        await mode(page, 'Zápis poslechem');
         await empty.getByText('Pusť skladbu a během poslechu klepej na tlačítka odpovídající taktům.').waitFor();
-        assert.equal(await host.locator('.song-map-palette-listen button').count(), 8);
+        assert.equal(await host.locator('.song-map-palette-listen button').count(), 4);
         await type(page, 'HH');
         assert.equal(await empty.count(), 0);
-        await menuAction(page, 'Zpět');
+        await editAction(page, 'Zpět');
         await empty.getByText('Pusť skladbu a během poslechu klepej na tlačítka odpovídající taktům.').waitFor();
         assert.equal(await page.evaluate(() => window.Vz2SongMap.canLeave(-1)), true);
-        await mode(page, 'MAPA');
-        await empty.getByRole('button', { name: 'Upravit', exact: true }).click();
-        check(true, 'map browser: empty-map mode choices, listening hint, Undo to pristine state and no leave prompt');
-        const addSection = async (name, first = false) => {
-            if (first) await empty.getByRole('button', { name: 'Vytvořit první pasáž' }).click();
-            else await menuAction(page, '+ Sekce');
+        await mode(page, 'Úprava pasáží');
+        check(true, 'map browser: direct Edit controls, listening hint, Undo to pristine state and no leave prompt');
+        const addSection = async name => {
+            await editAction(page, '+ Sekce');
             const form = dialog(page, 'Nová sekce');
             await form.getByLabel('Název sekce').fill(name);
             await form.getByRole('button', { name: 'Vytvořit sekci' }).click();
@@ -73,12 +73,8 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         const edit = () => dialog(page, 'Upravit takt');
         const add = () => dialog(page, 'Přidat takt');
         const commit = () => edit().getByRole('button', { name: 'Použít', exact: true }).click();
-        const action = async name => {
-            await edit().getByText('Akce taktu', { exact: true }).click();
-            await edit().getByRole('button', { name, exact: true }).click();
-        };
         const sections = host.locator('.song-map-section');
-        await addSection('Sloka', true);
+        await addSection('Sloka');
         const first = sections.first();
         const addControl = first.getByRole('button', { name: 'Přidat nový takt', exact: true });
         const repeat = first.getByRole('button', { name: 'Přidat stejný takt', exact: true });
@@ -113,21 +109,62 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         assert.equal(await details.locator('article button').count(), 9);
         await details.getByRole('button', { name: 'Sloka 1 · takt 3' }).click();
         assert.equal(await bars(page).nth(2).evaluate(el => el === document.activeElement), true);
-        await bars(page).first().click();
-        await action('Vložit před');
-        assert.equal(await add().locator('.song-map-editor-position').textContent(), 'Vložit před takt 1');
-        await add().getByRole('button', { name: 'Přidat takt', exact: true }).click();
-        assert.equal(await bars(page).nth(1).getAttribute('data-bar-id'), originalId);
-        await bars(page).first().click(); await action('Smazat takt');
-        assert.equal(await bars(page).first().getAttribute('data-bar-id'), originalId);
         await addSection('Outro');
-        await sections.last().getByRole('button', { name: 'Přidat nový takt', exact: true }).click();
-        await add().getByRole('button', { name: 'Přidat takt', exact: true }).click();
-        await bars(page).last().click(); await action('Smazat takt');
+        const addOutro = sections.last().getByRole('button', { name: 'Přidat nový takt', exact: true });
+        for (let n = 0; n < 2; n++) {
+            await addOutro.click();
+            await add().getByRole('button', { name: 'Přidat takt', exact: true }).click();
+        }
+        const target = bars(page).nth(9);
+        const targetId = await target.getAttribute('data-bar-id');
+        const paste = name => dialog(page, 'Vložit kopii').getByRole('button', { name, exact: true }).click();
+        const selectRange = async (from, to) => {
+            await bars(page).nth(from).click();
+            await bars(page).nth(to).click();
+        };
+        await selectRange(2, 1);
+        assert.equal(await host.locator('.song-map-bar[aria-pressed=true]').count(), 2);
+        await editAction(page, 'Kopírovat'); await target.click(); await paste('Vložit do');
+        assert.equal(await bars(page).count(), 11);
+        assert.equal(await target.getAttribute('data-bar-id'), targetId);
+        assert.match(await bars(page).last().getAttribute('aria-label'), /Ride.*7\/8.*crash/);
+        await editAction(page, 'Zpět');
+        assert.match(await target.getAttribute('aria-label'), /Hi-hat/);
+        await selectRange(8, 9); // One range across a passage boundary.
+        await editAction(page, 'Kopírovat'); await bars(page).first().click(); await paste('Vložit opakovaně');
+        await dialog(page, 'Vložit kopii').getByLabel('Počet kopií').fill('2');
+        await paste('Vložit kopie');
+        assert.equal(await bars(page).count(), 15);
+        assert.deepEqual(await bars(page).evaluateAll(items => items.slice(0, 4).map(item => item.dataset.base)), ['ride', 'hihat', 'ride', 'hihat']);
+        assert.equal(await bars(page).nth(4).getAttribute('data-bar-id'), originalId);
+        await editAction(page, 'Zpět');
+        await bars(page).first().click();
+        await editAction(page, 'Přesunout');
+        await sections.last().getByRole('button', { name: 'Outro', exact: true }).click();
+        await dialog(page, 'Přesunout výběr').getByRole('button', { name: 'Přesunout na konec pasáže', exact: true }).click();
+        assert.equal(await bars(page).last().getAttribute('data-bar-id'), originalId);
+        await editAction(page, 'Zpět');
+
+        await first.getByRole('button', { name: 'Sloka 1', exact: true }).click();
+        await editAction(page, 'Kopírovat');
+        await sections.last().getByRole('button', { name: 'Outro', exact: true }).click();
+        await paste('Vložit do');
+        assert.equal(await sections.last().locator('.song-map-bar').count(), 9);
+        assert.equal(await sections.last().locator('h3').textContent(), 'Outro');
+        await editAction(page, 'Zpět');
+        await bars(page).nth(2).click(); await editAction(page, 'Rozdělit pasáž');
+        assert.equal(await sections.nth(1).locator('.song-map-bar').count(), 7);
+        await sections.nth(1).getByRole('button', { name: 'Sloka 2', exact: true }).click();
+        await editAction(page, 'Sloučit s předchozí');
+        assert.equal(await first.locator('.song-map-bar').count(), 9);
+        await selectRange(9, 10); await editAction(page, 'Smazat');
+        await dialog(page, 'Smazat výběr').getByRole('button', { name: 'Smazat', exact: true }).click();
         assert.equal(await sections.count(), 2);
         assert.equal(await sections.last().locator('.song-map-bar').count(), 0);
         assert.equal((await getMap()).json().document, null, 'modal does not autosave');
         await save(page, 1);
+        assert.equal(await host.getByRole('button', { name: 'Úprava pasáží', exact: true }).getAttribute('aria-pressed'), 'true');
+        await host.getByText('Mapa uložena · verze 1', { exact: true }).waitFor({ state: 'hidden', timeout: 5000 });
         const saved = (await getMap()).json();
         const map = JSON.parse(saved.version.body);
         assert.equal(map.schema_version, 2);
@@ -138,24 +175,22 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         const ids = map.sections.flatMap(s => [s.id, ...s.bars.map(b => b.id)]);
         assert.equal(new Set(ids).size, ids.length);
         check(true, 'map browser: compact modal, odd meter, Hi-hat/Ride, independent crash, stable add controls, detail grouping, targeted insertion and empty section persistence');
-        await mode(page, 'ZÁPIS POSLECHEM');
+        await mode(page, 'Zápis poslechem');
         const padGrid = host.locator('.song-map-palette-listen');
         const pads = padGrid.getByRole('button');
-        const codes = ['IN+HH', 'SL+HH', 'RF+HH', 'HH', 'IN+RD', 'SL+RD', 'RF+RD', 'RD'];
-        assert.deepEqual(await pads.evaluateAll(buttons => buttons.map(button => button.dataset.type)), codes);
-        assert.equal(await pads.first().evaluate(button => getComputedStyle(button).minHeight), '58px');
+        assert.deepEqual(await pads.allInnerTexts(), [
+            '+ nová pasáž a takt hi-hat', 'Takt hi-hat', '+ nová pasáž a takt ride', 'Takt ride'
+        ]);
+        assert.equal(await pads.first().evaluate(button => getComputedStyle(button).minHeight), '68px');
         const initialBarCount = await bars(page).count();
-        for (const [code, section, base] of [
-            ['IN+HH', 'Intro', 'Hi-hat'], ['SL+HH', 'Sloka 2', 'Hi-hat'], ['RF+HH', 'Refrén 1', 'Hi-hat'],
-            ['IN+RD', 'Intro', 'Ride'], ['SL+RD', 'Sloka 2', 'Ride'], ['RF+RD', 'Refrén 1', 'Ride']
-        ]) {
+        for (const [code, base] of [['NEW+HH', 'Hi-hat'], ['NEW+RD', 'Ride']]) {
             await type(page, code);
             assert.equal(await sections.count(), 3);
             assert.equal(await bars(page).count(), initialBarCount + 1);
-            assert.equal(await sections.last().locator('h3').textContent(), section);
+            assert.equal(await sections.last().locator('h3').textContent(), 'Pasáž');
             assert.match(await bars(page).last().getAttribute('aria-label'), new RegExp(base + '$'));
             assert.equal(await sections.last().locator('.song-map-bar').count(), 1);
-            await menuAction(page, 'Zpět');
+            await editAction(page, 'Zpět');
             assert.equal(await sections.count(), 2);
             assert.equal(await bars(page).count(), initialBarCount);
         }
@@ -165,18 +200,18 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         assert.equal(await sections.last().locator('.song-map-bar').count(), 2);
         assert.match(await bars(page).nth(initialBarCount).getAttribute('aria-label'), /Hi-hat$/);
         assert.match(await bars(page).last().getAttribute('aria-label'), /Ride$/);
-        await menuAction(page, 'Zpět');
-        await menuAction(page, 'Zpět');
+        await editAction(page, 'Zpět');
+        await editAction(page, 'Zpět');
         await page.setViewportSize({ width: 320, height: 900 });
         await page.locator('[data-mobile-panel=tablature]').click();
         const rows = await pads.evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
-        assert.equal(new Set(rows.slice(0, 4)).size, 1);
-        assert.equal(new Set(rows.slice(4)).size, 1);
-        assert(rows[4] > rows[0]);
+        assert.equal(new Set(rows.slice(0, 2)).size, 1);
+        assert.equal(new Set(rows.slice(2)).size, 1);
+        assert(rows[2] > rows[0]);
         assert(await padGrid.evaluate(grid => grid.scrollWidth <= grid.clientWidth + 1));
         await page.setViewportSize({ width: 1440, height: 900 });
-        check(true, 'map browser: eight one-tap listening pads in two mobile rows, all section and rhythm combinations, atomic Undo');
-        await mode(page, 'UPRAVIT');
+        check(true, 'map browser: four listening pads in two mobile rows, new or current passage, atomic Undo');
+        await mode(page, 'Úprava detailu taktů');
         await bars(page).first().click(); await edit().getByRole('button', { name: 'Hi-hat', exact: true }).click(); await commit();
         const refreshed = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/php/ajax/vz2.php') && new URL(r.url()).searchParams.get('action') === 'catalog');
         await page.evaluate(() => window.dispatchEvent(new Event('online'))); await (await refreshed).finished();
@@ -193,21 +228,21 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await host.getByText('Mapa uložena · verze 3', { exact: true }).waitFor();
         assert.equal((await getMap()).json().version.body, saved.version.body);
         const racer = await pageFor();
-        await mode(racer, 'UPRAVIT');
+        await mode(racer, 'Úprava detailu taktů');
         await bars(racer).first().click();
         const racerEditor = dialog(racer, 'Upravit takt');
         await racerEditor.getByRole('button', { name: 'Hi-hat', exact: true }).click();
         await racerEditor.getByRole('button', { name: 'Použít', exact: true }).click();
         await bars(page).first().click(); await edit().locator('[data-target="4-state"]').click(); await commit();
         await save(page, 4);
-        await menuAction(racer, 'Uložit mapu');
+        await editAction(racer, 'Uložit mapu');
         await mapHost(racer).getByText('Dokument mezitím někdo změnil.', { exact: false }).waitFor();
         await openMenu(racer);
         await menu(racer).getByRole('button', { name: 'Porovnat aktuální verzi', exact: true }).waitFor();
         assert.match(await bars(racer).first().getAttribute('aria-label'), /Hi-hat/);
         await racer.close();
         check(true, 'map browser: catalog refresh, revision restore and conflict retains local draft');
-        await mode(page, 'MAPA'); assert.equal(await host.locator('.song-map-palette').count(), 0); assert.equal(await host.locator('.song-map-number').count(), 0);
+        await editAction(page, 'Hotovo'); assert.equal(await host.locator('.song-map-palette').count(), 0); assert.equal(await host.locator('.song-map-number').count(), 0);
         const rowMetrics = () => host.locator('.song-map-row').first().evaluate(row => {
             const cells = [...row.querySelectorAll('svg')].map(svg => svg.getBoundingClientRect());
             return { width: cells[0].width, pitch: cells[1].left - cells[0].left, rowWidth: row.getBoundingClientRect().width };
@@ -217,9 +252,9 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await openMenu(page);
         const toggle = menu(page).getByRole('button', { name: 'Nabídka mapy' });
         assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-        const maximize = page.locator('#panel-tablature .panel-fullscreen-button');
-        const [toggleBox, maximizeBox] = await Promise.all([toggle.boundingBox(), maximize.boundingBox()]);
-        assert(toggleBox.x < maximizeBox.x && maximizeBox.x - (toggleBox.x + toggleBox.width) < 12);
+        const reload = page.locator('#tablature-reload');
+        const [toggleBox, reloadBox] = await Promise.all([toggle.boundingBox(), reload.boundingBox()]);
+        assert(toggleBox.x < reloadBox.x && reloadBox.x - (toggleBox.x + toggleBox.width) < 12);
         await menuAction(page, 'Zmenšit velikost ikon');
         const smaller = await rowMetrics();
         await menuAction(page, 'Zvětšit velikost ikon');
@@ -250,14 +285,15 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         }
         await bars(page).first().click();
         const mapDetail = dialog(page, 'Detail taktu');
-        await mapDetail.locator('textarea').fill('Detail upravený přímo v MAPĚ');
-        await mapDetail.getByRole('button', { name: 'Uložit detail', exact: true }).click();
+        assert.equal(await mapDetail.locator('textarea').evaluate(text => text.readOnly), true);
+        assert.equal(await mapDetail.getByRole('button', { name: 'Uložit detail', exact: true }).count(), 0);
+        assert.equal(await host.getByRole('button', { name: '+ Sekce', exact: true }).count(), 0);
+        await mapDetail.getByRole('button', { name: 'Zavřít', exact: true }).click();
         await mapDetail.waitFor({ state: 'hidden' });
-        assert.equal(await page.locator('#tablature-actions .song-map-save-state').textContent(), 'Uloženo');
+        assert(await host.getByRole('button', { name: 'Edit', exact: true }).isVisible());
         assert.equal(await host.locator('.song-map-palette').count(), 0);
-        assert.equal(JSON.parse((await getMap()).json().version.body).sections[0].bars[0].detail, 'Detail upravený přímo v MAPĚ');
         await page.locator('[data-mobile-panel=tablature]').click();
-        await mode(page, 'UPRAVIT');
+        await mode(page, 'Úprava detailu taktů');
         await bars(page).first().click();
         assert(await edit().evaluate(el => el.getBoundingClientRect().width < innerWidth && el.getBoundingClientRect().height <= innerHeight));
         await edit().getByRole('button', { name: 'Hi-hat', exact: true }).click();
@@ -268,19 +304,32 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await page.locator('[data-mobile-panel=lyrics]').click();
         assert.equal(await page.locator('#panel-lyrics').isVisible(), true);
         await page.locator('[data-mobile-panel=tablature]').click();
-        assert.equal(await page.locator('#tablature-actions .song-map-save-state').textContent(), 'Neuloženo');
+        assert.equal(await host.locator('.song-map-save-state').textContent(), 'Neuloženo');
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.locator('#panel-tablature .panel-fullscreen-button').click();
-        await menu(page).getByRole('button', { name: 'MAPA', exact: true }).waitFor();
+        await menu(page).getByRole('button', { name: 'Historie mapy', exact: true }).waitFor();
         assert(!(await toggle.isVisible()), 'wide desktop panel shows actions inline');
         await page.locator('#panel-tablature .panel-fullscreen-button').click();
         const leave = page.evaluate(id => window.Vz2SongMap.canLeave(id), other.id);
         await dialog(page, 'Neuložené změny').getByRole('button', { name: 'Zůstat', exact: true }).click();
         assert.equal(await leave, false);
         assert.equal(new URL(page.url()).searchParams.get('collection_id'), String(song.id));
+        await editAction(page, 'Hotovo');
+        const finish = dialog(page, 'Ukončit úpravy');
+        await finish.getByRole('button', { name: 'Pokračovat v úpravách', exact: true }).click();
+        assert.equal(await host.locator('.song-map-save-state').textContent(), 'Neuloženo');
+        await editAction(page, 'Hotovo');
+        await finish.getByRole('button', { name: 'Zahodit změny', exact: true }).click();
+        assert(await host.getByRole('button', { name: 'Edit', exact: true }).isVisible());
+        await mode(page, 'Zápis poslechem');
+        await type(page, 'RD');
+        await editAction(page, 'Hotovo');
+        await finish.getByRole('button', { name: 'Uložit a ukončit', exact: true }).click();
+        await host.getByRole('button', { name: 'Edit', exact: true }).waitFor();
+        assert.equal((await getMap()).json().document.current_revision, 5);
         const guest = await pageFor('guest');
         await openMenu(guest);
-        assert.equal(await menu(guest).getByRole('button', { name: 'UPRAVIT', exact: true }).count(), 0);
+        assert.equal(await mapHost(guest).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
         assert.equal(await guest.locator('#tablature-actions').getByRole('button', { name: 'Uložit mapu', exact: true }).count(), 0);
         if (await menu(guest).locator(':popover-open').count()) await guest.keyboard.press('Escape');
         await bars(guest).first().click(); assert(await dialog(guest, 'Detail taktu').locator('textarea').getAttribute('readonly') !== null);

@@ -104,6 +104,15 @@
             else transport.append(mute);
             if (!actionRow && !inlineControls) transport.append(collapse);
         }
+        if (options.volumeControl) {
+            const volume = document.createElement('input');
+            volume.type = 'range'; volume.min = '0'; volume.max = '1'; volume.step = '0.05';
+            volume.value = String(audio.volume);
+            volume.className = 'vz2-audio-volume';
+            volume.setAttribute('aria-label', 'Hlasitost');
+            volume.addEventListener('input', () => { audio.volume = Number(volume.value); });
+            transport.append(volume);
+        }
         root.append(audio, transport);
         if (actionRow) actionRow.append(trigger);
         else if (!inlineControls) root.prepend(trigger);
@@ -121,7 +130,17 @@
             const finish = Number.isFinite(end) && end > start ? Math.min(end, available || end) : available;
             return Number.isFinite(finish) ? Math.max(0, finish - start) : 0;
         }
+        let expectedSource;
+        function updateSource() {
+            const source = audio.dataset.source || expectedSource;
+            window.Vz2Downloads.playSource(trigger, source);
+            window.Vz2Downloads.playSource(playPause, source);
+        }
+        const unwatch = window.Vz2Downloads.watchFiles([options.file], root, source => {
+            expectedSource = source; updateSource();
+        });
         function refresh() {
+            updateSource();
             const total = length();
             const position = Math.max(0, Math.min(total, (audio.currentTime || start) - start));
             seek.max = String(total || 1);
@@ -176,8 +195,9 @@
         collapse.addEventListener('click', () => { window.Vz2Timestamps?.stopLoop(); setOpen(false); trigger.focus(); });
         audio.addEventListener('play', () => setOpen(true));
         ['pause', 'ended', 'timeupdate', 'durationchange', 'loadedmetadata', 'volumechange', 'seeked'].forEach(event => audio.addEventListener(event, refresh));
+        audio.addEventListener('vz2:source-change', updateSource);
         refresh();
-        return { root, trigger, play: startPlayback };
+        return { root, trigger, play: startPlayback, updateSource, unwatch };
     }
 
     // Inline players share source selection and own their source until destroyed.
@@ -186,6 +206,8 @@
         const audio = document.createElement('audio'), abort = new AbortController();
         audio.preload = options.preload || 'none';
         const status = document.createElement('small'); status.className = 'recording-audio-source vz2-attribution';
+        const statusText = document.createElement('span');
+        status.append(statusText);
         let source = null, pending = null, disposed = false;
         const start = Math.max(0, Number(options.start) || 0), end = Number(options.end);
         const initial = Math.max(0, Number(options.initialTime ?? start) || 0);
@@ -203,24 +225,25 @@
                 if (audio.currentTime >= finish() - 0.05 || audio.currentTime < start) audio.currentTime = start;
             });
         }
-        audio.addEventListener('error', () => { if (!disposed) status.textContent = 'Audio nelze přehrát. Zkuste obnovit seznam.'; });
+        audio.addEventListener('error', () => { if (!disposed) statusText.textContent = 'Audio nelze přehrát. Zkuste obnovit seznam.'; });
         function prepare() {
             if (disposed) return Promise.resolve(false);
             if (pending) return pending;
-            status.textContent = 'Ověřuji místní kopii…';
+            statusText.textContent = 'Ověřuji místní kopii…';
             pending = window.Vz2Downloads.source(file, { signal: abort.signal }).then(next => {
                 if (disposed || !audio.isConnected) { next.release(); return false; }
-                source = next; audio.src = next.url; audio.dataset.source = next.local ? 'offline' : 'web';
-                status.textContent = next.local ? 'Přehrávání ze zařízení' : 'Přehrávání ze sítě';
+                source = next; audio.src = next.url; audio.dataset.source = next.local ? 'offline' : 'web'; view.updateSource();
+                statusText.textContent = next.local ? 'Přehrávání ze zařízení' : 'Přehrávání ze sítě';
                 return true;
-            }).catch(error => { if (!disposed) status.textContent = error.message; return false; });
+            }).catch(error => { if (!disposed) statusText.textContent = error.message; return false; });
             return pending;
         }
-        const view = mount(audio, { ...options, prepare }); view.root.append(status);
+        const view = mount(audio, { ...options, file, prepare }); view.root.append(status);
+        window.Vz2Downloads.markLocal(status, [file]);
         if (audio.preload !== 'none') void prepare();
         return { ...view, audio, prepare, destroy() {
             if (disposed) return;
-            disposed = true; abort.abort(); audio.pause(); audio.removeAttribute('src'); audio.load();
+            disposed = true; view.unwatch(); abort.abort(); audio.pause(); audio.removeAttribute('src'); audio.load();
             source?.release(); source = null;
         } };
     }

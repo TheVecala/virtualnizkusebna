@@ -227,6 +227,7 @@
             position(wave.querySelector('.annotation-edge-start'), range.start); position(wave.querySelector('.annotation-edge-end'), range.end);
             host.querySelector('.annotation-duration').textContent = total ? 'celkem ' + format(total) : 'délka neznámá';
             host.querySelectorAll('[data-seek]').forEach(b => b.disabled = !ready);
+            root.Vz2Downloads?.playSource(play, adapter?.source?.());
             play.disabled = !ready; play.textContent = playing ? 'Ⅱ' : '▷'; play.setAttribute('aria-label', playing ? 'Pozastavit' : 'Přehrát');
             host.querySelector('[data-zoom=in]').disabled = !total || span() <= 2000;
             host.querySelector('[data-zoom=out]').disabled = zoom <= 1;
