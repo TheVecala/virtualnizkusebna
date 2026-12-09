@@ -63,6 +63,7 @@ try {
 <html lang="cs">
 <head>
   <meta charset="utf-8">
+<?php require __DIR__.'/php/inc/browser_compat.php'; ?>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10171d">
   <title>zkušebna live!</title>

@@ -122,7 +122,7 @@ details[open] > .file-folder-name .folder-icon { background: var(--color-warning
 .file-entry:last-child { border-bottom: 0; }
 .file-folder-name:hover, .file-entry:hover, .file-entry:focus-within { background: var(--color-surface-expanded); }
 .file-entry .file-name { min-width: 0; color: var(--color-text); text-align: left; }
-.file-entry .file-name[data-device-source] { color: color-mix(in srgb, var(--color-text) 76%, var(--audio-source-color)); }
+.file-entry .file-name[data-device-source] { color: var(--color-text); color: color-mix(in srgb, var(--color-text) 76%, var(--audio-source-color)); }
 .file-entry .file-direct, .file-actions { flex: 1 1 auto; min-width: 0; padding-block: 4px; }
 .file-entry button.file-name { min-height: 36px; border: 0; padding-inline: 0; background: transparent; }
 .file-entry .file-direct { text-decoration: none; }
@@ -187,10 +187,14 @@ details[open] > .file-folder-name .folder-icon { background: var(--color-warning
     .file-meta { flex-direction: column; align-items: end; gap: 0; font-size: 11px; }
     .file-settings-drawer {
         position: fixed;
+        top: 16px;
+        right: auto;
+        bottom: auto;
+        left: 0;
         inset: 16px auto auto 0;
         width: min(380px, calc(100vw - 16px));
         height: calc(100vh - 32px);
-        height: calc(100dvh - 32px);
+        height: calc(calc(var(--vz2-vh, 1vh) * 100) - 32px);
         max-width: none;
         max-height: none;
         margin: 0;

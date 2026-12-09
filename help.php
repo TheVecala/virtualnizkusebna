@@ -3,6 +3,7 @@
 <html lang="cs" data-theme="<?= site_theme() ?>">
 <head>
   <meta charset="utf-8">
+<?php require __DIR__.'/php/inc/browser_compat.php'; ?>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Kompletní nápověda k aplikaci Virtuální zkušebna.">
   <title>Nápověda · Virtuální zkušebna</title>

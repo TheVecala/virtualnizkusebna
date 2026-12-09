@@ -91,7 +91,7 @@
     async function storedWave(file, key) {
         let data;
         try {
-            if (root.idbKeyval) { peakStore ||= root.idbKeyval.createStore('zkusebna-vz2-cache', 'audio'); data = await root.idbKeyval.get(key, peakStore); }
+            if (root.idbKeyval) { peakStore = peakStore || root.idbKeyval.createStore('zkusebna-vz2-cache', 'audio'); data = await root.idbKeyval.get(key, peakStore); }
         } catch (_) { /* Offline cache is optional. */ }
         if (validWave(data, file)) return data;
         if (navigator.onLine === false) throw new Error('Křivka není uložená v zařízení. Pro načtení se připojte k internetu.');

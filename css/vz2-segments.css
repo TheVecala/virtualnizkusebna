@@ -28,7 +28,7 @@
 .segments-source-tools :is(input, .segments-collection-field) { width: 260px; max-width: 100%; }
 .segments-source-tools button { font-size: 12px; }
 #segments-collection-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#segments-collection-dialog { width: min(460px, calc(100% - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0 12px 12px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--color-dialog-border); border-radius: 10px; background: var(--color-dialog-bg); color: var(--color-dialog-text); }
+#segments-collection-dialog { width: min(460px, calc(100% - 24px)); max-width: none; max-height: calc(calc(var(--vz2-vh, 1vh) * 100) - 24px); padding: 0 12px 12px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--color-dialog-border); border-radius: 10px; background: var(--color-dialog-bg); color: var(--color-dialog-text); }
 #segments-collection-dialog::backdrop { background: var(--color-overlay-light); }
 .segments-collection-dialog-header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; background: var(--color-dialog-bg); }
 .segments-collection-dialog-header h2 { margin: 0; font-size: 16px; }
@@ -75,7 +75,7 @@
 .segment-point[aria-pressed="true"] { outline: 1px solid var(--segment-color); }
 .segment-baseline { margin-top: 5px; }
 .segment-baseline .segment-label { color: var(--color-text-muted); font-size: 10px; }
-.segment-wave { position: absolute; inset: 0 auto 0 0; height: 100%; pointer-events: none; }
+.segment-wave { position: absolute; top: 0; right: auto; bottom: 0; left: 0; inset: 0 auto 0 0; height: 100%; pointer-events: none; }
 .segment-wave path { stroke: var(--color-waveform-idle); stroke-width: 1; fill: none; }
 .segment-wave-message { display: block; margin-bottom: 12px; font-size: 10px; color: var(--color-text-muted); }
 .segment-playhead { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--color-waveform-playhead); pointer-events: none; z-index: 2; }
@@ -131,6 +131,7 @@
     .segments-player-actions a { margin-left: 0; }
 }
 /* The shared app shell locks scrolling; this standalone page scrolls normally. */
+html.vz2-standalone-scroll { height: auto; overflow-y: auto; }
 html:has(body.segments-page) { height: auto; overflow-y: auto; }
 body.segments-page { height: auto; min-height: 100vh; overflow: visible; }
 
