@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 110">
+  <title>Přehrávaný úsek</title>
+  <rect x="0" y="0" width="400" height="110" rx="3" fill="#171a16" opacity="1"/>
+  <g font-family="system-ui, sans-serif" font-size="13" fill="#e1e4dc">
+    <text x="200" y="20" text-anchor="middle">Přehrávaný úsek</text>
+    <rect x="130" y="30" width="140" height="51" rx="3" fill="#a8b86b" opacity="0.29"/>
+    <path d="M10 56h380" stroke="#52594f"/>
+    <path d="M10.0 49v14 M13.7 54v4 M17.5 45v22 M21.2 45v22 M24.9 52v8 M28.6 55v2 M32.4 48v16 M36.1 43v26 M39.8 46v20 M43.5 54v4 M47.3 53v6 M51.0 54v4 M54.7 52v8 M58.4 55v2 M62.2 50v12 M65.9 47v18 M69.6 51v10 M73.3 55v2 M77.1 51v10 M80.8 44v24 M84.5 43v26 M88.2 52v8 M92.0 51v10 M95.7 54v4 M99.4 50v12 M103.1 52v8 M106.9 50v12 M110.6 46v20 M114.3 50v12 M118.0 55v2 M121.8 54v4 M125.5 50v12 M129.2 47v18 M132.9 51v10 M136.7 52v8 M140.4 52v8 M144.1 52v8 M147.8 50v12 M151.6 51v10 M155.3 43v26 M159.0 45v22 M162.7 52v8 M166.5 54v4 M170.2 49v14 M173.9 45v22 M177.6 49v14 M181.4 54v4 M185.1 53v6 M188.8 55v2 M192.5 52v8 M196.3 54v4 M200.0 47v18 M203.7 45v22 M207.5 50v12 M211.2 55v2 M214.9 50v12 M218.6 43v26 M222.4 45v22 M226.1 54v4 M229.8 49v14 M233.5 53v6 M237.3 52v8 M241.0 54v4 M244.7 50v12 M248.4 48v16 M252.2 52v8 M255.9 55v2 M259.6 54v4 M263.3 48v16 M267.1 46v20 M270.8 52v8 M274.5 50v12 M278.2 50v12 M282.0 53v6 M285.7 52v8 M289.4 49v14 M293.1 42v28 M296.9 46v20 M300.6 53v6 M304.3 55v2 M308.0 50v12 M311.8 48v16 M315.5 52v8 M319.2 53v6 M322.9 51v10 M326.7 55v2 M330.4 53v6 M334.1 52v8 M337.8 44v24 M341.6 43v26 M345.3 51v10 M349.0 54v4 M352.7 51v10 M356.5 45v22 M360.2 48v16 M363.9 53v6 M367.6 49v14 M371.4 53v6 M375.1 54v4 M378.8 55v2 M382.5 50v12 M386.3 48v16 M390.0 51v10" fill="none" stroke="#acb3a5" stroke-width="1.25" stroke-linecap="round"/>
+    <path d="M130 28v57m140-57v57" stroke="#a8b86b" stroke-width="2"/>
+    <text x="130" y="101" text-anchor="middle">Začátek</text>
+    <text x="270" y="101" text-anchor="middle">Konec</text>
+  </g>
+</svg>

@@ -1,0 +1,43 @@
+[
+  {
+    "id": "offline_full_recording",
+    "title": "Jedno stažení pro více skladeb",
+    "topics": ["offline","downloads","recordings","segments"],
+    "content": [
+      {"type":"paragraph", "runs":["Při stažení nahrávky zkoušky se ukládá ",{"strong":"celý zvukový soubor"}, ". Všechny jeho úseky pak můžeš přehrávat bez dalšího stahování dat."]},
+      {"type":"download_flow", "entries":["Skladba 1", "Skladba 2", "Skladba 3"]}
+    ],
+    "links": [
+      {"label":"Jak stáhnout?", "target":"offline_download"},
+      {"label":"Správa úložiště", "target":"offline_storage"}
+    ]
+  },
+  {
+    "id": "offline_download",
+    "title": "Jak stáhnout nahrávku?",
+    "topics": ["offline","downloads","mobile_data"],
+    "content": [
+      {"type":"paragraph", "runs":["U nahrávky stiskni ",{"strong":"Podržet v zařízení"}, ". V Editoru najdeš stejnou akci v nabídce se třemi tečkami."]},
+      {"type":"example", "controls":[{"type":"button", "label":"Další možnosti", "icon":"dots-vertical"},{"type":"button", "label":"Podržet v zařízení", "icon":"wifi-off"}]},
+      {"type":"paragraph", "runs":["Po dokončení se tlačítko změní na ",{"strong":"Odebrat ze zařízení"}, ". Stahuj předem přes Wi-Fi, ať při poslechu šetříš mobilní data."]}
+    ],
+    "links": [
+      {"label":"Co se stahuje?", "target":"offline_full_recording"},
+      {"label":"Správa úložiště", "target":"offline_storage"}
+    ]
+  },
+  {
+    "id": "offline_storage",
+    "title": "Správa offline úložiště",
+    "topics": ["offline","browser_storage","downloads"],
+    "content": [
+      {"type":"paragraph", "runs":["V hlavní nabídce otevři ",{"strong":"Správa souborů v zařízení"}, ". V části ",{"strong":"Soubory v zařízení"}, " uvidíš stažené kopie a kolik místa zabírají."]},
+      {"type":"example", "controls":[{"type":"button", "label":"Odebrat místní kopii"},{"type":"button", "label":"Odebrat vše"}]},
+      {"type":"paragraph", "runs":["Místo uvolníš odebráním vybraných kopií nebo všech najednou. Uložené kopie patří tomuto zařízení a prohlížeči. Na jiném zařízení je stáhni znovu. Místní kopie zůstanou v prohlížeči i po odstranění audia ze serveru."]}
+    ],
+    "links": [
+      {"label":"Jak stáhnout?", "target":"offline_download"},
+      {"label":"Vícestopé nahrávky", "target":"mixer_offline"}
+    ]
+  }
+]

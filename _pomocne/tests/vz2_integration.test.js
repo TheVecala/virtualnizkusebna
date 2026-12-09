@@ -27,9 +27,9 @@ http_response_code(404); echo 'Not found';
 `);
 const write = (name, value) => { fs.mkdirSync(path.dirname(name), { recursive: true }); fs.writeFileSync(name, value); };
 const phpString = value => "'" + String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
-for (const dir of ['php', 'js', 'css', 'meat']) fs.cpSync(path.join(root, dir), path.join(web, dir), { recursive: true });
+for (const dir of ['php', 'js', 'css', 'meat', 'help']) fs.cpSync(path.join(root, dir), path.join(web, dir), { recursive: true });
 for (const dir of ['migrations', 'tools']) fs.cpSync(path.join(root, '_pomocne', dir), path.join(web, dir), { recursive: true });
-for (const file of ['index.php', 'admin.php', 'help.php', 'prehled.php', 'useky.php', 'srovnavac.php', 'playlisty.php', 'navod-playlist.php', 'soubory.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
+for (const file of ['index.php', 'admin.php', 'admin-help.php', 'help.php', 'prehled.php', 'useky.php', 'srovnavac.php', 'playlisty.php', 'navod-playlist.php', 'soubory.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
 write(path.join(media, '.vz2-storage-id'), database);
 write(path.join(temp, 'db.php'), `<?php
 if(PHP_SAPI!=='cli')exit;
@@ -140,6 +140,61 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
         } finally { fs.closeSync(log); }
         for (let i = 0; i < 50; i++) { try { await request(clients.anon, 'index.php?v=2'); break; } catch (_) { await new Promise(r => setTimeout(r, 100)); } }
         for (const name of ['admin', 'alice', 'bob', 'guest']) await login(name);
+        for (const name of ['anon', 'alice', 'guest']) {
+            check((await request(clients[name], 'admin-help.php')).status === 403, 'help overview denies ' + name);
+        }
+        const helpOverview = await request(clients.admin, 'admin-help.php');
+        check(helpOverview.status === 200 && helpOverview.text.includes('<h1>Přehled nápovědy</h1>'), 'administrator sees the help overview');
+        check(helpOverview.headers.get('cache-control') === 'no-store', 'help overview is not cached');
+        check((await request(clients.admin, 'admin.php')).text.includes('href="admin-help.php"'), 'administration links to the help overview');
+        if (process.argv.includes('--card-help')) {
+            const { chromium } = require('playwright');
+            const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || chromium.executablePath() });
+            try {
+                const page = await browser.newPage();
+                const errors = [];
+                page.on('pageerror', e => errors.push(e.message));
+                await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+                const helpUrl = base + 'admin-help.php';
+                // Use the administrator's real authenticated PHP response and served assets.
+                await page.route(helpUrl, route => route.fulfill({ contentType: 'text/html', body: helpOverview.text }));
+                await page.goto(helpUrl);
+                await page.evaluate(() => sessionStorage.setItem('vz2:card-help:v1', '["intro","looper_intro"]'));
+                assert.match(await page.locator('#help-check-summary').textContent(), /0 chyb · 0 upozornění/);
+                const intro = page.locator('#help-tree > details').first();
+                assert.equal(await intro.getAttribute('open'), null);
+                await intro.locator(':scope > summary').click();
+                await intro.locator('summary').filter({ hasText: 'Další funkce' }).click();
+                assert(await page.getByText('odkaz na kartičku', { exact: false }).count() > 0);
+                await intro.locator('summary').filter({ hasText: 'Nahrávky zkoušek' }).click();
+                await intro.locator('summary').filter({ hasText: 'Přehrávání úseků' }).click();
+                await intro.getByText('· cyklus', { exact: true }).first().waitFor();
+                await page.locator('#help-show-list').click();
+                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 18 z 18/);
+                await page.locator('#help-filter').fill('offline_full_recording');
+                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 1 z 18/);
+                await page.locator('#help-filter').fill('smycka');
+                assert(await page.locator('#help-groups').getByRole('button', { name: 'Jak opakovat vybraný úsek?' }).isVisible());
+                await page.locator('#help-filter').fill('jedna nahravka');
+                await page.locator('#help-groups').getByRole('button', { name: 'Jedna nahrávka, více skladeb' }).click();
+                const detail = page.locator('#help-detail');
+                assert.match(await detail.locator('dl').textContent(), /recordings_full[\s\S]*help\/cards\/recordings\.json/);
+                await detail.locator('img').evaluate(img => img.decode());
+                await detail.getByRole('button', { name: /„Přehrávání úseků“ →/ }).click();
+                assert.equal(await detail.locator('h2').textContent(), 'Co je úsek nahrávky?');
+                await detail.getByRole('button', { name: 'Otevřít modální náhled' }).click();
+                const dialog = page.locator('#card-help-dialog');
+                assert.equal(await dialog.locator('h2').textContent(), 'Co je úsek nahrávky?');
+                await dialog.getByRole('button', { name: 'Looper', exact: true }).click();
+                await dialog.getByRole('button', { name: 'Úvod', exact: true }).click();
+                await page.keyboard.press('Escape');
+                assert(await dialog.isHidden());
+                assert.equal(await page.evaluate(() => sessionStorage.getItem('vz2:card-help:v1')), '["intro","looper_intro"]');
+                assert.deepEqual(errors, []);
+                check(true, 'help overview tree, cycles, duplicate references, filter, links, artwork and isolated interactive preview');
+            } finally { await browser.close(); }
+            return;
+        }
         check((await request(clients.admin, 'vz2.php')).status === 404, 'removed page entry point is unavailable');
         const entryPath = path.join(web, 'index.php');
         const normalEntry = fs.readFileSync(entryPath, 'utf8');

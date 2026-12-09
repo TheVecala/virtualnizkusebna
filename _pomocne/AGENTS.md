@@ -41,6 +41,10 @@ nasazované na web. Platí pro práci v celém projektu, nejen v `_pomocne/`.
 
 Tato kontrola není potřeba pro pouhé vysvětlení nebo čtení kódu bez úprav.
 
+## Kartičková nápověda
+
+Při přidání, změně nebo odstranění uživatelské funkce Zkušebny vždy zkontroluj odpovídající kartičky nápovědy. Pokud změna ovlivňuje jejich správnost nebo úplnost, aktualizuj nápovědu v rámci stejné změny. Viz [HELP.md](docs/HELP.md).
+
 ## Texty v uživatelském rozhraní
 
 - Pro uložení místní kopie používej „Podržet v zařízení“. Dostupnost v zařízení

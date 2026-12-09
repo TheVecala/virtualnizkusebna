@@ -1,0 +1,31 @@
+[
+  {
+    "id": "intro",
+    "title": "Odkud se nahrávka přehrává?",
+    "topics": ["playback","audio_source","mobile_data"],
+    "content": [
+      {"type":"paragraph", "runs":["Barva tlačítka přehrávání ti napoví, zda se nahrávka přehrává z internetu, nebo z tvého zařízení."]},
+      {"type":"example", "controls":[{"type":"play", "source":"offline"}], "title":"Přehrávání ze zařízení", "runs":["Nahrávku už máš staženou. Můžeš ji poslouchat opakovaně bez spotřeby dalších dat."]},
+      {"type":"example", "controls":[{"type":"play", "source":"web"}], "title":"Přehrávání z internetu", "runs":["Nahrávka se načítá ze serveru a přehrávání spotřebovává data."]},
+      {"type":"paragraph", "runs":[{"strong":"Šetři mobilní data stažením nahrávek předem přes Wi-Fi."}]}
+    ],
+    "links": [
+      {"label":"Jak stáhnout?", "target":"offline_download"},
+      {"label":"Nahrávky zkoušek", "target":"recordings_full"},
+      {"label":"Další funkce", "target":"features_intro"}
+    ]
+  },
+  {
+    "id": "features_intro",
+    "title": "Další funkce",
+    "topics": ["recordings","looper","multitrack"],
+    "content": [
+      {"type":"paragraph", "runs":["Vyber si, jestli chceš pracovat s běžnými nahrávkami, procvičovat v Looperu nebo míchat jednotlivé stopy."]}
+    ],
+    "links": [
+      {"label":"Běžné nahrávky", "target":"recordings_player"},
+      {"label":"Looper", "target":"looper_intro"},
+      {"label":"Vícestopé nahrávky", "target":"multitrack_intro"}
+    ]
+  }
+]

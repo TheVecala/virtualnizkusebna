@@ -52,7 +52,16 @@
         if (recording.title) heading.append(node('small', recording.title, 'vz2-attribution'));
         const close = button('×', () => dialog.close(), 'modal-close');
         close.setAttribute('aria-label', 'Zavřít akce nahrávky'); close.title = 'Zavřít';
-        header.append(heading, close);
+        const help = node('button', undefined, 'card-help-trigger');
+        help.type = 'button';
+        help.dataset.cardHelp = recording.kind === 'multitrack' ? 'multitrack' : 'recordings';
+        help.title = 'Nápověda k nahrávce';
+        help.setAttribute('aria-label', help.title);
+        help.setAttribute('aria-haspopup', 'dialog');
+        const helpIcon = node('i', undefined, 'ti ti-help-circle');
+        helpIcon.setAttribute('aria-hidden', 'true');
+        help.append(helpIcon);
+        header.append(heading, help, close);
         const options = node('div', undefined, 'recording-action-options');
         const section = (cls, icon, name, description) => {
             const card = node('section', undefined, 'recording-action-card ' + cls);

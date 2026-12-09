@@ -7,12 +7,17 @@ const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
+const readJson = name => JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'));
+const help = readJson('help/catalog.json');
+help.cards = Object.fromEntries(Object.keys(help.areas).flatMap(area =>
+    readJson('help/cards/' + area + '.json').map(card => [card.id, { ...card, area }])));
 const config = { csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
 const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
     .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:(?:overview|segments)_view|page_links)\.php)'; \?>/g,
         (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
     .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
+    .replace('<?=card_help_json_for_page()?>', JSON.stringify(help).replaceAll('<', '\\u003c'))
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
 const wav = Buffer.alloc(44 + 8000 * 180 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -49,7 +54,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     const errors = [], confirmations = [], deletionDialogs = [], recordingDeletions = [];
     const carNotes = [];
     let carTimestampRevision = 1;
-    let peakRequests = 0, overviewRequests = 0, overviewFailure = false;
+    let audioRequests = 0, peakRequests = 0, overviewRequests = 0, overviewFailure = false;
     let holdMixer = null, mixerRequested = null, holdAudio = null;
     const mobileScroll = process.argv.includes('--mobile-scroll');
     const mobileLooper = process.argv.includes('--mobile-looper');
@@ -69,11 +74,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     await context.route('http://vz2-workspaces.test/**', async route => {
         const url = new URL(route.request().url()), json = value => route.fulfill({ json: value });
         if (url.pathname === '/index.php') return route.fulfill({ contentType: 'text/html', body: html });
-        if (/^\/(css|js|meat)\//.test(url.pathname)) {
+        if (/^\/(css|js|meat|help)\//.test(url.pathname)) {
             const target = path.join(root, url.pathname);
-            return route.fulfill({ contentType: url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.js') ? 'text/javascript' : 'image/png', body: fs.readFileSync(target) });
+            return route.fulfill({ contentType: url.pathname.endsWith('.css') ? 'text/css' : url.pathname.endsWith('.js') ? 'text/javascript' : url.pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png', body: fs.readFileSync(target) });
         }
         if (url.pathname === '/sample.wav') {
+            audioRequests++;
             if (holdAudio) await holdAudio.promise;
             const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '');
             if (range) {
@@ -1339,6 +1345,167 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     try {
         if (mobileScroll) { await verifyMobileScroll(); return; }
         if (mobileLooper) { await verifyMobileLooper(); return; }
+        if (process.argv.includes('--card-help')) {
+            page.setDefaultTimeout(8000);
+            await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3');
+            await ready();
+            const dialog = page.locator('#card-help-dialog');
+            const title = () => dialog.locator('h2').textContent();
+            const openMain = async () => {
+                await page.locator('.shell-menu > summary').click();
+                await page.locator('.shell-menu button[data-card-help]').click();
+            };
+            const go = name => dialog.getByRole('button', { name, exact: true }).click();
+            const intro = help.cards.intro.title;
+            const expectClose = async () => dialog.waitFor({ state: 'hidden' });
+            await openMain();
+            assert.equal(await title(), intro);
+            assert.equal(await dialog.locator('[data-play-source]').count(), 2);
+            assert.notEqual(...await dialog.locator('[data-play-source]').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).color)));
+            await go('Jak stáhnout?');
+            assert.equal(await title(), help.cards.offline_download.title);
+            await go('Co se stahuje?');
+            assert.equal(await title(), help.cards.offline_full_recording.title);
+            await go('Zpět');
+            assert.equal(await title(), help.cards.offline_download.title);
+            await dialog.getByRole('button', { name: 'Zavřít nápovědu' }).click();
+            await expectClose();
+            assert.equal(await page.locator('.shell-menu > summary').evaluate(n => n === document.activeElement), true);
+            await openMain();
+            assert.equal(await title(), help.cards.offline_download.title);
+            await page.keyboard.press('Escape');
+            await expectClose();
+            await page.reload();
+            await ready();
+            await openMain();
+            assert.equal(await title(), help.cards.offline_download.title);
+            await go('Zpět');
+            assert.equal(await title(), intro);
+            await page.keyboard.press('Escape');
+            await page.evaluate(() => sessionStorage.setItem('vz2:card-help:v1', '["intro","missing"]'));
+            await openMain();
+            assert.equal(await title(), intro);
+            await go('Další funkce');
+            await go('Úvod');
+            assert.equal(await title(), intro);
+            assert(await dialog.getByRole('button', { name: 'Zpět', exact: true }).isDisabled());
+            await page.keyboard.press('Escape');
+
+            for (const [width, height] of [[1440, 900], [800, 700], [320, 480], [320, 260]]) {
+                await page.setViewportSize({ width, height });
+                await openMain();
+                await go('Další funkce');
+                await go('Vícestopé nahrávky');
+                const bounds = await dialog.evaluate(n => {
+                    const { x, y, width, height } = n.getBoundingClientRect();
+                    const buttons = [...n.querySelectorAll('.card-help-next')].map(b => {
+                        const r = b.getBoundingClientRect();
+                        return { y: r.top, w: r.width, h: r.height, overflow: b.scrollWidth > b.clientWidth };
+                    });
+                    return { x, y, width, height, vw: innerWidth, vh: innerHeight, buttons, overflow: n.scrollWidth > n.clientWidth };
+                });
+                assert(bounds.x >= 0 && bounds.y >= 0 && bounds.y + bounds.height <= height && bounds.x + bounds.width <= width);
+                assert(Math.abs(bounds.x - (width - bounds.width) / 2) <= 1 && Math.abs(bounds.y - (height - bounds.height) / 2) <= 1);
+                assert.equal(bounds.width, width >= 440 ? 440 : width - 24);
+                assert.equal(bounds.overflow, false);
+                assert.equal(bounds.buttons.length, 3);
+                for (const b of bounds.buttons) assert(!b.overflow && b.y === bounds.buttons[0].y && b.h === bounds.buttons[0].h && Math.abs(b.w - bounds.buttons[0].w) < 1);
+                await go('Úvod');
+                await page.keyboard.press('Escape');
+            }
+            await page.setViewportSize({ width: 320, height: 600 });
+            await page.locator('#player-help').click();
+            assert.equal(await title(), help.cards.recordings_player.title);
+            await page.keyboard.press('Escape');
+            // Every illustration is reachable from a real card and loads as a local image.
+            for (const card of Object.values(help.cards).filter(card => card.content.some(block => block.type === 'image'))) {
+                await page.evaluate(id => sessionStorage.setItem('vz2:card-help:v1', JSON.stringify([id])), card.id);
+                await openMain();
+                await dialog.locator('img').evaluateAll(async images => { for (const img of images) await img.decode(); });
+                assert(await dialog.locator('img').first().isVisible());
+                await page.keyboard.press('Escape');
+            }
+
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await page.locator('.shell-menu > summary').click();
+            await page.locator('#show-offline').click();
+            await page.locator('#offline-files [data-card-help="offline"]').click();
+            assert.equal(await title(), help.cards.offline_storage.title);
+            assert(await dialog.getByRole('button', { name: 'Zpět', exact: true }).isDisabled());
+            await page.keyboard.press('Escape');
+            assert(await page.locator('#offline-files').isVisible());
+            await page.locator('[data-close-utility="offline-files"]').click();
+
+            await page.locator('#player-help').click();
+            assert.equal(await title(), help.cards.recordings_player.title);
+            await page.keyboard.press('Escape');
+            await page.locator('#recording-11 .recording-toggle[aria-expanded=false]').click();
+            await page.locator('#recording-11 .recording-menu-toggle').click();
+            const recordingActions = page.locator('#recording-actions-11');
+            await recordingActions.locator('[data-card-help]').click();
+            assert.equal(await title(), help.cards.recordings_player.title);
+            await page.keyboard.press('Escape');
+            await expectClose();
+            assert(await recordingActions.isVisible());
+            assert(await recordingActions.locator('[data-card-help]').evaluate(n => n === document.activeElement));
+            await recordingActions.locator('[data-card-help]').click();
+            await dialog.getByRole('button', { name: 'Zavřít nápovědu' }).click();
+            assert(await recordingActions.isVisible());
+            await page.keyboard.press('Escape');
+            assert(await recordingActions.isHidden());
+
+            // Opening contextual help leaves the transport untouched and makes no audio requests.
+            await page.locator('#recording-11 .recording-looper-entry').click();
+            await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+            const player = page.locator('#player-help');
+            await page.locator('#looper-play').click();
+            await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
+            const beforeLooper = audioRequests;
+            await player.click();
+            assert.equal(await title(), help.cards.looper_intro.title);
+            await go('Výběr úseku');
+            assert(await page.evaluate(() => window.Vz2Player.getState()?.playing));
+            await page.keyboard.press('Escape');
+            assert.equal(audioRequests, beforeLooper);
+            await page.locator('#looper-play').click();
+            await page.locator('#recording-12 .recording-toggle[aria-expanded=false]').click();
+            await page.locator('#recording-12 .recording-menu-toggle').click();
+            await page.locator('#recording-actions-12 [data-card-help="multitrack"]').click();
+            assert.equal(await title(), help.cards.multitrack_intro.title);
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await page.locator('#recording-12 [aria-label="Otevřít v Mixéru"]').click();
+            await page.waitForFunction(() => window.Vz2Player.getState()?.mode === 'mixer' && window.Vz2Player.getState()?.phase === 'ready');
+            await page.locator('#looper-play').click();
+            await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
+            const beforeMixer = audioRequests;
+            const state = await page.evaluate(() => window.Vz2Player.getState()?.phase);
+            await player.click();
+            assert.equal(await title(), help.cards.mixer_intro.title);
+            await go('Hlasitost, Mute a Solo');
+            assert(await dialog.locator('.card-help-controls').evaluate(n => n.inert));
+            await page.keyboard.press('Escape');
+            assert.equal(await page.evaluate(() => window.Vz2Player.getState()?.phase), state);
+            assert.equal(audioRequests, beforeMixer);
+            assert(await page.evaluate(() => window.Vz2Player.getState()?.playing));
+
+            const untrusted = '<img src="/sample.wav"><em>text</em>';
+            const modified = structuredClone(help);
+            modified.cards.intro.content.push({ type: 'paragraph', runs: [untrusted] });
+            await context.route('http://vz2-workspaces.test/index.php?help_literal=1', route => route.fulfill({
+                contentType: 'text/html',
+                body: html.replace(JSON.stringify(help), JSON.stringify(modified).replaceAll('<', '\\u003c')),
+            }));
+            await page.goto('http://vz2-workspaces.test/index.php?help_literal=1');
+            await ready();
+            await page.evaluate(() => sessionStorage.removeItem('vz2:card-help:v1'));
+            await openMain();
+            assert(await dialog.getByText(untrusted, { exact: true }).isVisible());
+            assert.equal(await dialog.locator('img, em').count(), 0);
+            assert.deepEqual(errors, []);
+            console.log('PASS: card help, navigation, storage, responsive layout, artwork, nested dialog and transport isolation');
+            return;
+        }
         if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
         if (process.argv.includes('--embedded-workspaces')) { await verifyEmbeddedWorkspaces(); return; }
         if (process.argv.includes('--song-map-menu')) { await verifySongMapMenu(); return; }
@@ -1365,18 +1532,18 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.setViewportSize({ width: 320, height: 900 });
         assert(await page.locator('#player-shell .player-emblem').isVisible(), 'The empty player shows its logo');
         await page.locator('#player-mode').click();
-        assert(await page.locator('#player-help-dialog').isVisible(), 'Clicking the empty player title opens help');
-        await page.locator('#player-help-close').click();
+        assert(await page.locator('#card-help-dialog').isVisible(), 'Clicking the empty player title opens help');
+        await page.locator('.card-help-close').click();
         await page.locator('#player-shell .player-emblem').click();
-        assert(await page.locator('#player-help-dialog').isVisible(), 'Clicking the player logo opens help');
-        await page.locator('#player-help-close').click();
+        assert(await page.locator('#card-help-dialog').isVisible(), 'Clicking the player logo opens help');
+        await page.locator('.card-help-close').click();
         await page.locator('#player-shell').click({ position: { x: 2, y: 2 } });
-        assert(await page.locator('#player-help-dialog').isVisible(), 'Clicking empty player background opens help');
-        await page.locator('#player-help-close').click();
+        assert(await page.locator('#card-help-dialog').isVisible(), 'Clicking empty player background opens help');
+        await page.locator('.card-help-close').click();
         await page.locator('#looper-play').focus();
         await page.keyboard.press('Enter');
-        assert(await page.locator('#player-help-dialog').isVisible(), 'Empty player controls still open help by keyboard');
-        await page.locator('#player-help-close').click();
+        assert(await page.locator('#card-help-dialog').isVisible(), 'Empty player controls still open help by keyboard');
+        await page.locator('.card-help-close').click();
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.waitForFunction(() => document.querySelectorAll('#content-area > .panel:not([hidden])').length === 3);
         const playerBounds = await page.locator('#player-shell').boundingBox(), sidebarBounds = await page.locator('#sidebar-slot').boundingBox();

@@ -1,0 +1,216 @@
+<?php
+declare(strict_types=1);
+
+const CARD_HELP_DIR = __DIR__ . '/../../help';
+
+function card_help_text($value): bool {
+    return is_string($value) && trim($value) !== '';
+}
+
+function card_help_id($value): bool {
+    return is_string($value) && preg_match('/\A[a-z][a-z0-9_]*\z/', $value) === 1;
+}
+
+function card_help_icon($value): bool {
+    return is_string($value) && preg_match('/\A[a-z][a-z0-9-]*\z/', $value) === 1;
+}
+
+function card_help_runs($value): bool {
+    if (!is_array($value) || !$value) return false;
+    foreach ($value as $run) {
+        if (is_string($run) || ($run instanceof stdClass && card_help_text($run->strong ?? null))) continue;
+        return false;
+    }
+    return true;
+}
+
+function card_help_control($control): bool {
+    if (!$control instanceof stdClass || !is_string($control->type ?? null)) return false;
+    switch ($control->type ?? null) {
+        case 'play':
+            return in_array($control->source ?? null, ['offline', 'web'], true);
+        case 'button':
+            return card_help_text($control->label ?? null)
+                && (!isset($control->icon) || card_help_icon($control->icon))
+                && in_array($control->style ?? 'default', ['default', 'recording', 'mixer'], true);
+        case 'range':
+            return card_help_text($control->label ?? null)
+                && is_int($control->value ?? null) && $control->value >= 0 && $control->value <= 100;
+        default:
+            return false;
+    }
+}
+
+// Return a diagnostic for an invalid component, or null for a usable one.
+function card_help_block_error($block, string $dir): ?string {
+    if (!$block instanceof stdClass || !is_string($block->type ?? null)) return 'Položka obsahu musí mít platný typ.';
+    switch ($block->type ?? null) {
+        case 'paragraph':
+            return card_help_runs($block->runs ?? null) ? null : 'Neplatný text odstavce.';
+        case 'example':
+            if (!is_array($block->controls ?? null) || !$block->controls
+                || array_filter($block->controls, static fn($c) => !card_help_control($c))
+                || (isset($block->title) && !card_help_text($block->title))
+                || (isset($block->runs) && !card_help_runs($block->runs))) {
+                return 'Neplatná ukázka ovládání.';
+            }
+            return null;
+        case 'image':
+            $file = $block->file ?? null;
+            if (!is_string($file) || !preg_match('/\A[a-z0-9][a-z0-9_-]*\.(svg|png|jpe?g|webp|avif)\z/', $file)
+                || !card_help_text($block->alt ?? null)) {
+                return 'Obrázek musí mít místní název souboru a alternativní text.';
+            }
+            return is_file($dir . '/images/' . $file) ? null : 'Chybí obrázek images/' . $file . '.';
+        case 'icon':
+            return card_help_icon($block->name ?? null) && card_help_text($block->label ?? null)
+                ? null : 'Ikona musí mít název Tabler a textový popisek.';
+        case 'download_flow':
+            if (!is_array($block->entries ?? null) || !$block->entries
+                || array_filter($block->entries, static fn($s) => !card_help_text($s))) {
+                return 'Ukázka stažení potřebuje názvy skladeb.';
+            }
+            return null;
+        default:
+            return 'Neznámý typ obsahu.';
+    }
+}
+
+function card_help_json(string $dir, string $file, array &$errors) {
+    $path = $dir . '/' . $file;
+    if (!is_readable($path) || ($json = file_get_contents($path)) === false) {
+        $errors[] = "$file: soubor nelze načíst.";
+        return null;
+    }
+    try {
+        return json_decode($json, false, 64, JSON_THROW_ON_ERROR);
+    } catch (JsonException $error) {
+        $errors[] = "$file: neplatný JSON (" . $error->getMessage() . ').';
+        return null;
+    }
+}
+
+function card_help_catalog(string $dir = CARD_HELP_DIR): array {
+    $errors = $warnings = $areas = $contexts = $cards = $seen = [];
+    $config = card_help_json($dir, 'catalog.json', $errors);
+    if (!$config instanceof stdClass) $errors[] = 'catalog.json: očekává se objekt katalogu.';
+    $intro = $config->intro ?? null;
+    if (!card_help_id($intro)) {
+        $errors[] = 'catalog.json: chybí platné ID úvodní kartičky.';
+        $intro = '';
+    }
+    foreach ((array) ($config->areas ?? []) as $area => $label) {
+        if (card_help_id($area) && card_help_text($label)) $areas[$area] = $label;
+        else $errors[] = 'catalog.json: neplatná tematická oblast.';
+    }
+    if (!$areas || !(($config->areas ?? null) instanceof stdClass)) $errors[] = 'catalog.json: chybí mapa oblastí.';
+
+    foreach ((array) ($config->contexts ?? []) as $key => $entry) {
+        if (card_help_id($key) && $entry instanceof stdClass && card_help_text($entry->label ?? null)
+            && card_help_id($entry->target ?? null)) {
+            $contexts[$key] = $entry;
+        } else {
+            $errors[] = "catalog.json: neplatný kontextový vstup $key.";
+        }
+    }
+    if (!(($config->contexts ?? null) instanceof stdClass)) $errors[] = 'catalog.json: chybí mapa kontextových vstupů.';
+
+    $files = glob($dir . '/cards/*.json') ?: [];
+    if (!$files) $errors[] = 'Ve složce cards chybí tematické JSON soubory.';
+    foreach ($files as $path) {
+        $area = basename($path, '.json');
+        $file = 'cards/' . basename($path);
+        if (!isset($areas[$area])) $errors[] = "$file: soubor nemá oblast v catalog.json.";
+        $rows = card_help_json($dir, $file, $errors);
+        if (!is_array($rows) || !$rows) {
+            $errors[] = "$file: očekává se neprázdné pole kartiček.";
+            continue;
+        }
+        foreach ($rows as $index => $row) {
+            $number = $index + 1;
+            $prefix = "$file, kartička $number";
+            if (!$row instanceof stdClass || !card_help_id($row->id ?? null)) {
+                $errors[] = "$prefix: chybí platné ID.";
+                continue;
+            }
+            $id = $row->id;
+            $prefix .= " ($id)";
+            if (isset($seen[$id])) {
+                $errors[] = "$prefix: duplicitní ID, už je v " . $seen[$id] . '.';
+                continue;
+            }
+            $seen[$id] = $file;
+            if (!card_help_text($row->title ?? null)) $errors[] = "$prefix: chybí nadpis.";
+            $topics = $row->topics ?? null;
+            if (!is_array($topics) || !$topics || array_filter($topics, static fn($t) => !card_help_id($t))) {
+                $errors[] = "$prefix: chybí platná tematická metadata.";
+                $topics = [];
+            }
+            $content = [];
+            if (!is_array($row->content ?? null) || !$row->content) $errors[] = "$prefix: chybí obsah.";
+            foreach (is_array($row->content ?? null) ? $row->content : [] as $block) {
+                $problem = card_help_block_error($block, $dir);
+                if ($problem !== null) $errors[] = "$prefix: $problem";
+                else $content[] = $block;
+            }
+            $links = [];
+            if (!is_array($row->links ?? null) || count($row->links) < 1 || count($row->links) > 3) {
+                $errors[] = "$prefix: očekává se 1 až 3 navigační tlačítka.";
+            }
+            foreach (is_array($row->links ?? null) ? $row->links : [] as $link) {
+                if ($link instanceof stdClass && card_help_text($link->label ?? null) && card_help_id($link->target ?? null)) {
+                    $links[] = $link;
+                } else {
+                    $errors[] = "$prefix: odkaz musí mít popisek a platné cílové ID.";
+                }
+            }
+            $cards[$id] = [
+                'id' => $id, 'title' => card_help_text($row->title ?? null) ? $row->title : $id,
+                'area' => $area, 'file' => 'help/' . $file, 'topics' => $topics, 'content' => $content, 'links' => $links,
+            ];
+        }
+    }
+
+    $incoming = array_fill_keys(array_keys($cards), []);
+    foreach ($cards as $card) {
+        foreach ($card['links'] as $link) {
+            if (isset($cards[$link->target])) {
+                $incoming[$link->target][] = ['source' => $card['id'], 'label' => $link->label];
+            } else {
+                $errors[] = $card['id'] . ": tlačítko „{$link->label}“ odkazuje na neexistující kartičku {$link->target}.";
+            }
+        }
+    }
+    if (!isset($cards[$intro])) $errors[] = 'Úvodní kartička v katalogu neexistuje.';
+    $entries = isset($cards[$intro]) ? [$intro] : [];
+    foreach ($contexts as $key => $entry) {
+        if (isset($cards[$entry->target])) $entries[] = $entry->target;
+        else $errors[] = "Kontext $key odkazuje na neexistující kartičku {$entry->target}.";
+    }
+    $reachable = [];
+    $pending = $entries;
+    while ($pending) {
+        $id = array_pop($pending);
+        if (isset($reachable[$id])) continue;
+        $reachable[$id] = true;
+        foreach ($cards[$id]['links'] as $link) {
+            if (isset($cards[$link->target]) && !isset($reachable[$link->target])) $pending[] = $link->target;
+        }
+    }
+    foreach ($cards as $id => $card) {
+        if (!isset($reachable[$id])) $warnings[] = "$id: kartička není dostupná z žádného vstupního bodu.";
+        if (!$incoming[$id] && !in_array($id, $entries, true)) $warnings[] = "$id: kartička nemá příchozí vazbu.";
+    }
+
+    return [
+        'intro' => $intro, 'areas' => (object) $areas, 'contexts' => (object) $contexts, 'cards' => (object) $cards,
+        'incoming' => (object) $incoming, 'errors' => $errors, 'warnings' => $warnings, 'fileCount' => count($files) + 1,
+    ];
+}
+
+function card_help_json_for_page(bool $admin = false): string {
+    $catalog = card_help_catalog();
+    if (!$admin) unset($catalog['errors'], $catalog['warnings'], $catalog['incoming'], $catalog['fileCount']);
+    // JSON in a script element must never contain a literal closing script tag.
+    return json_encode($catalog, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+}
