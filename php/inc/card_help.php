@@ -45,6 +45,7 @@ function card_help_block_error($block, array $art): ?string {
     if (!$block instanceof stdClass || !is_string($block->type ?? null)) return 'Položka obsahu musí mít platný typ.';
     switch ($block->type ?? null) {
         case 'paragraph':
+        case 'warning':
             return card_help_runs($block->runs ?? null) ? null : 'Neplatný text odstavce.';
         case 'example':
             if (!is_array($block->controls ?? null) || !$block->controls

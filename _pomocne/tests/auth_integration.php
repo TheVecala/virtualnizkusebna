@@ -102,7 +102,7 @@ try {
     } while ($db->more_results() && $db->next_result());
     check((int) $db->query('SELECT guest_enabled FROM auth_settings WHERE id = 1')->fetch_row()[0] === 0, 'migration disables guest');
 
-    foreach (['index.php', 'admin.php', 'config.theme.php', 'php/auth.php', 'php/inc/session.php', 'php/inc/card_help.php', 'help/catalog.json', 'help/locales/cs.json',
+    foreach (['index.php', 'admin.php', 'config.theme.php', 'php/auth.php', 'php/inc/session.php', 'php/inc/card_help.php', 'php/inc/card_help_assets.php', 'css/vz2-song-map-symbol.css', 'js/vz2-song-map-svg.js', 'help/catalog.json', 'help/locales/cs.json',
         ...array_map(static fn($file) => 'help/cards/' . basename($file), glob($root . '/help/cards/*.json')),
         ...array_map(static fn($file) => 'help/images/' . basename($file), glob($root . '/help/images/*')),
         'php/loginbox4.php', 'php/login/connect.php', 'php/inc/browser_compat.php', 'css/browser-compat.css', 'css/dialog-polyfill.css', 'js/browser-compat.js', 'php/inc/admin_storage.php',

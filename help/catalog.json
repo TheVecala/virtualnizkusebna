@@ -14,7 +14,10 @@
     "matrix",
     "play_history",
     "songmap",
-    "collaboration"
+    "collaboration",
+    "management",
+    "management_removal",
+    "management_server"
   ],
   "contexts": {
     "recordings": "recordings_player",
@@ -30,6 +33,13 @@
     "discussion": "discussion_intro",
     "comments": "collaboration_comments",
     "ideas": "ideas_intro",
-    "document_history": "collaboration_versions"
+    "document_history": "collaboration_versions",
+    "upload": "management_upload",
+    "recording_management": "management_operations",
+    "collection_management": "management_collections",
+    "attachments": "management_attachments",
+    "files": "management_file_browser",
+    "storage_admin": "management_admin_intro",
+    "file_operations": "management_retry"
   }
 }

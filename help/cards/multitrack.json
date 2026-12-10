@@ -107,6 +107,10 @@
       {
         "label": "@link_2",
         "target": "mixer_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_multitrack_retention"
       }
     ]
   }

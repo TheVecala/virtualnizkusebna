@@ -181,9 +181,9 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 await intro.locator('summary').filter({ hasText: 'Přehrávání úseků' }).click();
                 await intro.getByText('· cyklus', { exact: true }).first().waitFor();
                 await page.locator('#help-show-list').click();
-                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 62 z 62/);
+                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 91 z 91/);
                 await page.locator('#help-filter').fill('offline_full_recording');
-                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 1 z 62/);
+                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 1 z 91/);
                 await page.locator('#help-filter').fill('smycka');
                 assert(await page.locator('#help-groups').getByRole('button', { name: 'Jak opakovat vybraný úsek?' }).isVisible());
                 await page.locator('#help-filter').fill('jedna nahravka');
@@ -214,6 +214,26 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 assert.equal(await dialog.locator('.card-help-next .ti-chevron-right').count(), 3);
                 assert.equal(await dialog.locator('.card-help-map-bars svg').count(), 24);
                 await page.keyboard.press('Escape');
+                await page.locator('#help-filter').fill('management_delete_audio');
+                await page.locator('#help-groups').getByRole('button', { name: 'Co zůstane po odstranění audia?' }).click();
+                assert(await detail.locator('.card-help-warning').isVisible());
+                await detail.getByRole('button', { name: 'Otevřít modální náhled' }).click();
+                assert(await dialog.locator('.card-help-warning').isVisible());
+                await page.keyboard.press('Escape');
+                for (const [file, role, trigger, title] of [
+                    ['admin.php', 'admin', '#server-storage-help', 'Správa Zkušebny'],
+                    ['soubory.php', 'guest', '#file-browser-help', 'Kde najdeš jednotlivé soubory?'],
+                ]) {
+                    const response = await request(clients[role], file);
+                    assert.equal(response.status, 200);
+                    await page.route(base + file, route => route.fulfill({ contentType: 'text/html', body: response.text }));
+                    await page.goto(base + file);
+                    await page.locator(trigger).click();
+                    assert.equal(await dialog.locator('h2').textContent(), title);
+                    await page.keyboard.press('Escape');
+                    assert(await dialog.isHidden());
+                }
+                check(true, 'storage administration and file browser open contextual help');
                 assert.deepEqual(errors, []);
                 check(true, 'help overview tree, cycles, duplicate references, filter, links, artwork and isolated interactive preview');
             } finally { await browser.close(); }

@@ -146,6 +146,10 @@
       {
         "label": "@link_2",
         "target": "mixer_offline"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_storage_types"
       }
     ]
   }

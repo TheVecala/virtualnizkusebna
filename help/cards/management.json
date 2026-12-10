@@ -1,0 +1,644 @@
+[
+  {
+    "id": "management_intro",
+    "title": "@title",
+    "topics": [
+      "management",
+      "upload",
+      "recordings",
+      "rehearsals",
+      "segments"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_lifecycle",
+        "alt": "@block_2_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_upload"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_organization"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_operations"
+      }
+    ]
+  },
+  {
+    "id": "management_upload",
+    "title": "@title",
+    "topics": [
+      "management",
+      "upload",
+      "recordings",
+      "attachments"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_upload",
+        "alt": "@block_2_alt"
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_3_label",
+            "icon": "upload"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_4"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_formats"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_waveform"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_upload_tracks"
+      }
+    ]
+  },
+  {
+    "id": "management_upload_tracks",
+    "title": "@title",
+    "topics": [
+      "management",
+      "upload",
+      "tracks",
+      "multitrack"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_retry"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_organization"
+      },
+      {
+        "label": "@link_3",
+        "target": "mixer_intro"
+      }
+    ]
+  },
+  {
+    "id": "management_formats",
+    "title": "@title",
+    "topics": [
+      "management",
+      "upload",
+      "formats",
+      "multitrack",
+      "storage"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_sizes",
+        "alt": "@block_2_alt"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_upload"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_server_storage"
+      }
+    ]
+  },
+  {
+    "id": "management_waveform",
+    "title": "@title",
+    "topics": [
+      "management",
+      "waveform",
+      "peaks",
+      "looper",
+      "upload"
+    ],
+    "content": [
+      {
+        "type": "comparison",
+        "items": [
+          {
+            "icon": "volume",
+            "title": "@block_1_1_title",
+            "caption": "@block_1_1_text"
+          },
+          {
+            "icon": "wave-sine",
+            "title": "@block_1_2_title",
+            "caption": "@block_1_2_text"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_upload"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_operations"
+      }
+    ]
+  },
+  {
+    "id": "management_entities",
+    "title": "@title",
+    "topics": [
+      "management",
+      "collections",
+      "recordings",
+      "files",
+      "segments",
+      "songs"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_entities",
+        "alt": "@block_2_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "recordings_segments"
+      },
+      {
+        "label": "@link_2",
+        "target": "rehearsals_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_delete_segment"
+      }
+    ]
+  },
+  {
+    "id": "management_organization",
+    "title": "@title",
+    "topics": [
+      "management",
+      "organization",
+      "songs",
+      "rehearsals",
+      "ideas",
+      "multitrack"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_tree",
+        "alt": "@block_2_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_move_rename"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_collections"
+      },
+      {
+        "label": "@link_3",
+        "target": "features_collections"
+      }
+    ]
+  },
+  {
+    "id": "management_collections",
+    "title": "@title",
+    "topics": [
+      "management",
+      "collections",
+      "reorder",
+      "permissions",
+      "organization"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "rehearsals_assign"
+      },
+      {
+        "label": "@link_2",
+        "target": "ideas_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_organization"
+      }
+    ]
+  },
+  {
+    "id": "management_operations",
+    "title": "@title",
+    "topics": [
+      "management",
+      "operations",
+      "permissions",
+      "recordings",
+      "attachments"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_file_browser"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_delete_difference"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_attachments"
+      }
+    ]
+  },
+  {
+    "id": "management_move_rename",
+    "title": "@title",
+    "topics": [
+      "management",
+      "move",
+      "rename",
+      "attachments",
+      "recordings",
+      "history"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_move",
+        "alt": "@block_2_alt"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_move_links"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_organization"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_safe_delete"
+      }
+    ]
+  },
+  {
+    "id": "management_move_links",
+    "title": "@title",
+    "topics": [
+      "management",
+      "move",
+      "links",
+      "matrix",
+      "history"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "matrix_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "song_recordings_source"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_move_rename"
+      }
+    ]
+  },
+  {
+    "id": "management_file_browser",
+    "title": "@title",
+    "topics": [
+      "management",
+      "file_browser",
+      "files",
+      "offline"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_storage_types"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_attachments"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_organization"
+      }
+    ]
+  },
+  {
+    "id": "management_storage_types",
+    "title": "@title",
+    "topics": [
+      "management",
+      "storage",
+      "offline",
+      "server",
+      "downloads"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_download",
+        "alt": "@block_2_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "offline_storage"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_server_storage"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_delete_difference"
+      }
+    ]
+  },
+  {
+    "id": "management_attachments",
+    "title": "@title",
+    "topics": [
+      "management",
+      "attachments",
+      "uploads",
+      "file_browser"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_attachments",
+        "alt": "@block_2_alt"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_attachment_upload"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_attachment_delete"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_roles"
+      }
+    ]
+  },
+  {
+    "id": "management_attachment_upload",
+    "title": "@title",
+    "topics": [
+      "management",
+      "attachments",
+      "uploads",
+      "permissions"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_attachments"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_upload"
+      }
+    ]
+  },
+  {
+    "id": "management_replace_audio",
+    "title": "@title",
+    "topics": [
+      "management",
+      "replacement",
+      "recordings",
+      "segments"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "warning",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "recordings_segments"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_delete_audio"
+      }
+    ]
+  }
+]

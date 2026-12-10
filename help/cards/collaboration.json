@@ -730,6 +730,10 @@
       {
         "label": "@link_2",
         "target": "collaboration_roles"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_operation_history"
       }
     ]
   },

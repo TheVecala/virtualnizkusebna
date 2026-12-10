@@ -1452,7 +1452,16 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             }
             await openMain();
             await go('Úvod');
+            const actionsDuringHelp = [];
+            const recordRequest = req => {
+                if (req.method() !== 'GET' || req.resourceType() === 'media' || /sample\.wav|vz2_files\.php/.test(req.url())) {
+                    actionsDuringHelp.push([req.method(), req.url()]);
+                }
+            };
+            page.on('request', recordRequest);
             await traverse('intro');
+            page.off('request', recordRequest);
+            assert.deepEqual(actionsDuringHelp, []);
             assert.equal(visited.size, Object.keys(help.cards).length);
             await page.keyboard.press('Escape');
             await page.setViewportSize({ width: 1440, height: 900 });
@@ -1484,6 +1493,16 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await switchTo('history');
             await contextHelp('#matrix-help', 'matrix_intro');
             await switchTo('rehearsals');
+            await page.locator('#upload-open').click();
+            await contextHelp('#upload-dialog [data-card-help=upload]', 'management_upload');
+            await page.locator('#upload-dialog [data-card-help=upload]').click();
+            assert(await dialog.locator('.card-help-controls').evaluate(n => n.inert));
+            await page.keyboard.press('Escape');
+            assert(await page.locator('#upload-dialog').isVisible());
+            await page.locator('#upload-dialog label').filter({ hasText: /^Příloha$/ }).click();
+            await contextHelp('#upload-dialog [data-card-help=attachments]', 'management_attachments');
+            assert(await page.locator('#upload-dialog').isVisible());
+            await page.keyboard.press('Escape');
             await page.locator('.shell-menu > summary').click();
             await page.locator('#show-offline').click();
             await page.locator('#offline-files [data-card-help="offline"]').click();
@@ -1500,7 +1519,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('#recording-11 .recording-menu-toggle').click();
             const recordingActions = page.locator('#recording-actions-11');
             await recordingActions.locator('[data-card-help]').click();
-            assert.equal(await title(), help.cards.recordings_player.title);
+            assert.equal(await title(), help.cards.management_operations.title);
             await page.keyboard.press('Escape');
             await expectClose();
             assert(await recordingActions.isVisible());

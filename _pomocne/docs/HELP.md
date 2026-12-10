@@ -44,6 +44,7 @@ Hodnota `@klíč` odkazuje na řetězec v `cards.recordings_segments.klíč` ve 
 | Typ | Struktura |
 | --- | --- |
 | `paragraph` | `runs` s odkazy na text a případnými objekty `{"strong":"@klíč"}`. Mezery a interpunkce patří do textu. |
+| `warning` | `runs` ve stejném formátu jako odstavec. Společná šablona ho používá pro důležité důsledky operací. |
 | `icon` | `name` je název ikony Tabler bez předpony `ti-`. `label` je doprovodný text. |
 | `image` | `art` je ID v katalogu ilustrací. `alt` je alternativní text. |
 | `example` | `controls` jsou neinteraktivní ukázky. `play` má `source` (`offline` nebo `web`), `button` má `label` a volitelnou `icon`, `range` má `label` a číselnou `value` od 0 do 100. Volitelné jsou `title` a `runs`. |
@@ -79,3 +80,19 @@ Oblast `collaboration` je dostupná z rozcestníku Další funkce. Propojuje Skl
 Dynamické otazníky vytváří `Vz2CardHelp.createTrigger`. Sdílený mechanismus je otevírá ve stejném dialogu jako statické vstupy. Ilustrace spolupráce, nápadu a časové osy jsou lokální SVG. Ukázky poznámek a diskusí jsou smyšlené texty v jazykovém souboru. Do kartiček vkládej pouze demonstrační příklady.
 
 Při úpravě pravidel autorství porovnej odpovídající kartičky s kontrolami na serveru. Společné popisky kolekcí kontroluj v `php/inc/vz2_song_details.php`, práva k nahrávkám a přílohám ve `vz2_core.php` a `vz2_storage.php`, poznámky ve `vz2_timestamp_intervals.php` a dokumenty, diskusi i Nápady ve `vz2_content.php`. Ověř také, které ovládací prvky klient zobrazuje jednotlivým rolím. Ukázky v nápovědě popisují dostupné akce a obecné principy.
+
+## Správa nahrávek, souborů a serveru
+
+Rozcestník Poslech a procvičování odkazuje přes Nahrávky a soubory na kartičky ve třech oblastech `management`, `management_removal` a `management_server`. Navazují na přehrávání, úložiště v zařízení, úseky, skladby, zkoušky, Matici, Mixér a role.
+
+- `upload` a `attachments` používají společný otazník v dialogu vkládání. Přílohy mají také jeden vstup nad seznamem.
+- `recording_management` je v akcích běžné nahrávky. Vícestopá nahrávka používá stávající vstup `multitrack` s novými vazbami.
+- `collection_management` se otevírá při vytváření skladby nebo zkoušky.
+- `file_operations` patří k panelu nedokončených operací.
+- `files` je na stránce Soubory a `storage_admin` v sekci Server v Administraci. Tyto stránky načítají stejný dialog přes `php/inc/card_help_assets.php`.
+
+Kartičky o administraci vysvětlují účel nástrojů a označují role, které je mohou použít. Katalog nápovědy je statický. Nevkládej do něj aktuální výpisy operací, cesty serveru, interní nastavení, přístupové údaje ani data lidí z kapely.
+
+U nevratné operace použij `warning` tam, kde čtenář potřebuje před potvrzením znát dopad. Vysvětli zvlášť místní kopii, fyzické audio, evidovaný zápis a vazby v historii. Uveď oprávnění, potvrzení a možnost návratu. Ukázky ovládání zůstávají neinteraktivní. Schémata kapacity označ jako příklady. Parametry příkladu velikosti zvuku patří do lokalizovaných popisků a alternativního textu.
+
+Při změně vkládání, přesunu, přejmenování nebo odstranění porovnej text kartiček s kontrolami v `php/inc/vz2_media.php`, `php/inc/vz2_core.php`, `php/inc/vz2_storage.php`, `php/inc/vz2_timestamp_intervals.php` a s ovládáním v rozhraní. Nevratné změny zkoušej s vlastní testovací databází a testovacím úložištěm.

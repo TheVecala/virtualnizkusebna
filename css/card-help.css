@@ -221,3 +221,28 @@ dialog.card-help-dialog {
 }
 .card-help-dialog .card-help-next .ti::before { content: none; }
 .collection-heading-row { display: flex; align-items: center; }
+
+.card-help-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 7px 8px;
+    border-inline-start: 2px solid #d6b87f;
+    border-radius: 4px;
+    background: #30291f;
+    color: #f0dfc0;
+}
+.card-help-warning > .ti { flex: none; margin-block-start: 2px; }
+
+.card-help-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+:is(.admin-page, .file-browser) .card-help-context {
+    border: 1px solid var(--color-control-border);
+    border-radius: 4px;
+    background: var(--color-control-bg);
+    color: var(--color-control-text);
+    cursor: pointer;
+}

@@ -1,0 +1,251 @@
+[
+  {
+    "id": "management_server_storage",
+    "title": "@title",
+    "topics": [
+      "management",
+      "server",
+      "storage",
+      "retention",
+      "admin"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_capacity",
+        "alt": "@block_2_alt"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_multitrack_retention"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_safe_delete"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_admin_intro"
+      }
+    ]
+  },
+  {
+    "id": "management_multitrack_retention",
+    "title": "@title",
+    "topics": [
+      "management",
+      "multitrack",
+      "retention",
+      "storage",
+      "backup"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "file_track_archive",
+        "alt": "@block_2_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "mixer_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_data"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_server_storage"
+      }
+    ]
+  },
+  {
+    "id": "management_admin_intro",
+    "title": "@title",
+    "topics": [
+      "management",
+      "admin",
+      "storage",
+      "operations",
+      "consistency"
+    ],
+    "content": [
+      {
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "server",
+            "title": "@block_1_1_title",
+            "runs": [
+              "@block_1_1_text"
+            ]
+          },
+          {
+            "icon": "list-details",
+            "title": "@block_1_2_title",
+            "runs": [
+              "@block_1_2_text"
+            ]
+          },
+          {
+            "icon": "tool",
+            "title": "@block_1_3_title",
+            "runs": [
+              "@block_1_3_text"
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_consistency"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_operation_history"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_server_storage"
+      }
+    ]
+  },
+  {
+    "id": "management_consistency",
+    "title": "@title",
+    "topics": [
+      "management",
+      "admin",
+      "storage",
+      "consistency",
+      "missing",
+      "files"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_replace_audio"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_retry"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_server_storage"
+      }
+    ]
+  },
+  {
+    "id": "management_operation_history",
+    "title": "@title",
+    "topics": [
+      "management",
+      "admin",
+      "activity",
+      "operations"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_activity"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_retry"
+      }
+    ]
+  },
+  {
+    "id": "management_retry",
+    "title": "@title",
+    "topics": [
+      "management",
+      "admin",
+      "retry",
+      "upload",
+      "deletion",
+      "operations"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "warning",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_upload"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_admin_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_consistency"
+      }
+    ]
+  }
+]

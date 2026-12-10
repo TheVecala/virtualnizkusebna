@@ -137,6 +137,12 @@
                 case 'paragraph':
                     body.append(paragraph(block.runs));
                     break;
+                case 'warning': {
+                    const warning = el('div', 'card-help-warning');
+                    warning.append(icon('alert-triangle'), paragraph(block.runs));
+                    body.append(warning);
+                    break;
+                }
                 case 'icon': {
                     const row = el('p', 'card-help-icon');
                     row.append(icon(block.name), block.label);

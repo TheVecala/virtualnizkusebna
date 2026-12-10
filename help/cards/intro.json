@@ -145,7 +145,7 @@
     "links": [
       {
         "label": "@link_1",
-        "target": "recordings_player"
+        "target": "management_intro"
       },
       {
         "label": "@link_2",
