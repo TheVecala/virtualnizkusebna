@@ -1,0 +1,73 @@
+[
+  {
+    "id": "lyrics_intro",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "lyrics",
+      "documents"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "lyrics_edit"
+      },
+      {
+        "label": "@link_2",
+        "target": "songs_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_shared_documents"
+      }
+    ]
+  },
+  {
+    "id": "lyrics_edit",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "lyrics",
+      "documents",
+      "permissions"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "lyrics_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "songmap_intro"
+      }
+    ]
+  }
+]

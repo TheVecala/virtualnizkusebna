@@ -1,0 +1,151 @@
+[
+  {
+    "id": "looper_intro",
+    "title": "@title",
+    "topics": [
+      "looper",
+      "practice",
+      "playback"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label",
+            "icon": "repeat"
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "looper_select"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_repeat"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_create_segment"
+      }
+    ]
+  },
+  {
+    "id": "looper_select",
+    "title": "@title",
+    "topics": [
+      "looper",
+      "segments",
+      "waveform"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "segment"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "looper_repeat"
+      },
+      {
+        "label": "@link_2",
+        "target": "recordings_create_segment"
+      }
+    ]
+  },
+  {
+    "id": "looper_repeat",
+    "title": "@title",
+    "topics": [
+      "looper",
+      "looping",
+      "timestamp_playback"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label",
+            "icon": "repeat"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "looper_select"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      }
+    ]
+  }
+]

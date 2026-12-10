@@ -1,0 +1,40 @@
+[
+  {
+    "id": "history_records",
+    "title": "@title",
+    "topics": [
+      "history",
+      "matrix",
+      "segments",
+      "recordings"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@first"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@second"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "matrix_history"
+      },
+      {
+        "label": "@link_2",
+        "target": "matrix_play"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_history"
+      }
+    ]
+  }
+]

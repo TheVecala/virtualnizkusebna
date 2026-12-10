@@ -588,7 +588,6 @@ input[type=checkbox], input[type=range], progress { accent-color: var(--color-pr
 #player-shell[data-mode=empty] .looper-header-controls { display: flex; }
 #player-shell[data-mode=empty] .looper-volume-control { display: none; }
 #player-shell[data-mode=empty] .looper-header-controls > button { flex-basis: 44px; width: 44px; height: 44px; min-height: 44px; color: var(--color-text-muted); background: var(--color-panel); border-color: var(--color-border); opacity: .55; }
-#player-help-dialog { width: min(420px, calc(100vw - 24px)); }
 @media (max-width: 767px) {
     #topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; gap: 0 8px; padding: 8px 10px; }
     #player-shell[data-mode=looper] { max-height: none; flex-shrink: 0; }
@@ -914,10 +913,6 @@ input[type=checkbox], input[type=range], progress { accent-color: var(--color-pr
 #offline-files .download-manager > h3, #offline-files .download-manager > p, #offline-files .download-manager > div, #offline-files .download-manager > select { grid-column: 1 / -1; margin: 0; }
 #offline-files .download-manager > h3:not(:first-child) { margin-top: 10px; }
 #offline-files .download-task { gap: 6px; padding: 7px; }
-#offline-files .offline-info { position: relative; flex: 0 0 auto; }
-#offline-files .offline-info summary { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--color-border); border-radius: 50%; cursor: pointer; font-weight: 700; list-style: none; }
-#offline-files .offline-info summary::-webkit-details-marker { display: none; }
-#offline-files .offline-info p { position: absolute; z-index: 2; right: 0; width: min(280px, 70vw); margin: 5px 0; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-panel); font-size: 12px; }
 #offline-files .download-manager { display: block; }
 .download-section { padding: 12px 0; border-top: 1px solid var(--color-border); }
 .download-section h3 { margin: 0 0 8px; }

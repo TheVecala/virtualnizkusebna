@@ -52,7 +52,10 @@
         if (recording.title) heading.append(node('small', recording.title, 'vz2-attribution'));
         const close = button('×', () => dialog.close(), 'modal-close');
         close.setAttribute('aria-label', 'Zavřít akce nahrávky'); close.title = 'Zavřít';
-        header.append(heading, close);
+        const help = window.Vz2CardHelp?.createTrigger(recording.kind === 'multitrack' ? 'multitrack' : 'recording_management');
+        header.append(heading);
+        if (help) header.append(help);
+        header.append(close);
         const options = node('div', undefined, 'recording-action-options');
         const section = (cls, icon, name, description) => {
             const card = node('section', undefined, 'recording-action-card ' + cls);
@@ -736,6 +739,8 @@
         form.innerHTML = '<div class="dialog-header"><h2 id="upload-title">Vložit nahrávku nebo přílohu</h2><button class="modal-close" type="button" aria-label="Zavřít vložení" title="Zavřít">×</button></div><label>Krátký popisek (nepovinný)<input name="title" maxlength="200"></label><fieldset class="upload-kind"><legend>Druh</legend><label><input type="radio" name="kind" value="single" checked><span>Běžná</span></label><label><input type="radio" name="kind" value="multitrack"><span>Vícestopá</span></label><label><input type="radio" name="kind" value="attachment"><span>Příloha</span></label></fieldset><label>Soubory<input name="files[]" type="file" multiple required></label><label class="upload-peaks-option"><input type="checkbox" name="create_peaks"><span>Po nahrání vytvořit křivku a uložit do JSON</span></label><p class="upload-status" role="status" aria-live="polite"></p><progress class="upload-progress" aria-label="Průběh nahrávání a tvorby křivky" max="100" value="0" hidden></progress><p class="upload-error" role="alert"></p><div class="toolbar"><button type="submit">Nahrát</button></div>';
         let busy = false, uploaded = null, completed = false;
         const dialog = $('upload-dialog'), close = form.querySelector('.modal-close');
+        const help = window.Vz2CardHelp?.createTrigger('upload');
+        if (help) close.before(help);
         close.addEventListener('click', () => dialog.close());
         dialog.oncancel = e => { if (busy) e.preventDefault(); };
         dialog.onclose = () => {
@@ -745,6 +750,7 @@
         form.addEventListener('change', () => {
             const attachment = form.elements.kind.value === 'attachment';
             option.hidden = attachment; checkbox.disabled = attachment;
+            if (help) window.Vz2CardHelp.labelContext(help, attachment ? 'attachments' : 'upload');
         });
         const requestKey = key();
         form.addEventListener('submit', async e => {
@@ -994,7 +1000,14 @@
             const linked = linkedRecordingRows(c);
             if (!recordings.length) content.append(node('p', linked.length ? 'V této složce nejsou vlastní nahrávky.' : 'Tento celek zatím nemá žádné nahrávky.'));
             recordings.forEach(r => content.append(recordingCard(r, recordings, c)));
-            data.attachments.filter(a => String(a.collection_id) === String(c.id)).forEach(a => {
+            const attachments = data.attachments.filter(a => String(a.collection_id) === String(c.id));
+            if (attachments.length) {
+                const heading = node('h3', 'Přílohy', 'card-help-section-heading');
+                const help = window.Vz2CardHelp?.createTrigger('attachments');
+                if (help) heading.append(help);
+                content.append(heading);
+            }
+            attachments.forEach(a => {
                 const card = node('article', undefined, 'recording-card attachment-card');
                 const body = node('div', undefined, 'recording-body'); body.id = 'attachment-body-' + a.id;
                 const toggle = node('button', undefined, 'recording-toggle'); toggle.type = 'button';

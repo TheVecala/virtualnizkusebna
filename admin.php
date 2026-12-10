@@ -131,6 +131,7 @@ function admin_member_form(array $user, bool $finalized): void {
   <link rel="stylesheet" href="css/admin.css?v=<?= filemtime(__DIR__ . '/css/admin.css') ?>">
 <link rel="stylesheet" href="css/vz2-select.css?v=<?=filemtime(__DIR__.'/css/vz2-select.css')?>">
 <script defer src="js/vz2-select.js?v=<?=filemtime(__DIR__.'/js/vz2-select.js')?>"></script>
+  <?php require __DIR__ . '/php/inc/card_help_assets.php'; ?>
 </head>
 <body class="admin-page">
   <a class="skip-link" href="#obsah">Přeskočit na obsah</a>
@@ -139,9 +140,10 @@ function admin_member_form(array $user, bool $finalized): void {
     <a class="back-link" href="index.php">← Zpět do zkušebny</a>
   </header>
   <div class="help-layout">
-    <aside class="help-nav" aria-label="Sekce administrace"><strong>Administrace</strong><nav><a href="#uzivatele" class="active">Uživatelé</a><a href="#server">Server</a><a href="#nastaveni">Nastavení</a></nav></aside>
+    <aside class="help-nav" aria-label="Sekce administrace"><strong>Administrace</strong><nav><a href="#uzivatele" class="active">Uživatelé</a><a href="#server">Server</a><a href="#nastaveni">Nastavení</a><a href="admin-help.php">Přehled nápovědy</a></nav></aside>
     <main id="obsah" class="help-content">
       <h1>Administrace</h1>
+      <p><a href="admin-help.php">Přehled nápovědy</a></p>
       <?php if (vz2_enabled()): ?><p><a href="index.php?v=2">VZ2 — nahrávky, operace a deník</a></p><?php endif; ?>
       <?php if ($error): ?><p class="admin-message error" role="alert"><?= auth_h($error) ?></p><?php endif; ?>
       <?php if ($notice): ?><p class="admin-message" role="status"><?= auth_h($notice) ?></p><?php endif; ?>

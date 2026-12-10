@@ -1,0 +1,263 @@
+[
+  {
+    "id": "matrix_intro",
+    "title": "@title",
+    "topics": [
+      "matrix",
+      "rehearsals",
+      "songs",
+      "history"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "matrix_example",
+        "axis": "@matrix_example_1_axis",
+        "songs": [
+          "@matrix_example_1_songs_1",
+          "@matrix_example_1_songs_2",
+          "@matrix_example_1_songs_3",
+          "@matrix_example_1_songs_4"
+        ],
+        "rehearsals": [
+          "@matrix_example_1_rehearsals_1",
+          "@matrix_example_1_rehearsals_2",
+          "@matrix_example_1_rehearsals_3",
+          "@matrix_example_1_rehearsals_4",
+          "@matrix_example_1_rehearsals_5"
+        ],
+        "counts": [
+          [
+            1,
+            0,
+            2,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            1
+          ]
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "matrix_history"
+      },
+      {
+        "label": "@link_2",
+        "target": "matrix_play"
+      },
+      {
+        "label": "@link_3",
+        "target": "rehearsals_intro"
+      }
+    ]
+  },
+  {
+    "id": "matrix_cells",
+    "title": "@title",
+    "topics": [
+      "matrix",
+      "filters",
+      "playback",
+      "history"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1",
+          {
+            "strong": "@paragraph_2_runs_2_strong"
+          },
+          "@paragraph_2_runs_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "matrix_play"
+      },
+      {
+        "label": "@link_2",
+        "target": "matrix_history"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_history"
+      }
+    ]
+  },
+  {
+    "id": "matrix_play",
+    "title": "@title",
+    "topics": [
+      "matrix",
+      "playback",
+      "recordings"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "file-music",
+            "title": "@icon_rows_1_items_1_title",
+            "runs": [
+              "@icon_rows_1_items_1_runs_1"
+            ]
+          },
+          {
+            "icon": "volume-off",
+            "title": "@icon_rows_1_items_2_title",
+            "runs": [
+              "@icon_rows_1_items_2_runs_1"
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "matrix_attempts"
+      },
+      {
+        "label": "@link_2",
+        "target": "matrix_cells"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_player"
+      }
+    ]
+  },
+  {
+    "id": "matrix_attempts",
+    "title": "@title",
+    "topics": [
+      "matrix",
+      "attempts",
+      "recordings"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "matrix_cells"
+      },
+      {
+        "label": "@link_2",
+        "target": "songs_recordings"
+      },
+      {
+        "label": "@link_3",
+        "target": "history_records"
+      }
+    ]
+  },
+  {
+    "id": "matrix_history",
+    "title": "@title",
+    "topics": [
+      "matrix",
+      "history",
+      "retention",
+      "audio"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "comparison",
+        "items": [
+          {
+            "icon": "calendar-check",
+            "title": "@comparison_1_items_1_title",
+            "caption": "@comparison_1_items_1_caption"
+          },
+          {
+            "icon": "file-music",
+            "title": "@comparison_1_items_2_title",
+            "caption": "@comparison_1_items_2_caption"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1",
+          {
+            "strong": "@paragraph_2_runs_2_strong"
+          },
+          "@paragraph_2_runs_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "matrix_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "rehearsals_intro"
+      }
+    ]
+  }
+]

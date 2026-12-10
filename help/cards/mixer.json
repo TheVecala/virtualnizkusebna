@@ -1,0 +1,165 @@
+[
+  {
+    "id": "mixer_intro",
+    "title": "@title",
+    "topics": [
+      "mixer",
+      "multitrack",
+      "tracks"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label",
+            "icon": "adjustments-horizontal"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "mixer_tracks"
+      },
+      {
+        "label": "@link_2",
+        "target": "mixer_offline"
+      },
+      {
+        "label": "@link_3",
+        "target": "multitrack_intro"
+      }
+    ]
+  },
+  {
+    "id": "mixer_tracks",
+    "title": "@title",
+    "topics": [
+      "mixer",
+      "tracks",
+      "volume",
+      "mute",
+      "solo"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          },
+          {
+            "type": "range",
+            "label": "@example_1_controls_3_label",
+            "value": 70
+          }
+        ],
+        "title": "@example_1_title"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "mixer_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_data"
+      }
+    ]
+  },
+  {
+    "id": "mixer_offline",
+    "title": "@title",
+    "topics": [
+      "mixer",
+      "multitrack",
+      "downloads",
+      "offline"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label",
+            "icon": "wifi-off"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "offline_storage"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_data"
+      }
+    ]
+  }
+]
