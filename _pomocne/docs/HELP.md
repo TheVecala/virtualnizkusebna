@@ -66,3 +66,16 @@ Ilustrace ukládej lokálně do `help/images/`. Záznam v katalogu ilustrací ob
 Další jazyk přidáš vytvořením jazykového souboru se stejnými klíči. Při výběru jazyka na serveru lze předat jeho kód do `card_help_catalog`. Struktura i ID zůstávají společné. Alternativní šablona může použít stejný lokalizovaný katalog a vykreslit jeho komponenty po svém. Obsah ani strukturu pro jiné šablony neduplikuj. Šipky, popisek „POKRAČUJ NA“, Zpět a Úvod určuje společná modální šablona.
 
 Při přidání, změně nebo odstranění uživatelské funkce zkontroluj dotčené kartičky a potřebnou aktualizaci zahrň do stejné změny. Pro automatizovanou kontrolu lze porovnávat štítky `topics` a přeložené texty se změnami kódu. Přehled v administraci slouží ke kontrole a náhledu. Obsah upravuj v Gitu.
+
+## Spolupráce členů kapely
+
+Oblast `collaboration` je dostupná z rozcestníku Další funkce. Propojuje Skladby, Zkoušky, Nahrávky, Looper, Text a akordy, Mapu skladby, Matici a Historii hraní.
+
+- `discussion` se otevírá z panelu Diskuse i z editoru příspěvku.
+- `comments` se otevírá z editoru časové poznámky.
+- `ideas` se otevírá z lišty Nápadů.
+- `document_history` se otevírá z editoru dokumentu a z dialogu Historie mapy.
+
+Dynamické otazníky vytváří `Vz2CardHelp.createTrigger`. Sdílený mechanismus je otevírá ve stejném dialogu jako statické vstupy. Ilustrace spolupráce, nápadu a časové osy jsou lokální SVG. Ukázky poznámek a diskusí jsou smyšlené texty v jazykovém souboru. Do kartiček vkládej pouze demonstrační příklady.
+
+Při úpravě pravidel autorství porovnej odpovídající kartičky s kontrolami na serveru. Společné popisky kolekcí kontroluj v `php/inc/vz2_song_details.php`, práva k nahrávkám a přílohám ve `vz2_core.php` a `vz2_storage.php`, poznámky ve `vz2_timestamp_intervals.php` a dokumenty, diskusi i Nápady ve `vz2_content.php`. Ověř také, které ovládací prvky klient zobrazuje jednotlivým rolím. Ukázky v nápovědě popisují dostupné akce a obecné principy.

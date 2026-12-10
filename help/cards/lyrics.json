@@ -27,6 +27,10 @@
       {
         "label": "@link_2",
         "target": "songs_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_shared_documents"
       }
     ]
   },

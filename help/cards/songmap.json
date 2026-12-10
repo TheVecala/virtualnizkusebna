@@ -260,6 +260,10 @@
       {
         "label": "@link_2",
         "target": "songmap_symbols"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_versions"
       }
     ]
   },

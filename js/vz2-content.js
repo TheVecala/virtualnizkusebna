@@ -31,7 +31,7 @@
         if (previewCollection) mountPreviews(previewCollection);
         return true;
     }
-    function start(title) {
+    function start(title, helpContext) {
         if (current && !close(current)) return null;
         const dialog = make('dialog', undefined, 'vz2-content-dialog'), header = make('div', undefined, 'dialog-header');
         const ctx = { dialog, header, busy: false, dirty: false, status: make('p', 'Načítám…', 'error') };
@@ -39,7 +39,10 @@
         ctx.status.setAttribute('role', 'status');
         const closeButton = button('×', () => close(ctx));
         closeButton.className = 'modal-close'; closeButton.setAttribute('aria-label', 'Zavřít'); closeButton.title = 'Zavřít';
-        header.append(make('h2', title), closeButton);
+        header.append(make('h2', title));
+        const help = window.Vz2CardHelp?.createTrigger(helpContext);
+        if (help) header.append(help);
+        header.append(closeButton);
         dialog.append(header, ctx.status); document.body.append(dialog); current = ctx;
         dialog.addEventListener('cancel', e => { e.preventDefault(); close(ctx); });
         dialog.showModal(); return ctx;
@@ -62,7 +65,7 @@
     }
     window.addEventListener('beforeunload', e => { if (current?.dirty || current?.busy || ideas?.dirty || ideas?.busy) { e.preventDefault(); e.returnValue = ''; } });
     async function openDocument(collection, kind) {
-        const ctx = start(documentTitle(collection, kind) + ' — ' + collection.title); if (!ctx) return;
+        const ctx = start(documentTitle(collection, kind) + ' — ' + collection.title, 'document_history'); if (!ctx) return;
         const query = { action: 'document', collection_id: collection.id, kind };
         const meta = make('p', '', 'vz2-attribution'), form = make('form');
         const title = hasDocumentTitle(collection, kind) ? make('input') : null;
@@ -186,7 +189,7 @@
         if (isIdeas && ideas) { window.Vz2Layout.showIdeas(); return; }
         const composeOnly = Boolean(thread);
         const heading = editing ? 'Upravit příspěvek' : 'Napsat příspěvek';
-        const ctx = isIdeas ? startIdeas() : start(composeOnly ? heading + ' — ' + thread.title : 'Diskuse'); if (!ctx) return;
+        const ctx = isIdeas ? startIdeas() : start(composeOnly ? heading + ' — ' + thread.title : 'Diskuse', 'discussion'); if (!ctx) return;
         const form = make('form'), label = make('label', editing ? 'Upravit příspěvek' : 'Nový příspěvek'), body = make('textarea');
         body.rows = 5; body.name = 'post_body'; body.required = true; body.value = editing?.body || ''; label.append(body);
         const save = make('button', editing ? 'Uložit úpravu' : 'Odeslat'), cancel = button('Zrušit úpravu', () => reset()), compare = button('Načíst aktuální příspěvek', compareLatest), comparison = make('pre', '', 'content-preview');

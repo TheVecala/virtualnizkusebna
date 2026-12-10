@@ -113,6 +113,10 @@
       {
         "label": "@link_2",
         "target": "matrix_history"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_history"
       }
     ]
   },

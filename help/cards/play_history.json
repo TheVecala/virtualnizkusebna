@@ -30,6 +30,10 @@
       {
         "label": "@link_2",
         "target": "matrix_play"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_history"
       }
     ]
   }

@@ -649,6 +649,8 @@
     function history(ctx) {
         if (ctx.busy) return;
         const dialog = modal('Historie mapy'), status = make('p', 'Načítám…'), list = make('div');
+        const help = window.Vz2CardHelp?.createTrigger('document_history');
+        if (help) dialog.querySelector('.modal-close').before(help);
         const older = button('Starší verze', () => load(before)); let before, loading = false; older.hidden = true;
         dialog.append(status, list, older); dialog.addEventListener('cancel', e => { e.preventDefault(); dialog.close(); }); dialog.showModal();
         async function load(cursor) {

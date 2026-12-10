@@ -293,6 +293,12 @@
         trigger.title = label;
         trigger.setAttribute('aria-label', label);
     }
+    function createTrigger(key) {
+        const trigger = button('', 'card-help-trigger card-help-context', 'help-circle');
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        labelContext(trigger, key);
+        return trigger;
+    }
     createDialog();
     document.querySelectorAll('button[data-card-help]:not([data-card-help=""])').forEach(trigger => {
         labelContext(trigger, trigger.dataset.cardHelp);
@@ -310,6 +316,7 @@
     window.Vz2CardHelp = {
         openContext,
         labelContext,
+        createTrigger,
         ...(data.dataset.admin !== undefined ? { catalog, renderContent, preview: id => open(id, true) } : {})
     };
 }());

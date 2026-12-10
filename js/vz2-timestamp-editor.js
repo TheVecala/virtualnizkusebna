@@ -53,6 +53,10 @@
             panel.editorHost.hidden = false; panel.container.classList.add('ts-editing'); panel.openDrawer();
             dialog.querySelector('.annotation-reference').remove();
         }
+        if (kind === 'note') {
+            const help = window.Vz2CardHelp?.createTrigger('comments');
+            if (help) dialog.querySelector('.annotation-close').before(help);
+        }
         const form = dialog.querySelector('form'), error = dialog.querySelector('.annotation-error'), timeError = dialog.querySelector('.annotation-time-error');
         const label = form.elements.label, choices = {}, controls = root.Vz2TimestampControls;
         let selected = item, revision = list.timestamps_revision, busy = false, start, end, note = '', baseline, pendingLatest = null, noteDialog = null, latestList = list;

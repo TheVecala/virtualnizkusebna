@@ -1432,6 +1432,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 assert.equal(await title(), card.title);
                 assert.equal(await dialog.locator('.card-help-next').count(), card.links.length);
                 assert.equal(await dialog.locator('.card-help-next .ti-chevron-right').count(), card.links.length);
+                assert(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth));
                 for (const image of await dialog.locator('img').all()) await image.evaluate(img => img.decode());
                 for (const block of card.content) {
                     if (block.type === 'song_map') {
@@ -1467,6 +1468,19 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await contextHelp('#collection-help[data-card-help=songs]', 'songs_intro');
             await contextHelp('#lyrics-help', 'lyrics_intro');
             await contextHelp('#songmap-help', 'songmap_intro');
+            if (await page.locator('#panel-discussion').isHidden()) await page.locator('[data-desktop-panel=discussion]:visible').click();
+            await contextHelp('#discussion-help', 'discussion_intro');
+            await page.locator('#discussion-actions').getByRole('button', { name: 'Napsat příspěvek' }).click();
+            await contextHelp('.post-composer [data-card-help=discussion]', 'discussion_intro');
+            assert(await page.locator('.post-composer').isVisible());
+            await page.keyboard.press('Escape');
+            await page.locator('#lyrics-actions button').first().click();
+            const documentEditor = page.locator('.document-editor-header');
+            await contextHelp('.document-editor-header [data-card-help=document_history]', 'collaboration_versions');
+            assert(await documentEditor.isVisible());
+            await page.keyboard.press('Escape');
+            await switchTo('ideas');
+            await contextHelp('#ideas-help', 'ideas_intro');
             await switchTo('history');
             await contextHelp('#matrix-help', 'matrix_intro');
             await switchTo('rehearsals');
@@ -1500,6 +1514,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             // Opening contextual help leaves the transport untouched and makes no audio requests.
             await page.locator('#recording-11 .recording-looper-entry').click();
             await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+            await page.locator('#looper-action-row').getByRole('button', { name: 'poznámka', exact: true }).click();
+            const noteEditor = page.locator('.vz2-annotation-editor[data-kind=note]');
+            await contextHelp('.vz2-annotation-editor[data-kind=note] [data-card-help=comments]', 'collaboration_comments');
+            assert(await noteEditor.isVisible());
+            await noteEditor.locator('.annotation-close').click();
+            const openDrawer = page.locator('#looper-action-row button[aria-controls=looper-timestamps][aria-expanded=true]');
+            if (await openDrawer.count()) await openDrawer.click();
             const player = page.locator('#player-help');
             await page.locator('#looper-play').click();
             await page.waitForFunction(() => window.Vz2Player.getState()?.playing);

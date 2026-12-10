@@ -13,7 +13,8 @@
     "rehearsals",
     "matrix",
     "play_history",
-    "songmap"
+    "songmap",
+    "collaboration"
   ],
   "contexts": {
     "recordings": "recordings_player",
@@ -25,6 +26,10 @@
     "lyrics": "lyrics_intro",
     "rehearsals": "rehearsals_intro",
     "matrix": "matrix_intro",
-    "songmap": "songmap_intro"
+    "songmap": "songmap_intro",
+    "discussion": "discussion_intro",
+    "comments": "collaboration_comments",
+    "ideas": "ideas_intro",
+    "document_history": "collaboration_versions"
   }
 }

@@ -128,5 +128,45 @@
         "middle"
       ]
     }
+  },
+  "band_workspace": {
+    "file": "band_workspace.svg",
+    "viewBox": [
+      400,
+      112
+    ],
+    "labels": {}
+  },
+  "idea_sketch": {
+    "file": "idea_sketch.svg",
+    "viewBox": [
+      400,
+      112
+    ],
+    "labels": {}
+  },
+  "document_timeline": {
+    "file": "document_timeline.svg",
+    "viewBox": [
+      400,
+      112
+    ],
+    "labels": {
+      "original": [
+        69,
+        94,
+        "middle"
+      ],
+      "revised": [
+        200,
+        94,
+        "middle"
+      ],
+      "chords": [
+        331,
+        94,
+        "middle"
+      ]
+    }
   }
 }

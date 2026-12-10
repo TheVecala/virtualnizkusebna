@@ -196,6 +196,10 @@
       {
         "label": "@link_2",
         "target": "looper_repeat"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_comments"
       }
     ]
   }

@@ -12,7 +12,8 @@
     "rehearsals": "Zkoušky",
     "matrix": "Matice",
     "play_history": "Historie hraní",
-    "songmap": "Mapa skladby"
+    "songmap": "Mapa skladby",
+    "collaboration": "Spolupráce členů kapely"
   },
   "contexts": {
     "recordings": "Běžný přehrávač a akce nahrávky",
@@ -24,7 +25,11 @@
     "lyrics": "Text a akordy",
     "rehearsals": "Zkoušky",
     "matrix": "Matice",
-    "songmap": "Mapa skladby"
+    "songmap": "Mapa skladby",
+    "discussion": "Diskuse",
+    "comments": "Poznámky k nahrávce",
+    "ideas": "Nápady",
+    "document_history": "Historie verzí"
   },
   "ui": {
     "help": "Nápověda",
@@ -64,6 +69,11 @@
       "first": "Zkouška 1",
       "second": "Zkouška 2",
       "third": "Zkouška 3"
+    },
+    "document_timeline": {
+      "original": "Původní verze",
+      "revised": "Upravený text",
+      "chords": "Doplněné akordy"
     }
   },
   "cards": {
@@ -208,7 +218,8 @@
       "example_1_controls_3_label": "uložit",
       "paragraph_3_runs_1": "Vyber skladbu a stiskni ",
       "paragraph_3_runs_2_strong": "uložit",
-      "paragraph_3_runs_3": ". Uloží se časy úseku. Zvukový soubor zůstane beze změny."
+      "paragraph_3_runs_3": ". Uloží se časy úseku. Zvukový soubor zůstane beze změny.",
+      "link_3": "Časové poznámky"
     },
     "intro": {
       "title": "Odkud se nahrávka přehrává?",
@@ -226,7 +237,8 @@
       "title": "Další funkce",
       "link_1": "Skladby a zkoušky",
       "link_2": "Poslech a procvičování",
-      "paragraph_1_runs_1": "Vyber si práci se skladbami a zkouškami, nebo přejdi k nápovědě pro přehrávání a procvičování."
+      "paragraph_1_runs_1": "Vyber si práci se skladbami a zkouškami, nebo přejdi k nápovědě pro přehrávání a procvičování.",
+      "link_3": "Spolupráce kapely"
     },
     "features_collections": {
       "title": "Skladby a zkoušky",
@@ -339,7 +351,8 @@
       "link_2": "Přehled skladby",
       "paragraph_1_runs_1": "Vyber skladbu a zobraz panel ",
       "paragraph_1_runs_2_strong": "Text a akordy",
-      "paragraph_1_runs_3": ". Pokud už je k ní zápis uložený, uvidíš ho přímo v panelu."
+      "paragraph_1_runs_3": ". Pokud už je k ní zápis uložený, uvidíš ho přímo v panelu.",
+      "link_3": "Společné úpravy"
     },
     "lyrics_edit": {
       "title": "Jak upravit text a akordy?",
@@ -402,7 +415,8 @@
       "paragraph_1_runs_1": "Číslo je počet záznamů pro dvojici skladba a zkouška. Pomlčka nebo nula značí, že výběru neodpovídá žádný záznam.",
       "paragraph_2_runs_1": "Dostupnost audia zjistíš až v seznamu záznamů. Filtr ",
       "paragraph_2_runs_2_strong": "Jen s dostupným audiem",
-      "paragraph_2_runs_3": " skryje záznamy bez přehratelného souboru."
+      "paragraph_2_runs_3": " skryje záznamy bez přehratelného souboru.",
+      "link_3": "Přehled historií"
     },
     "matrix_play": {
       "title": "Jak přehrát nahrávku z Matice?",
@@ -488,7 +502,8 @@
       "paragraph_1_runs_7": " vyber takt a uprav jeho symbol nebo poznámku.",
       "paragraph_2_runs_1": "Změny potvrď tlačítkem ",
       "paragraph_2_runs_2_strong": "Uložit mapu",
-      "paragraph_2_runs_3": ". K úpravám potřebuješ oprávnění."
+      "paragraph_2_runs_3": ". K úpravám potřebuješ oprávnění.",
+      "link_3": "Historie verzí"
     },
     "songmap_listen": {
       "title": "Jak zapsat takty při poslechu?",
@@ -506,7 +521,177 @@
       "first": "Každý pokus propojuje skladbu s konkrétní zkouškou. Detail může ukázat čas v původní nahrávce, doplněné poznámky a připojený výstřižek.",
       "second": "Do buňky můžeš zařadit i samostatný soubor bez časové vazby na zkoušku.",
       "link_1": "Historie a zvukové soubory",
-      "link_2": "Poslech z Matice"
+      "link_2": "Poslech z Matice",
+      "link_3": "Co se změnilo?"
+    },
+    "collaboration_intro": {
+      "title": "Jedna Zkušebna pro celou kapelu",
+      "block_1": "Ve Zkušebně máte skladby i nahrávky pohromadě. Můžeš se připravit na zkoušku, doplnit společné podklady a domluvit se s ostatními přímo u skladby.",
+      "block_2_alt": "Čtyři členové kapely jsou propojeni se společným prostorem pro nahrávky, dokumenty a diskusi.",
+      "link_1": "Společný obsah",
+      "link_2": "Komentáře a diskuse",
+      "link_3": "Nápady"
+    },
+    "collaboration_ownership": {
+      "title": "Co je společné a co je tvoje?",
+      "block_1": "Společný zápis může postupně doplňovat více lidí. U vlastního příspěvku zůstává uvedený jeho autor, i když ho později upraví správce.",
+      "block_2_1_title": "Společný obsah",
+      "block_2_1_text": "Popisek skladby a zkoušky, text a akordy, Mapa skladby.",
+      "block_2_2_title": "Vlastní příspěvky",
+      "block_2_2_text": "Diskusní příspěvky, textové nápady a poznámky v čase nahrávky.",
+      "link_1": "Kdo může upravovat?",
+      "link_2": "Poznámky k nahrávkám",
+      "link_3": "Diskuse"
+    },
+    "collaboration_content_types": {
+      "title": "Kam napsat kterou informaci?",
+      "block_1_1_title": "Popisek",
+      "block_1_1_text": "Trvalá informace ke skladbě, zkoušce nebo nahrávce.",
+      "block_1_2_title": "Časová poznámka",
+      "block_1_2_text": "Připomínka ke konkrétnímu místu v nahrávce.",
+      "block_1_3_title": "Diskuse",
+      "block_1_3_text": "Domluva ve vlákně skladby nebo zkoušky. Každá zpráva má autora.",
+      "link_1": "Popisky",
+      "link_2": "Časové poznámky",
+      "link_3": "Diskuse"
+    },
+    "collaboration_descriptions": {
+      "title": "Jak upravit společný popisek?",
+      "block_1": "U vybrané skladby otevři tužku vedle údajů o skladbě nebo + BPM, takt a info. U zkoušky použij tužku nebo + Popisek zkoušky. S oprávněním ke komentování můžeš upravit popisek i u skladby nebo zkoušky, kterou založil někdo jiný.",
+      "block_2": "Popisek nahrávky nebo údaje o příloze upravuje jejich původní vlastník s příslušným oprávněním nebo správce.",
+      "link_1": "Skladby",
+      "link_2": "Zkoušky",
+      "link_3": "Nahrávky"
+    },
+    "collaboration_shared_documents": {
+      "title": "Společný zápis ke skladbě",
+      "block_1": "Muzikanti s oprávněním upravovat text mohou přidat novou verzi Textu a akordů i Mapy skladby. Ke stejné práci se může vrátit jiný člen. Pokud mezitím uložil změnu někdo jiný, aplikace tě upozorní na novější revizi.",
+      "link_1": "Text a akordy",
+      "link_2": "Mapa skladby",
+      "link_3": "Historie verzí"
+    },
+    "collaboration_comments": {
+      "title": "Každý může přidat svůj pohled",
+      "block_1": "U nahrávky zapisuj připomínky jako časové poznámky. Každá má svůj čas a autora. Jeden muzikant může přidat více poznámek.",
+      "block_2_1_title": "00:14 · Petr",
+      "block_2_1_text": "Zkusit pomalejší začátek",
+      "block_2_2_title": "00:52 · Dušan",
+      "block_2_2_text": "Pohlídat přechod do refrénu",
+      "block_2_3_title": "02:05 · Martin",
+      "block_2_3_text": "Upravit závěr",
+      "link_1": "Přidat nebo upravit",
+      "link_2": "Oprávnění",
+      "link_3": "Diskuse"
+    },
+    "collaboration_notes_edit": {
+      "title": "Jak pracovat s vlastní poznámkou?",
+      "block_1": "V Editoru nahrávky nastav čas a zvol poznámka. Napiš svou připomínku a ulož ji. V seznamu značek uvidíš čas a jméno autora.",
+      "block_2": "K vlastní poznámce se vrátíš tužkou. Chceš-li ji odstranit, zvol Smazat a potvrď. Správce může upravit nebo smazat i cizí poznámku.",
+      "link_1": "Časové poznámky",
+      "link_2": "Procvičování v Looperu"
+    },
+    "discussion_intro": {
+      "title": "Domluvte se přímo u skladby",
+      "block_1": "Otevři Diskusi u skladby nebo zkoušky, které se domluva týká. Nejnovější příspěvky jsou nahoře.",
+      "block_2_1_title": "Dušan",
+      "block_2_1_text": "Vyzkoušíme na příští zkoušce.",
+      "block_2_2_title": "Martin",
+      "block_2_2_text": "Ano, bude lepší nástup do závěru.",
+      "block_2_3_title": "Petr",
+      "block_2_3_text": "Zkusíme refrén dvakrát?",
+      "link_1": "Přidání příspěvku",
+      "link_2": "Úprava příspěvku",
+      "link_3": "Časové poznámky"
+    },
+    "discussion_add": {
+      "title": "Jak přidat příspěvek do diskuse?",
+      "block_1": "U vybrané skladby nebo zkoušky zobraz Diskusi. Zvol Napsat příspěvek, napiš zprávu a stiskni Odeslat. Po odeslání se u ní zobrazí tvé jméno a čas.",
+      "block_2_label": "Napsat příspěvek",
+      "link_1": "Kde hledat diskusi",
+      "link_2": "Upravit nebo smazat"
+    },
+    "discussion_edit": {
+      "title": "Jak upravit nebo smazat příspěvek?",
+      "block_1": "U vlastního příspěvku zvol Upravit a ulož změnu. Pod textem uvidíš původní autorství i údaj o poslední úpravě. Tlačítko Smazat odstraní příspěvek po potvrzení. Správce má obě akce i u cizích příspěvků.",
+      "link_1": "Oprávnění",
+      "link_2": "Zpět k diskusi"
+    },
+    "discussion_threads": {
+      "title": "Které diskusní vlákno otevřít?",
+      "block_1": "Skladba i zkouška mají vlastní vlákno ve svém panelu Diskuse. Přepnutím na jinou skladbu nebo zkoušku otevřeš její diskusi. Záznam ke konkrétnímu času patří do poznámky u nahrávky.",
+      "block_2": "Nápady mají jedno společné vlákno pro celou kapelu. Ve vlákně načteš starší zprávy tlačítkem Starší příspěvky.",
+      "link_1": "Společné nápady",
+      "link_2": "Poznámka k nahrávce"
+    },
+    "collaboration_permissions": {
+      "title": "Společná práce má svá pravidla",
+      "block_1_1_title": "Společný dokument",
+      "block_1_1_text": "Muzikant s právem editace může uložit další verzi.",
+      "block_1_2_title": "Vlastní příspěvek",
+      "block_1_2_text": "Muzikant mění a maže své příspěvky. Správce může zasáhnout i u cizích.",
+      "block_2": "U nahrávek a příloh platí práva k dané položce. Zápisy fungují jen tam, kde jsou povolené změny.",
+      "link_1": "Společný obsah",
+      "link_2": "Vlastní příspěvky",
+      "link_3": "Uživatelské role"
+    },
+    "ideas_intro": {
+      "title": "Nápad nemusí být hotová skladba",
+      "block_1": "Do Nápadů můžeš zapsat motiv nebo návrh, který chceš s kapelou teprve rozvinout. Všichni ho najdou ve společné frontě nápadů.",
+      "block_2_alt": "Žárovka vede k zachycení hudebního motivu jako textové poznámky.",
+      "link_1": "Přidání nápadu",
+      "link_2": "Práce s nápady",
+      "link_3": "Skladby"
+    },
+    "ideas_add": {
+      "title": "Jak přidat nápad?",
+      "block_1": "Otevři Nápady, zvol Piš, napiš krátký text a použij Odeslat. Přidej třeba název motivu a napiš, co byste měli zkusit příště.",
+      "link_1": "Práce s nápady",
+      "link_2": "Kdo může přispívat?"
+    },
+    "ideas_browse": {
+      "title": "Jak s kapelou rozvíjet nápad?",
+      "block_1": "Projdi Společnou frontu nápadů. Na starší návrhy použij Starší příspěvky. Vlastní příspěvek můžeš upravit nebo na něj navázat novým příspěvkem. Pro návaznost uveď v textu, kterého nápadu se týká.",
+      "block_2": "Pokud už máš zvukovou ukázku, pracuj s ní v Nahrávkách. Do textu nápadu můžeš napsat, kde ji ostatní najdou.",
+      "link_1": "Přidat nápad",
+      "link_2": "Nahrávky"
+    },
+    "collaboration_history": {
+      "title": "Co se změnilo?",
+      "block_1": "Historie verzí ukazuje podoby dokumentu v čase. Deník změn je přehled akcí pro správce. Historie hraní v Matici ukazuje, které skladby jste hráli na jednotlivých zkouškách.",
+      "block_2_alt": "Tři po sobě jdoucí verze dokumentu: původní text, upravený text, text s doplněnými akordy.",
+      "link_1": "Historie dokumentů",
+      "link_2": "Deník změn",
+      "link_3": "Historie hraní"
+    },
+    "collaboration_versions": {
+      "title": "Jak najít starší verzi dokumentu?",
+      "block_1": "V otevřeném Textu a akordech zvol Historie verzí. V Mapě skladby otevři Historie mapy a u verze stiskni Zobrazit. Podle data, jména a čísla najdeš verzi, kterou hledáš.",
+      "link_1": "Obnovení verze",
+      "link_2": "Přehled historií",
+      "link_3": "Společný dokument"
+    },
+    "collaboration_restore": {
+      "title": "Jak obnovit starší verzi?",
+      "block_1": "Pokud můžeš dokument upravovat, vyber starší verzi a použij Obnovit jako novou verzi. V Mapě skladby použij Obnovit tuto verzi a potvrď výběr. Obnovený obsah se uloží jako další verze a dřívější verze zůstanou v historii.",
+      "link_1": "Najít starší verzi",
+      "link_2": "Kdo má oprávnění?"
+    },
+    "collaboration_activity": {
+      "title": "K čemu slouží Deník změn?",
+      "block_1": "Pokud jsi správce, najdeš v hlavní nabídce Deník změn. U zaznamenaných akcí vidíš, kdo je provedl, kdy a které položky se týkaly. Předchozí obsah dokumentu najdeš v jeho historii verzí.",
+      "link_1": "Historie dokumentů",
+      "link_2": "Uživatelské role"
+    },
+    "collaboration_roles": {
+      "title": "Host, muzikant a administrátor",
+      "block_1_1_title": "Host",
+      "block_1_1_text": "Pokud je vstup hosta povolený, může prohlížet obsah a poslouchat nahrávky.",
+      "block_1_2_title": "Muzikant",
+      "block_1_2_text": "Přispívá, upravuje společné podklady a spravuje své příspěvky podle práv k danému obsahu.",
+      "block_1_3_title": "Administrátor",
+      "block_1_3_text": "Spravuje účty a přístup hosta, vidí Deník změn a může upravit nebo smazat i cizí příspěvky.",
+      "link_1": "Oprávnění",
+      "link_2": "Přehled historií"
     }
   },
   "admin": {

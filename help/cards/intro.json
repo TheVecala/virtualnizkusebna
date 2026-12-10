@@ -88,6 +88,10 @@
       {
         "label": "@link_2",
         "target": "features_playback"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_intro"
       }
     ]
   },
