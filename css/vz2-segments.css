@@ -18,15 +18,15 @@
 .segments-page input[type="checkbox"], .segments-page input[type="radio"] { accent-color: var(--color-primary); width: 15px; height: 15px; flex: 0 0 auto; }
 .segments-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 20px; border: 1px solid var(--color-border); border-radius: 8px; padding: 17px; background: var(--color-panel); }
 [data-standalone-options] .segments-toolbar { display: grid; padding: 8px; gap: 10px; }
-[data-standalone-options] :is(.segments-toolbar select, .segments-source-tools, .segments-source-tools > label) { width: 100%; min-width: 0; }
+[data-standalone-options] :is(.segments-toolbar select, .segments-source-tools, .segments-source-tools > .search-disclosure) { width: 100%; min-width: 0; }
 [data-standalone-options] .segments-source-tools input { width: 100%; }
 [data-standalone-options] .segments-display-options { gap: 6px 12px; }
-.segments-toolbar > label, .segments-source-tools > :is(label, .segments-collection-field) { display: grid; gap: 6px; font-size: 11px; color: var(--color-text-muted); }
+.segments-toolbar > label, .segments-source-tools > :is(.search-disclosure, .segments-collection-field) { display: grid; gap: 6px; font-size: 11px; color: var(--color-text-muted); }
 .segments-toolbar select { font-size: 12px; min-width: 150px; }
 .segments-switches { display: flex; flex: 0 0 100%; flex-wrap: wrap; grid-column: 1 / -1; gap: 14px; }
 .segments-switches label, .segments-display-options label, .segments-player-actions label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
 .segments-sources { margin: 16px 0 10px; border-bottom: 1px solid var(--color-border); }
-.segments-sources summary { cursor: pointer; padding: 9px 0 12px; font-weight: 600; }
+.segments-sources > summary { cursor: pointer; padding: 9px 0 12px; font-weight: 600; }
 #segments-count { font-size: 11px; color: var(--color-text-muted); font-weight: 400; margin-left: 8px; }
 .segments-source-tools { display: flex; align-items: end; gap: 12px; padding: 5px 0 12px; flex-wrap: wrap; }
 .segments-source-tools :is(input, .segments-collection-field) { width: 260px; max-width: 100%; }
@@ -123,7 +123,7 @@
     .segments-intro > button { font-size: 11px; flex-shrink: 0; }
     .segments-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
     .segments-toolbar select { min-width: 0; width: 100%; }
-    .segments-source-tools > :is(label, .segments-collection-field) { flex: 1 1 140px; min-width: 0; }
+    .segments-source-tools > :is(.search-disclosure, .segments-collection-field) { flex: 1 1 140px; min-width: 0; }
     .segments-source-tools :is(input, .segments-collection-field) { width: 100%; }
     .segments-recordings { max-height: 190px; }
     .segments-display-options { gap: 8px 12px; }

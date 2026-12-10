@@ -16,6 +16,8 @@ const html = php.slice(php.indexOf('<!doctype html>'))
     .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
     .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:(?:overview|segments)_view|page_links)\.php)'; \?>/g,
         (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
+    .replace(/<\?php if \(empty\(\$(segments|overview)Standalone\)\) require __DIR__\.'\/vz2_\1_controls\.php'; \?>/g,
+        (_, name) => fs.readFileSync(path.join(root, 'php/inc', 'vz2_' + name + '_controls.php'), 'utf8'))
     .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
     .replace('<?=card_help_json_for_page()?>', JSON.stringify(help).replaceAll('<', '\\u003c'))
     .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
@@ -262,7 +264,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     async function recordingPickerLayout() {
         const layout = await page.locator('#segments-recordings-pane').evaluate(pane => {
             const box = selector => pane.querySelector(selector).getBoundingClientRect();
-            const search = box('#segments-search');
+            const search = box('.search-disclosure > summary');
             const filter = box('#segments-collection');
             const list = box('#segments-recordings');
             return {
@@ -339,7 +341,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await verifyMobileNavigation('segments');
         await open();
         await drawer.locator('#segments-recordings label').first().waitFor();
-        assert.equal(await drawer.locator('#segments-sources summary').isVisible(), false);
+        assert.equal(await drawer.locator('#segments-sources > summary').isVisible(), false);
         for (const viewport of [{ width: 390, height: 680 }, { width: 767, height: 320 }, { width: 1200, height: 480 }]) {
             await page.setViewportSize(viewport);
             await page.waitForFunction(width => document.body.dataset.layout === (width < 768 ? 'mobile' : 'desktop'), viewport.width);
@@ -701,11 +703,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const pickerPane = sidebar.getByRole('tabpanel', { name: 'Výběr nahrávek', exact: true });
         assert.equal(await pickerPane.getByRole('button', { name: 'Obnovit data' }).count(), 0);
         await verifySegmentsReload();
-        assert.equal(await pickerPane.locator('#segments-sources summary').isVisible(), false);
+        assert.equal(await pickerPane.locator('#segments-sources > summary').isVisible(), false);
         assert.equal(await segmentControls.locator('#segments-color').isVisible(), false);
         await pickerPane.locator('input[name=segment-recording][value="11"]:checked').waitFor();
         await recordingPickerLayout();
+        await pickerPane.locator('.search-disclosure > summary').click();
         await pickerPane.locator('#segments-search').fill('Celá zkouška');
+        await pickerPane.locator('.search-disclosure > summary').click();
         assert.equal(await pickerPane.locator('#segments-recordings label').count(), 1);
         await recordingTab.press('ArrowRight');
         assert.equal(await settingsTab.getAttribute('aria-selected'), 'true');
@@ -820,8 +824,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await overview.locator('input[data-filter="show_author"]').isChecked(), false);
         await switchTo('segments');
         assert.equal(await sections.locator('#segments-tabs').isVisible(), false);
-        assert(await sections.locator('#segments-color').isVisible() && await sections.locator('#segments-search').isVisible());
-        assert(await sections.locator('#segments-sources summary').isVisible());
+        assert(await sections.locator('#segments-color').isVisible() && await sections.locator('.search-disclosure > summary').isVisible());
+        assert(await sections.locator('#segments-sources > summary').isVisible());
         await verifySegmentsReload();
         await page.setViewportSize({ width: 390, height: 844 });
         await switchTo('overview');

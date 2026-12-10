@@ -239,10 +239,15 @@ dialog.card-help-dialog {
     align-items: center;
     gap: 7px;
 }
-:is(.admin-page, .file-browser) .card-help-context {
-    border: 1px solid var(--color-control-border);
-    border-radius: 4px;
-    background: var(--color-control-bg);
+button.card-help-trigger[data-card-help] {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
     color: var(--color-control-text);
     cursor: pointer;
+}
+button.card-help-trigger[data-card-help]:is(:hover, :focus-visible) {
+    border: 0;
+    background: transparent;
+    color: var(--color-primary);
 }

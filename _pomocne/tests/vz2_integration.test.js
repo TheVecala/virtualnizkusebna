@@ -182,6 +182,7 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 await intro.getByText('· cyklus', { exact: true }).first().waitFor();
                 await page.locator('#help-show-list').click();
                 assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 91 z 91/);
+                await page.locator('#help-list .search-disclosure > summary').click();
                 await page.locator('#help-filter').fill('offline_full_recording');
                 assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 1 z 91/);
                 await page.locator('#help-filter').fill('smycka');

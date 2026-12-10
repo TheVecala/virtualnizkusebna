@@ -354,3 +354,42 @@ button[data-play-source] {
 .shell-menu[open] > summary { color: var(--color-primary); }
 .standalone-menu { margin-inline-start: auto; z-index: 20; }
 .standalone-menu > summary { width: 44px; height: 44px; padding: 10px; }
+
+.search-disclosure { min-width: 0; max-width: 100%; }
+.search-disclosure > summary {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    list-style: none;
+    cursor: pointer;
+    color: var(--color-control-text);
+}
+.search-disclosure > summary::-webkit-details-marker { display: none; }
+.search-disclosure > summary:hover,
+.search-disclosure[open] > summary,
+.search-disclosure:has(input:not(:placeholder-shown)) > summary { color: var(--color-primary); }
+.search-disclosure > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.search-disclosure > input { box-sizing: border-box; max-width: 100%; }
+.search-icon {
+    position: relative;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    margin: 0 4px 4px 0;
+}
+.search-icon::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 100%;
+    width: 6px;
+    height: 1.5px;
+    background: currentColor;
+    transform: translate(-1px, -1.5px) rotate(45deg);
+    transform-origin: left center;
+}

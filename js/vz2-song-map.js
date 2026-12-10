@@ -10,7 +10,9 @@
         const dialog = make('dialog', undefined, 'vz2-content-dialog song-map-dialog');
         dialog.setAttribute('aria-label', title);
         const header = make('div', undefined, 'dialog-header');
-        const close = button('×', () => dialog.dispatchEvent(new Event('cancel', { cancelable: true })), 'modal-close');
+        const close = button('×', () => {
+            if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+        }, 'modal-close');
         close.setAttribute('aria-label', 'Zavřít ' + title); header.append(make('h2', title), close); dialog.append(header);
         document.body.append(dialog); dialog.addEventListener('close', () => dialog.remove());
         return dialog;

@@ -12,7 +12,10 @@
 <div id="segments-recordings-pane"><div id="segments-picker-count-slot"></div>
 <details class="segments-sources" id="segments-sources" open><summary>Nahrávky <span id="segments-count"></span></summary>
 <div id="segments-source-tools" class="segments-source-tools">
-<label>Hledat<input id="segments-search" type="search" placeholder="Název nahrávky nebo zkoušky"></label>
+<details class="search-disclosure">
+<summary aria-label="Hledat nahrávky" title="Hledat nahrávky"><span class="search-icon" aria-hidden="true"></span></summary>
+<input id="segments-search" type="search" aria-label="Hledat nahrávky" placeholder="Název nahrávky nebo zkoušky">
+</details>
 <div class="segments-collection-field"><span id="segments-collection-label">Skladby a zkoušky</span><button id="segments-collection" class="vz2-select-button" type="button" aria-haspopup="dialog" aria-controls="segments-collection-dialog" aria-labelledby="segments-collection-label segments-collection-value"><span id="segments-collection-value">Všechny</span></button></div>
 <button id="segments-select-all" type="button" hidden>Vybrat zobrazené</button><button id="segments-select-none" type="button" hidden>Zrušit výběr</button>
 </div><div id="segments-recordings" class="segments-recordings"></div></details>

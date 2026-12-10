@@ -161,6 +161,8 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         const collection = page.getByRole('dialog', { name: 'Skladby a zkoušky' });
         await collection.waitFor();
         await collection.getByRole('button', { name: 'Zavřít filtr nahrávek' }).click();
+        assert(await page.locator('#segments-search').isHidden());
+        await drawer.locator('.search-disclosure > summary').click();
         await page.locator('#segments-search').fill('bez značek'); assert.equal(await page.locator('.segments-recording-option').count(), 1);
         await page.locator('#segments-select-none').click(); await page.locator('input[name="segment-recording"][value="14"]').check();
         assert.match(await page.locator('.segment-panel').textContent(), /zatím nemá časové značky/);

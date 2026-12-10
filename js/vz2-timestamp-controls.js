@@ -11,9 +11,22 @@
         // Escape the inline editor's clipping and the player's stacking contexts.
         const topLayer = typeof popup.showPopover === 'function';
         if (topLayer) popup.popover = 'manual';
-        const search = make('input'); search.type = 'search'; search.placeholder = 'Hledat…'; search.setAttribute('aria-label', 'Hledat: ' + label); search.hidden = !searchable;
+        const search = make('input'); search.type = 'search'; search.placeholder = 'Hledat…'; search.setAttribute('aria-label', 'Hledat: ' + label);
         const list = make('div', null, 'annotation-choice-list'); list.id = id; list.role = 'listbox'; list.setAttribute('aria-label', label); button.setAttribute('aria-controls', id);
-        popup.append(search, list); host.classList.add('annotation-choice'); host.append(button);
+        const searchDisclosure = make('details', null, 'search-disclosure');
+        if (searchable) {
+            const summary = make('summary'), icon = make('span', null, 'search-icon');
+            summary.setAttribute('aria-label', search.getAttribute('aria-label'));
+            summary.title = search.getAttribute('aria-label');
+            icon.setAttribute('aria-hidden', 'true');
+            summary.append(icon); searchDisclosure.append(summary, search); popup.append(searchDisclosure);
+            searchDisclosure.addEventListener('toggle', () => {
+                if (popup.hidden) return;
+                position();
+                if (searchDisclosure.open) search.focus();
+            });
+        }
+        popup.append(list); host.classList.add('annotation-choice'); host.append(button);
         const dialog = host.closest('dialog'); dialog.append(popup);
         let options = [], value = '', changed = () => {}, active = 0;
         const close = (focus = false) => { if (topLayer && popup.matches(':popover-open')) popup.hidePopover(); popup.hidden = true; button.setAttribute('aria-expanded', 'false'); if (focus) button.focus(); };
@@ -44,7 +57,7 @@
         button.onclick = () => {
             if (!popup.hidden) return close();
             host.closest('dialog')?.dispatchEvent(new Event('annotation-close-choices'));
-            search.value = ''; active = Math.max(0, options.findIndex(o => o.value === value)); render(); popup.hidden = false;
+            searchDisclosure.open = false; search.value = ''; active = Math.max(0, options.findIndex(o => o.value === value)); render(); popup.hidden = false;
             if (topLayer) popup.showPopover();
             button.setAttribute('aria-expanded', 'true'); position();
             // Avoid opening the phone keyboard until the user explicitly chooses search.

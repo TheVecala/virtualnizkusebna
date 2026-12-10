@@ -87,7 +87,10 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
                 <section class="best-panel" aria-labelledby="best-candidates-title">
                     <header class="best-panel-header">
                         <h3 id="best-candidates-title">Zahrání k přidání</h3>
-                        <input id="best-search" type="search" aria-label="Hledat v ostatních zahráních" placeholder="Hledat zahrání">
+                        <details class="search-disclosure">
+                            <summary aria-label="Hledat v ostatních zahráních" title="Hledat v ostatních zahráních"><span class="search-icon" aria-hidden="true"></span></summary>
+                            <input id="best-search" type="search" aria-label="Hledat v ostatních zahráních" placeholder="Hledat zahrání">
+                        </details>
                     </header>
                     <p id="best-no-candidates" class="best-empty" hidden></p>
                     <ul id="best-candidates" class="best-list"></ul>

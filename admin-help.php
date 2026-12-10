@@ -52,8 +52,10 @@ $label = static fn(string $key): string => auth_h($help['admin']->$key ?? $key);
         <div class="card-help-admin-browser">
           <div id="help-tree"></div>
           <div id="help-list" hidden>
-            <label for="help-filter"><?= $label('filter') ?></label>
-            <input id="help-filter" type="search" autocomplete="off">
+            <details class="search-disclosure">
+              <summary aria-label="<?= $label('filter') ?>" title="<?= $label('filter') ?>"><span class="search-icon" aria-hidden="true"></span></summary>
+              <input id="help-filter" type="search" aria-label="<?= $label('filter') ?>" placeholder="<?= $label('filter') ?>" autocomplete="off">
+            </details>
             <p id="help-count" role="status"></p>
             <div id="help-groups"></div>
           </div>
