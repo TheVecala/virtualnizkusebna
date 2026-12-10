@@ -76,7 +76,7 @@ Jedna řádka představuje jednu funkci nebo ucelený postup. **Úplné pokrytí
 | Hlavní navigace, katalog a vyhledání skladby nebo zkoušky | Částečné pokrytí | `features_collections`, `songs_intro` a `rehearsals_browse` ukazují, co kde hledat. Chybí přehled pracovních ploch a vyhledávání a výběr v katalogu. |
 | Výběr, pořadí a zvětšení panelů podle zařízení | Částečné pokrytí | `songs_intro` zmíní zobrazování částí podle potřeby. Rozdílné ovládání telefonu, tabletu a desktopu v `js/vz2-layout.js` chybí. |
 | Kompaktní přehled a jeho filtry | Bez pokrytí | Plocha Přehled v hlavní aplikaci i `prehled.php` zobrazují filtrovaný souhrn skladeb, zkoušek a stavu podkladů. |
-| Jednoduchá zkušebna live! | Bez pokrytí | `simple.php` nabízí vlastní seznam a listování skladbami, text, poslední poznámky, podklady, volitelné nahrávky a vlastní nastavení zobrazení. `hrani.php` je alternativní adresa stejného pohledu. |
+| Jednoduchá zkušebna live! | Bez pokrytí | `live.php` nabízí vlastní seznam a listování skladbami, text, poslední poznámky, podklady, volitelné nahrávky a vlastní nastavení zobrazení. `hrani.php` je alternativní adresa stejného pohledu. |
 | Vnitřní obnova relace, limity chyb přihlášení a verze revizí | Nápověda není potřebná | Jde o vnitřní ochrany. Uživatelské kroky při konfliktu úprav patří k příslušnému editoru. |
 
 ### Přehrávání a práce s časem

@@ -150,3 +150,45 @@ body.segments-page { height: auto; min-height: 100vh; overflow: visible; }
     background: var(--color-waveform-control-bg); color: var(--color-waveform-control-text);
 }
 .timeline-zoom-controls > button:last-child, .segments-page .timeline-zoom-controls > button:last-child { font-size: 11px; }
+
+[data-standalone-options] .sidebar-tabs:not([hidden]) {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+[data-standalone-options] .sidebar-tabs button {
+    flex: 1;
+    min-height: 36px;
+    padding: 4px;
+    font-size: 12px;
+}
+[data-standalone-options] .sidebar-tabs button[aria-selected="true"] {
+    color: var(--color-control-selected-text);
+    background: var(--color-control-selected-bg);
+    border-color: var(--color-control-selected-border);
+}
+[data-standalone-options] #segments-controls { background: transparent; }
+[data-standalone-options] #segments-count { margin-left: 0; }
+[data-standalone-options] .segments-source-tools { gap: 4px; padding: 4px 0 6px; }
+[data-standalone-options] .segments-recordings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    max-height: min(52vh, 30rem);
+    padding: 2px;
+}
+[data-standalone-options] .segments-recording-option {
+    min-height: 32px;
+    gap: 5px;
+    padding: 2px 4px;
+}
+[data-standalone-options] .segments-recording-option input { margin: 0; }
+[data-standalone-options] .segments-recording-option small {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+body.segments-page:has(.standalone-layout) .segments-collection-lists label {
+    min-height: 28px;
+    padding-block: 2px;
+}

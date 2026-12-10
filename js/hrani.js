@@ -264,7 +264,7 @@
   async function readSongView(id, signal, info = false) {
     const params = new URLSearchParams({ data: '1', song: id });
     if (info) params.set('content', 'info');
-    const response = await fetch('simple.php?' + params, { signal, headers: { Accept: 'application/json' } });
+    const response = await fetch('live.php?' + params, { signal, headers: { Accept: 'application/json' } });
     const detail = await response.json();
     if (!response.ok) throw new Error(detail.error || 'Podklady se nepodařilo načíst.');
     return detail;
@@ -345,7 +345,7 @@
     const params = new URLSearchParams(window.location.hash.slice(1));
     const id = params.get('song');
     songLoad = null;
-    const optionsDrawer = $('simple-settings-drawer');
+    const optionsDrawer = $('live-settings-drawer');
     if (optionsDrawer?.open) optionsDrawer.close();
     $('song-view-controls').hidden = !byId.has(id);
     if (id) {

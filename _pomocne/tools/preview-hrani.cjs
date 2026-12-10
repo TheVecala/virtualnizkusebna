@@ -25,7 +25,7 @@ const server = http.createServer((request, response) => {
   if (url.pathname === '/preview') {
     const width = ['390', '768', '1280', '1920'].includes(url.searchParams.get('width')) ? url.searchParams.get('width') : '1280';
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
-    response.end(`<!doctype html><html lang="cs"><meta charset="utf-8"><title>Ukázka hráčského zobrazení</title><style>body{margin:0;background:#27343e;color:#fff;font:16px system-ui}nav{padding:12px;display:flex;gap:20px;flex-wrap:wrap}a{color:#a9e7ca}iframe{display:block;border:0;margin:auto;max-width:none;height:calc(100vh - 76px)}</style><nav>Ukázková data · vizuální kontrola <a href="?width=390">Mobil</a><a href="?width=768">Tablet</a><a href="?width=1280">Desktop</a><a href="?width=1920">Obrazovka na zdi</a></nav><iframe title="Hráčské zobrazení" src="/simple.php" width="${width}"></iframe></html>`);
+    response.end(`<!doctype html><html lang="cs"><meta charset="utf-8"><title>Ukázka hráčského zobrazení</title><style>body{margin:0;background:#27343e;color:#fff;font:16px system-ui}nav{padding:12px;display:flex;gap:20px;flex-wrap:wrap}a{color:#a9e7ca}iframe{display:block;border:0;margin:auto;max-width:none;height:calc(100vh - 76px)}</style><nav>Ukázková data · vizuální kontrola <a href="?width=390">Mobil</a><a href="?width=768">Tablet</a><a href="?width=1280">Desktop</a><a href="?width=1920">Obrazovka na zdi</a></nav><iframe title="Hráčské zobrazení" src="/live.php" width="${width}"></iframe></html>`);
     return;
   }
   if (url.pathname === '/sample.wav') {
@@ -46,7 +46,7 @@ const server = http.createServer((request, response) => {
     response.end(wav.subarray(start, end + 1));
     return;
   }
-  if (url.pathname === '/' || ['/hrani.php', '/simple.php'].includes(url.pathname)) {
+  if (url.pathname === '/' || ['/hrani.php', '/simple.php', '/live.php'].includes(url.pathname)) {
     if (url.searchParams.has('data')) {
       const song = songs.find(item => item.id === url.searchParams.get('song'));
       response.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -76,14 +76,17 @@ const server = http.createServer((request, response) => {
       response.end(JSON.stringify({ ...song, text: song.hasText ? text : '', tab: song.hasTab ? tab : '', files, notes: { available: true, items: song.id === 'novy-napad' ? [] : [{ text: 'Po druhém refrénu krátká pauza. Dohru hrajeme dvakrát, poslední akord nechat doznít.', author: 'Ukázková poznámka', date: '21. 11. 2026' }] } }));
       return;
     }
-    let html = fs.readFileSync(path.join(root, 'simple.php'), 'utf8');
+    let html = fs.readFileSync(path.join(root, 'live.php'), 'utf8');
     html = html.slice(html.indexOf('<!doctype html>'))
       .replace(/<\?php[^?]*require __DIR__\s*\.\s*'(\/php\/inc\/vz2_options_\w+\.php)'; \?>/g,
         (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
       .replace("<?php require __DIR__.'/vz2_'.$optionsPage.($optionsPage === 'file' ? '_browser' : '').'_controls.php'; ?>",
-        () => fs.readFileSync(path.join(root, 'php/inc/vz2_simple_controls.php'), 'utf8'))
-      .replaceAll('<?= $optionsPage ?>', 'simple')
+        () => fs.readFileSync(path.join(root, 'php/inc/vz2_live_controls.php'), 'utf8'))
+      .replaceAll('<?= $optionsPage ?>', 'live')
       .replaceAll("__DIR__.'/../../", "__DIR__.'/")
+      .replace(/window\.VZ2=<\?=[^?]*\?>/, 'window.VZ2={cachePrefix:"vz2:preview:"}')
+      .replace(/<\?php foreach \(\['vz2-cache','vz2-downloads','vz2-audio'\] as \$name\): \?>[\s\S]*?<\?php endforeach; \?>/,
+        ['vz2-cache', 'vz2-downloads', 'vz2-audio'].map(name => `<script defer src="/js/${name}.js"></script>`).join('\n'))
       .replace(/<\?=filemtime\(__DIR__\.'(\/(?:css|js)\/[\w.-]+)'\)\?>/g,
         (_, file) => String(Math.floor(fs.statSync(path.join(root, file)).mtimeMs / 1000)))
       .replace(/<\?=hash_file\('sha256', __DIR__\.'(\/(?:css|js)\/[\w.-]+)'\)\?>/g,
@@ -94,7 +97,7 @@ const server = http.createServer((request, response) => {
     response.end(html);
     return;
   }
-  const files = { '/js/vz2-options.js': 'text/javascript', '/css/vz2-options.css': 'text/css', '/css/themes.css': 'text/css', '/js/vz2-song-map-svg.js': 'text/javascript', '/css/vz2-song-map-symbol.css': 'text/css', '/js/vz2-timestamp-model.js': 'text/javascript', '/js/vz2-song-map-model.js': 'text/javascript', '/css/hrani.css': 'text/css', '/css/vz2-overview-render.css': 'text/css', '/js/vz2-overview-render.js': 'text/javascript', '/js/hrani.js': 'text/javascript' };
+  const files = { '/js/vz2-cache.js': 'text/javascript', '/js/vz2-downloads.js': 'text/javascript', '/js/vz2-audio.js': 'text/javascript', '/js/vz2-options.js': 'text/javascript', '/css/vz2-options.css': 'text/css', '/css/themes.css': 'text/css', '/js/vz2-song-map-svg.js': 'text/javascript', '/css/vz2-song-map-symbol.css': 'text/css', '/js/vz2-timestamp-model.js': 'text/javascript', '/js/vz2-song-map-model.js': 'text/javascript', '/css/hrani.css': 'text/css', '/css/vz2-overview-render.css': 'text/css', '/js/vz2-overview-render.js': 'text/javascript', '/js/hrani.js': 'text/javascript' };
   if (files[url.pathname]) {
     response.setHeader('Content-Type', files[url.pathname] + '; charset=utf-8');
     response.end(fs.readFileSync(path.join(root, url.pathname)));

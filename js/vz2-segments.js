@@ -26,6 +26,45 @@
         onSeek: seekPosition,
         onActivate(value) { select(value); if (!$('segments-play').disabled) play(); }
     });
+    if (!workspace) {
+        const tabs = $('segments-tabs');
+        const picker = $('segments-recordings-pane');
+        const settings = $('segments-settings-pane');
+        const pickerTab = $('segments-tab-recordings');
+        const settingsTab = $('segments-tab-settings');
+        pickerTab.textContent = 'Výběr skladeb';
+        picker.append($('segments-source-tools'), $('segments-recordings'));
+        $('segments-picker-count-slot').append($('segments-count'));
+        $('segments-sources').hidden = true;
+        settings.append($('segments-toolbar'), $('segments-display-options'));
+        for (const [tab, pane] of [[pickerTab, picker], [settingsTab, settings]]) {
+            pane.setAttribute('role', 'tabpanel');
+            pane.setAttribute('aria-labelledby', tab.id);
+        }
+        tabs.hidden = false;
+
+        function selectTab(selected) {
+            for (const tab of [pickerTab, settingsTab]) {
+                const active = tab === selected;
+                tab.setAttribute('aria-selected', String(active));
+                tab.tabIndex = active ? 0 : -1;
+                $(tab.getAttribute('aria-controls')).hidden = !active;
+            }
+        }
+        pickerTab.onclick = () => selectTab(pickerTab);
+        settingsTab.onclick = () => selectTab(settingsTab);
+        tabs.addEventListener('keydown', event => {
+            let target;
+            if (event.key === 'Home') target = pickerTab;
+            else if (event.key === 'End') target = settingsTab;
+            else if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+                target = event.target === pickerTab ? settingsTab : pickerTab;
+            } else return;
+            event.preventDefault();
+            selectTab(target);
+            target.focus();
+        });
+    }
     function status(text, error = false) { $('segments-status').textContent = text; $('segments-status').classList.toggle('is-error', error); }
     async function get(url) {
         const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
@@ -369,11 +408,6 @@
         if (!e.detail || (String(selection?.recording_id) === String(e.detail.recording_id) && selection?.segment.id === e.detail.item_id)) return;
         panel.select(e.detail.recording_id, e.detail.item_id);
     });
-    const downloadsDisclosure = $('segments-downloads');
-    if (downloadsDisclosure) {
-        const downloads = window.Vz2DownloadsPanel.mount(downloadsDisclosure.querySelector('div'), () => catalog);
-        downloadsDisclosure.addEventListener('toggle', () => { if (downloadsDisclosure.open) downloads.open(); });
-    }
     window.addEventListener('pagehide', () => { stop(); audioSource?.release(); });
     if (workspace) {
         document.addEventListener('vz2:segments-open-looper', stop);

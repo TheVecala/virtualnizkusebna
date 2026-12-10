@@ -181,14 +181,8 @@ module.exports = async function ({ base, clients, good, upload, wav, request, db
         assert.equal((await read(id)).annotations.find(i => i.id === chorus.id).label, 'Úprava z časové osy');
         assert.equal(await page.locator('#segments-audio').evaluate(a => a.paused), false);
         assert.equal(await page.evaluate(() => window.Vz2Timestamps), undefined, 'standalone editor does not need the list module');
-        await page.locator('#segments-downloads summary').click();
-        await page.locator('#segments-downloads .vz2-select-button').click();
-        await page.getByRole('option', { name: 'Browser interval rehearsal', exact: true }).click();
-        await page.getByRole('button', { name: 'Vybrat zobrazené', exact: true }).click();
-        await page.getByRole('button', { name: 'Zařadit vybrané do fronty' }).click();
-        await page.waitForFunction(() => Vz2Downloads.snapshot().length === 3 && Vz2Downloads.snapshot().every(t => t.state === 'complete'));
-        assert.equal(await page.locator('#segments-audio').evaluate(a => a.paused), false);
-        check(true, 'browser: timeline edits without list, preserves looping playback, and downloads entire rehearsal including mixer tracks');
+        assert.equal(await page.locator('#segments-downloads').count(), 0);
+        check(true, 'browser: timeline edits without list and preserves looping playback');
         await page.locator('#segments-new-note').click();
         const point = page.locator('.vz2-annotation-editor');
         await point.locator('[name=label]').fill('Bod z časové osy');
