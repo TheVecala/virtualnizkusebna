@@ -1,0 +1,23 @@
+# Zkušebna — zjištěné závady pro Dota
+
+## Vysoká priorita — smazání zkoušky s vazbou v Matici může odstranit audio a skončit chybou
+
+**Stav** Ověřeno na commitu `e5deafda9aaa249fed63f93156fee1a04ce7bb0e` s dočasnou databází a testovacími soubory WAV.
+
+**Případ** Zkouška obsahuje vlastní nahrávku. Ke stejné zkoušce je v Matici přiřazena skladba se samostatným výstřižkem. Výstřižek leží u skladby a jeho záznam odkazuje na zkoušku. Správce potvrdí smazání celé zkoušky. Reprodukční test vytvořil historickou vazbu přímo v testovací databázi a samotné smazání volal přes běžné HTTP rozhraní jako správce.
+
+**Výsledek** Server vrátí HTTP 500. WAV zkoušky už fyzicky chybí, v evidenci má stav `deleted` a zkouška zůstane ve stavu `deleting`. Operace je evidována jako neúspěšná. Stejná historická vazba brání dokončení i při opakování, dokud existuje.
+
+**Příčina** Samostatné úplné smazání nahrávky kontroluje závislosti v Matici ještě před souborovými kroky. U celé kolekce odpovídající včasná kontrola chybí. Souborové kroky proběhnou před finálním smazáním zkoušky v databázi, které omezí cizí klíč `fk_vz2_play_rehearsal` s `ON DELETE RESTRICT`. [Příprava a dokončení mazání](../php/inc/vz2_storage.php#L140) · [Vazby Matice](migrations/005_vz2_rehearsal_history.sql#L52)
+
+**Očekávaný výsledek po opravě** Při blokující vazbě dostane správce před odstraněním souborů jednoznačné vysvětlení. Do té doby zůstane zkouška i její audio použitelné. Při regresním testu ověřit zamítnutí, existenci souboru a zachování aktivního stavu zkoušky i nahrávky.
+
+## Střední priorita — při nedostupnosti fontu Tabler mizí ikonové ovladače nápovědy
+
+**Stav** Ověřeno v Chromiu s načtenými místními styly aplikace a se zablokovaným načtením stylu Tabler.
+
+**Výsledek** Tlačítko zavření dialogu zůstává přístupné názvem i klávesou Escape, ale jeho viditelný symbol zmizí. Stejně mizí symboly Play v úvodní ukázce a na CDN závislé kontextové otazníky. Navigační šipky mezi kartičkami fungují díky vlastnímu CSS. [Vykreslení ikon](../js/card-help.js) · [Načtení ikon](../php/inc/card_help_assets.php) · [Záložní šipky](../css/card-help.css#L214)
+
+**Očekávaný výsledek po opravě** Zavření a vstupy do nápovědy jsou vizuálně rozpoznatelné i bez CDN. Úvodní ukázky mají rozeznatelný symbol přehrávání.
+
+Rozsah pokrytí, obsahové nesrovnalosti a výsledky dalších testů jsou v [auditu V5a](docs/audit-kartickove-napovedy-v5a.md).
