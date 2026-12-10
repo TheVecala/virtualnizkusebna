@@ -5,10 +5,10 @@ html:has(body.overview-page) { scroll-behavior: smooth; }
 .overview-page a:hover { color: var(--color-link-hover); }
 .overview-page button { font: inherit; cursor: pointer; }
 .overview-page [hidden] { display: none !important; }
-.overview-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px max(18px, calc((100vw - 1080px) / 2)); background: var(--color-shell); border-bottom: 1px solid var(--color-divider); }
+.overview-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px clamp(14px, 4vw, 36px); background: var(--color-shell); border-bottom: 1px solid var(--color-divider); }
 .overview-topbar a { text-decoration: none; }
 .overview-brand { font-weight: 800; letter-spacing: .055em; }
-.overview-page main { max-width: 1080px; margin: 0 auto; padding: 24px 18px 64px; }
+.overview-page main { max-width: none; margin: 0 auto; padding: 24px 18px 64px; }
 .overview-page :is(#overview-controls-slot, #overview-controls, #overview-custom-pane) { display: contents; }
 .overview-intro { padding-bottom: 18px; border-bottom: 1px solid var(--color-divider); }
 .overview-kicker { margin: 0 0 5px; color: var(--color-primary); font-size: 11px; font-weight: 700; letter-spacing: .13em; }
@@ -42,7 +42,6 @@ html:has(body.overview-page) { scroll-behavior: smooth; }
 #overview-generate:disabled { cursor: wait; opacity: .65; }
 #overview-status { color: var(--color-text-muted); font-size: 12px; }
 .overview-page :is(button, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-.overview-page #overview-output { position: relative; left: 50%; width: calc(100vw - 36px); transform: translateX(-50%); }
 :is(#overview-workspace, #tool-sidebar-slot) .overview-filters { position: static; box-shadow: none; }
 :is(#overview-workspace, #tool-sidebar-slot) .overview-filter-body { position: static; max-height: none; border: 0; box-shadow: none; }
 :is(#overview-workspace, #tool-sidebar-slot) .overview-filter-help { display: none; }
@@ -51,18 +50,20 @@ html:has(body.overview-page) { scroll-behavior: smooth; }
 #tool-sidebar-slot .overview-filters > summary { display: none; }
 #tool-sidebar-slot .overview-filter-body { padding: 0; overflow: visible; background: transparent; }
 #tool-sidebar-slot .overview-collection-options { max-height: none; overflow: visible; }
+.overview-page .overview-filters { position: static; box-shadow: none; }
+.overview-page .overview-filter-body { position: static; max-height: none; border: 0; box-shadow: none; }
+.overview-page .overview-filter-grid { grid-template-columns: minmax(0, 1fr); }
 .overview-meta { margin: 15px 0 6px; color: var(--color-text-muted); font-size: 12px; }
 .overview-jump { display: flex; gap: 14px; margin: 0 0 18px; font-size: 12px; }
 .overview-section { margin: 22px 0 30px; scroll-margin-top: 68px; }
 .overview-section > h2 { margin: 0 0 10px; color: var(--color-primary); font-size: 17px; }
 .overview-list { column-width: 340px; column-gap: 8px; }
 @media (max-width: 740px) { .overview-filter-grid { grid-template-columns: 1fr; } .overview-collection-filters .overview-filter-grid { grid-template-columns: 1fr; } }
-@media (max-width: 580px) { .overview-page main { padding: 20px 10px 48px; } .overview-page #overview-output { width: calc(100vw - 20px); } .overview-topbar { padding: 10px; } }
+@media (max-width: 580px) { .overview-page main { padding: 20px 10px 48px; } .overview-topbar { padding: 10px; } }
 @media print {
     :is(.overview-page, body[data-workspace=overview]) { background: #fff; color: #111; }
     .overview-topbar, .overview-presets, .overview-filters, .overview-actions, .overview-jump { display: none; }
     .overview-page main { max-width: none; padding: 0; }
-    .overview-page #overview-output { left: auto; width: auto; transform: none; }
     html:has(body[data-workspace=overview]), body[data-workspace=overview],
     body[data-workspace=overview] :is(#app-shell, .layout, #workspace, #workspace-frame, .workspace-content, #workspace-surfaces, #overview-workspace, #overview-workspace > .panel-body) {
         display: block; height: auto; overflow: visible; margin: 0; padding: 0; border: 0; background: #fff;

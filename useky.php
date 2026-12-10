@@ -37,13 +37,17 @@ $config = ['csrf'=>auth_csrf_token(),'write'=>defined('VZ2_WRITES_ENABLED') && V
 <link rel="stylesheet" href="css/vz2-timestamp-editor.css?v=<?=filemtime(__DIR__.'/css/vz2-timestamp-editor.css')?>">
 <link rel="stylesheet" href="css/vz2-select.css?v=<?=filemtime(__DIR__.'/css/vz2-select.css')?>">
 <script defer src="js/vz2-select.js?v=<?=filemtime(__DIR__.'/js/vz2-select.js')?>"></script>
+<?php $optionsPage = 'segments'; require __DIR__.'/php/inc/vz2_options_assets.php'; ?>
 </head>
 <body class="segments-page">
-<header class="segments-topbar"><a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'useky.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
+<header class="segments-topbar"><?php require __DIR__.'/php/inc/vz2_options_button.php'; ?><a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'useky.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
+<div class="standalone-layout">
+<?php require __DIR__.'/php/inc/vz2_options_panel.php'; ?>
 <main>
 <header class="segments-intro"><div><p class="segments-kicker">SAMOSTATNÝ PANEL · ČASOVÝ PŘEHLED</p><h1>Úseky nahrávek</h1><p>Celá zkouška. Jednotlivé úseky. Každá pasáž na svém místě.</p></div><button id="segments-reload" type="button">Obnovit data</button></header>
 <details id="segments-downloads"><summary>Stahování a soubory v zařízení</summary><div></div></details>
-<?php require __DIR__ . '/php/inc/vz2_segments_view.php'; ?>
+<?php $segmentsStandalone = true; require __DIR__ . '/php/inc/vz2_segments_view.php'; ?>
 </main>
+</div>
 </body>
 </html>

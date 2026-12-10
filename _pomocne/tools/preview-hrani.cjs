@@ -78,6 +78,12 @@ const server = http.createServer((request, response) => {
     }
     let html = fs.readFileSync(path.join(root, 'simple.php'), 'utf8');
     html = html.slice(html.indexOf('<!doctype html>'))
+      .replace(/<\?php[^?]*require __DIR__\s*\.\s*'(\/php\/inc\/vz2_options_\w+\.php)'; \?>/g,
+        (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
+      .replace("<?php require __DIR__.'/vz2_'.$optionsPage.($optionsPage === 'file' ? '_browser' : '').'_controls.php'; ?>",
+        () => fs.readFileSync(path.join(root, 'php/inc/vz2_simple_controls.php'), 'utf8'))
+      .replaceAll('<?= $optionsPage ?>', 'simple')
+      .replaceAll("__DIR__.'/../../", "__DIR__.'/")
       .replace(/<\?=filemtime\(__DIR__\.'(\/(?:css|js)\/[\w.-]+)'\)\?>/g,
         (_, file) => String(Math.floor(fs.statSync(path.join(root, file)).mtimeMs / 1000)))
       .replace(/<\?=hash_file\('sha256', __DIR__\.'(\/(?:css|js)\/[\w.-]+)'\)\?>/g,
@@ -88,7 +94,7 @@ const server = http.createServer((request, response) => {
     response.end(html);
     return;
   }
-  const files = { '/js/vz2-song-map-svg.js': 'text/javascript', '/css/vz2-song-map-symbol.css': 'text/css', '/js/vz2-timestamp-model.js': 'text/javascript', '/js/vz2-song-map-model.js': 'text/javascript', '/css/hrani.css': 'text/css', '/css/vz2-overview-render.css': 'text/css', '/js/vz2-overview-render.js': 'text/javascript', '/js/hrani.js': 'text/javascript' };
+  const files = { '/js/vz2-options.js': 'text/javascript', '/css/vz2-options.css': 'text/css', '/css/themes.css': 'text/css', '/js/vz2-song-map-svg.js': 'text/javascript', '/css/vz2-song-map-symbol.css': 'text/css', '/js/vz2-timestamp-model.js': 'text/javascript', '/js/vz2-song-map-model.js': 'text/javascript', '/css/hrani.css': 'text/css', '/css/vz2-overview-render.css': 'text/css', '/js/vz2-overview-render.js': 'text/javascript', '/js/hrani.js': 'text/javascript' };
   if (files[url.pathname]) {
     response.setHeader('Content-Type', files[url.pathname] + '; charset=utf-8');
     response.end(fs.readFileSync(path.join(root, url.pathname)));

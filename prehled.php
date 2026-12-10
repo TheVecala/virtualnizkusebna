@@ -31,9 +31,12 @@ try {
 <script src="js/vz2-overview-filter.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-filter.js')?>" defer></script>
 <script src="js/vz2-overview-render.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-render.js')?>" defer></script>
 <script src="js/vz2-overview.js?v=<?=filemtime(__DIR__.'/js/vz2-overview.js')?>" defer></script>
+<?php $optionsPage = 'overview'; require __DIR__.'/php/inc/vz2_options_assets.php'; ?>
 </head>
 <body class="overview-page">
-<header class="overview-topbar"><a class="overview-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'prehled.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
+<header class="overview-topbar"><?php require __DIR__.'/php/inc/vz2_options_button.php'; ?><a class="overview-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'prehled.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
+<div class="standalone-layout">
+<?php require __DIR__.'/php/inc/vz2_options_panel.php'; ?>
 <main>
 <div class="overview-intro">
 <p class="overview-kicker">SAMOSTATNÝ NÁHLED</p>
@@ -42,5 +45,6 @@ try {
 </div>
 <?php $overviewStandalone = true; require __DIR__ . '/php/inc/vz2_overview_view.php'; ?>
 </main>
+</div>
 </body>
 </html>

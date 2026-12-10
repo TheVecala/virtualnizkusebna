@@ -80,35 +80,22 @@ try {
   <script src="js/vz2-timestamp-model.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-model.js')?>" defer></script>
   <script src="js/vz2-overview-render.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-render.js')?>" defer></script>
   <script src="js/hrani.js?v=<?=filemtime(__DIR__.'/js/hrani.js')?>" defer></script>
+<?php $optionsPage = 'simple'; require __DIR__.'/php/inc/vz2_options_assets.php'; ?>
 </head>
 <body data-layout="overview" data-distance="normal">
   <a class="skip-link" href="#main">Přejít na obsah</a>
   <header class="app-header">
+    <?php require __DIR__.'/php/inc/vz2_options_button.php'; ?>
     <a class="brand" href="simple.php" aria-label="zkušebna live! – seznam skladeb">zkušebna<span class="brand-live" aria-hidden="true">live!</span></a>
     <div id="song-view-controls" class="segmented content-control" role="group" aria-label="Obsah skladby" hidden>
       <button type="button" data-song-view="map" aria-pressed="true">Mapa</button>
       <button type="button" data-song-view="info" aria-pressed="false">Nahrávky</button>
       <button type="button" data-song-view="default" aria-pressed="false">Text</button>
     </div>
-    <button type="button" id="header-menu-toggle" class="header-menu-toggle quiet-button" aria-label="Nastavení zobrazení" aria-controls="header-menu" aria-expanded="false">
-      <span aria-hidden="true">⚙</span>
-    </button>
-    <div id="header-menu" class="header-menu">
-      <div class="segmented layout-control" role="group" aria-label="Kompaktnost zobrazení">
-        <button type="button" data-layout="compact" aria-pressed="false">Kompaktní</button>
-        <button type="button" data-layout="overview" aria-pressed="true">Přehled</button>
-        <button type="button" data-layout="large" aria-pressed="false">Velká tlačítka</button>
-      </div>
-      <div class="header-actions">
-        <div class="segmented distance-control" role="group" aria-label="Vzdálenost obrazovky">
-          <button type="button" data-distance="normal" aria-pressed="true">Běžné</button>
-          <button type="button" data-distance="wall" aria-pressed="false">Na zeď</button>
-        </div>
-        <button type="button" id="fullscreen" class="quiet-button" hidden>Celá obrazovka</button>
-      </div>
-    </div>
     <?php $standalonePage = 'simple.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?>
   </header>
+  <div class="standalone-layout">
+  <?php require __DIR__.'/php/inc/vz2_options_panel.php'; ?>
   <main id="main" tabindex="-1">
     <section id="list-view" aria-labelledby="list-title">
       <div class="list-heading"><h1 id="list-title">Skladby</h1><span id="song-count" class="count" aria-live="polite"></span></div>
@@ -143,6 +130,7 @@ try {
     </section>
     <noscript><p class="empty-state">Pro hráčské zobrazení zapněte JavaScript. <a href="index.php">Otevřít běžnou zkušebnu</a></p></noscript>
   </main>
+  </div>
   <script type="application/json" id="song-data"><?php echo json_encode($songs, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?></script>
 </body>
 </html>

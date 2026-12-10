@@ -17,6 +17,10 @@
 .segments-page :focus-visible, .segment-panel :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .segments-page input[type="checkbox"], .segments-page input[type="radio"] { accent-color: var(--color-primary); width: 15px; height: 15px; flex: 0 0 auto; }
 .segments-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 20px; border: 1px solid var(--color-border); border-radius: 8px; padding: 17px; background: var(--color-panel); }
+[data-standalone-options] .segments-toolbar { display: grid; padding: 8px; gap: 10px; }
+[data-standalone-options] :is(.segments-toolbar select, .segments-source-tools, .segments-source-tools > label) { width: 100%; min-width: 0; }
+[data-standalone-options] .segments-source-tools input { width: 100%; }
+[data-standalone-options] .segments-display-options { gap: 6px 12px; }
 .segments-toolbar > label, .segments-source-tools > :is(label, .segments-collection-field) { display: grid; gap: 6px; font-size: 11px; color: var(--color-text-muted); }
 .segments-toolbar select { font-size: 12px; min-width: 150px; }
 .segments-switches { display: flex; flex: 0 0 100%; flex-wrap: wrap; grid-column: 1 / -1; gap: 14px; }

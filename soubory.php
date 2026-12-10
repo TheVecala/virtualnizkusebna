@@ -51,13 +51,12 @@ $config = isset($tree) ? ['cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONM
 <script defer src="js/<?= $name ?>.js?v=<?= filemtime(__DIR__.'/js/'.$name.'.js') ?>"></script>
 <?php endforeach; ?>
 <?php if ($config !== null) require __DIR__ . '/php/inc/card_help_assets.php'; ?>
+<?php $optionsPage = 'file'; require __DIR__.'/php/inc/vz2_options_assets.php'; ?>
 </head>
 <body class="file-browser">
 <header class="file-browser-header">
     <?php if (!isset($error)): ?>
-        <button id="file-settings-open" class="file-settings-open" type="button" aria-label="Otevřít nastavení zobrazení" aria-haspopup="dialog" aria-controls="file-settings-drawer" aria-expanded="false">
-            <span class="file-sidebar-icon" aria-hidden="true"></span>
-        </button>
+        <?php require __DIR__.'/php/inc/vz2_options_button.php'; ?>
     <?php endif; ?>
     <a class="file-browser-brand" href="index.php?v=2">ZKUŠEBNA DK!</a>
     <h1 id="file-browser-title">Soubory</h1>

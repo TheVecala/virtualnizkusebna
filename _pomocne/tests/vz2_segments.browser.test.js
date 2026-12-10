@@ -6,9 +6,11 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const fixture = require('./vz2_segments.fixture.js');
-const viewPath = 'php/inc/vz2_segments_view.php';
-const php = fs.readFileSync(path.join(root, 'useky.php'), 'utf8')
-    .replace(`<?php require __DIR__ . '/${viewPath}'; ?>`, () => fs.readFileSync(path.join(root, viewPath), 'utf8'));
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const php = read('useky.php')
+    .replace(/<\?php[^?]*require __DIR__\s*\.\s*'(\/php\/inc\/vz2_(?:segments_view|options_\w+)\.php)'; \?>/g, (_, file) => read(file))
+    .replace("<?php require __DIR__.'/vz2_'.$optionsPage.($optionsPage === 'file' ? '_browser' : '').'_controls.php'; ?>", read('php/inc/vz2_segments_controls.php'))
+    .replaceAll('<?= $optionsPage ?>', 'segments');
 const html = php.slice(php.indexOf('<!doctype html>')).replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify({ csrf: 'test', write: false, cachePrefix: 'segments-test:' })).replace(/<\?[\s\S]*?\?>/g, '').replace('data-theme=""', 'data-theme="dark"');
 const wav = Buffer.alloc(44 + 8000 * 420 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -136,7 +138,15 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         assert(await page.locator('#segments-loop').isDisabled(), 'point markers cannot loop');
         await page.setViewportSize({ width: 390, height: 844 });
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'mobile has no page overflow');
+        const options = page.getByRole('button', { name: 'Možnosti' });
+        const drawer = page.getByRole('dialog', { name: 'Možnosti' });
+        await options.click();
+        await drawer.waitFor();
         await page.locator('#segments-compact').check();
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'hidden' });
+        assert(await options.evaluate(button => button === document.activeElement));
+        await options.click();
         if (screenshots) await page.screenshot({ path: path.join(screenshots, 'segments-mobile.png'), fullPage: true });
         await page.locator('#segments-search').fill('bez značek'); assert.equal(await page.locator('.segments-recording-option').count(), 1);
         await page.locator('#segments-select-none').click(); await page.locator('input[name="segment-recording"][value="14"]').check();
@@ -144,6 +154,7 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         assert.match(await page.locator('.segment-panel').textContent(), /Délka neznámá/);
         await page.locator('#segments-search').fill('');
         await page.locator('#segments-view').selectOption('single'); await page.locator('input[name="segment-recording"][value="13"]').check();
+        await drawer.getByRole('button', { name: 'Zavřít možnosti' }).click();
         await page.locator('[data-segment-id="t7"]').click();
         assert(await page.locator('#segments-play').isDisabled(), 'multitrack never plays just the first track');
         assert.match(await page.locator('#segments-open').getAttribute('href'), /view=mixer/);

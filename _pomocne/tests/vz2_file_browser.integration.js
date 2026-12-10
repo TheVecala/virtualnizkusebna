@@ -59,14 +59,14 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(base + 'soubory.php');
         await page.waitForFunction(() => document.getElementById('file-count').textContent === '8 souborů');
-        const opener = page.getByRole('button', { name: 'Otevřít nastavení zobrazení' });
-        const drawer = page.getByRole('dialog', { name: 'Nastavení zobrazení' });
+        const opener = page.getByRole('button', { name: 'Možnosti' });
+        const drawer = page.getByRole('dialog', { name: 'Možnosti' });
         const openSettings = async () => {
             await opener.click();
             await drawer.waitFor();
         };
         const closeSettings = async () => {
-            await drawer.getByRole('button', { name: 'Zavřít nastavení' }).click();
+            await drawer.getByRole('button', { name: 'Zavřít možnosti' }).click();
             await drawer.waitFor({ state: 'hidden' });
             assert(await opener.evaluate(button => button === document.activeElement));
         };
@@ -83,7 +83,7 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         await openSettings();
         assert.equal(await drawer.getByLabel('Typ souboru').count(), 1);
         await page.setViewportSize({ width: 1100, height: 760 });
-        const sidebar = page.getByRole('complementary', { name: 'Nastavení zobrazení' });
+        const sidebar = page.getByRole('complementary', { name: 'Možnosti zobrazení' });
         await sidebar.getByLabel('Typ souboru').waitFor();
         assert(await drawer.isHidden());
         assert(await sidebar.evaluate(panel => {

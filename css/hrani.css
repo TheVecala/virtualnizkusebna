@@ -41,8 +41,9 @@ button:disabled { opacity: .4; cursor: default; }
 .app-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .75rem max(1.25rem, env(safe-area-inset-right)) .75rem max(1.25rem, env(safe-area-inset-left)); border-bottom: 1px solid var(--line); }
 .brand { position: relative; display: flex; flex: 0 0 auto; align-items: center; gap: .6rem; text-decoration: none; white-space: nowrap; font-weight: 700; font-size: 1.1rem; }
 .brand-live { position: absolute; inset-block-end: 78%; inset-inline-end: 0; color: #ff7777; font-size: .64em; line-height: 1; font-style: italic; }
-.header-menu, .header-actions { display: flex; gap: .45rem; align-items: center; }
-.header-menu { flex-wrap: wrap; justify-content: flex-end; }
+.simple-options, .simple-options .header-actions { display: grid; gap: .65rem; }
+.simple-options .segmented { flex-wrap: wrap; }
+.simple-options .segmented button { flex: 1; }
 .quiet-button { display: inline-flex; align-items: center; justify-content: center; padding: .6rem .85rem; color: var(--muted); border: 1px solid var(--line); background: transparent; text-decoration: none; font-size: .9rem; }
 .segmented { display: flex; gap: .2rem; padding: .25rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--bg); }
 .segmented button { border: 0; background: transparent; color: var(--muted); padding: .55rem .9rem; font-size: .9rem; }
@@ -112,8 +113,7 @@ body[data-distance="wall"] .song-assets, body[data-distance="wall"] .song-record
 body[data-distance="wall"] .song-content { grid-template-columns: minmax(0, 1.7fr) minmax(24rem, 1fr); }
 body[data-distance="wall"] .song-navigation button { font-size: 1.3rem; }
 
-.app-header .header-menu-toggle { display: none; }
-.app-header :is(.content-control button, .header-menu button, .header-menu a) { min-height: 36px; padding: .3rem .5rem; font-size: .78rem; white-space: nowrap; }
+:is(.app-header .content-control button, .simple-options button) { min-height: 36px; padding: .3rem .5rem; font-size: .78rem; white-space: nowrap; }
 #song-overview { min-width: 0; }
 :is(#song-overview, #song-extra) .overview-entries { margin-top: 0; border-top: 0; }
 body[data-distance="wall"] :is(#song-overview, #song-extra) :is(.overview-entry-body, .overview-entry-label, .overview-song-music) { font-size: 1.2rem; }
@@ -133,42 +133,17 @@ body[data-distance="wall"] :is(#song-overview, #song-extra) :is(.overview-entry-
 .simple-bar-detail h3 { margin: 0 0 .3rem; color: var(--accent); font-size: .9rem; }
 
 @media (max-width: 1100px) {
-  .distance-control { display: none; }
   .song-content, body[data-distance="wall"] .song-content { grid-template-columns: minmax(0, 1.3fr) minmax(18rem, 1fr); }
 }
 @media (max-width: 960px) {
   .app-header { padding: .65rem max(1rem, env(safe-area-inset-right)) .65rem max(1rem, env(safe-area-inset-left)); }
-  .app-header .header-menu-toggle { display: inline-flex; flex: 0 0 44px; min-height: 44px; padding: 0; font-size: 1.35rem; }
-  .header-menu-toggle[aria-expanded="false"] + .header-menu { display: none; }
-  .header-menu {
-    position: absolute;
-    z-index: 5;
-    inset-block-start: calc(100% + .35rem);
-    inset-inline-end: max(1rem, env(safe-area-inset-right));
-    display: grid;
-    justify-content: stretch;
-    width: min(19rem, calc(100% - 2rem));
-    max-height: calc(calc(var(--vz2-vh, 1vh) * 100) - 5rem);
-    overflow: auto;
-    gap: .65rem;
-    padding: .75rem;
-    border: 1px solid var(--line);
-    border-radius: .85rem;
-    background: var(--surface);
-    box-shadow: 0 .6rem 1.5rem #0006;
-  }
-  .app-header :is(.content-control button, .header-menu button, .header-menu a) { min-height: 44px; }
+  :is(.app-header .content-control button, .simple-options button) { min-height: 44px; }
   .app-header .content-control { padding-block: 0; }
-  .header-menu .layout-control { flex-wrap: wrap; }
-  .header-menu .layout-control button { flex: 1; }
 }
 @media (max-width: 760px) {
   :root { --gap: 1rem; --panel-padding: 1rem; }
   .app-header { gap: .4rem; padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right)); }
-  .header-menu { inset-inline-end: max(.75rem, env(safe-area-inset-right)); }
   .brand { font-size: .95rem; }
-  .header-actions { display: none; }
-  #fullscreen { display: none; }
   main { padding: 1.4rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left)); }
   .list-heading { margin-bottom: .65rem; }
   .list-columns { display: none; }
@@ -213,6 +188,5 @@ body[data-distance="wall"] :is(#song-overview, #song-extra) :is(.overview-entry-
   .app-header { flex-wrap: wrap; }
   .app-header .content-control { order: 1; flex-basis: 100%; }
   .app-header .content-control button { flex: 1; }
-  .app-header .header-menu-toggle { margin-inline-start: auto; }
   .app-header .standalone-menu { margin-inline-start: 0; }
 }

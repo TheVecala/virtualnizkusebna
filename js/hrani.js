@@ -41,27 +41,6 @@
     setView('distance', preference('distance', distances, 'normal'));
   });
 
-  const menuToggle = $('header-menu-toggle');
-  const headerMenu = $('header-menu');
-  const mobileMenu = window.matchMedia('(max-width: 960px)');
-  const menuIsOpen = () => menuToggle.getAttribute('aria-expanded') === 'true';
-  function setMenu(open, restoreFocus = false) {
-    menuToggle.setAttribute('aria-expanded', String(open));
-    menuToggle.setAttribute('aria-label', open ? 'Zavřít nastavení zobrazení' : 'Nastavení zobrazení');
-    if (restoreFocus) menuToggle.focus();
-  }
-  menuToggle.addEventListener('click', () => setMenu(!menuIsOpen()));
-  headerMenu.addEventListener('click', event => {
-    if (menuIsOpen() && event.target.closest('button, a')) setMenu(false, true);
-  });
-  document.addEventListener('click', event => {
-    if (menuIsOpen() && !headerMenu.contains(event.target) && !menuToggle.contains(event.target)) setMenu(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && menuIsOpen()) setMenu(false, true);
-  });
-  mobileMenu.addEventListener('change', () => setMenu(false));
-
   function element(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -366,7 +345,8 @@
     const params = new URLSearchParams(window.location.hash.slice(1));
     const id = params.get('song');
     songLoad = null;
-    setMenu(false);
+    const optionsDrawer = $('simple-settings-drawer');
+    if (optionsDrawer?.open) optionsDrawer.close();
     $('song-view-controls').hidden = !byId.has(id);
     if (id) {
       openSong(id);
