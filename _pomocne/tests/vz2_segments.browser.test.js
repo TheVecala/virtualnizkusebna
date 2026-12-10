@@ -37,7 +37,33 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
             if (pathname.startsWith('/js/') || pathname.startsWith('/css/')) return route.fulfill({ contentType: pathname.endsWith('.js') ? 'text/javascript' : 'text/css', body: fs.readFileSync(file) });
             return route.fulfill({ status: 404, body: 'Not found' });
         });
-        await page.goto('http://segments.test/useky.php');
+        const segmentsUrl = 'http://segments.test/useky.php';
+        const choice = id => page.locator(`input[name="segment-recording"][value="${id}"]`);
+        async function expectEmpty() {
+            await page.getByText('Vyberte nahrávku', { exact: true }).waitFor();
+            assert.equal(await page.locator('input[name="segment-recording"]:checked').count(), 0);
+            assert.equal(await page.locator('.segment-recording').count(), 0);
+            assert.equal(await page.locator('#segments-audio').getAttribute('src'), null);
+        }
+        await page.goto(segmentsUrl + '?recording_id=9999');
+        await expectEmpty();
+        await page.goto(segmentsUrl + '?recording_id=12');
+        await page.locator('.segment-recording[data-recording-id="12"]').waitFor();
+        assert.equal(await choice(12).isChecked(), true);
+        await page.locator('#segments-select-none').click();
+        await page.locator('#segments-reload').click();
+        await page.locator('#segments-reload:enabled').waitFor();
+        await expectEmpty();
+        await page.goto(segmentsUrl);
+        await expectEmpty();
+        await choice(12).check();
+        await page.reload();
+        await expectEmpty();
+        await page.locator('#segments-wave').check();
+        await expectEmpty();
+        assert.equal(requests.filter(r => r.path.includes('peaks') || r.path === '/sample.wav').length, 0);
+        await page.locator('#segments-wave').uncheck();
+        await choice(11).check();
         await page.locator('.segment-recording').waitFor();
         assert.equal(await page.locator('#segments-view').inputValue(), 'stack');
         assert.equal(await page.locator('#segments-color').inputValue(), 'song');

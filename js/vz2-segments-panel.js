@@ -48,7 +48,7 @@
         function render() {
             const focus = host.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
             content.replaceChildren(); host.classList.toggle('segment-compact', options.compact);
-            if (!models.length) { content.append(el('p', 'Vyberte alespoň jednu nahrávku.', 'segment-empty')); return; }
+            if (!models.length) { content.append(el('p', config.emptyMessage ?? 'Vyberte alespoň jednu nahrávku.', 'segment-empty')); return; }
             const viewport = el('div', undefined, 'segment-scroll'); viewport.tabIndex = 0; viewport.setAttribute('aria-label', 'Časový přehled nahrávek');
             const surface = el('div', undefined, 'segment-surface'); viewport.append(surface); content.append(viewport);
             const commonDuration = Math.max(...models.map(m => m.extent_ms));

@@ -21,6 +21,7 @@
     const selectedCollectionIds = new Set();
     let collections = new Map(), collectionKind = 'all';
     const panel = window.Vz2SegmentsPanel.mount($('segments-panel'), {
+        emptyMessage: workspace ? undefined : 'Vyberte nahrávku',
         onSelect: value => select(value, false, true),
         onSeek: seekPosition,
         onActivate(value) { select(value); if (!$('segments-play').disabled) play(); }
@@ -262,13 +263,16 @@
         try {
             const data = await get('php/ajax/vz2.php?action=catalog');
             if (serial !== loadSerial) return;
+            const initialLoad = !catalog;
             clearSelection(); catalog = data; panel.clearWaveforms();
             collections = new Map(data.collections.map(collection => [String(collection.id), collection]));
             const rows = available(); selectedIds = new Set([...selectedIds].filter(id => rows.some(r => String(r.id) === id)));
             const requested = new URLSearchParams(location.search).get('recording_id');
-            if (!selectedIds.size) {
-                const first = rows.find(r => String(r.id) === requested) || rows.find(r => r.timestamps?.some(t => t.kind === 'song_start')) || rows[0];
-                if (first) selectedIds.add(String(first.id));
+            if (!selectedIds.size && (workspace || initialLoad)) {
+                const linked = rows.find(r => String(r.id) === requested);
+                const fallback = workspace && (rows.find(r => r.timestamps?.some(t => t.kind === 'song_start')) || rows[0]);
+                const recording = linked || fallback;
+                if (recording) selectedIds.add(String(recording.id));
             }
             loadCollectionChoices(rows);
             status(rows.length ? 'Společné časové značky · ' + rows.length + ' nahrávek' : 'Zatím nejsou žádné nahrávky.');
