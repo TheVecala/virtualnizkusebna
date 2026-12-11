@@ -79,8 +79,13 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     data = await save({ action: 'delete', id: play.id, revision: play.revision });
     assert.deepEqual(db('SELECT id FROM vz2_timestamps WHERE recording_id=? ORDER BY id', [source]), before);
     assert(data.unassigned_intervals.some(i => i.start_timestamp_id === start.id));
-    assert(data.unassigned_clips.some(c => c.id === clip));
-    check(true, 'history: deleting a play releases its interval and clip without deleting audio or any marked passages');
+    assert(!data.plays.some(p => p.id === play.id));
+    assert(!data.unassigned_clips.some(c => c.id === clip));
+    const unassigned = db('SELECT id,revision,song_collection_id,clip_recording_id FROM vz2_rehearsal_plays WHERE id=?', [play.id])[0];
+    assert.equal(unassigned.song_collection_id, null);
+    assert.equal(unassigned.clip_recording_id, clip);
+    check(true, 'history: unassignment hides the retained play and clip without deleting any marked passages');
+    await save({ action: 'update', id: unassigned.id, revision: unassigned.revision, rehearsal_collection_id: rehearsal.id, clip_recording_id: null });
     if (browser) {
         await require('./vz2_history.browser')({ base, clients, request, check, song, rehearsal, source, clip, directClip, start, end });
     } else {

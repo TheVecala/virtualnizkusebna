@@ -206,7 +206,7 @@ function detail(p){
   if(player){window.Vz2Downloads.markLocal(name,p.clip.files);clipContents.push(player);}
  }else if(p.clip_recording_id)clipContents.push(n('p','Výstřižek už není dostupný.','history-card-unavailable'));
  if(p.can_edit){
-  const clips=data.unassigned_clips.filter(c=>c.collection_id==p.song_collection_id),sel=n('select'),label=n('label','Připojený výstřižek');
+  const clips=data.unassigned_clips.filter(c=>c.collection_id==p.song_collection_id && c.rehearsal_collection_id==null),sel=n('select'),label=n('label','Připojený výstřižek');
   sel.append(option('','Bez připojeného výstřižku'));
   if(p.clip_recording_id)sel.append(option(p.clip_recording_id,recordingName(p.clip)||p.clip_title));
   clips.forEach(c=>sel.append(option(c.id,c.title)));sel.value=p.clip_recording_id||'';sel.id='history-clip-select';label.htmlFor=sel.id;
@@ -251,7 +251,7 @@ function renderCandidates(){
   'úsek: '+clock(i.start_ms)+' - '+clock(i.end_ms),i.start_body,
   {source_recording_id:Number(i.recording_id),start_timestamp_id:Number(i.start_timestamp_id),end_timestamp_id:Number(i.end_timestamp_id)}
  ));
- data.unassigned_clips.filter(c=>c.collection_id==song.id).forEach(c=>candidate(
+ data.unassigned_clips.filter(c=>c.collection_id==song.id && (c.rehearsal_collection_id==null || c.rehearsal_collection_id==rehearsal.id)).forEach(c=>candidate(
   'c:'+c.id,c.title,'Výstřižek'+(c.audio_state==='available'?'':' · Audio není dostupné'),null,{clip_recording_id:Number(c.id)}
  ));
  if(!box.children.length)box.append(n('p','Pro tuto buňku není žádný dokončený nezařazený úsek ani volný výstřižek.'));

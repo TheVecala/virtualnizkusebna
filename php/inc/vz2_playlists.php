@@ -75,7 +75,11 @@ function vz2_playlist_plays(mysqli $db): array {
         foreach ([$source,$clip] as $r) if ($r) foreach ($r['files'] as $f) if ($f['state'] !== 'deleted') $deleted = false;
         $label = trim($p['label'] ?? '');
         $name = $p['song_title'] ?? $p['song_title_snapshot'];
-        if ($label !== '' && $label !== '↑' && $label !== $name) $name .= ' · '.$label;
+        if ($name === null) {
+            $name = $label !== '' && $label !== '↑' ? $label : 'Nepřiřazené zahrání';
+        } elseif ($label !== '' && $label !== '↑' && $label !== $name) {
+            $name .= ' · '.$label;
+        }
         $result['play:'.$p['id']] = ['item_kind'=>'play', 'play_id'=>(int)$p['id'], 'recording_id'=>$recordingId,
             'group_id'=>'rehearsal:'.($p['rehearsal_collection_id'] ?? $p['rehearsal_title_snapshot']), 'group_kind'=>'rehearsal',
             'song_title'=>$p['song_title'] ?? $p['song_title_snapshot'],

@@ -18,11 +18,13 @@ module.exports = async function ({ request, clients, good, upload, wav, db, chec
     const interval = { action: 'save_interval', kind: 'song_start', time_ms: 123, end_time_ms: null, body: '', song_collection_id: song.id };
     let list = await save(interval), take = list.annotations[0];
     assert.equal(take.status, 'open'); assert.equal(take.song_id, song.id);
-    assert.equal(db('SELECT id FROM vz2_rehearsal_plays WHERE source_recording_id=?', [recording_id]).length, 0);
+    const opened = db('SELECT id,end_timestamp_id FROM vz2_rehearsal_plays WHERE source_recording_id=?', [recording_id])[0];
+    assert.equal(opened.end_timestamp_id, null);
     list = await save({ ...interval, id: take.timestamp_id, end_time_ms: 9123 });
     take = list.annotations.find(i => i.id === take.id);
     let history = db('SELECT * FROM vz2_rehearsal_plays WHERE source_recording_id=?', [recording_id]);
     assert.equal(history.length, 1); const historyId = history[0].id;
+    assert.equal(historyId, opened.id);
     assert.equal(history[0].song_collection_id, song.id);
     list = await save({ ...interval, id: take.timestamp_id, end_time_ms: 9123, song_collection_id: other.id, body: 'Pokus přejmenovaný' });
     assert.equal(db('SELECT id FROM vz2_rehearsal_plays WHERE source_recording_id=?', [recording_id])[0].id, historyId);
@@ -104,7 +106,8 @@ module.exports = async function ({ request, clients, good, upload, wav, db, chec
     assert.equal(removed.status, 200, removed.text);
     list = await read(); assert.equal(list.annotations.find(i => i.id === take.id).song_id, null);
     await save({ action: 'update', id: take.timestamp_id, kind: 'song_start', time_ms: 123, body: 'Still unassigned' });
-    assert.equal(db('SELECT id FROM vz2_rehearsal_plays WHERE source_recording_id=?', [recording_id]).length, 0);
+    assert.deepEqual(db('SELECT id,song_collection_id FROM vz2_rehearsal_plays WHERE source_recording_id=?', [recording_id]),
+        [{ id: historyId, song_collection_id: null }]);
     await save({ action: 'delete_interval', id: take.timestamp_id }, 'alice', 409);
     list = await read();
     const recording = db('SELECT * FROM vz2_recordings WHERE id=?', [recording_id])[0];

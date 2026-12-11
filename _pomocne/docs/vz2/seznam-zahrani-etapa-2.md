@@ -119,3 +119,83 @@ V 2C dostane komponenta položky a předané akce. Budoucí Nahrávky zapojí p�
 - [seznam-zahrani-kontrola.sql](../../sql/seznam-zahrani-kontrola.sql) je opakovatelná čtecí diagnostika před migrací a po ní.
 
 Doporučený následující krok po schválení je **2A.2**. Začíná ochranou mazání před fyzickým zásahem. Poté připojí kompatibilní synchronizaci trvalého ID a ověří serverové chování na izolované databázi. Stav práce je **2A.1 dokončen a předložen ke schválení**.
+
+## 2A.2 Migrace, bezpečnost mazání a životní cyklus zahrání
+
+### Výchozí stav a kontrola hostingu
+
+Práce začala na čisté větvi `work` a commitu `4c07884ec87fc92972c0bebd7ceb1606e02f1181`, shodném s čerstvě načtenou `origin/beta`. Tímto commitem končil krok 2A.1. Jeho návrh výše je historický podklad. Platný postup pro migraci a nasazení je v této části.
+
+Uživatel doložil úspěšnou čtecí diagnostiku databáze `18810_VZ2` na MariaDB 11.4.12. Všech 12 kontrolovaných tabulek používá InnoDB. Cizí klíče a CHECK jsou zapnuté a tabulka zahrání odpovídá předmigračnímu tvaru. Výpis obsahoval nula duplicit začátků, vadných párů nebo přiřazení, neplatných vazeb, rozpracovaných či blokovaných souborových operací a nesrovnalostí v žebříčcích.
+
+| Referenční počet od uživatele | Hodnota |
+| --- | ---: |
+| Uzavřený mono úsek bez výstřižku | 95 |
+| Uzavřený mono úsek s výstřižkem | 12 |
+| Historický samostatný mono výstřižek | 17 |
+| Historická samostatná vícestopá nahrávka | 1 |
+| Celkem před migrací | 125 |
+| Chybějící identity otevřených nepřiřazených začátků | 17 |
+| Očekávaný počet po migraci při stejných datech | 142 |
+| Položky playlistů | 10, z toho 8 typu `recording` a 2 typu `play` |
+| Položky žebříčků | 14 |
+| Obsazené buňky Matice | 62 |
+
+Žádný uzavřený přiřazený začátek v tomto výpisu nechyběl. Stejná data mají po doplnění identit dát stejné počty Matice. Výpis s otisky je uložen u uživatele. Uvedené počty se při nasazení ověří znovu podle aktuálních dat. Provozní databáze z tohoto pracovního prostředí nebyla použita a fyzická existence provozních souborů z výpisu neplyne.
+
+### Schválená rozhodnutí a výsledné chování
+
+1. **Jediný výstřižek bez časového zdroje.** Samotné odpojení má odpověď 409. Povolené je nahrazení nebo výslovné smazání zahrání se zachováním nahrávky. Konflikt o klip použitý jiným zahráním má také 409 a identity se neslučují. V existující Matici lze znovu přiřadit ponechaný nepřiřazený clip-only záznam ve stejné zkoušce a pod stejným ID.
+2. **Odstranění značek a odstranění zahrání jsou vlastní operace.** Editor dál volá `delete_interval`. Po potvrzení odstraní hranice a pokud existuje klip, zachová historický řádek jako clip-only. Stávající `action=delete` v Matici odebere přiřazení a ponechá ID, hranice i klip. Nové `POST php/ajax/vz2_history.php` s `action=delete_play`, `id`, `revision` a platným CSRF odstraní zahrání i hranice v jedné transakci. Platí oprávnění komentovat a autorství značek. Závislé pasáže operaci blokují, samostatné poznámky a nahrávky zůstávají. Akce nemá nové tlačítko.
+3. **Žebříčky se skrytými položkami.** Nedokončené zahrání a zahrání odebrané z původní skladby zůstane uložené na své původní pozici. Čtení ho vynechá, dokud opět není platné pro tutéž skladbu. Ukládání viditelných položek rezervuje jeho pozici. Cizí žebříček se nepřepisuje a `remove_audio` nemění platnost uloženého zahrání. `delete_play` odstraní vazby přes existující FK `CASCADE`.
+4. **Stejná identita pro mono a multitrack ve zkoušce.** Přiděluje se při každém explicitním začátku v nahrávce aktivní zkoušky. Katalog samostatných nahrávek ve skladbách se nemigruje. Historický mix zůstává v Matici. Playlist používá jen vhodný mono soubor, takže samotná vícestopá nahrávka se nikdy nestane jeho zvukovým zdrojem.
+
+Synchronizace patří do transakce změny timestampů, přiřazení z Matice nebo přesunu. Vložení, editace či odebrání konce mění projekci a zachovává `play_id`. Přiřazení skladby na značce začátku je autoritativní. Přesun zdroje mezi zkouškami mění zkoušku a její snapshot. Přesun připojeného klipu, který by porušil přiřazenou skladbu časového zahrání, je blokovaný. Při odebrání konce se před odstraněním značky uvolní odpovídající FK. Čas a typ značky, autorství, revize i vazba pasáže se nadále kontrolují společným mechanismem. Starší API dovolí opravit druh omylem zadaného otevřeného začátku, pokud je nepřiřazený a úplně bez dalších vazeb. Tato oprava odstraní vzniklou provizorní identitu. Propojené začátky vyžadují výslovnou operaci. [Synchronizace](../../../php/inc/vz2_timestamp_intervals.php) · [Operace historie](../../../php/inc/vz2_history.php) · [Přesuny a transakce](../../../php/inc/vz2_core.php)
+
+### Ochrana fyzických souborů
+
+Před založením úplného smazání kontrola pod `vz2_write` hledá přímou vazbu na kolekci, oba odkazy nahrávek a skutečné vlastníky hranic. Stav zahrání ani typ nahrávky z této kontroly nic nevyřazují. Po úspěchu transakce vyhradí cíl stavem `deleting`. Zápis značek, nové historické vazby a přesuny kontrolují aktivitu nahrávky i rodičovské kolekce pod stejným zámkem. Při opakování rozpracované operace se pod jejím souborovým zámkem znovu ověří stav cíle a všechny historické odkazy před dalším `unlink`. Známá historie skladby nadále umožňuje archivaci. U zamítnutého úplného smazání chyby nabízejí odstranění samotného audia.
+
+Fyzický soubor odstraněný starou částečnou operací vyžaduje obnovu ze zálohy nezávisle na SQL. Ochrana se vztahuje na zápisy přes kompatibilní aplikační kód. Při nasazení oba staré zapisující weby a jiné zapisující klienty odstavit. [Úložiště](../../../php/inc/vz2_storage.php)
+
+### Kompatibilita čtení
+
+Matice, katalog přiřazených vazeb, statistika hraných skladeb a žebříčky používají společnou SQL podmínku pro přiřazené dokončené časové záznamy a přiřazené clip-only záznamy. Kandidátní nepřiřazený úsek může mít trvalé ID. Archivované audio a existující vícestopé historické vazby zachovávají stávající čtecí pravidla. Čtení playlistu resolveuje původní typ odkazu. U neuzavřeného úseku je pro playlist použitelný jen platný mono klip. Když žádný zdroj není dostupný, položka i uložené snapshoty zůstanou v DB a aktuální serverová odpověď nedá URL, kterou by bylo možné předat výběru offline kopie. Správa místní cache používá původní mechanismus. [Predikát](../../../php/inc/vz2_core.php) · [Playlisty](../../../php/inc/vz2_playlists.php) · [Žebříčky](../../../php/inc/vz2_best_takes.php)
+
+### Finální migrace a soubory
+
+Finální [migrace 016](../../migrations/016_vz2_play_identity.sql) je součástí úplného balíčku. DDL a doplnění dat jsou oddělené. Migrace nemění staré řádky, playlistové odkazy ani žebříčky. Jedinečnost začátku nahrazuje předchozí složený unikátní klíč. Opakování samotného SQL doplnění dat je bezpečné pod novým schématem. Diagnostika uvádí zvlášť inventář začátků a chybějící identity. Skryté uložené položky žebříčku jsou stav, který se vypisuje k ověření, nikoliv chyba integrity.
+
+| Oblast | Změněné soubory |
+| --- | --- |
+| Migrace a nasazení | `_pomocne/migrations/016_vz2_play_identity.sql`, `_pomocne/sql/seznam-zahrani-kontrola.sql`, `_pomocne/tools/vz2_preflight.php`, `_pomocne/tools/vz2_release.js`, `_pomocne/deploy/current/README.cs.md` |
+| Mazání, synchronizace a přesuny | `php/inc/vz2_storage.php`, `php/inc/vz2_timestamp_intervals.php`, `php/inc/vz2_core.php`, `php/inc/vz2_history.php` |
+| Kompatibilita | `php/inc/vz2_catalog.php`, `php/inc/vz2_overview.php`, `php/inc/vz2_best_takes.php`, `php/inc/vz2_playlists.php`, `js/vz2-history.js` |
+| Testy | `_pomocne/tests/vz2_play_identity*.integration.js`, `_pomocne/tests/vz2_history.integration.js`, `_pomocne/tests/vz2_history_contract.test.js`, `_pomocne/tests/vz2_timestamp_intervals.integration.js`, `_pomocne/tests/vz2_integration.test.js`, `_pomocne/tests/legacy_retirement.test.js` |
+| Dokumentace | `_pomocne/docs/vz2/seznam-zahrani-etapa-2.md` |
+
+### Koordinované nasazení a obnova
+
+1. **Příprava.** Vytvořit plný balíček pro zvolený commit přes `_pomocne/tools/vz2_release.js`. Na obou webech uchovat jejich stávající `config.php`, původní konfiguraci VZ2, manifest a obnovitelnou kopii aktuálních aplikačních souborů. Připravit konzistentní dump DB a ověřit obnovu do oddělené DB. Připravit odpovídající zálohu fyzického úložiště a zkontrolovat případné starší nedokončené operace. Před změnami schématu musí být známý postup návratu na původní verzi obou webů.
+2. **Údržba.** Zastavit zápisy a rozběhnuté operace současně v Alfě, Betě i jiných připojených nástrojích. Nahrát verzi ochrany mazání nejpozději před znovuzpřístupněním jakýchkoli zápisů. Oba weby zůstanou odstavené až do bodu 8. Před migrací pod odstávkou pořídit finální zálohu.
+3. **Výchozí kontrola.** Spustit dodané čtecí SQL. Ověřit název DB, verzi, `SHOW CREATE TABLE`, FK a CHECK. Uložit všechny kontrolní otisky, pozice žebříčků a počty obsazených buněk spolu s dumpem. Pokud zůstala nedokončená operace nebo je v datech neplatný pár, duplicitní začátek či neodpovídající tvar, práci přerušit a nejdřív řešit konkrétní zjištění.
+4. **Migrace.** Ve zvolené schválené databázi spustit `016_vz2_play_identity.sql` jednou a bez `--force`. Pokud selže `ALTER`, ověřit stav přes `SHOW CREATE TABLE` a neprovádět datovou část naslepo. Pokud je nový tvar celý zavedený a selhala část doplnění, pod odstávkou opakovat pouze blok od `START TRANSACTION`. Implicitní commit DDL znemožňuje návrat celého přechodu obyčejným `ROLLBACK`.
+5. **Kontrola dat.** Spustit čtecí diagnostiku znovu. Potvrdit nulový počet chybějících identit a zachování všech starých ID, otisků a pozic. Porovnat skutečný počet přidaných řádků s nově uloženou diagnostikou. Všechny otevřené nepřiřazené položky mají zůstat mimo počty Matice. Při nesouladu zůstat v údržbě.
+6. **Kód.** Nasadit stejný kompatibilní balíček do Alfy i Bety a zachovat jejich rozdílné lokální konfigurace. Starý kód nesmí zapisovat proti 016. Do té doby neobnovovat staré formuláře ani souborové operace.
+7. **Ověření.** Na obou instalacích provést čtecí preflight. Ověřit přihlášení, Matici a počty buněk, staré playlisty obou typů, žebříčky, Looper, Mixér a čtení souboru. Zapisující životní cyklus a úplné mazání ověřit na oddělené DB. Při problému s kódem neobnovovat zápisy, dokud obě instalace používají kompatibilní verzi a neprojdou kontrolou.
+8. **Obnovení provozu.** Obnovit přístup a zápisy po schválení kontrol. Pokud je nutný návrat před jejich obnovením, obnovit databázi ze schváleného předmigračního dumpu, zkontrolovat otisky, obnovit obě původní verze a ověřit úložiště. Při návratu po přijetí nových zápisů nejprve uložit nový stav a rozhodnout, jak zachovat nová uživatelská data.
+
+Migrace na hostingu i vlastní nasazení vyžadují samostatné schválení.
+
+### Ověření a omezení
+
+| Ověření | Výsledek |
+| --- | --- |
+| Aplikační integrace | 204 kontrol obecné sady prošlo na izolované MariaDB 11.4.12 s PHP 8.1.2 a také s PHP 8.4.28. Kontrolují oprávnění, známé souborové operace, historii, timestampy, úseky a další produkční cesty nad testovacími daty. |
+| Migrace a nové chování | 25 kontrol sady `play-migration` prošlo v obou verzích PHP. Zahrnuje zamítnutí duplicitního začátku ve starém schématu, shodu starých záznamů a jejich vazeb, opakování datové části, změny identity, oddělené operace mazání, pořadí skrytých položek, čekající mazání, konkurenční požadavky a ochranu skutečného vlastníka hranice. |
+| Obnova | Testovací dump předmigrační databáze byl obnoven pod jiným názvem. DDL a čtecí kontroly včetně otisků a pozic byly shodné. Na obnovené kopii prošla migrace 016 i pomigrační čtecí kontrola. |
+| Cílené sady | Playlistová zahrání 20, timestamp intervaly 22, historie 22, kompaktní přehled 25, Hraní 18 a Nejlepší zahrání včetně Chromium 23 kontrol prošlo. Sedm jednotkových a kontraktních souborů prošlo včetně kontroly úplného balíčku a 28 kontrol úložiště. |
+| Prohlížečové regrese výchozího stavu | Rozšířený Chromium test Matice `vz2_history.browser.js` se zastavil na již existující kontrole geometrie. `vz2_delete_link.browser.js` se zastavil při čekání na tlačítko časových značek. Oba problémy byly reprodukovány na referenčním commitu `4c07884` se stejným Chromium. Serverové scénáře obou operací prošly. |
+| Provozní ověření | Počty skutečné DB pocházejí z uživatelem poskytnuté předmigrační diagnostiky. Izolované testy používaly syntetická data. Aktuální výsledky hostingu po migraci, existence fyzických nahrávek a koordinace Alfy a Bety budou ověřeny v samostatně schváleném nasazení. |
+
+Dokončený krok 2A.2 je připravený ke kontrole. Krok 2B čeká na schválení.

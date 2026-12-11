@@ -137,6 +137,29 @@ function vz2_upload(array $in,array $files): array {
     return vz2_run_operation($operation);
 }
 
+function vz2_has_play_references(mysqli $db, string $type, int $id): bool {
+    $sources = 'FROM vz2_rehearsal_plays p
+        LEFT JOIN vz2_timestamps st ON st.id=p.start_timestamp_id
+        LEFT JOIN vz2_timestamps et ON et.id=p.end_timestamp_id';
+    if ($type === 'recording') {
+        return (bool)vz2_rows($db, "SELECT p.id $sources
+            WHERE ? IN (p.source_recording_id,p.clip_recording_id,st.recording_id,et.recording_id) LIMIT 1", [$id]);
+    }
+    return (bool)vz2_rows($db, "SELECT p.id $sources
+        LEFT JOIN vz2_recordings sr ON sr.id=p.source_recording_id
+        LEFT JOIN vz2_recordings cr ON cr.id=p.clip_recording_id
+        LEFT JOIN vz2_recordings br1 ON br1.id=st.recording_id
+        LEFT JOIN vz2_recordings br2 ON br2.id=et.recording_id
+        WHERE ? IN (p.rehearsal_collection_id,p.song_collection_id,
+            sr.collection_id,cr.collection_id,br1.collection_id,br2.collection_id) LIMIT 1", [$id]);
+}
+
+function vz2_assert_play_removal_allowed(mysqli $db, string $type, int $id): void {
+    if (vz2_has_play_references($db, $type, $id)) {
+        throw new Vz2Error('Položka je propojená s historií. Můžete odstranit pouze audio jednotlivých nahrávek a zachovat zápis.', 409);
+    }
+}
+
 function vz2_remove(array $in): array {
     $key=vz2_key($in['request_key']??null);$action=$in['action']??'';$id=vz2_id($in['id']??null);
     $map=['remove_audio'=>'recording','remove_attachment'=>'attachment','delete_recording'=>'recording','delete_collection'=>'collection'];
@@ -149,9 +172,11 @@ function vz2_remove(array $in): array {
             if($c['kind']!=='song')return false;
             $count=(int)vz2_one($db,'SELECT COUNT(*) n FROM vz2_rehearsal_plays WHERE song_collection_id=?',[$id])['n'];
             $count+=(int)vz2_one($db,'SELECT COUNT(*) n FROM vz2_timestamps WHERE song_collection_id=?',[$id])['n'];
-            if(!$count)return false;
+            if(!$count && !vz2_has_play_references($db,'collection',$id))return false;
             if(!auth_is_admin())throw new Vz2Error('Archivaci skladby smí provést jen admin.',403);
             vz2_revision($c,$in['revision']??null);
+            if($c['lifecycle']==='deleting')throw new Vz2Error('Položka má rozpracovanou operaci.',409);
+            vz2_idle($db,'collection',$id);
             if(($in['confirm']??null)!==$c['title'])throw new Vz2Error('Potvrďte název mazané položky.');
             vz2_query($db,"UPDATE vz2_collections SET lifecycle='archived',revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?",[vz2_actor(),$id]);
             vz2_query($db,"UPDATE vz2_collection_orders SET revision=revision+1 WHERE kind='song'");
@@ -172,8 +197,7 @@ function vz2_remove(array $in): array {
         if($action==='delete_collection'){
             if(!auth_is_admin())throw new Vz2Error('Úplné smazání celé skladby nebo zkoušky smí provést jen admin.',403);
         }else vz2_permission('delete_file',(int)$r['created_by']);
-        if($action==='delete_recording' && vz2_rows($db,'SELECT id FROM vz2_rehearsal_plays WHERE source_recording_id=? OR clip_recording_id=? LIMIT 1',[$id,$id]))
-            throw new Vz2Error('Nahrávka je propojená s historií. Můžete odstranit audio a zachovat zápis.',409);
+        if($full)vz2_assert_play_removal_allowed($db,$type,$id);
         $confirmTitle=$r['title'];
         if($confirmTitle==='' && $type==='recording')$confirmTitle=vz2_one($db,'SELECT original_name FROM vz2_audio_files WHERE recording_id=? ORDER BY sort_order,id LIMIT 1',[$id])['original_name'];
         if($confirmTitle==='' && $type==='attachment')$confirmTitle=$r['original_name'];
@@ -217,6 +241,16 @@ function vz2_run_operation(int $id): array {
     try{
         $op=vz2_one($db,'SELECT * FROM vz2_file_operations WHERE id=?',[$id]);
         if($op['state']==='completed')return ['id'=>(int)$op['target_id'],'operation_id'=>$id,'completed'=>true];
+        if(in_array($op['action'],['delete_collection','delete_recording'],true)){
+            // Retry can reach a reservation made by an older application version.
+            vz2_write(function(mysqli $db)use($op):void{
+                $type=$op['target_type'];$target=(int)$op['target_id'];
+                $table=$type==='collection'?'vz2_collections':'vz2_recordings';
+                $row=vz2_one($db,"SELECT lifecycle FROM $table WHERE id=? FOR UPDATE",[$target]);
+                vz2_assert_play_removal_allowed($db,$type,$target);
+                if($row['lifecycle']!=='deleting')throw new Vz2Error('Rezervace úplného smazání již neplatí.',409);
+            });
+        }
         vz2_query($db,"UPDATE vz2_file_operations SET state='running',error_code=NULL,updated_at=UTC_TIMESTAMP() WHERE id=?",[$id]);
         if($op['action']==='replace_audio')return vz2_run_audio_replacement($db,$op);
         $upload=str_starts_with($op['action'],'upload_');

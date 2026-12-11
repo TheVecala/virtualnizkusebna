@@ -26,6 +26,14 @@ a nahrávky se touto migrací nemění.
 
 Po migraci 014 proveďte jednou `2_migrace/015_vz2_playlist_plays.sql`.
 Přidává stabilní vazbu položek playlistu na zahrání v matici, úseky a výstřižky.
+
+Tento balíček vyžaduje `2_migrace/016_vz2_play_identity.sql`. Alfa a Beta
+sdílejí databázi, proto aktualizujte obě instalace v jednom okně údržby se
+zastavenými zápisy. Před DDL vytvořte obnovitelnou zálohu a uložte výstup
+`2_migrace/seznam-zahrani-kontrola.sql`. Stejné kontroly opakujte po migraci.
+Kompatibilní balíček musí být na obou webech před obnovením zápisů. Postup
+kontrol, nasazení a obnovy je v `2_migrace/seznam-zahrani-etapa-2.md`
+v části 2A.2.
 Existující playlisty a nahrávky zachovává.
 
 ## Jednorázový přechod Mapy skladby na schéma 2

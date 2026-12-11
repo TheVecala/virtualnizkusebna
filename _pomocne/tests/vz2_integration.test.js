@@ -10,6 +10,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const php = process.env.PHP_BIN;
 const dbPort = Number(process.env.VZ2_TEST_DB_PORT);
 const vz2TableCount = 19;
+const playMigrationSuite = process.env.VZ2_TEST_SUITE === 'play-migration';
 assert(php && Number.isInteger(dbPort) && dbPort > 1024 && dbPort < 65536 && dbPort !== 3306, 'Set PHP_BIN and dedicated VZ2_TEST_DB_PORT');
 const root = path.resolve(__dirname, '..', '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vz2-integration-'));
@@ -40,10 +41,18 @@ $command=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
 if($command['action']==='init'){
  $db->query('CREATE DATABASE ${database} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$db->select_db('${database}');
  $db->query("SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION,NO_ZERO_DATE'");
- foreach(['001_personal_accounts.sql','002_vz2.sql','003_vz2_discussion_body.sql','004_vz2_song_map.sql','005_vz2_rehearsal_history.sql','006_vz2_rehearsal_starts.sql','007_login_usernames.sql','008_login_usernames_finalize.sql','009_timestamp_intervals.sql','010_vz2_song_details.sql','011_vz2_audio_replacement.sql','012_vz2_best_takes.sql','013_vz2_best_take_song_orders.sql','014_vz2_playlists.sql','015_vz2_playlist_plays.sql'] as $file){$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations') + '/')}.$file));do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());}
+ foreach(['001_personal_accounts.sql','002_vz2.sql','003_vz2_discussion_body.sql','004_vz2_song_map.sql','005_vz2_rehearsal_history.sql','006_vz2_rehearsal_starts.sql','007_login_usernames.sql','008_login_usernames_finalize.sql','009_timestamp_intervals.sql','010_vz2_song_details.sql','011_vz2_audio_replacement.sql','012_vz2_best_takes.sql','013_vz2_best_take_song_orders.sql','014_vz2_playlists.sql','015_vz2_playlist_plays.sql'${playMigrationSuite ? '' : ",'016_vz2_play_identity.sql'"}] as $file){$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations') + '/')}.$file));do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());}
  foreach([['Admin','admin','admin-test'],['Alice','muzikant','alice-test'],['Bob','muzikant','bob-test']] as $u){$s=$db->prepare('INSERT INTO users(username,name,role,password_hash) VALUES (?,?,?,?)');$s->execute([strtolower($u[0]),$u[0],$u[1],password_hash($u[2],PASSWORD_DEFAULT)]);}
  $s=$db->prepare('UPDATE auth_settings SET guest_enabled=1,guest_password_hash=? WHERE id=1');$s->execute([password_hash('guest-test',PASSWORD_DEFAULT)]);
  echo json_encode(['version'=>$db->server_info,'mode'=>$db->query('SELECT @@SESSION.sql_mode')->fetch_row()[0]]);
+}elseif(in_array($command['action'],['migrate_plays','backfill_plays'],true)){
+ $db->select_db('${database}');$sql=file_get_contents(${phpString(path.join(web, 'migrations', '016_vz2_play_identity.sql'))});
+ if($command['action']==='backfill_plays')$sql=substr($sql,strpos($sql,'START TRANSACTION;'));
+ try{
+  $db->multi_query($sql);$inserted=null;
+  do{if($r=$db->store_result()){if($row=$r->fetch_assoc())$inserted=$row['inserted_plays']??$inserted;$r->free();}}while($db->more_results()&&$db->next_result());
+  echo json_encode(['inserted'=>$inserted===null?null:(int)$inserted]);
+ }catch(mysqli_sql_exception $e){echo json_encode(['code'=>$e->getCode(),'error'=>$e->getMessage()]);}
 }elseif($command['action']==='migrate_song_details'){
  $db->select_db('${database}');$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations', '010_vz2_song_details.sql'))}));
  do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());echo '{}';
@@ -122,6 +131,9 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
     try {
         console.log('TEMP ' + temp);
         const init = dbAction('init'); created = true; console.log('MariaDB ' + init.version);
+        if (playMigrationSuite) {
+            require('./vz2_play_identity_migration.integration')({ db, dbAction, check });
+        }
         check(db("SHOW TABLES LIKE 'vz2_%'").length === vz2TableCount, `migrations create ${vz2TableCount} VZ2 tables`);
         const requiredModes = ['STRICT_TRANS_TABLES','ERROR_FOR_DIVISION_BY_ZERO','NO_ENGINE_SUBSTITUTION'];
         const hasRequiredModes = mode => requiredModes.every(m => mode.split(',').includes(m));
@@ -255,6 +267,10 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             check((await request(clients.anon, 'maintenance.html')).status === 200, 'maintenance target exists');
         } finally { write(entryPath, normalEntry); }
         check((await request(clients.admin, 'index.php?v=2')).status === 200, 'application resumes after maintenance switch is disabled');
+        if (playMigrationSuite || process.env.VZ2_TEST_SUITE === 'play-identity') {
+            await require('./vz2_play_identity.integration')({ clients, request, good, upload, wav, db, check, media });
+            console.log('PASS stable play identity suite: ' + checks + ' checks'); return;
+        }
         if (process.env.VZ2_TEST_SUITE === 'file-browser') {
             await require('./vz2_file_browser.integration')({ base, clients, request, good, upload, wav, db, check, media, root });
             console.log('PASS file browser suite: ' + checks + ' checks'); return;

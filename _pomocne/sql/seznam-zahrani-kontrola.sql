@@ -1,4 +1,4 @@
--- Kontroly před a po navržené migraci 016. Skript pouze čte.
+-- Kontroly před a po migraci 016. Skript pouze čte.
 -- Připojte se účtem pro čtení ke zvolené schválené databázi.
 -- Kontrolní součty exportujte do chráněného úložiště pro porovnání dle dokumentace.
 
@@ -81,8 +81,7 @@ WHERE h.id IS NULL
     ))
 ORDER BY p.id;
 
--- Rozsah dat, která má migrace doplnit. Po migraci očekáváme prázdný výsledek.
--- Před migrací samostatně posuďte uzavřené přiřazené začátky, které přibudou do statistik.
+-- Inventář všech explicitních začátků. Výsledek nemusí být prázdný ani po migraci.
 SELECT c.kind AS collection_kind, c.lifecycle AS collection_state,
        r.kind AS recording_kind, r.lifecycle AS recording_state,
        st.song_collection_id IS NOT NULL AS assigned,
@@ -96,6 +95,8 @@ WHERE st.kind='song_start'
 GROUP BY c.kind, c.lifecycle, r.kind, r.lifecycle, assigned, complete
 ORDER BY c.kind, c.lifecycle, r.kind, r.lifecycle, assigned, complete;
 
+-- Chybějící identity. Po migraci musí být tento výsledek prázdný.
+-- Před migrací posuďte uzavřené přiřazené začátky, které přibudou do statistik.
 SELECT r.kind AS recording_kind, st.song_collection_id IS NOT NULL AS assigned,
        et.id IS NOT NULL AS complete, COUNT(*) AS missing_plays
 FROM vz2_timestamps st
@@ -173,12 +174,16 @@ FROM vz2_playlist_items
 GROUP BY item_kind, has_recording, has_play
 ORDER BY item_kind, has_recording, has_play;
 
--- Dosavadní případné nesoulady žebříčku mají zůstat dohledatelné.
-SELECT i.list_id, i.play_id
+-- Skryté uložené pozice jsou po nasazení povolené. Zahrání se vrátí po obnovení
+-- přiřazení a úplnosti. Porovnejte pozice před migrací a po ní.
+SELECT i.list_id, i.play_id, i.position,
+       CASE WHEN NOT (l.song_collection_id <=> p.song_collection_id) THEN 'different_song_or_unassigned'
+            ELSE 'open_interval' END AS hidden_reason
 FROM vz2_best_take_items i
 JOIN vz2_best_take_lists l ON l.id=i.list_id
 JOIN vz2_rehearsal_plays p ON p.id=i.play_id
 WHERE NOT (l.song_collection_id <=> p.song_collection_id)
+    OR (p.start_timestamp_id IS NOT NULL AND p.end_timestamp_id IS NULL)
 ORDER BY i.list_id, i.play_id;
 
 -- Z každého předmigračního ID musí po migraci zůstat stejný otisk.
