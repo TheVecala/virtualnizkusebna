@@ -420,3 +420,59 @@ Velký seznam měl při lokálním použití gzip velikost 90 821 bajtů. Endpoi
 Spuštění cílené sady využívá `PHP_BIN` a vyhrazený lokální `VZ2_TEST_DB_PORT` mimo produkční port. Testy vytvoří a odstraní vlastní databázi. Konfiguraci i data pro měření drží v dočasné testovací kopii. Není zapotřebí testovací stránka.
 
 Před nasazením závisí čtení na dokončené migraci 016 a kontrolách popsaných v etapě 2A.2. Zkoušky výkonu pracovaly se syntetickými lokálními daty, takže latenci hostingu a jeho HTTP kompresi je potřeba ověřit zvlášť. Komponenta 2C může nad jednou odpovědí přepínat seskupení, filtrovat, vyhledávat a načítat detail na vyžádání. Playback, smyčky, časy v sekundách, stav rozbalení a uložení filtrů patří do klientských adaptérů a komponenty. [Integrační test](../../tests/vz2_plays.integration.js)
+
+## 2C Společná vizuální komponenta
+
+Etapa vychází z commitu `7538f01b24b57a6b4325d8cac53886e6159adfaa` na čisté větvi `work`. Komponenta spotřebovává stávající JSON v1. Oba pohledy sdílejí indexy `items` a `files` a zachovávají pořadí `groups.song`, `groups.rehearsal` i jejich `item_ids`. Normalizace textu umožňuje hledat bez ohledu na velikost písmen a diakritiku. Vyhledávají se popisky, aktuální názvy i snapshoty kolekcí a názvy obou souborových zdrojů. Vykreslení průběžně zachovává existující DOM nezměněných skupin a viditelných položek. [Model a filtry](../../../js/vz2-plays-model.js) · [Komponenta](../../../js/vz2-plays-list.js) · [Styly](../../../css/vz2-plays-list.css)
+
+### Zapojení a veřejné rozhraní
+
+Host vloží `css/themes.css` a `css/vz2-plays-list.css` a připraví prázdný kontejner. Pro offline dostupnost načte existující `vz2-cache.js` a `vz2-downloads.js` po nastavení `window.VZ2.cachePrefix`. Poté načte v pořadí `vz2-song-colors.js`, `vz2-plays-model.js` a `vz2-plays-list.js`. V přihlášeném hostiteli defaultní čtečka používá relativní adresu `php/ajax/vz2_plays.php`, `context` a pro detail i `id`. Host s jinou základní cestou předá `endpoint` nebo vlastní načítání.
+
+~~~js
+const list = Vz2PlaysList.create(container, {
+    context: 'playlists',
+    menuActions: [{ name: 'play', label: 'Poslechnout' }, { name: 'download' }],
+    onAction({ id, name, item, source, file, rule }) {
+        host.handleRecordingAction({ id, name, item, source, file, rule });
+    }
+});
+~~~
+
+| Volba | Význam |
+| --- | --- |
+| `context` | `recordings` (výchozí), `playlists`, `segments` nebo `matrix`. Musí odpovídat kontextu dodaných dat. |
+| `data`, `autoLoad`, `endpoint` | Dodaná odpověď v1, vypnutí automatického požadavku pomocí `false`, případně vlastní URL. |
+| `loadList({ context, signal })`, `loadDetail(id, { context, signal })` | Volitelné asynchronní čtečky se stejnou odpovědí v1. Použijí `AbortSignal`, pokud načítání podporuje zrušení. I odpovědi čteček bez zrušení se po nahrazení ignorují. |
+| `grouped`, `controls` | Zobrazení se skupinami a viditelnost jednotlivých ovladačů. Klíče `view`, `songs`, `available` a `search` skryje hodnota `false`. V kontextu Matice jsou výchozí všechny skryté a položky jsou ploché. |
+| `environment`, `preferenceKey`, `availableOnly` | Rozlišení prostředí a trvalého klíče pro hostitele, volitelný výchozí filtr dostupnosti. Prostředí se implicitně odvodí z `VZ2.cachePrefix`, klíč z kontextu. `availableOnly` je implicitně zapnuté pro Playlisty. |
+| `restrict(item)` | Omezí množinu položek před vykreslením, například na dvojici `song_id` a `rehearsal_id` v buňce Matice. |
+| `primaryAction`, `onAction` | Volitelný klíč hlavní akce. Callback přijme `{id, name, item, rule, source, file}`. Zdroj i soubor jsou objekty kontraktu nebo `null`. Akce se aktivuje jen při `allowed: true`. |
+| `menuActions` | Seřazené pole objektů `{ name, label, icon, visible, onAction }`. Povinný je název akce z API. `label` může být text nebo funkce nad daty akce. `icon` je textový symbol. `visible(payload)` může akci skrýt. `onAction` na akci má přednost před obecným callbackem. |
+| `downloads` | Volitelný adaptér se stejným rozhraním `watchFiles(files, element, callback)` jako `Vz2Downloads`. V běžném hostiteli se používá přímo existující správce zařízení. |
+
+Instance vrací `reload()`, `setData(payload)`, `configure(options)`, `setRestriction(predicate)`, `refreshAvailability()` a `destroy()`. `setData` nahradí projekci, zachová platná rozbalení skupin a zneplatní detail. `configure` mění volby za běhu. Při změně kontextu načte jeho data, pokud je host rovnou nepředá, a začne s novým stavem rozbalení. `refreshAvailability` obnoví přihlášení k verzím viditelných souborů bez výměny řádků. `destroy` zruší žádosti, odhlásí pozorování souborů, odstraní listenery mimo kořen instance i její DOM. Při neúspěšné aktualizaci se ponechá poslední úspěšně načtená projekce s možností opakovat požadavek.
+
+### Kontexty a budoucí adaptéry
+
+- **Nahrávky a index** předají `context: 'recordings'` a v callbacku připojí svůj přehrávač. Výchozí zobrazení zahrnuje i historii bez audia. Kontrakt rozlišuje časy původního úseku a časy zvoleného souboru.
+- **Playlisty** předají `context: 'playlists'` a přidají `play` do menu pro náhled. Hlavní akce s plus použije `add_to_playlist`. Host přidá položku podle `id` a kontextové informace z callbacku. Komponenta po callbacku ponechá DOM, rozbalení i pozici. Při nedokončeném originálu může zůstat dostupný náhled bez hlavní akce.
+- **Úseky** předají `context: 'segments'`. Hlavní akce preferuje `open_original` a předá `source.start_ms` editoru. Při chybějícím originálu je hlavní akcí `play` s dostupným klipem nebo celou nahrávkou. Adaptér editoru otevře tento zdroj a nastaví pozici bez automatického přehrávání.
+- **Matice** předá `context: 'matrix'` a `restrict: item => item.song_id === songId && item.rehearsal_id === rehearsalId`. Komponenta použije stejný řádek a detail v plochém seznamu. Stávající historie Matice zůstává zdrojem oddělených vícestopých vazeb.
+
+### Stav, vzhled a offline dostupnost
+
+Trvalý klíč `vz2:plays:v1:<prostředí>:<kontext>` nese pouze `view`, `songs` a `availableOnly`. Hodnoty se validují, odstraněné skladby se vyřadí při načtení katalogu a při chybě úložiště funguje stav v paměti. Dvě instance mohou záměrně číst stejné výchozí preference a dál mají vlastní stav. Pro rozdílné uložené preference hostitel předá odlišné `preferenceKey`. Rozbalení obou pohledů, detail, hledání a otevřené menu jsou pouze v paměti. Hledání automaticky zobrazí obsah nalezených skupin bez zápisu do jejich běžného stavu.
+
+Detail se načte při prvním rozbalení, po chybě se dá opakovat a zůstává čitelný i u historie bez audia. Obsah se vkládá jako text. Stavová tečka sleduje soubor hlavní akce nebo povoleného náhledu podle `id`, hashe a velikosti. Pozorování se sdílí mezi viditelnými řádky jedné instance s totožným souborem. Používá se `Vz2Downloads.watchFiles()` a existující IndexedDB. Tečka i hlavní tlačítko mají přístupný textový popis stavu. Soubor bez platné URL a povolené akce se stávajícím offline úložištěm neověřuje. [Správa zařízení](../../../js/vz2-downloads.js) · [Společné stavové styly](../../../css/themes.css)
+
+Společná paleta 24 přírodních odstínů používá dosavadní hash řetězce `song:<id>`. Větší paleta mění některé odstíny v režimu podle skladby. Úseky a seznam pro stejné ID vždy použijí společnou funkci. Ostatní režimy barev Úseků používají původní hodnoty. Potřebná závislost se načítá v `index.php` a `useky.php`. Ovladače používají textové symboly, aby zůstaly viditelné i bez ikonového fontu. [Paleta](../../../js/vz2-song-colors.js) · [Model Úseků](../../../js/vz2-segments-model.js)
+
+### Testovací prostředí a měření
+
+Náhled je uložený pod `_pomocne/tests/` mimo distribuované soubory. Pro lokální kontrolu servírovat kořen pracovní kopie přes HTTP a otevřít `/_pomocne/tests/vz2_plays_preview.html`. Volba kontextu a velké sady používá syntetická data ve tvaru kontraktu v1. Akce zapisují pouze do zobrazeného testovacího výstupu. [Náhled](../../tests/vz2_plays_preview.html) · [Testovací data](../../tests/vz2_plays_fixture.js) · [Automatizované ověření](../../tests/vz2_plays_list.browser.test.js)
+
+- Chromium ověřilo oba pohledy, varianty kontextů, pořadí, stav filtrů a rozbalení, oprávnění podle `allowed`, načítaný na vyžádání a opakovaný detail, opožděné odpovědi, přístupné ovladače a IndexedDB se správnou i chybnou verzí souboru. Vizuální kontrola proběhla při šířkách 1 100 a 350 px. Test prověřil, že dlouhý název nezpůsobí horizontální přesah.
+- Syntetická sada obsahovala 2 508 položek a při inicializaci vytvořila nula řádků. Po otevření první skupiny vzniklo 837 řádků, po hledání zůstal jeden. Ve dvou lokálních měřeních trvala inicializace přibližně 9–23 ms, otevření velké skupiny 27–48 ms a zúžení hledáním 4–5 ms. Měřil se synchronní běh JS a vytvoření DOM bez vykreslení prohlížečem a síťového času. Test nezaznamenal žádný požadavek na audio.
+- Čtecí regresní sada 2B prošla všemi 31 kontrolami na izolované MariaDB 11.4.12. Prošel test projekce Úseků a kontrola syntaxe PHP a JS. Plná HTTP regrese prošla všemi 204 kontrolami.
+- Tři dřívější prohlížečové neúspěchy jsou zaznamenány v [evidenci pro Dota](../../chyby-pro-dota.md). Novou komponentu zatím ověřil Chromium. Safari, skutečné rozmístění v hostitelských stránkách a reálná latence hostingu zůstávají k ověření v dalších schválených krocích.

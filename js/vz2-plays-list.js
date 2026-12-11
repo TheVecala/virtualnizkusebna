@@ -1,0 +1,590 @@
+(function (root) {
+    'use strict';
+    const M = root.Vz2PlaysModel;
+    const sourceLabels = { web: 'Ze sítě', offline: 'V zařízení', unavailable: 'Audio nedostupné' };
+    const reasons = {
+        deleted: 'Audio bylo odstraněno.', missing: 'Soubor v úložišti chybí.',
+        out_of_range: 'Začátek leží mimo dostupné audio.', unsafe_path: 'Soubor nelze bezpečně zpřístupnit.',
+        restricted: 'Soubor není zpřístupněn.', pending: 'Audio čeká na dokončení.', deleting: 'Audio se odstraňuje.',
+        no_file: 'Zvukový soubor není evidován.'
+    };
+    const actionLabels = { play: 'Přehrát', open_original: 'Otevřít originál', add_to_playlist: 'Přidat do playlistu',
+        keep_offline: 'Podržet v zařízení', download: 'Stáhnout soubor' };
+    function node(tag, className, value) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (value != null) element.textContent = value;
+        return element;
+    }
+    function button(label, fn, className, symbol) {
+        const element = node('button', className, label);
+        element.type = 'button';
+        if (symbol) {
+            element.textContent = symbol;
+            element.title = label;
+            element.setAttribute('aria-label', label);
+        }
+        element.addEventListener('click', fn);
+        return element;
+    }
+    function attr(element, key, value) {
+        element.setAttribute(key, String(value));
+    }
+    function badge(text, id, type) {
+        const element = node('span', 'vz2-plays-badge', text);
+        element.dataset.badge = type;
+        if (type === 'song') element.style.setProperty('--play-song-color', root.Vz2SongColors.song(id));
+        element.title = text;
+        return element;
+    }
+    async function request(endpoint, context, id, signal) {
+        const url = new URL(endpoint, document.baseURI);
+        url.searchParams.set('context', context);
+        if (id) url.searchParams.set('id', id);
+        const response = await fetch(url, { signal, credentials: 'same-origin' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const payload = await response.json();
+        if (!payload.ok || payload.version !== 1 || payload.context !== context) throw new Error('Neplatná odpověď');
+        return payload;
+    }
+    let instanceId = 0;
+    function create(host, options = {}) {
+        const prefix = 'vz2-plays-' + ++instanceId + '-';
+        const shell = node('section', 'vz2-plays');
+        shell.setAttribute('aria-label', 'Nahrávky');
+        const toolbar = node('div', 'vz2-plays-toolbar');
+        const notice = node('div', 'vz2-plays-notice');
+        notice.setAttribute('role', 'status');
+        const list = node('div', 'vz2-plays-groups');
+        shell.append(toolbar, notice, list);
+        host.append(shell);
+
+        let config, context, pref, data, index, listRequest, menu, destroyed = false;
+        let query = '';
+        const expanded = { song: new Set(), rehearsal: new Set() };
+        const openDetails = new Set();
+        const details = new Map();
+        const groups = new Map();
+        const watches = new Map();
+        const getKey = () => 'vz2:plays:v1:' + encodeURIComponent(config.environment ?? root.VZ2?.cachePrefix ?? 'default') + ':' + config.preferenceKey;
+        function readPreferences() {
+            try { return JSON.parse(root.localStorage.getItem(getKey())); } catch (_) { return null; }
+        }
+        function save() {
+            try { root.localStorage.setItem(getKey(), JSON.stringify(pref)); } catch (_) { /* Private or restricted storage. */ }
+        }
+        function status(message, retry) {
+            notice.textContent = message;
+            if (retry) notice.append(button('Zkusit znovu', retry));
+            notice.hidden = !message;
+        }
+        function closeMenu(focus = false) {
+            if (!menu) return;
+            menu.panel.hidden = true;
+            attr(menu.trigger, 'aria-expanded', false);
+            if (focus) menu.trigger.focus();
+            menu = null;
+        }
+        function clickOutside(event) {
+            if (menu && !menu.panel.contains(event.target) && !menu.trigger.contains(event.target)) closeMenu();
+        }
+        function escape(event) {
+            if (event.key === 'Escape' && menu) {
+                event.preventDefault();
+                closeMenu(true);
+            }
+        }
+        document.addEventListener('click', clickOutside);
+        shell.addEventListener('keydown', escape);
+
+        function buildToolbar() {
+            toolbar.replaceChildren();
+            const view = node('div', 'vz2-plays-views');
+            view.setAttribute('role', 'group');
+            view.setAttribute('aria-label', 'Seskupení nahrávek');
+            for (const [key, label] of [['song', 'Podle skladeb'], ['rehearsal', 'Podle zkoušek']]) {
+                const b = button(label, () => {
+                    if (pref.view === key) return;
+                    pref.view = key;
+                    save();
+                    syncToolbar();
+                    render();
+                });
+                b.dataset.view = key;
+                view.append(b);
+            }
+            const picker = node('details', 'vz2-plays-picker');
+            const choices = node('div', 'vz2-plays-choices');
+            picker.append(node('summary', '', '+ Skladba'), choices);
+            const filter = node('div', 'vz2-plays-filter');
+            const chips = node('div', 'vz2-plays-chips');
+            filter.append(chips, picker);
+            const available = node('label', 'vz2-plays-available', 'Pouze dostupné nahrávky');
+            const check = node('input');
+            check.type = 'checkbox';
+            available.prepend(check);
+            check.addEventListener('change', () => { pref.availableOnly = check.checked; save(); render(); });
+            const search = node('input', 'vz2-plays-search');
+            search.type = 'search';
+            search.placeholder = 'Hledat nahrávky';
+            attr(search, 'aria-label', 'Hledat nahrávky');
+            search.value = query;
+            search.addEventListener('input', () => { query = search.value; render(); });
+            search.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && query) { query = search.value = ''; render(); }
+            });
+            toolbar.append(view, filter, available, search);
+            const controls = config.controls || {};
+            view.hidden = controls.view === false || !config.grouped;
+            filter.hidden = controls.songs === false;
+            available.hidden = controls.available === false;
+            search.hidden = controls.search === false;
+
+            function changeSongs(ids) {
+                pref.songs = ids;
+                save();
+                syncToolbar();
+                render();
+            }
+            for (const song of data?.songs || []) {
+                const label = node('label');
+                const input = node('input');
+                input.type = 'checkbox';
+                input.value = song.id;
+                input.addEventListener('change', () => changeSongs(input.checked ? [...pref.songs, song.id]
+                    : pref.songs.filter(id => id !== song.id)));
+                label.append(input, node('span', '', song.title));
+                choices.append(label);
+            }
+            const clear = button('Vymazat filtr', () => { changeSongs([]); picker.querySelector('summary').focus(); });
+            choices.append(clear);
+            syncToolbar = () => {
+                for (const b of view.children) attr(b, 'aria-pressed', b.dataset.view === pref.view);
+                check.checked = pref.availableOnly;
+                for (const input of choices.querySelectorAll('input')) input.checked = pref.songs.includes(Number(input.value));
+                clear.hidden = !pref.songs.length;
+                picker.hidden = !data?.songs.length;
+                chips.replaceChildren();
+                for (const song of data?.songs || []) {
+                    if (!pref.songs.includes(song.id)) continue;
+                    const chip = button('Odebrat skladbu ' + song.title, () => {
+                        changeSongs(pref.songs.filter(id => id !== song.id));
+                        (chips.firstElementChild || picker.querySelector('summary')).focus();
+                    }, 'vz2-plays-chip');
+                    chip.textContent = song.title + ' ×';
+                    chip.style.setProperty('--play-song-color', root.Vz2SongColors.song(song.id));
+                    attr(chip, 'aria-label', 'Odebrat skladbu ' + song.title);
+                    chips.append(chip);
+                }
+            };
+            syncToolbar();
+        }
+        let syncToolbar = () => {};
+
+        function dotText(dot, source) {
+            dot.parentNode.dataset.deviceSource = source;
+            dot.setAttribute('aria-label', sourceLabels[source]);
+            dot.title = sourceLabels[source];
+            const control = dot.closest('button');
+            if (control) attr(control, 'aria-description', sourceLabels[source]);
+        }
+        function watchFile(file, dot) {
+            if (!file?.url) {
+                dotText(dot, 'unavailable');
+                return () => {};
+            }
+            const key = file.id + ':' + file.sha256;
+            let watch = watches.get(key);
+            if (!watch) {
+                const anchor = node('span', 'vz2-plays-watch');
+                anchor.hidden = true;
+                shell.append(anchor);
+                watch = { dots: new Set(), source: 'web', anchor };
+                watches.set(key, watch);
+                watch.resubscribe = () => {
+                    watch.stop = (config.downloads ?? root.Vz2Downloads)?.watchFiles([file], anchor, source => {
+                        watch.source = source;
+                        for (const other of watch.dots) dotText(other, source);
+                    });
+                };
+                watch.resubscribe();
+            }
+            watch.dots.add(dot);
+            dotText(dot, watch.source);
+            return () => {
+                watch.dots.delete(dot);
+                if (!watch.dots.size) {
+                    watch.stop?.();
+                    watch.anchor.remove();
+                    watches.delete(key);
+                }
+            };
+        }
+
+        function showDetail(id, panel) {
+            panel.replaceChildren();
+            const entry = details.get(id);
+            if (!entry || entry.pending) {
+                panel.append(node('div', '', 'Načítám detail…'));
+                return;
+            }
+            if (entry.error) {
+                panel.append(node('span', '', 'Detail se nepodařilo načíst. '),
+                    button('Zkusit znovu', () => loadDetail(id)));
+                return;
+            }
+            const { item, detail } = entry.data;
+            if (item.range.start_ms != null) panel.append(node('div', '', M.time(item.range.start_ms) + ' – '
+                + (item.range.end_ms == null ? '?' : M.time(item.range.end_ms))));
+            for (const [key, title] of [['original', 'Původní nahrávka'], ['clip', 'Výstřižek'], ['recording', 'Nahrávka']]) {
+                const recording = detail.recordings[key];
+                const reason = reasons[item.sources[key]?.state];
+                if (!recording && !reason) continue;
+                const line = node('div', 'vz2-plays-description');
+                line.append(node('strong', '', title + (recording?.title ? ' · ' + recording.title : '')));
+                if (recording?.summary) line.append(node('div', '', recording.summary));
+                if (reason) line.append(node('div', '', reason));
+                panel.append(line);
+            }
+            if (detail.notes.length) {
+                const notes = node('ul');
+                for (const note of detail.notes) {
+                    const li = node('li', '', [M.time(note.time_ms), note.body].filter(Boolean).join(' · '));
+                    if (note.note_text) li.append(node('div', '', note.note_text));
+                    notes.append(li);
+                }
+                panel.append(notes);
+            }
+            if (!panel.childNodes.length) panel.append(node('div', '', 'Další informace nejsou k dispozici.'));
+        }
+        function updateDetail(id) {
+            for (const group of groups.values()) {
+                const row = group.rows.get(id);
+                if (row && openDetails.has(id)) showDetail(id, row.panel);
+            }
+        }
+        async function loadDetail(id) {
+            if (details.get(id)?.pending) return;
+            const controller = new AbortController();
+            const entry = { pending: true, controller };
+            details.set(id, entry);
+            updateDetail(id);
+            try {
+                const load = config.loadDetail || ((key, args) => request(config.endpoint, args.context, key, args.signal));
+                const payload = await load(id, { context, signal: controller.signal });
+                if (details.get(id) !== entry || destroyed) return;
+                if (payload?.version !== 1 || payload.context !== context || payload.item?.id !== id || !payload.detail) {
+                    throw new Error('Neplatný detail');
+                }
+                details.set(id, { data: payload });
+            } catch (_) {
+                if (details.get(id) !== entry || destroyed) return;
+                details.set(id, { error: true });
+            }
+            updateDetail(id);
+        }
+
+        function makeRow(item) {
+            const full = item.kind === 'rehearsal_recording';
+            const row = node('li', 'vz2-plays-row');
+            row.dataset.item = item.id;
+            row.classList.toggle('is-full', full);
+            row.classList.toggle('is-unavailable', !item.available);
+            const line = node('div', 'vz2-plays-line');
+            const panel = node('div', 'vz2-plays-detail');
+            panel.id = prefix + 'detail-' + item.id;
+            panel.hidden = !openDetails.has(item.id);
+            row.append(line, panel);
+
+            const primary = M.main(data, item, context, config.primaryAction);
+            const main = config.onAction && primary ? button('', () => config.onAction(primary), 'vz2-plays-main')
+                : node('div', 'vz2-plays-main');
+            const dotHost = node('span', 'vz2-plays-dot-host');
+            const dot = node('span', 'device-audio-dot');
+            dot.setAttribute('role', 'img');
+            dotHost.append(dot);
+            const copy = node('span', 'vz2-plays-copy');
+            const top = node('span', 'vz2-plays-top');
+            const tech = M.technical(item);
+            if (full) {
+                const mark = node('span', '', '♫');
+                mark.setAttribute('aria-hidden', 'true');
+                top.append(mark, node('span', 'vz2-plays-label', tech || 'Celá nahrávka zkoušky'));
+            } else {
+                top.append(pref.view === 'song'
+                    ? badge(item.rehearsal_title || 'Bez zkoušky', null, item.rehearsal_id ? 'rehearsal' : 'neutral')
+                    : badge(item.song_title || 'Nepřiřazeno', item.song_id, item.song_id ? 'song' : 'neutral'));
+                const label = node('span', 'vz2-plays-label', item.label || '…');
+                if (!item.label) label.title = 'Bez popisku';
+                top.append(label);
+            }
+            copy.append(top);
+            if (!full) copy.append(node('small', 'vz2-plays-technical', tech));
+            main.append(dotHost, copy);
+            if (primary?.name === 'add_to_playlist' && config.onAction) {
+                const plus = node('span', 'vz2-plays-plus', '+');
+                plus.setAttribute('aria-hidden', 'true');
+                main.append(plus);
+            }
+            if (main.tagName === 'BUTTON') {
+                attr(main, 'aria-label', (actionLabels[primary.name] || primary.name) + ' · '
+                    + [item.song_title, item.rehearsal_title, item.label, item.technical.file_name].filter(Boolean).join(' · '));
+            }
+            line.append(main);
+            const preview = M.action(data, item, 'play');
+            const unwatch = watchFile(primary?.file?.url ? primary.file : preview?.file, dot);
+
+            if (!full && item.has_detail && item.actions.detail?.allowed) {
+                const toggle = button('Detail zahrání', () => {
+                    const open = !openDetails.has(item.id);
+                    if (open) openDetails.add(item.id); else openDetails.delete(item.id);
+                    panel.hidden = !open;
+                    attr(toggle, 'aria-expanded', open);
+                    toggle.textContent = open ? '⌃' : '⌄';
+                    if (open) {
+                        showDetail(item.id, panel);
+                        if (!details.has(item.id)) loadDetail(item.id);
+                    }
+                }, 'vz2-plays-icon', '⌄');
+                attr(toggle, 'aria-controls', panel.id);
+                attr(toggle, 'aria-expanded', !panel.hidden);
+                line.append(toggle);
+                toggle.textContent = panel.hidden ? '⌄' : '⌃';
+                if (!panel.hidden) showDetail(item.id, panel);
+            }
+            const actions = (config.menuActions || []).map(spec => {
+                const payload = M.action(data, item, spec.name);
+                if (!payload || (!spec.onAction && !config.onAction) || spec.visible?.(payload) === false) return null;
+                const title = typeof spec.label === 'function' ? spec.label(payload) : spec.label;
+                const download = payload.rule.scope === 'clip_file' ? 'Stáhnout výstřižek' : 'Stáhnout celý soubor';
+                return button([spec.icon, title || (spec.name === 'download' ? download : actionLabels[spec.name] || spec.name)]
+                    .filter(Boolean).join(' '), () => {
+                    closeMenu(true);
+                    (spec.onAction || config.onAction)(payload);
+                });
+            }).filter(Boolean);
+            if (actions.length) {
+                const pop = node('div', 'vz2-plays-menu');
+                pop.id = prefix + 'actions-' + item.id;
+                pop.hidden = true;
+                const trigger = button('Akce nahrávky', () => {
+                    const reopen = menu?.trigger !== trigger;
+                    closeMenu();
+                    if (reopen) {
+                        pop.hidden = false;
+                        attr(trigger, 'aria-expanded', true);
+                        menu = { trigger, panel: pop };
+                        actions[0].focus();
+                    }
+                }, 'vz2-plays-icon', '⋮');
+                attr(trigger, 'aria-expanded', false);
+                attr(trigger, 'aria-controls', pop.id);
+                pop.append(...actions);
+                line.append(trigger, pop);
+            }
+            return { row, panel, unwatch };
+        }
+
+        function orderChildren(parent, children) {
+            let next = parent.firstElementChild;
+            for (const child of children) {
+                if (child === next) next = next.nextElementSibling;
+                else parent.insertBefore(child, next);
+            }
+        }
+        function removeRow(group, id) {
+            const row = group.rows.get(id);
+            if (row.row.contains(menu?.trigger)) closeMenu();
+            row.unwatch();
+            row.row.remove();
+            group.rows.delete(id);
+        }
+        function removeGroup(id) {
+            const group = groups.get(id);
+            for (const key of group.rows.keys()) removeRow(group, key);
+            group.section.remove();
+            groups.delete(id);
+        }
+        function makeGroup(group, flat) {
+            const section = node('section', 'vz2-plays-group');
+            const ul = node('ul', 'vz2-plays-rows');
+            ul.id = prefix + group.id;
+            let toggle;
+            if (!flat) {
+                const heading = node('h3');
+                toggle = button(group.title, () => {
+                    if (M.normalize(query)) return;
+                    const set = expanded[pref.view];
+                    if (set.has(group.id)) set.delete(group.id); else set.add(group.id);
+                    render();
+                }, 'vz2-plays-group-toggle');
+                attr(toggle, 'aria-label', group.title);
+                attr(toggle, 'aria-controls', ul.id);
+                heading.append(toggle);
+                section.append(heading);
+            }
+            section.append(ul);
+            return { section, toggle, ul, rows: new Map() };
+        }
+        function render() {
+            if (!data) return;
+            const flat = !config.grouped;
+            const searching = Boolean(M.normalize(query));
+            let model = M.groups(data, index, { ...pref, query }, config.restrict);
+            if (flat && model.length) model = [{ id: 'flat', item_ids: model.flatMap(group => group.item_ids) }];
+            const wanted = new Set(model.map(group => group.id));
+            for (const id of groups.keys()) if (!wanted.has(id)) removeGroup(id);
+            const sections = [];
+            for (const group of model) {
+                let current = groups.get(group.id);
+                if (!current) {
+                    current = makeGroup(group, flat);
+                    groups.set(group.id, current);
+                    list.append(current.section);
+                }
+                const open = flat || searching || expanded[pref.view].has(group.id);
+                if (current.toggle) {
+                    attr(current.toggle, 'aria-expanded', open);
+                    attr(current.toggle, 'aria-disabled', searching);
+                }
+                current.ul.hidden = !open;
+                const visible = open ? group.item_ids : [];
+                const ids = new Set(visible);
+                for (const id of current.rows.keys()) if (!ids.has(id)) removeRow(current, id);
+                const rows = [];
+                for (const id of visible) {
+                    if (!current.rows.has(id)) current.rows.set(id, makeRow(data.items[id]));
+                    rows.push(current.rows.get(id).row);
+                }
+                orderChildren(current.ul, rows);
+                sections.push(current.section);
+            }
+            orderChildren(list, sections);
+            list.dataset.empty = model.length ? '' : Object.keys(data.items).length ? 'filtered' : 'empty';
+            if (!notice.hasAttribute('data-loading') && !notice.hasAttribute('data-error')) {
+                status(model.length ? '' : list.dataset.empty === 'empty' ? 'Zatím tu nejsou žádné nahrávky.'
+                    : 'Žádné nahrávky neodpovídají výběru.');
+            }
+        }
+        function clearDetails() {
+            for (const entry of details.values()) entry.controller?.abort();
+            details.clear();
+            openDetails.clear();
+        }
+        function clearGroups() {
+            closeMenu();
+            for (const id of groups.keys()) removeGroup(id);
+        }
+        function setData(payload) {
+            if (destroyed) return;
+            if (payload?.version !== 1 || payload.context !== context || !payload.items || !payload.files
+                || !Array.isArray(payload.groups?.song) || !Array.isArray(payload.groups?.rehearsal)
+                || !Array.isArray(payload.songs)) throw new TypeError('Neplatný seznam zahrání');
+            listRequest?.abort();
+            listRequest = null;
+            delete notice.dataset.loading;
+            delete notice.dataset.error;
+            clearDetails();
+            clearGroups();
+            data = payload;
+            index = M.searchIndex(data);
+            const selectedCount = pref.songs.length;
+            pref = M.preferences(pref, config, data.songs);
+            if (pref.songs.length !== selectedCount) save();
+            for (const mode of ['song', 'rehearsal']) {
+                const ids = new Set(data.groups[mode].map(group => group.id));
+                for (const id of expanded[mode]) if (!ids.has(id)) expanded[mode].delete(id);
+            }
+            buildToolbar();
+            render();
+        }
+        async function reload() {
+            if (destroyed) return;
+            listRequest?.abort();
+            const controller = new AbortController();
+            listRequest = controller;
+            delete notice.dataset.error;
+            notice.dataset.loading = '';
+            status(data ? 'Aktualizuji nahrávky…' : 'Načítám nahrávky…');
+            try {
+                const load = config.loadList || ((args) => request(config.endpoint, args.context, null, args.signal));
+                const payload = await load({ context, signal: controller.signal });
+                if (listRequest === controller && !destroyed) setData(payload);
+            } catch (_) {
+                if (listRequest !== controller || destroyed) return;
+                listRequest = null;
+                delete notice.dataset.loading;
+                notice.dataset.error = '';
+                status(data ? 'Aktualizace se nezdařila. Zobrazuji poslední načtený seznam.'
+                    : 'Nahrávky se nepodařilo načíst. Server může být dočasně nedostupný.', reload);
+            }
+        }
+        function configure(changes) {
+            if (destroyed) return;
+            const previous = config;
+            const next = { ...options, ...changes };
+            delete next.data;
+            const nextContext = next.context || 'recordings';
+            if (!Object.prototype.hasOwnProperty.call(M.contexts, nextContext)) throw new TypeError('Neplatný kontext zahrání');
+            const changedContext = nextContext !== context;
+            const changedLoader = previous && (next.loadList !== previous.loadList
+                || (next.endpoint ?? 'php/ajax/vz2_plays.php') !== previous.endpoint);
+            const oldKey = previous && getKey();
+            // Keep explicit host overrides separate from values derived from a context.
+            const defaults = M.contexts[nextContext];
+            config = { ...next, context: nextContext, preferenceKey: next.preferenceKey ?? nextContext,
+                endpoint: next.endpoint ?? 'php/ajax/vz2_plays.php',
+                grouped: next.grouped ?? defaults.grouped, availableOnly: next.availableOnly ?? defaults.availableOnly,
+                controls: next.controls ?? (nextContext === 'matrix' ? { songs: false, available: false, search: false } : {}) };
+            options = next;
+            context = nextContext;
+            if (changedContext || changedLoader) {
+                listRequest?.abort();
+                listRequest = null;
+                delete notice.dataset.loading;
+                delete notice.dataset.error;
+                status('');
+                clearDetails();
+                if (changedContext) {
+                    data = null;
+                    expanded.song.clear();
+                    expanded.rehearsal.clear();
+                    query = '';
+                }
+            } else if (previous && config.loadDetail !== previous.loadDetail) {
+                clearDetails();
+            }
+            if (changedContext || oldKey !== getKey()) pref = M.preferences(readPreferences(), config, data?.songs);
+            clearGroups();
+            if (Object.prototype.hasOwnProperty.call(changes, 'data') && changes.data) setData(changes.data);
+            else {
+                buildToolbar();
+                if (data) render();
+                if ((!data || changedLoader) && config.autoLoad !== false) void reload();
+            }
+        }
+        function destroy() {
+            if (destroyed) return;
+            destroyed = true;
+            listRequest?.abort();
+            clearDetails();
+            clearGroups();
+            document.removeEventListener('click', clickOutside);
+            shell.removeEventListener('keydown', escape);
+            shell.remove();
+        }
+        configure(options);
+        return { reload, setData, configure, setRestriction: restrict => {
+            if (destroyed) return;
+            options.restrict = config.restrict = restrict;
+            render();
+        },
+            refreshAvailability() {
+                if (destroyed) return;
+                for (const watch of watches.values()) watch.stop?.();
+                // Recreate subscriptions without replacing visible rows.
+                for (const watch of watches.values()) watch.resubscribe?.();
+            }, destroy };
+    }
+    root.Vz2PlaysList = { create };
+})(window);

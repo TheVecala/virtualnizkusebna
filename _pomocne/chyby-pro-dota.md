@@ -21,3 +21,13 @@
 **Očekávaný výsledek po opravě** Zavření a vstupy do nápovědy jsou vizuálně rozpoznatelné i bez CDN. Úvodní ukázky mají rozeznatelný symbol přehrávání.
 
 Rozsah pokrytí, obsahové nesrovnalosti a výsledky dalších testů jsou v [auditu V5a](docs/audit-kartickove-napovedy-v5a.md).
+
+## Neblokující — selhání prohlížečových testů při ověření etapy 2A.2
+
+**Stav** Stejná selhání byla reprodukována také na výchozím commitu `4c07884ec87fc92972c0bebd7ceb1606e02f1181` se stejným Chromium. Související serverové testy prošly. Jde o selhání automatických testů se zatím neurčenou příčinou. Uživatelská chyba nebyla potvrzena a ověření je neoznačilo za regresi zavlečenou etapou 2A.2. Prověřit později. [Záznam ověření etapy 2A.2](docs/vz2/seznam-zahrani-etapa-2.md#ověření-a-omezení)
+
+| Test | Pozorovaný výsledek |
+| --- | --- |
+| [vz2_history.browser.js](tests/vz2_history.browser.js) | Neprošla kontrola geometrie zobrazení Matice. |
+| [vz2_delete_link.browser.js](tests/vz2_delete_link.browser.js) | Test čekal na tlačítko časových značek, které nenalezl. |
+| [vz2_offline.browser.test.js](tests/vz2_offline.browser.test.js) | Selhala inicializace ovládacích prvků a vypršel čas při čekání na připravenou stránku. |

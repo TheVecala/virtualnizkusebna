@@ -1,6 +1,7 @@
 (function (root) {
     'use strict';
     const Model = typeof module !== 'undefined' && module.exports ? require('./vz2-timestamp-model.js') : root.Vz2TimestampModel;
+    const Colors = typeof module !== 'undefined' && module.exports ? require('./vz2-song-colors.js') : root.Vz2SongColors;
     function format(ms) {
         const seconds = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
         return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
@@ -33,10 +34,7 @@
     function color(segment, recordingId, mode = 'type') {
         if (mode === 'mono') return '#9cbba8';
         if (mode === 'type') return ({ take: '#43c58a', passage: '#6b9df5', note: '#e7bc67', boundary: '#e88789', recording: '#e07479' })[segment.kind] || '#a6b5b0';
-        const key = mode === 'recording' ? String(recordingId) : segment.song_id != null ? 'song:' + segment.song_id : null;
-        if (key === null) return '#9ba9a1';
-        let hash = 0; for (const c of key) hash = ((hash << 5) - hash + c.charCodeAt(0)) | 0;
-        return ['#43c58a', '#6b9df5', '#e7bc67', '#c596ed', '#e88789', '#6fc7ce', '#b4c76e'][Math.abs(hash) % 7];
+        return mode === 'recording' ? Colors.recording(recordingId) : Colors.song(segment.song_id);
     }
     const api = { build, lanes, color, format, name, wholeRecording };
     if (typeof module !== 'undefined') module.exports = api;

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="cs" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nahrávky – test komponenty</title>
+<link rel="stylesheet" href="../../css/themes.css">
+<link rel="stylesheet" href="../../css/vz2-plays-list.css">
+<style>
+body { margin: 0; background: var(--color-background); color: var(--color-text); font: 15px/1.35 system-ui, sans-serif; }
+main { max-width: 860px; padding: 1rem; margin: auto; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-bottom: .75rem; }
+h1 { margin: 0 auto 0 0; font-size: 1.25rem; }
+select, input { font: inherit; }
+output { display: block; min-height: 1.3em; padding: .5rem 0; }
+</style>
+<main>
+<header>
+<h1>Nahrávky</h1>
+<label>Kontext <select id="context">
+<option value="recordings">Nahrávky</option>
+<option value="playlists">Playlisty</option>
+<option value="segments">Úseky</option>
+<option value="matrix">Matice · Sestup / S128</option>
+</select></label>
+<label><input id="large" type="checkbox"> 2 500 zahrání navíc</label>
+</header>
+<div id="list"></div>
+<output id="event" aria-live="polite"></output>
+</main>
+<script>window.VZ2 = { cachePrefix: 'vz2-list-preview:' };</script>
+<script src="../../js/vz2-cache.js"></script>
+<script src="../../js/vz2-downloads.js"></script>
+<script src="../../js/vz2-song-colors.js"></script>
+<script src="../../js/vz2-timestamp-model.js"></script>
+<script src="../../js/vz2-segments-model.js"></script>
+<script src="../../js/vz2-plays-model.js"></script>
+<script src="../../js/vz2-plays-list.js"></script>
+<script src="vz2_plays_fixture.js"></script>
+<script>
+const contextControl = document.getElementById('context');
+const largeControl = document.getElementById('large');
+const output = document.getElementById('event');
+let demo;
+function mount() {
+    demo?.destroy();
+    const context = contextControl.value;
+    const data = Vz2PlaysFixture.fixture(context, largeControl.checked);
+    const restrict = context === 'matrix' ? item => item.song_id === 8 && item.rehearsal_id === 128 : undefined;
+    output.textContent = '';
+    demo = Vz2PlaysList.create(document.getElementById('list'), {
+        context, data, environment: 'preview', restrict,
+        menuActions: [{ name: 'play' }, { name: 'open_original' }, { name: 'download' }, { name: 'keep_offline' }],
+        loadDetail: id => Promise.resolve(Vz2PlaysFixture.detail(data, id)),
+        onAction: ({ id, name, source }) => {
+            output.textContent = [id, name, source?.start_ms == null ? null : source.start_ms + ' ms'].filter(Boolean).join(' · ');
+        }
+    });
+}
+contextControl.onchange = largeControl.onchange = mount;
+mount();
+</script>
+</html>
