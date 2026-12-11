@@ -2,7 +2,11 @@
 
 ## Vysoká priorita — smazání zkoušky s vazbou v Matici může odstranit audio a skončit chybou
 
-**Stav** Ověřeno na commitu `e5deafda9aaa249fed63f93156fee1a04ce7bb0e` s dočasnou databází a testovacími soubory WAV.
+**Stav** Opraveno v kódu, čeká na nasazení a provozní ověření.
+
+**Oprava a ověření** Implementační commit `930f6fab7da7330f4b8d48f516051832629280b2`. Izolované ověření 2D v commitu `ad19fa7b9aaadc9101f8aa06d0fd51472f367d6d` potvrdilo HTTP 409 s vysvětlením vazby na historii před založením souborové operace. Zkouška i její nahrávka zůstaly aktivní, původní audio existovalo a historický řádek byl shodný. Regresní test rovněž potvrdil ochranu při opakování a souběhu. Produkční prostředí nebylo změněno. [Integrovaná regrese](tests/vz2_plays.integration.js) · [Test životního cyklu](tests/vz2_play_identity.integration.js)
+
+**Původní reprodukce** Ověřeno na commitu `e5deafda9aaa249fed63f93156fee1a04ce7bb0e` s dočasnou databází a testovacími soubory WAV.
 
 **Případ** Zkouška obsahuje vlastní nahrávku. Ke stejné zkoušce je v Matici přiřazena skladba se samostatným výstřižkem. Výstřižek leží u skladby a jeho záznam odkazuje na zkoušku. Správce potvrdí smazání celé zkoušky. Reprodukční test vytvořil historickou vazbu přímo v testovací databázi a samotné smazání volal přes běžné HTTP rozhraní jako správce.
 
@@ -31,3 +35,5 @@ Rozsah pokrytí, obsahové nesrovnalosti a výsledky dalších testů jsou v [au
 | [vz2_history.browser.js](tests/vz2_history.browser.js) | Neprošla kontrola geometrie zobrazení Matice. |
 | [vz2_delete_link.browser.js](tests/vz2_delete_link.browser.js) | Test čekal na tlačítko časových značek, které nenalezl. |
 | [vz2_offline.browser.test.js](tests/vz2_offline.browser.test.js) | Selhala inicializace ovládacích prvků a vypršel čas při čekání na připravenou stránku. |
+
+**Opakované ověření 2D** Všechny tři běhy v Chromium skončily opět na stejných kontrolách. U offline sady log zachytil práci s chybějícími ovládacími prvky a následný timeout. Stav evidence a klasifikace zůstávají jako neblokující selhání automatických testů se zatím neurčeným uživatelským dopadem. [Výsledky etapy 2D](docs/vz2/seznam-zahrani-etapa-2.md#regresní-výsledek)

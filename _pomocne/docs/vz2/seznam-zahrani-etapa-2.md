@@ -476,3 +476,105 @@ Náhled je uložený pod `_pomocne/tests/` mimo distribuované soubory. Pro lok�
 - Syntetická sada obsahovala 2 508 položek a při inicializaci vytvořila nula řádků. Po otevření první skupiny vzniklo 837 řádků, po hledání zůstal jeden. Ve dvou lokálních měřeních trvala inicializace přibližně 9–23 ms, otevření velké skupiny 27–48 ms a zúžení hledáním 4–5 ms. Měřil se synchronní běh JS a vytvoření DOM bez vykreslení prohlížečem a síťového času. Test nezaznamenal žádný požadavek na audio.
 - Čtecí regresní sada 2B prošla všemi 31 kontrolami na izolované MariaDB 11.4.12. Prošel test projekce Úseků a kontrola syntaxe PHP a JS. Plná HTTP regrese prošla všemi 204 kontrolami.
 - Tři dřívější prohlížečové neúspěchy jsou zaznamenány v [evidenci pro Dota](../../chyby-pro-dota.md). Novou komponentu zatím ověřil Chromium. Safari, skutečné rozmístění v hostitelských stránkách a reálná latence hostingu zůstávají k ověření v dalších schválených krocích.
+
+## 2D Izolované ověření společného základu
+
+### Prostředí, data a rozsah
+
+Ověření začalo na čisté větvi `work` v commitu `54a6d648e14383f16122098b5d3f9eede6857254`, shodném s čerstvě načtenou `origin/beta`. Běželo na izolované MariaDB 11.4.12, PHP 8.1.2 a Chromium 151. PHP odpovídá produkční řadě 8.1. Přesná provozní verze 8.1.32 a konfigurace hostingu nebyly součástí tohoto běhu. Firefox, Playwright WebKit ani skutečné Safari nebyly v prostředí k dispozici.
+
+Integrační test načítá komponentu v dočasné kopii webu. Komponenta volá přihlášený PHP endpoint nad izolovanou databází. Testovací HTML neobsahuje JSON položek a nemá vlastní datový zdroj. Poslední dva scénáře chyb sítě záměrně přeruší nebo pozdrží jednotlivé odpovědi. Test založí skutečné skladbové a zkušební kolekce, timestampy, mono a multitrack nahrávky, vazby výstřižků, archivovanou skladbu, historii s odstraněným audiem a poznámky. Používá malé syntetické WAV a jednu řídkou mono WAV s platnou délkou 1:24:36 pro ověření dlouhého času. V zátěžové sadě přidává 2 520 zahrání ve 120 dalších fyzických WAV. [Příprava dat](../../tests/vz2_plays.integration.js) · [Testovací hostitel](../../tests/vz2_plays_api_test.html) · [Integrovaný test](../../tests/vz2_plays_api.browser.js)
+
+### Integrované scénáře
+
+| Oblast | Doložený výsledek |
+| --- | --- |
+| Načtení, řazení a klientská práce | Skupiny a pořadí položek obou pohledů odpovídají skutečné odpovědi. Přepnutí pohledu, filtry a hledání obou zdrojů bez diakritiky nevyvolaly další GET seznamu. Výstřižek vázaný na zahrání se neobjevil jako další řádek. Plné zkoušky zůstávají na začátku pohledu podle zkoušek a zmizí při filtru skladeb. |
+| Identita | Doplnění konce, posun obou hranic, změna popisku, přiřazení, odebrání i opětovné přiřazení ponechaly shodné API ID i řádek. Připojení, výměna a odpojení klipu změnily pouze zdroj a samostatnou projekci. Pokus odpojit jediný clip-only zdroj vrátil 409. Přesun originálu do jiné zkoušky ponechal ID. Úmyslné odstranění odstranilo položku a detail vrátil 404. Samotné odebrání zvuku ponechalo historii a neměnilo uložený řádek playlistu. |
+| Resolver a oprávnění | Skutečné payloady callbacků pro Nahrávky, Playlisty, Úseky a Matici se shodují v ID, akci, zdroji, souboru, URL, hranicích a pravidlu `allowed`. Playlisty mají samostatný náhled a po přidání ponechávají řádek i scroll. Úseky předají začátek originálu. Volání hostitele v testu pouze eviduje akci. Host v Playlistech nemá hlavní tlačítko přidání. Serverové testy pokryly nepřihlášeného uživatele, muzikanta, správce i režim bez zápisů. |
+| Rozbalení a detail | Přetrvaly pohled a filtry, rozbalení při reloadu zaniklo. Instance s vlastním omezením se navzájem nerušily. Chybné či nečitelné preference použily výchozí stav. Detail se načetl až při otevření, opakovaně použil cache a po reloadu si vyžádal novou odpověď. Vykreslil popisy originálu a klipu, uvnitř časového rozsahu vybral pouze příslušné poznámky a u historie uvedl, že bylo audio odstraněno. Přerušený požadavek šel opakovat. Opožděný detail po odstranění instance nevytvořil nový DOM. |
+| Offline a stavové tečky | Skutečný fyzický soubor byl uložen testem do stávající IndexedDB. Chybný hash, velikost ani starší verze po skutečné výměně audia položku neoznačily jako lokální. Správná verze se projevila i u dalších zahrání nad stejným originálem. Přepnutí na alternativu, zmizení jednoho či obou fyzických souborů a serverové odstranění souboru se propsaly do UI. Staré hashované URL vrátilo 409, odstraněné audio 410 a krátká síťová chyba ponechala poslední načtený seznam s možností opakovat požadavek. |
+| Bezpečnost a kompatibilita | Neplatné ID, kontext a metody byly odmítnuté. Cesta s neplatným tvarem nevyšla z API ani přes existující souborovou bránu. Skutečné uživatelské značky HTML a text JavaScriptu zůstaly v DOM textem. Při blokované operaci úplného smazání zůstala audio, aktivní stav i vazby zkoušky a nahrávky beze změny. Regrese životního cyklu dále ověřily odmítnutí konkurenčního zápisu, opakování rozpracované souborové operace, uložené skryté pozice žebříčku, zachování vícestopých vazeb a počty Matice. |
+
+### Migrace a obnova
+
+Sada `play-migration` nejprve založila schéma po migraci 015 a skutečná předmigrační data. Spustila kontrolní SQL, pořídila logický dump do paměti přes `mariadb-dump` a obnovila jej do druhé testovací databáze. Normalizovaný dump i výstupy kontrol po obnově souhlasily se zdrojem. Nad obnovenou kopií prošla migrace 016. Přidala tři chybějící identity, zachovala původní ID a revizi, staré odkazy playlistu i pozice Nejlepších zahrání. Do počtů Matice přibylo pouze jedno dosud neevidované uzavřené přiřazené zahrání. Otevřené a nepřiřazené záznamy nezvýšily počet. Na původní testovací DB byl odmítnut nekonzistentní duplicitní začátek. Po jeho odstranění prošly DDL, unikátní klíč, kontrolní součty, vazby a opakování samotného doplnění bez dalších vložených řádků. Obnova používá dump, protože DDL má implicitní commit. [Test obnovy](../../tests/vz2_plays_restore.integration.js) · [Test migrace](../../tests/vz2_play_identity_migration.integration.js) · [Čtecí diagnostika](../../sql/seznam-zahrani-kontrola.sql)
+
+### Revize architektury a cílené opravy
+
+Migrace a PHP API oddělují trvalou identitu od dostupného zdroje, čtecí transakce sestavuje jediné normalizované JSON v1 a server samostatně autorizuje přístup k médiu. Klientský model filtruje již načtenou projekci. Instanční stav, operace hostitele, detaily a offline pozorování zůstávají mimo přehrávače. Uživatelská data jsou textové uzly. V této etapě se zachoval kontrakt v1 i databázová migrace.
+
+- Informační štítek byl součástí klikací plochy a jeho kliknutí spouštělo hlavní akci. Cílená oprava ignoruje kliknutí na štítek a zachovává klávesnicovou aktivaci tlačítka. Integrační test prokázal původní selhání a po opravě prochází.
+- Konfigurované nabídky dříve vytvářely všechna tlačítka hned při zobrazení řádku. Při zátěži se teď tlačítka vytvářejí až při otevření menu a prázdný kontejner dostává první sadu řádků najednou. Test nad 2 529 řádky jediné skupiny naměřil pokles počtu prvků po otevření z 43 166 na 35 579. Otevření takto velké skupiny stále může na slabém zařízení způsobit prodlevu. Před případnou virtualizací vyhodnotit rozložení reálných dat. [Změna komponenty](../../../js/vz2-plays-list.js)
+
+### Vizuální ověření a měření
+
+V Chromium jsem zkontroloval tmavý vzhled a kontejner o šířkách 1 200, 800, 500, 350 a 300 px. Ověření zahrnuje hlavní a technický řádek, neutrální a barevné štítky, tři stavy dostupnosti, zalomení ovládacího panelu, dlouhé názvy, skupiny, plné zkoušky, detaily a menu. Běh ověřil absenci horizontálního přetečení, pořadí tabulátoru, focus, názvy ovladačů, Escape a použití bez ikonového fontu. Šířky jsou šířky samotného kontejneru. Test ověřuje dotykové rozložení rozměrem, fyzické dotykové zařízení nebylo k dispozici.
+
+Devět snímků je v lokálním pomocném adresáři `_pomocne/.runtime/plays-2d/`. Vytváří je přímo test z dat PHP a mimo distribuovaný balíček. Souborové názvy jsou `01-skladby-desktop.png`, `02-zkousky-desktop.png`, `03-panel-300.png`, `04-mobil-350.png`, `05-vice-skladeb.png`, `06-detail.png`, `07-historie-a-otevrene.png`, `08-playlisty.png` a `09-matice.png`. Pro opakování zadejte `VZ2_PLAYS_SCREENSHOTS` na existující adresář, `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` na Chromium, `PHP_BIN` na PHP s mysqli a `VZ2_TEST_DB_PORT` na izolovanou MariaDB. Pak spusťte `VZ2_TEST_SUITE=plays-browser node _pomocne/tests/vz2_integration.test.js`. Pro kontrolu dumpu použijte `VZ2_TEST_SUITE=play-migration` a `VZ2_TEST_DB_CONTAINER` se jménem stejného vyhrazeného kontejneru MariaDB. Izolovaný náhled s ručně připraveným JSON z 2C dál slouží pro samostatné testování komponenty.
+
+PHP časy jsou mediány sedmi lokálních běhů projekce a serializace. `Com_select` se měří na stejném spojení. Prohlížeč pro měření zpracoval skutečné HTTP body a měřil synchronní úseky práce s DOM bez následného paintu. Výsledky kolísají podle zatížení lokálního prostředí.
+
+| Serverový scénář | Položky / soubory | SELECT | Nekomprimované JSON | Medián PHP |
+| --- | ---: | ---: | ---: | ---: |
+| Malý seznam | 18 / 12 | 5 | 30 642 B | 20,27 ms |
+| Velký seznam | 2 658 / 132 | 5 | 3 652 549 B | 93,82 ms |
+| Stejný detail v malé a velké sadě | 1 / 2 | 5 | 2 837 B | 3,33 / 3,26 ms |
+
+| Prohlížeč, ms | Malý, lokálně | Velký, lokálně | Velký, simulovaná síť |
+| --- | ---: | ---: | ---: |
+| HTTP seznam včetně přečtení odpovědi | 99,0 | 305,6 | 2 149,2 |
+| Parsování JSON | 0,6 | 47,2 | 15,4 |
+| Inicializace komponenty | 21,7 | 32,6 | 22,7 |
+| Otevření první skupiny | 4,6 | 187,9 | 104,6 |
+| Přepnutí pohledu | 2,0 | 12,4 | 7,1 |
+| Přepnutí dostupnosti | 0,4 | 1,0 | 0,6 |
+| Hledání jednoho výsledku | 0,2 | 6,9 | 8,5 |
+| HTTP detail včetně parsování | 112,3 | 45,8 | 130,1 |
+
+Simulace v Chromiu používala 120 ms latence a stahování 2 MB/s. Velká skutečná odpověď z lokálního PHP měla po přepočtu gzip přibližně 98 kB. Simulace stahovala nekomprimované JSON a sama neprokazuje nastavení komprese na hostingu. Po inicializaci bylo v kontejneru 45 prvků a žádný řádek. Po otevření skupiny vzniklo 9 řádků a 179 prvků u malé sady a 2 529 řádků a 35 579 prvků u velké sady. Stejně jako v 2B seznam potřebuje pět SELECTů, velká sada zůstává řádově shodná s výkonem 2B. Zátěž 2C otevřela 837 řádků, kdežto zde jsou takřka všechny položky jedné skladby. Inicializace ani klientské přepnutí pohledu, filtr a hledání nevyžádaly audio, waveformy, kontroly jednotlivých souborů ani přednačtené detaily.
+
+### Regresní výsledek
+
+Ověřovací commit `ad19fa7b9aaadc9101f8aa06d0fd51472f367d6d` obsahuje integrační testy a obě cílené úpravy. Níže uvedené počty jsou kontrolní body v jednotlivých bězích a opakované scénáře se mohou překrývat.
+
+| Sada | Úspěšné kontroly |
+| --- | ---: |
+| Skutečná databáze + PHP API + Chromium | 38 |
+| Migrace, obnova, identita a bezpečnost mazání | 26 |
+| Obecné HTTP integrace | 204 |
+| Čtecí API 2B | 31 |
+| Matice přes HTTP | 22 |
+| Nejlepší zahrání včetně Chromium | 23 |
+| Playlistová zahrání | 20 |
+| Správa souborů včetně Chromium | 21 |
+| Intervaly timestampů | 22 |
+
+Celkem je to 407 úspěšných kontrol v těchto sadách. Dále prošlo sedm samostatných testovacích souborů včetně izolované komponenty 2C, modelu Úseků, modelu timestampů, kompatibility při výměně audia, úložiště, kontraktu historie a existujících kompatibilních fallbacků v Chromium. Syntaktické kontroly změněného JS a vybraných PHP modulů prošly.
+
+Tři rozšířené staré prohlížečové běhy znovu selhaly ve stejných scénářích. Matice neprošla kontrolou geometrie, smazání značek čekalo na tlačítko a starý offline test zaznamenal chyby inicializace ovládacích prvků a timeout. Jde o výsledky známé z referenčního běhu 2A.2. Příčina ani uživatelský dopad zůstávají neurčené. Nová integrovaná cesta offline i serverový životní cyklus prošly. [Evidence závad](../../chyby-pro-dota.md)
+
+### Připravenost na další schválené etapy
+
+| Etapa | Připravenost kontraktu a komponenty | Budoucí adaptér a integrační ověření |
+| --- | --- | --- |
+| 3 Nahrávky | Kontrakt v1 a `recordings` pokrývají potřebný seznam, detail a informace pro volbu zdroje. Společný základ nemá známou blokující chybu. | Připojit existující přehrávač stránky, rozlišit skutečné hranice a smyčku, prověřit postupný poslech, chyby a offline přehrávání na výsledné stránce. |
+| 4 Playlisty | `playlists` rozlišuje hlavní přidání a náhled. Stabilní ID a oprávnění jsou k dispozici. | Předat `play_id` nebo `recording_id` starému editoru, spustit náhled nezávisle, prověřit uložené playlisty, scroll a chování při souběhu. |
+| 5 Úseky | `segments` předá originál a jeho pozici, s fallbackem na klip. | Připojit výběr v editoru bez automatického přehrávání a ověřit vazbu na časovou osu, přechod na klip a změnu timestampu. |
+| 6 Matice | `matrix` spolu s omezením na dvojici skladba a zkouška poskytuje plochý detail. | Připojit ho do buňky a zachovat zařazení čistě vícestopých vazeb přes starou historii. Prověřit statistiky, focus, geometrii vložené buňky a přehrání. Dřívější prohlížečový test geometrie zůstává v evidenci. |
+| Hlavní index | Lze využít `recordings`, vlastní `preferenceKey` a předání akce mimo komponentu. | Zapojit stávající Looper a koordinaci s Mixérem, prověřit více instancí, úzký panel, načítání při vstupu do sekce a sdílení přehrávače. |
+
+### Provozní checklist pro migraci 016
+
+1. Ověřit a zaznamenat skutečně nasazené commity a manifesty Alfy a Bety. Připravit schválené kompatibilní balíčky obou webů a původní verze k obnově.
+2. Ověřit název sdílené DB, verzi MariaDB, schéma, omezení, cizí klíče a skutečný stav migrací. Uchovat čtecí inventář.
+3. Připravit zálohu DB a obnovit ji do oddělené DB. Porovnat DDL a kontrolní otisky. Zálohovat příslušné fyzické soubory a konfigurace obou webů odděleně.
+4. Současně zastavit zápisy Alfy, Bety a dalších klientů. Počkat na dokončení aktivních souborových operací. Pod odstávkou vytvořit finální konzistentní zálohu.
+5. Spustit předmigrační diagnostiku. Vyhodnotit aktuální počty, integritu hranic a historii nedokončených operací. Úspěch se posuzuje vůči této diagnostice, historické počty jsou orientační.
+6. Spustit migraci 016 jednou nad sdílenou DB. Při neúspěchu zkontrolovat skutečné DDL před opakováním. Pokud proběhlo celé DDL a selhalo doplnění, lze po kontrole opakovat samostatnou datovou část.
+7. Spustit pomigrační diagnostiku a porovnat existující ID, otisky, pořadí, cizí klíče a počet očekávaných nových identit. Při nesouladu zachovat odstávku.
+8. Nasadit kompatibilní kód na oba weby a zachovat individuální konfigurace. Starý zapisující kód může být s novým schématem nekompatibilní.
+9. Na obou instalacích ověřit preflight, přihlášení, čtení dle rolí, existující Playlisty, Matici, Úseky, Looper a Mixér. Prověřit fyzickou dostupnost souborů, hashované URL, HTTP kompresi a latenci API z prohlížeče.
+10. Po schválení kontrol obnovit zápisy i běžný provoz. Při návratu před přijetím nových zápisů koordinovaně obnovit předmigrační dump, případné dotčené soubory a oba stejné dříve nasazené stavy kódu. Po přijetí nových zápisů nejprve zajistit jejich zachování a obnovu samostatně schválit. Obyčejný `ROLLBACK` DDL nevrací.
+
+Ověření doporučuje uzavřít etapu 2 ke schválení. Nasazení, migrace skutečné databáze a zahájení etapy 3 podléhají dalšímu schválení.
