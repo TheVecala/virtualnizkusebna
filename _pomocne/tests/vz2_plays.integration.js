@@ -5,8 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { gzipSync } = require('node:zlib');
+const { createHash, randomBytes } = require('node:crypto');
 
-module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp }) {
+module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated }) {
     const url = 'php/ajax/vz2_plays.php';
     const stamps = 'php/ajax/vz2_timestamps.php';
     const history = 'php/ajax/vz2_history.php';
@@ -292,6 +293,110 @@ module.exports = async function ({ clients, request, good, upload, wav, db, chec
     assert.equal((await detail(p(open), 'playlists')).item.actions.add_to_playlist.allowed, true);
     check(true, 'detach, genuine delete and closing an open take are reflected without rekeying other items');
 
+    const browserCheck = integrated ? require('./vz2_plays_api.browser') : null;
+    const browserArgs = { base, web, clients, check };
+    if (browserCheck) {
+        const lifecycle = await take(original, 5500, null, null);
+        const freshClipOnly = direct(clipOnly, song);
+        await attach(timed, clip);
+        await good('admin', { action: 'recording_update', id: clip,
+            revision: db('SELECT revision FROM vz2_recordings WHERE id=?', [clip])[0].revision,
+            title: 'Propojený výstřižek', summary: 'Poznámka k výstřižku. ' + 'Dlouhý popis. '.repeat(12) });
+        db("UPDATE vz2_collections SET lifecycle='archived' WHERE id=?", [archived]);
+        await good('admin', { action: 'recording_update', id: standalone,
+            revision: db('SELECT revision FROM vz2_recordings WHERE id=?', [standalone])[0].revision,
+            title: 'Velmi dlouhý název ' + 'nahrávky_'.repeat(12), summary: null });
+        // A sparse but valid mono PCM WAV with over an hour of silent samples.
+        const duration = 5076;
+        const header = wav().subarray(0, 44);
+        const bytes = 44 + 16000 * duration;
+        header.writeUInt32LE(bytes - 8, 4);
+        header.writeUInt32LE(bytes - 44, 40);
+        fs.writeFileSync(physical(later), header);
+        fs.truncateSync(physical(later), bytes);
+        const hash = createHash('sha256');
+        for await (const chunk of fs.createReadStream(physical(later))) hash.update(chunk);
+        db('UPDATE vz2_recordings SET duration_ms=? WHERE id=?', [duration * 1000, later]);
+        db('UPDATE vz2_audio_files SET duration_ms=?,byte_size=?,sha256=? WHERE recording_id=?',
+            [duration * 1000, bytes, hash.digest('hex'), later]);
+        const savedPlaylist = (await read('php/ajax/vz2_playlists.php', { action:'create',
+            title:'Kontrola životního cyklu', items:[{ play_id:timed.id }] })).playlist;
+        const savedItems = db('SELECT * FROM vz2_playlist_items WHERE playlist_id=?', [savedPlaylist.id]);
+        const archives = () => db('SELECT * FROM vz2_rehearsal_plays WHERE id=?', [timed.id]);
+        const updateLife = async ({ songId, body, start, end }) => {
+            const t = db('SELECT revision FROM vz2_timestamps WHERE id=?', [lifecycle.start_timestamp_id])[0];
+            await stamp(original, { action:'save_interval', kind:'song_start', id:lifecycle.start_timestamp_id,
+                revision:t.revision, time_ms:start, end_time_ms:end, song_collection_id:songId, body }, 200);
+        };
+        const fileToHide = recording => physical(recording);
+        const doRemove = async (target, action, id, status) => {
+            const table = target === 'rehearsal' ? 'vz2_collections' : 'vz2_recordings';
+            const row = db('SELECT revision,title FROM ' + table + ' WHERE id=?', [id])[0];
+            const key = randomBytes(16).toString('hex');
+            const response = await read('php/ajax/vz2.php',
+                { action, id, revision:row.revision, confirm:row.title, request_key:key }, status, 'admin');
+            if (status === 409) assert.match(response.error, /propojená s historií.*pouze audio/i);
+            return key;
+        };
+        const assertBlockedDeletion = async () => {
+            const before = archives();
+            for (const [type, action, id] of [['rehearsal','delete_collection',rehearsal], ['recording','delete_recording',original]]) {
+                const key = await doRemove(type, action, id, 409);
+                assert.deepEqual(db('SELECT id FROM vz2_file_operations WHERE request_key=?', [key]), []);
+            }
+            assert([original,later,clip].every(id => fs.existsSync(physical(id))));
+            assert.equal(db('SELECT lifecycle FROM vz2_collections WHERE id=?', [rehearsal])[0].lifecycle, 'active');
+            assert.equal(db('SELECT lifecycle FROM vz2_recordings WHERE id=?', [original])[0].lifecycle, 'active');
+            assert.deepEqual(archives(), before);
+        };
+        const clipWithoutTime = playById(freshClipOnly);
+        const safetyFile = fileRow(sameName);
+        db('UPDATE vz2_audio_files SET relative_path=? WHERE id=?', ['bad/../fixture.wav', safetyFile.id]);
+        try {
+            const projection = await detail(r(sameName));
+            assert.equal(projection.item.sources.recording.state, 'unsafe_path');
+            assert.equal(projection.files[safetyFile.id].url, null);
+            assert(!JSON.stringify(projection).includes('fixture.wav'));
+            const deny = await request(clients.admin, 'php/ajax/vz2_files.php?type=audio&id=' + safetyFile.id);
+            assert.equal(deny.status, 422);
+        } finally { db('UPDATE vz2_audio_files SET relative_path=? WHERE id=?', [safetyFile.relative_path, safetyFile.id]); }
+        check(true, 'invalid stored path withheld by both the listing and the existing file endpoint');
+        const replaceClipAudio = async () => {
+            const recording = db('SELECT revision FROM vz2_recordings WHERE id=?', [clip])[0];
+            const form = new FormData();
+            for (const [key,value] of Object.entries({ action:'prepare_audio_replacement', id:clip,
+                file_id:fileRow(clip).id, revision:recording.revision })) form.append(key, value);
+            form.append('file', new Blob([wav(4)], { type:'audio/wav' }), 'nove-audio.wav');
+            const preparation = await request(clients.admin, 'php/ajax/vz2.php', form);
+            assert.equal(preparation.status, 200, preparation.text);
+            await good('admin', { action:'replace_audio', token:preparation.json().token });
+        };
+        await browserCheck.scenarios(browserArgs, {
+            ids: { timed:p(timed), open:p(openLinked), plain:p(plain), oldPlay:p(oldPlay), hybrid:p(hybrid), hidden:p(restricted),
+                historic:p(arch), lifecycle:p(lifecycle), clipOnly:p(freshClipOnly), original:r(original), long:r(later), clip:r(clip),
+                replacement:r(sameName), standalone:r(standalone), multi:r(multi), song, alpha, rehearsal, old },
+            htmlLabel: '<b>Výraz & rytmus</b><script>void 0</script>',
+            readList:list, readDetail:detail, updateLife, assertBlockedDeletion,
+            detachOnly: () => read(history, { action:'update', id:freshClipOnly, revision:clipWithoutTime.revision,
+                song_collection_id:song, rehearsal_collection_id:rehearsal, clip_recording_id:null }, 409),
+            attach: recording => attach(playById(lifecycle.id), recording),
+            replacement:sameName, alternative:standalone, replaceClipAudio,
+            move: async () => good('admin', { action:'recording_move', id:original, collection_id:old,
+                revision:db('SELECT revision FROM vz2_recordings WHERE id=?', [original])[0].revision }),
+            removeTimedAudio: () => doRemove('recording','remove_audio',clip,200),
+            deleteLifecycle: () => read(history, { action:'delete_play', id:lifecycle.id, revision:playById(lifecycle.id).revision }),
+            physicalState: (which, hidden) => {
+                const f = fileToHide(which === 'clip' ? clip : original);
+                fs.renameSync(hidden ? f : f + '.held', hidden ? f + '.held' : f);
+            },
+            verifyPlaylist: () => assert.deepEqual(db('SELECT * FROM vz2_playlist_items WHERE playlist_id=?', [savedPlaylist.id]), savedItems),
+            staleFile: async file => {
+                const response = await request(clients.admin, 'php/ajax/vz2_files.php?type=audio&id=' + file.id + '&hash=' + '0'.repeat(64));
+                assert.equal(response.status, 409);
+            }
+        });
+    }
+
     const benchmark = path.join(temp, 'measure-plays.php');
     fs.writeFileSync(benchmark, `<?php
 require $argv[1].'/config.php';
@@ -320,6 +425,7 @@ echo json_encode($samples);
     };
     const small = measure();
     const smallDetail = measure(timed.id);
+    if (browserCheck) await browserCheck.measure(browserArgs, 'small', p(timed));
     const fileBytes = wav(10);
     const bulkRecordings = db(`INSERT INTO vz2_recordings (collection_id,kind,title,storage_dir,duration_ms,sort_order,lifecycle,created_by,updated_by,created_at,updated_at)
         SELECT ?,'single',CONCAT('Zátěžová nahrávka ',seq),CONCAT('benchmark/r',seq),10000,seq+20,'active',
@@ -332,9 +438,10 @@ echo json_encode($samples);
         fs.mkdirSync(dir, { recursive:true });
         fs.writeFileSync(path.join(dir, 'a.wav'), fileBytes);
     }
+    const takeCount = integrated ? 21 : 20;
     db(`INSERT INTO vz2_timestamps (recording_id,kind,time_ms,body,song_collection_id,created_by,updated_by,created_at,updated_at)
         SELECT r.id,'song_start',s.seq*100,'↑',?,1,1,UTC_TIMESTAMP(),UTC_TIMESTAMP()
-        FROM vz2_recordings r CROSS JOIN seq_1_to_20 s WHERE r.id>=?`, [song, bulkRecordings.id]);
+        FROM vz2_recordings r CROSS JOIN seq_1_to_${takeCount} s WHERE r.id>=?`, [song, bulkRecordings.id]);
     db(`INSERT INTO vz2_rehearsal_plays (rehearsal_collection_id,song_collection_id,rehearsal_title_snapshot,song_title_snapshot,
         source_recording_id,start_timestamp_id,created_by,updated_by,created_at,updated_at)
         SELECT ?,?,'Novější zkouška','Žádaná skladba',t.recording_id,t.id,1,1,UTC_TIMESTAMP(),UTC_TIMESTAMP()
@@ -343,10 +450,14 @@ echo json_encode($samples);
     const largeDetail = measure(timed.id);
     assert.equal(small.sql, 5);
     assert.equal(large.sql, small.sql);
-    assert.equal(large.items - small.items, 2520);
+    assert.equal(large.items - small.items, 120 * (takeCount + 1));
     assert.equal(large.files - small.files, 120);
     assert.equal(largeDetail.sql, smallDetail.sql);
     assert.equal(largeDetail.bytes, smallDetail.bytes);
+    if (browserCheck) {
+        await browserCheck.measure(browserArgs, 'large', p(timed));
+        await browserCheck.measure(browserArgs, 'large-slow', p(timed));
+    }
     const httpLarge = await request(clients.admin, url);
     assert.equal(httpLarge.status, 200, httpLarge.text.slice(0, 500));
     assert.equal(httpLarge.buffer.length, large.bytes);

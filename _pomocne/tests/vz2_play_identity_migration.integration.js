@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 
-module.exports = ({ db, dbAction, check }) => {
+module.exports = ({ db, dbAction, check, restore }) => {
     for (const [id, kind, title] of [[901, 'song', 'Migration song'], [902, 'rehearsal', 'Migration rehearsal']]) {
         db('INSERT INTO vz2_collections(id,kind,title,storage_slug,created_by,updated_by,created_at,updated_at) VALUES (?,?,?,?,1,1,UTC_TIMESTAMP(),UTC_TIMESTAMP())',
             [id, kind, title, 'fixture-' + id]);
@@ -33,6 +33,15 @@ module.exports = ({ db, dbAction, check }) => {
     const play = db('SELECT * FROM vz2_rehearsal_plays WHERE id=901');
     const playlist = db('SELECT * FROM vz2_playlist_items ORDER BY id');
     const ranks = db('SELECT * FROM vz2_best_take_items ORDER BY list_id,position');
+    const counted = `SELECT COUNT(*) AS n FROM vz2_rehearsal_plays
+        WHERE song_collection_id IS NOT NULL AND (end_timestamp_id IS NOT NULL OR (start_timestamp_id IS NULL AND clip_recording_id IS NOT NULL))`;
+    assert.equal(db(counted)[0].n, 1);
+    restore?.(sql => {
+        assert.match(sql(counted), /^n\s+2\s*$/);
+        assert.match(sql('SELECT id,revision FROM vz2_rehearsal_plays WHERE id=901'), /901\s+7/);
+        assert.match(sql('SELECT play_id,position FROM vz2_best_take_items WHERE list_id=901'), /901\s+3/);
+        assert.match(sql('SELECT id,play_id,recording_id,position FROM vz2_playlist_items ORDER BY id'), /901\s+901\s+NULL\s+1\s+902\s+NULL\s+903\s+2/);
+    });
     addPlay(902, 905, null);
     const rejected = dbAction('migrate_plays');
     // MariaDB may report the referencing FK when a table rebuild rejects a duplicate.
@@ -50,6 +59,7 @@ module.exports = ({ db, dbAction, check }) => {
         { start_timestamp_id: 904, end_timestamp_id: 905, song_collection_id: 901 },
         { start_timestamp_id: 906, end_timestamp_id: null, song_collection_id: null },
     ]);
+    assert.equal(db(counted)[0].n, 2);
     assert.deepEqual(dbAction('backfill_plays'), { inserted: 0 });
     assert.equal(db("SHOW INDEX FROM vz2_rehearsal_plays WHERE Key_name='uq_vz2_play_start'")[0].Non_unique, 0);
     check(true, 'migration 016: invalid legacy duplicate rejected, old rows and references untouched, three missing explicit starts filled exactly once');

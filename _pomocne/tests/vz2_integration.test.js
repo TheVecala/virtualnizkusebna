@@ -11,6 +11,7 @@ const php = process.env.PHP_BIN;
 const dbPort = Number(process.env.VZ2_TEST_DB_PORT);
 const vz2TableCount = 19;
 const playMigrationSuite = process.env.VZ2_TEST_SUITE === 'play-migration';
+const playsBrowserSuite = process.env.VZ2_TEST_SUITE === 'plays-browser';
 assert(php && Number.isInteger(dbPort) && dbPort > 1024 && dbPort < 65536 && dbPort !== 3306, 'Set PHP_BIN and dedicated VZ2_TEST_DB_PORT');
 const root = path.resolve(__dirname, '..', '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vz2-integration-'));
@@ -132,7 +133,9 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
         console.log('TEMP ' + temp);
         const init = dbAction('init'); created = true; console.log('MariaDB ' + init.version);
         if (playMigrationSuite) {
-            require('./vz2_play_identity_migration.integration')({ db, dbAction, check });
+            const container = process.env.VZ2_TEST_DB_CONTAINER;
+            const restore = container ? require('./vz2_plays_restore.integration')({ container, database, root, check }) : null;
+            require('./vz2_play_identity_migration.integration')({ db, dbAction, check, restore });
         }
         check(db("SHOW TABLES LIKE 'vz2_%'").length === vz2TableCount, `migrations create ${vz2TableCount} VZ2 tables`);
         const requiredModes = ['STRICT_TRANS_TABLES','ERROR_FOR_DIVISION_BY_ZERO','NO_ENGINE_SUBSTITUTION'];
@@ -271,8 +274,8 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             await require('./vz2_play_identity.integration')({ clients, request, good, upload, wav, db, check, media });
             console.log('PASS stable play identity suite: ' + checks + ' checks'); return;
         }
-        if (process.env.VZ2_TEST_SUITE === 'plays') {
-            await require('./vz2_plays.integration')({ clients, request, good, upload, wav, db, check, media, web, php, temp });
+        if (playsBrowserSuite || process.env.VZ2_TEST_SUITE === 'plays') {
+            await require('./vz2_plays.integration')({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated: playsBrowserSuite });
             console.log('PASS shared plays suite: ' + checks + ' checks'); return;
         }
         if (process.env.VZ2_TEST_SUITE === 'file-browser') {

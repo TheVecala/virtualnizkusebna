@@ -297,7 +297,9 @@
             row.append(line, panel);
 
             const primary = M.main(data, item, context, config.primaryAction);
-            const main = config.onAction && primary ? button('', () => config.onAction(primary), 'vz2-plays-main')
+            const main = config.onAction && primary ? button('', event => {
+                if (!event.target.closest('.vz2-plays-badge')) config.onAction(primary);
+            }, 'vz2-plays-main')
                 : node('div', 'vz2-plays-main');
             const dotHost = node('span', 'vz2-plays-dot-host');
             const dot = node('span', 'device-audio-dot');
@@ -355,13 +357,7 @@
             const actions = (config.menuActions || []).map(spec => {
                 const payload = M.action(data, item, spec.name);
                 if (!payload || (!spec.onAction && !config.onAction) || spec.visible?.(payload) === false) return null;
-                const title = typeof spec.label === 'function' ? spec.label(payload) : spec.label;
-                const download = payload.rule.scope === 'clip_file' ? 'Stáhnout výstřižek' : 'Stáhnout celý soubor';
-                return button([spec.icon, title || (spec.name === 'download' ? download : actionLabels[spec.name] || spec.name)]
-                    .filter(Boolean).join(' '), () => {
-                    closeMenu(true);
-                    (spec.onAction || config.onAction)(payload);
-                });
+                return { spec, payload };
             }).filter(Boolean);
             if (actions.length) {
                 const pop = node('div', 'vz2-plays-menu');
@@ -371,21 +367,37 @@
                     const reopen = menu?.trigger !== trigger;
                     closeMenu();
                     if (reopen) {
+                        if (!pop.firstElementChild) {
+                            for (const { spec, payload } of actions) {
+                                const title = typeof spec.label === 'function' ? spec.label(payload) : spec.label;
+                                const download = payload.rule.scope === 'clip_file' ? 'Stáhnout výstřižek' : 'Stáhnout celý soubor';
+                                const label = title || (spec.name === 'download' ? download : actionLabels[spec.name] || spec.name);
+                                pop.append(button([spec.icon, label].filter(Boolean).join(' '), () => {
+                                    closeMenu(true);
+                                    (spec.onAction || config.onAction)(payload);
+                                }));
+                            }
+                        }
                         pop.hidden = false;
                         attr(trigger, 'aria-expanded', true);
                         menu = { trigger, panel: pop };
-                        actions[0].focus();
+                        pop.firstElementChild.focus();
                     }
                 }, 'vz2-plays-icon', '⋮');
                 attr(trigger, 'aria-expanded', false);
                 attr(trigger, 'aria-controls', pop.id);
-                pop.append(...actions);
                 line.append(trigger, pop);
             }
             return { row, panel, unwatch };
         }
 
         function orderChildren(parent, children) {
+            if (!parent.firstElementChild && children.length) {
+                const fragment = document.createDocumentFragment();
+                for (const child of children) fragment.append(child);
+                parent.append(fragment);
+                return;
+            }
             let next = parent.firstElementChild;
             for (const child of children) {
                 if (child === next) next = next.nextElementSibling;
