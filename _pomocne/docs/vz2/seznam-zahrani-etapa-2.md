@@ -124,7 +124,7 @@ Doporučený následující krok po schválení je **2A.2**. Začíná ochranou 
 
 ### Výchozí stav a kontrola hostingu
 
-Práce začala na čisté větvi `work` a commitu `4c07884ec87fc92972c0bebd7ceb1606e02f1181`, shodném s čerstvě načtenou `origin/beta`. Tímto commitem končil krok 2A.1. Jeho návrh výše je historický podklad. Platný postup pro migraci a nasazení je v této části.
+Práce začala na čisté větvi `work` a commitu `4c07884ec87fc92972c0bebd7ceb1606e02f1181`, shodném s čerstvě načtenou `origin/beta`. Tímto commitem končil krok 2A.1. Výsledný implementační commit je `930f6fab7da7330f4b8d48f516051832629280b2`. Návrh výše je historický podklad. Platný postup pro migraci a nasazení je v této části.
 
 Uživatel doložil úspěšnou čtecí diagnostiku databáze `18810_VZ2` na MariaDB 11.4.12. Všech 12 kontrolovaných tabulek používá InnoDB. Cizí klíče a CHECK jsou zapnuté a tabulka zahrání odpovídá předmigračnímu tvaru. Výpis obsahoval nula duplicit začátků, vadných párů nebo přiřazení, neplatných vazeb, rozpracovaných či blokovaných souborových operací a nesrovnalostí v žebříčcích.
 
@@ -195,7 +195,7 @@ Migrace na hostingu i vlastní nasazení vyžadují samostatné schválení.
 | Migrace a nové chování | 25 kontrol sady `play-migration` prošlo v obou verzích PHP. Zahrnuje zamítnutí duplicitního začátku ve starém schématu, shodu starých záznamů a jejich vazeb, opakování datové části, změny identity, oddělené operace mazání, pořadí skrytých položek, čekající mazání, konkurenční požadavky a ochranu skutečného vlastníka hranice. |
 | Obnova | Testovací dump předmigrační databáze byl obnoven pod jiným názvem. DDL a čtecí kontroly včetně otisků a pozic byly shodné. Na obnovené kopii prošla migrace 016 i pomigrační čtecí kontrola. |
 | Cílené sady | Playlistová zahrání 20, timestamp intervaly 22, historie 22, kompaktní přehled 25, Hraní 18 a Nejlepší zahrání včetně Chromium 23 kontrol prošlo. Sedm jednotkových a kontraktních souborů prošlo včetně kontroly úplného balíčku a 28 kontrol úložiště. |
-| Prohlížečové regrese výchozího stavu | Rozšířený Chromium test Matice `vz2_history.browser.js` se zastavil na již existující kontrole geometrie. `vz2_delete_link.browser.js` se zastavil při čekání na tlačítko časových značek. Oba problémy byly reprodukovány na referenčním commitu `4c07884` se stejným Chromium. Serverové scénáře obou operací prošly. |
+| Prohlížečové regrese výchozího stavu | Rozšířený Chromium test Matice `vz2_history.browser.js` se zastavil na již existující kontrole geometrie. `vz2_delete_link.browser.js` se zastavil při čekání na tlačítko časových značek. Test `vz2_offline.browser.test.js` se zastavil při inicializaci ovládacích prvků a vypršel při čekání na připravenou stránku. Všechny tři problémy se projevily také na referenčním commitu `4c07884` se stejným Chromium. Serverové scénáře uspěly včetně odmítnutí přístupu ke smazanému souboru. |
 | Provozní ověření | Počty skutečné DB pocházejí z uživatelem poskytnuté předmigrační diagnostiky. Izolované testy používaly syntetická data. Aktuální výsledky hostingu po migraci, existence fyzických nahrávek a koordinace Alfy a Bety budou ověřeny v samostatně schváleném nasazení. |
 
 Dokončený krok 2A.2 je připravený ke kontrole. Krok 2B čeká na schválení.
