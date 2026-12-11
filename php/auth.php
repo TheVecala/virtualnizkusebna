@@ -321,7 +321,7 @@ function auth_vz2_entry_guard(): void {
     $script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '');
     $allowed = ['index.php','admin.php','admin-help.php','help.php','prehled.php','useky.php','srovnavac.php','playlisty.php','live.php','simple.php','hrani.php','soubory.php','php/ajax/vz2.php',
         'php/ajax/vz2_files.php','php/ajax/vz2_timestamps.php','php/ajax/vz2_content.php',
-        'php/ajax/vz2_peaks.php','php/ajax/vz2_history.php','php/ajax/vz2_best_takes.php','php/ajax/vz2_playlists.php','php/ajax/vz2_overview.php','tools/vz2_preflight.php',
+        'php/ajax/vz2_peaks.php','php/ajax/vz2_history.php','php/ajax/vz2_best_takes.php','php/ajax/vz2_playlists.php','php/ajax/vz2_overview.php','php/ajax/vz2_plays.php','tools/vz2_preflight.php',
         'tools/vz2_storage_probe.php'];
     foreach ($allowed as $path) if ($script !== false && $script === realpath($root.'/'.$path)) return;
     http_response_code(410);

@@ -199,3 +199,224 @@ Migrace na hostingu i vlastní nasazení vyžadují samostatné schválení.
 | Provozní ověření | Počty skutečné DB pocházejí z uživatelem poskytnuté předmigrační diagnostiky. Izolované testy používaly syntetická data. Aktuální výsledky hostingu po migraci, existence fyzických nahrávek a koordinace Alfy a Bety budou ověřeny v samostatně schváleném nasazení. |
 
 Dokončený krok 2A.2 je připravený ke kontrole. Krok 2B čeká na schválení.
+
+## 2B Společný datový zdroj a resolver
+
+### Rozsah a vstup do API
+
+Etapa vychází z větve `work` na commitu `3b824496dde1af50efd509089f2b70ab784abf37`. Nové rozhraní vyžaduje schéma po migraci 016 a používá stejné přihlášení a pravidla pro zpřístupnění souborů jako ostatní čtecí rozhraní VZ2. Modul `vz2_plays.php` načte projekci katalogových tabulek, sestaví identity, popisky, skupiny a detail. Modul `vz2_play_sources.php` vyhodnotí kandidáty zdrojů, dostupnost a akce. JSON poskytuje samostatný endpoint. Oprávnění k editaci playlistů pochází z `vz2_playlists_can_edit()`. [Datový modul](../../../php/inc/vz2_plays.php) · [Resolver](../../../php/inc/vz2_play_sources.php) · [Endpoint](../../../php/ajax/vz2_plays.php) · [Playlisty](../../../php/inc/vz2_playlists.php)
+
+| Požadavek | Výstup |
+| --- | --- |
+| `GET php/ajax/vz2_plays.php` | Seznam v kontextu `recordings`. |
+| `GET php/ajax/vz2_plays.php?context=segments` | Tentýž seznam s předností originálu. Hodnoty kontextu jsou `recordings`, `playlists`, `segments` a `matrix`. Index může použít běžný kontext `recordings`. |
+| `GET php/ajax/vz2_plays.php?context=matrix&id=play%3A42` | Detail jedné položky se stejnou projekcí a kontextem jako v hlavním seznamu. |
+| `GET php/ajax/vz2_plays.php?id=recording%3A15` | Detail nepřipojené samostatné nebo celé nahrávky. |
+
+Odpovědi používají UTF-8 a `Cache-Control: no-store`. Úspěch obsahuje `ok: true`, `version: 1` a `context`. Chyba obsahuje `ok: false` a `error` s textem. Stavy HTTP zahrnují 400 pro neplatné ID nebo kontext, 401 pro nepřihlášeného uživatele, 404 pro chybějící či vyřazenou položku, 405 pro jinou metodu a 503 při neověřeném úložišti nebo nedostupné konfiguraci VZ2. Neočekávaná chyba vrací 500 s obecným textem. Příklad 404 je smazané zahrání nebo žádost o `recording:<id>` připojeného klipu. Úspěšný GET pouze čte. Životní cyklus zahrání dál spravují dosavadní zapisující rozhraní.
+
+### JSON kontrakt v1
+
+Seznam obsahuje následující klíče vedle společné hlavičky.
+
+| Klíč | Typ a význam |
+| --- | --- |
+| `songs`, `rehearsals` | Pole dostupných katalogových metadat, každé s `id` (číslo), `title`, `sort_order` (číslo) a `lifecycle`. Skladby mohou být `active` nebo `archived`. Zkoušky jsou `active`. Pole respektují pořadí příslušného pohledu a mohou zahrnovat prázdné kolekce. |
+| `items` | Objekt indexovaný stabilním ID. Každá položka je serializována jednou. |
+| `files` | Objekt indexovaný desítkovým ID souboru jako řetězcem. Zahrnuje pouze soubory použité jako reference některé položky. |
+| `groups` | Objekt se dvěma poli `song` a `rehearsal`. Každá skupina má `id` jako `song:25` nebo `rehearsal:none`, `collection_id` jako číslo nebo `null`, `title` a seřazené pole `item_ids`. Skupiny bez položek chybí. |
+
+Prázdné indexy jsou objekty `{}`. Prázdné seznamy jsou pole `[]`. Volitelná skalární data a chybějící kandidáti jsou `null`. Všechny časy a délky jsou číselné milisekundy.
+
+| Pole položky | Typ a zdroj |
+| --- | --- |
+| `id`, `kind`, `play_id` | `play:<id>` z `vz2_rehearsal_plays.id` nebo `recording:<id>` z `vz2_recordings.id`. Druh je `play`, `recording` nebo `rehearsal_recording`. `play_id` je číslo nebo `null`. |
+| `song_id`, `song_title`, `song_title_snapshot` | Přiřazení zahrání nebo kolekce samostatné nahrávky. Aktuální katalogový název má přednost před historickým snapshotem z řádku zahrání. Jednotlivé hodnoty mohou být `null`. |
+| `rehearsal_id`, `rehearsal_title`, `rehearsal_title_snapshot` | Příslušnost zahrání či celé nahrávky ke zkoušce a její název. Stejné pravidlo pro snapshot i `null`. |
+| `label`, `label_origin` | Řetězce nebo `null`. Původ je `manual`, `attempt`, `section` či `recording_title`. Poslední varianta používá katalogový název samostatné nahrávky. U celé zkoušky je popisek prázdný a UI může dodat označení typu. |
+| `range` | `start_ms` a `end_ms` jsou původní hranice z explicitně propojených timestampů. `completeness` je `complete` při obou hranicích, `open` při samotném začátku a `none` bez původního časového ukotvení. |
+| `sources` | Objekt s klíči `original`, `clip`, `recording`. Hodnota je kandidát nebo `null`. Typ zdroje plyne z klíče. |
+| `preferred_source` | Klíč kandidáta pro primární akci zvoleného kontextu nebo `null`. |
+| `available`, `unavailable_reasons` | Boolean potvrzuje použitelný zdroj pro běžný poslech. Pole doložených stavů je prázdné, pokud je položka dostupná. |
+| `technical` | `source` identifikuje zobrazeného kandidáta. `file_name` je zobrazované jméno souboru nebo `null`. `start_ms` a `end_ms` jsou hranice tohoto kandidáta a `duration_ms` délka jeho audia, každá hodnota může být `null`. Přednost má preferovaný zdroj, poté použitelný náhled a nakonec evidovaný zdroj. |
+| `sort` | `recording_order`, `recording_id` a `id` pro stabilní pořadí. První dvě hodnoty jsou `null` u zahrání bez časového ukotvení. Poslední je číselné ID zahrání nebo nahrávky. |
+| `actions`, `has_detail` | Objekt akcí popsaný níže a boolean dostupnosti čtecího detailu. `has_detail` je pro každou vrácenou položku `true`. |
+
+Kandidát poskytuje `recording_id`, `file_id` (číslo nebo `null`), `state`, `available` (boolean) a `start_ms`, `end_ms`, `duration_ms`. Čas pro originál vychází z evidované hranice. Konec se při známé délce zdroje zkrátí na její hodnotu. Pokud začátek leží na konci nebo za ním, je stav `out_of_range`. Pro celé soubory je začátek `0` a konec `null`, což znamená přehrání celého souboru. U chybějící délky na souboru se používá evidovaná délka nahrávky. `range` položky stále obsahuje skutečně uložené hranice.
+
+Soubor v indexu `files` má `id`, `title`, `display_name`, `original_name`, `format`, `mime_type`, `byte_size`, `sha256`, `duration_ms`, `sort_order`, `state`, `deleted_at` a `url`. Číselné jsou `id`, `byte_size`, `duration_ms` a `sort_order`. `duration_ms`, `deleted_at` a `url` mohou být `null`. `deleted_at` je databázový čas UTC. URL je relativní vůči kořeni aplikace a obsahuje identifikátor i hash verze. Fyzické cesty, interní ID autorů či mazajících a samotný obsah souboru se nepřenášejí. [Veřejná metadata katalogu](../../../php/inc/vz2_catalog.php) · [Obsluha URL](../../../php/ajax/vz2_files.php)
+
+### Identita, zdroje a akce
+
+Každý zahraný úsek nebo clip-only historie má ID svého řádku v `vz2_rehearsal_plays`. Připojení klipu, změna dostupnosti či změna hranic ID neovlivní. Samostatnou projekci klipu potlačí výhradně explicitní odkaz `clip_recording_id`. Odpojený klip lze znovu najít pod jeho `recording:<id>`. Identické názvy, velikosti nebo hashe nejsou vazby. Celá zkouška zůstává samostatná i při výskytu jejích časových zahrání. Fyzické odstranění audia ponechá záznam, dokud existuje jeho identita. Úmyslné odstranění zahrání vyřadí položku. [Migrace](../../migrations/016_vz2_play_identity.sql) · [Projekce](../../../php/inc/vz2_plays.php)
+
+Vícestopá nahrávka nemá monofonní URL ani při jediné stopě. Zahrání s výhradně vícestopými zdroji se vynechává. Explicitně připojený jednostopý výstup zahrání zahrne, i když původní zdroj byl vícestopý. Identita zůstává v historickém seznamu i po pozdějším odebrání audia tohoto výstupu. Multitrack se v takovém případě může objevit pouze jako odkaz na identitu originálu se stavem `multitrack` a `file_id: null`. Pro vícestopé historické vazby Matice dál používá `vz2_history.php`. [Historie Matice](../../../php/inc/vz2_history.php)
+
+| Kontext | První a další kandidát | Poznámka |
+| --- | --- | --- |
+| `recordings`, `matrix` | `clip` → `original` → `recording` | Originál s otevřeným rozsahem lze otevřít od známého začátku. |
+| `segments` | `original` → `clip` → `recording` | Adaptér využije `sources.original.start_ms` pro přesun kurzoru. |
+| `playlists` | `clip` → úplný `original` → `recording` z aktivní kolekce | Otevřený originál lze poslechnout z akce `play` i při `preferred_source: null`. Stávající zápis playlistu přijímá archivovaný klip přes identitu zahrání. Samostatnou archivovanou nahrávku lze poslouchat, její přidání nepovoluje stávající zápis. |
+
+Každá akce obsahuje `possible` (technická způsobilost za aktuálních pravidel), `permitted` (oprávnění role a režimu webu), `allowed` (obě podmínky) a `source` (klíč kandidáta nebo `null`). Klient se při provedení řídí `allowed`. Stávající zápis playlistu i obsluha souboru dále provádějí vlastní rozhodnou kontrolu.
+
+| Klíč akce | Zdroj a význam |
+| --- | --- |
+| `play` | Preferovaný zdroj, případně zdroj pro náhled. |
+| `open_original` | Použitelný `original` a jeho pozice. Chybí-li, použije adaptér Úseků hlavní preferenci včetně klipu nebo celé nahrávky. |
+| `add_to_playlist` | Playlistový kandidát bez ohledu na zvolený kontext. Povolení zápisu vyžaduje administrátora nebo muzikanta s právem `reorder` a zapisovatelný web. Host může poslouchat. |
+| `download` | Celý dostupný fyzický soubor. Pole `scope` je `clip_file`, `recording_file` nebo `null`. `recording_file` u úseku znamená celý originál. Použije se stejná URL doplněná o `&download=1`. U originálu mimo hranice může být celý soubor stále použitelný. |
+| `keep_offline` | Tentýž celý fyzický soubor pro existující správu kopií v zařízení. |
+| `detail` | Informativní detail s `source: null`, dostupný i u historické položky bez audia. |
+
+Stav souboru může být `available`, `pending`, `deleting`, `deleted`, `missing` nebo `unsafe_path`. Stav kandidáta může navíc být `no_file`, `restricted`, `multitrack` či `out_of_range`. `missing` znamená existující evidenci s chybějícím fyzickým souborem, `unsafe_path` neplatnou cestu v úložišti a `restricted` nepřípustný životní cyklus nahrávky nebo kolekce. Vícestopý kandidát, omezený kandidát a kandidát bez souboru žádné souborové ID neposkytnou. Pole `unavailable_reasons` vypisuje doložené stavy nabízených mono zdrojů bez duplikátů. Samo neurčuje důvod ani úmysl odstranění.
+
+Pro offline vrstvu předat z verze souboru `id`, `sha256`, `byte_size` a povolenou `url`. Zelenou tečku rozhodne klient podle shody kopie v IndexedDB, červená znamená použitelný zdroj ze serveru a šedá doloženou absenci použitelného zdroje. Aktuální serverový zákaz má přednost před kopií v zařízení. Při dočasné chybě požadavku chybí nové rozhodnutí serveru, takže ji klient nesmí interpretovat jako smazání audia. Při skutečném požadavku na soubor se znovu kontroluje životní cyklus, verze i cesta. [Cache](../../../js/vz2-cache.js) · [Pravidla souborů](../../../php/inc/vz2_storage.php)
+
+### Popisky, skupiny a filtry
+
+`vz2_timestamp_custom_label()` společně s modelem timestampů ořízne ruční text a rozpozná `↑` a `↓`. `Pokus N` používá časovaná zahrání stejné skladby a zkoušky s klíčem `(recording.sort_order, recording.id, start.time_ms, play.id)`. Počítají se i otevřené a ručně pojmenované pokusy a zahrání, která jsou nedostupná nebo mají jen vícestopý zdroj. Je to širší výběr než v Nejlepších zahráních. `Úsek N` používá všechny explicitní začátky dané nahrávky podle `(time_ms, id)`. Úplná absence popisku je `null`. Případná výpustka je věcí komponenty. Čísla se počítají před sestavením skupin a filtrem. [Model popisků](../../../php/inc/vz2_timestamp_model.php) · [Pořadí Nejlepších zahrání](../../../php/inc/vz2_best_takes.php)
+
+- Skladby se řadí katalogově vzestupně podle dvojice `(sort_order, id)`. Uvnitř začínají nejnovější zkoušky, v rámci stejné zkoušky se zachovává pořadí podle zdroje a času. Samostatné nahrávky bez vazby na zkoušku přijdou nakonec. Celé zkoušky v tomto pohledu chybí. Zařazením zahrání bez skladby vzniká poslední skupina `song:none`.
+- Zkoušky používají obrácený katalogový klíč `(sort_order, id)`. Uvnitř skupiny jsou celé nahrávky podle `(recording.sort_order, recording.id)`, pak časovaná zahrání v pořadí jako u `Pokus N`, pak nečasovaná podle ID. Zahrání s klipem dědí časovou pozici originálu. `rehearsal:none` je poslední.
+- Podle `song_id: null` může komponenta zobrazit neutrální štítek „Nepřiřazeno“. Podle `rehearsal_id: null` může zobrazit „Bez zkoušky“. Druh `rehearsal_recording` skryje při aktivním filtru konkrétních skladeb.
+- Filtr skladeb pracuje s množinou ID, filtr dostupnosti s `available`. Pro hledání jsou k dispozici `song_title`, `rehearsal_title`, `label` a `display_name` i `original_name` obou zdrojů v `files`. V každé skupině se filtruje její `item_ids` bez změny pořadí a bez přepočtu popisků. Totéž platí pro výběr dvojice `song_id` a `rehearsal_id` do buňky Matice. Výběr, nastavení stránky a stav rozbalení patří do 2C.
+
+Při řazení chronologie se vychází z katalogového pořadí a z toho, že katalog řadí nově přidanou zkoušku na konec. Schéma nemá skutečné datum zkoušky ani společnou časovou osu více zdrojů. Pokud bylo katalogové pořadí změněno proti bodům v čase, API respektuje jeho aktuální hodnoty. [Katalog](../../../php/inc/vz2_catalog.php) · [Projekce skupin](../../../php/inc/vz2_plays.php)
+
+### Detail
+
+Odpověď detailu má společnou hlavičku, `item` ve stejném tvaru jako v seznamu, `files` s podmnožinou použitých souborů a `detail`. Ten obsahuje `recordings` se stejnými třemi klíči jako `sources` a pole `notes`. Položka `recordings` má `id`, `title` a `summary` (řetězec nebo `null`). Pro nepovolený, chybějící nebo vícestopý zdroj je celý její objekt `null`. Nedostupný soubor při jinak čitelné nahrávce nemaže její popis ani poznámky.
+
+Každá poznámka má `id`, `time_ms`, `body` a `note_text` (řetězec nebo `null`). Úplné zahrání bere značky typu `note` z originálu v intervalu `[start_ms, end_ms)` podle uložených hranic. Celá nebo samostatná nahrávka může vrátit poznámky celého souboru. Otevřené a clip-only zahrání mají `notes: []`. Pro neukotvenou historii může detail zobrazit existující popis klipu a evidované stavy bez odhadu původního rozsahu.
+
+### Příklady položek
+
+Následující výřezy ukazují odlišné tvary pro kontext `recordings`. Ve všech případech se souborová metadata čtou ze stejného `files`. Kódy níže odpovídají výše popsanému kontraktu.
+
+~~~json
+{
+  "id": "play:42",
+  "kind": "play",
+  "play_id": 42,
+  "song_id": 7,
+  "song_title": "Sestup",
+  "rehearsal_id": 128,
+  "rehearsal_title": "S128",
+  "label": "Nový závěr",
+  "label_origin": "manual",
+  "range": { "start_ms": 312000, "end_ms": 634000, "completeness": "complete" },
+  "sources": {
+    "original": { "recording_id": 15, "file_id": 50, "state": "available", "start_ms": 312000, "end_ms": 634000, "duration_ms": 5076000, "available": true },
+    "clip": { "recording_id": 25, "file_id": 60, "state": "available", "start_ms": 0, "end_ms": null, "duration_ms": 322000, "available": true },
+    "recording": null
+  },
+  "preferred_source": "clip",
+  "available": true,
+  "unavailable_reasons": [],
+  "technical": { "source": "clip", "file_name": "S128_sestup.mp3", "start_ms": 0, "end_ms": null, "duration_ms": 322000 }
+}
+~~~
+
+~~~json
+{
+  "id": "play:43",
+  "kind": "play",
+  "label": "Úsek 2",
+  "label_origin": "section",
+  "song_id": null,
+  "range": { "start_ms": 765000, "end_ms": null, "completeness": "open" },
+  "preferred_source": "original",
+  "available": true,
+  "technical": { "source": "original", "file_name": "S128.mp3", "start_ms": 765000, "end_ms": null, "duration_ms": 5076000 },
+  "actions": {
+    "play": { "possible": true, "permitted": true, "allowed": true, "source": "original" },
+    "add_to_playlist": { "possible": false, "permitted": true, "allowed": false, "source": null }
+  }
+}
+~~~
+
+~~~json
+{
+  "id": "play:19",
+  "kind": "play",
+  "label": "Pokus 2",
+  "label_origin": "attempt",
+  "range": { "start_ms": 132000, "end_ms": 250000, "completeness": "complete" },
+  "sources": {
+    "original": { "recording_id": 3, "file_id": 18, "state": "deleted", "start_ms": 132000, "end_ms": 250000, "duration_ms": 3800000, "available": false },
+    "clip": null,
+    "recording": null
+  },
+  "preferred_source": null,
+  "available": false,
+  "unavailable_reasons": ["deleted"],
+  "has_detail": true
+}
+~~~
+
+~~~json
+{
+  "id": "recording:26",
+  "kind": "recording",
+  "play_id": null,
+  "song_id": 7,
+  "rehearsal_id": null,
+  "label": "Demáč",
+  "label_origin": "recording_title",
+  "range": { "start_ms": null, "end_ms": null, "completeness": "none" },
+  "sources": {
+    "original": null,
+    "clip": null,
+    "recording": { "recording_id": 26, "file_id": 61, "state": "available", "start_ms": 0, "end_ms": null, "duration_ms": 265000, "available": true }
+  },
+  "preferred_source": "recording",
+  "available": true
+}
+~~~
+
+~~~json
+{
+  "id": "recording:15",
+  "kind": "rehearsal_recording",
+  "play_id": null,
+  "song_id": null,
+  "rehearsal_id": 128,
+  "rehearsal_title": "S128",
+  "label": null,
+  "range": { "start_ms": null, "end_ms": null, "completeness": "none" },
+  "preferred_source": "recording",
+  "available": true,
+  "technical": { "source": "recording", "file_name": "S128.mp3", "start_ms": 0, "end_ms": null, "duration_ms": 5076000 },
+  "sort": { "recording_order": 0, "recording_id": 15, "id": 15 }
+}
+~~~
+
+### Výkon, ověření a návaznost
+
+Seznam provádí pět hromadných SELECTů. Čte kolekce, nahrávky s přímým klíčem výstřižku, zahrání s počtem pokusů, pořadí explicitních začátků a veřejně čitelné mono soubory. Používá konzistentní čtecí transakci, indexovaná ID, unikátní klíč klipu, existující index historie podle zkoušky a skladby a index timestampů podle nahrávky a času. Detail omezuje dotazy na požadovanou identitu, její nahrávky, soubory a popisky ve stejné skupině. Poznámky přidává podle potřeb položky.
+
+Úložiště se ověřuje jednou pro daný čtecí požadavek. Každý potřebný kandidátní mono soubor ve stavu `available` prochází existující kontrolou cesty a `is_file`, nezávisle na tom, kolikrát na něj zahrání odkazují. Nečtou se bajty audia ani waveformy a nevzniká jednotlivý HTTP požadavek na ověření každého souboru. Výkon závisí i na I/O úložiště. Když je ve výjimečných datech více souborů jedné mono nahrávky, výběr je deterministický podle `(sort_order, id)` s předností prvního fyzicky dostupného.
+
+Měření proběhlo na izolované MariaDB 11.4.12 a PHP 8.1.2 po aplikaci migrací 001–016. Časy jsou mediány sedmi lokálních běhů včetně serializace JSON, bez přihlášení a síťového přenosu. Počet dotazů sleduje rozdíl počítadla `Com_select` na stejném spojení. HTTP odpověď velkého seznamu měla shodný počet bajtů. Velká sada přidala 2 400 zahrání a 120 celých mono nahrávek s fyzickými soubory do stejné zkoušky.
+
+| Scénář | Položky / soubory | SELECT | JSON v bajtech | Medián |
+| --- | ---: | ---: | ---: | ---: |
+| Malý seznam | 19 / 12 | 5 | 31 917 | 4,06 ms |
+| Velký seznam | 2 539 / 132 | 5 | 3 490 931 | 100,64 ms |
+| Stejný detail v malé sadě | 1 / 1 | 5 | 2 120 | 4,72 ms |
+| Stejný detail ve velké sadě | 1 / 1 | 5 | 2 120 | 18,56 ms |
+
+Velký seznam měl při lokálním použití gzip velikost 90 821 bajtů. Endpoint se spoléhá na obvyklou HTTP kompresi serveru, takže na pomalé síti záleží na jejím nastavení. U velkých zkoušek může vzrůst cena výpočtu čísla pokusu v detailu, protože detail zachovává číslo celého výběru. Měření podporuje jeden soubor dat pro běžné klientské filtrování. Serverové filtrování má smysl znovu posoudit podle reálného objemu a přenosu.
+
+| Ověření | Výsledek |
+| --- | --- |
+| `VZ2_TEST_SUITE=plays` | 31 kontrol. Reálné HTTP, izolovaná DB a fyzické syntetické audio. |
+| Výchozí `vz2_integration.test.js` | 204 kontrol. Zahrnuje existující historii, timestampy, přístupy k souborům, výměnu audia a přechod prostředí. |
+| `VZ2_TEST_SUITE=play-migration` | 25 kontrol migrace a pravidel identity z 2A.2. |
+| `VZ2_TEST_SUITE=playlist-plays`, `history`, `file-browser` | 20, 22 a 21 kontrol. Správa souborů ověřena Chromium. |
+| `vz2_history_contract`, `vz2_timestamp_model`, `vz2_timestamp_replacement_playback`, `vz2_storage` | Všechny čtyři samostatné předchozí regresní sady prošly. |
+
+Spuštění cílené sady využívá `PHP_BIN` a vyhrazený lokální `VZ2_TEST_DB_PORT` mimo produkční port. Testy vytvoří a odstraní vlastní databázi. Konfiguraci i data pro měření drží v dočasné testovací kopii. Není zapotřebí testovací stránka.
+
+Před nasazením závisí čtení na dokončené migraci 016 a kontrolách popsaných v etapě 2A.2. Zkoušky výkonu pracovaly se syntetickými lokálními daty, takže latenci hostingu a jeho HTTP kompresi je potřeba ověřit zvlášť. Komponenta 2C může nad jednou odpovědí přepínat seskupení, filtrovat, vyhledávat a načítat detail na vyžádání. Playback, smyčky, časy v sekundách, stav rozbalení a uložení filtrů patří do klientských adaptérů a komponenty. [Integrační test](../../tests/vz2_plays.integration.js)

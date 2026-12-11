@@ -12,7 +12,7 @@ try{
     elseif($type==='attachment')$f=vz2_one(vz2_db(),"SELECT f.*,c.lifecycle collection_state FROM vz2_attachments f JOIN vz2_collections c ON c.id=f.collection_id WHERE f.id=?",[$id]);
     else throw new Vz2Error('Neplatný typ souboru.');
     // Archived songs retain their recordings for rehearsal history playback.
-    $readableCollection=$f['collection_state']==='active' || ($type==='audio' && $f['collection_state']==='archived' && $f['collection_kind']==='song');
+    $readableCollection=vz2_file_collection_readable($f['collection_state'],$f['collection_kind']??null,$type);
     if($f['state']!=='available' || ($f['recording_state']??'active')!=='active' || !$readableCollection)throw new Vz2Error('Soubor již není dostupný.',410);
     if(isset($_GET['hash']) && $_GET['hash']!==$f['sha256'])throw new Vz2Error('Verze souboru se změnila.',409);
     $path=vz2_path($f['relative_path']);if(!is_file($path))throw new Vz2Error('Audio neočekávaně chybí.',404);

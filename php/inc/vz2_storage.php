@@ -36,10 +36,15 @@ function vz2_root(): string {
     } else throw new Vz2Error('Chybí platný režim ochrany úložiště VZ2.',503);
     return $root;
 }
-function vz2_path(string $relative,bool $createParents=false): string {
+function vz2_file_collection_readable(string $state, ?string $kind, string $type): bool {
+    return $state === 'active' || ($type === 'audio' && $state === 'archived' && $kind === 'song');
+}
+
+// A verified root may be reused within one read request.
+function vz2_path(string $relative,bool $createParents=false,?string $verifiedRoot=null): string {
     if(strlen($relative)>512 || !preg_match('/\A[a-zA-Z0-9_.\/-]+\z/',$relative) || str_starts_with($relative,'/')
         || str_contains($relative,'..') || str_contains($relative,'//'))throw new Vz2Error('Neplatná interní cesta.',422);
-    $root=vz2_root();$path=$root;$parts=explode('/',$relative);
+    $root=$verifiedRoot??vz2_root();$path=$root;$parts=explode('/',$relative);
     foreach($parts as $i=>$part){
         if($part==='' || $part==='.')throw new Vz2Error('Neplatná cesta.',422);
         $path.=DIRECTORY_SEPARATOR.$part;

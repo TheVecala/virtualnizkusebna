@@ -6,6 +6,11 @@ declare(strict_types=1);
 function vz2_passage_types(): array {
     return ['intro'=>'Intro','verse'=>'Sloka','chorus'=>'Refrén','bridge'=>'Bridge','solo'=>'Sólo','outro'=>'Outro','custom'=>'Vlastní'];
 }
+function vz2_timestamp_custom_label(?string $body): ?string {
+    $label = trim($body ?? '');
+    return $label === '' || in_array($label, ['↑', '↓'], true) ? null : $label;
+}
+
 function vz2_timestamp_annotations(array $recording, array $entries): array {
     $duration = isset($recording['duration_ms']) ? (int)$recording['duration_ms'] : null;
     $entries = array_values(array_filter($entries, fn($e)=>isset($e['time_ms']) && is_numeric($e['time_ms']) && (int)$e['time_ms'] >= 0 && (int)$e['time_ms'] <= 604800000));
@@ -19,11 +24,11 @@ function vz2_timestamp_annotations(array $recording, array $entries): array {
         if($end)$used[]=(int)$end['id'];
         $endMs=$take?($end['time_ms']??null):($entry['kind']==='passage'?($entry['end_time_ms']??null):null);
         $endMs=$endMs!==null && (int)$endMs>(int)$entry['time_ms']?(int)$endMs:null;
-        $label=trim($entry['body']??''); if(in_array($label,['↑','↓'],true))$label='';
+        $label=vz2_timestamp_custom_label($entry['body']??null);
         $items[]=['id'=>'t'.$entry['id'],'recording_id'=>(int)($recording['id']??$recording['recording_id']),'timestamp_id'=>(int)$entry['id'],'end_timestamp_id'=>$end?(int)$end['id']:null,
             'kind'=>$take?'take':$entry['kind'],'start_ms'=>(int)$entry['time_ms'],'end_ms'=>$endMs,
             'status'=>$entry['kind']==='note'?'point':($endMs===null?'open':'complete'),
-            'label'=>$label!==''?$label:($take?'Úsek '.$number:(vz2_passage_types()[$entry['passage_type']??'']??'Poznámka')),
+            'label'=>$label??($take?'Úsek '.$number:(vz2_passage_types()[$entry['passage_type']??'']??'Poznámka')),
             'passage_type'=>$entry['kind']==='passage'?(($entry['passage_type']??null)?:'custom'):null,'note_text'=>$entry['note_text']??'',
             'parent_id'=>empty($entry['parent_timestamp_id'])?null:'t'.$entry['parent_timestamp_id'],
             'song_id'=>$take && isset($entry['song_collection_id'])?(int)$entry['song_collection_id']:null,'song_title'=>$entry['song_title']??$entry['history_song_title']??'',

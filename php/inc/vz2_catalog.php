@@ -3,8 +3,8 @@ declare(strict_types=1);
 require_once __DIR__.'/vz2_storage.php';
 require_once __DIR__.'/vz2_timestamps.php';
 
-function vz2_file_public(array $f,string $type):array {
-    $available=$f['state']==='available' && is_file(vz2_path($f['relative_path']));
+function vz2_file_public(array $f,string $type,?string $verifiedRoot=null):array {
+    $available=$f['state']==='available' && is_file(vz2_path($f['relative_path'],false,$verifiedRoot));
     $status=$f['state']==='available' && !$available?'missing':$f['state'];
     $format=$type==='audio'?($f['format']??pathinfo($f['original_name'],PATHINFO_EXTENSION)):pathinfo($f['original_name'],PATHINFO_EXTENSION);
     $displayName=$f['title']?:$f['original_name'];

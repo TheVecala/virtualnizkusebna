@@ -271,6 +271,10 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             await require('./vz2_play_identity.integration')({ clients, request, good, upload, wav, db, check, media });
             console.log('PASS stable play identity suite: ' + checks + ' checks'); return;
         }
+        if (process.env.VZ2_TEST_SUITE === 'plays') {
+            await require('./vz2_plays.integration')({ clients, request, good, upload, wav, db, check, media, web, php, temp });
+            console.log('PASS shared plays suite: ' + checks + ' checks'); return;
+        }
         if (process.env.VZ2_TEST_SUITE === 'file-browser') {
             await require('./vz2_file_browser.integration')({ base, clients, request, good, upload, wav, db, check, media, root });
             console.log('PASS file browser suite: ' + checks + ' checks'); return;
