@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { gzipSync } = require('node:zlib');
 const { createHash, randomBytes } = require('node:crypto');
 
-module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated }) {
+module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated, recordingsPage }) {
     const url = 'php/ajax/vz2_plays.php';
     const stamps = 'php/ajax/vz2_timestamps.php';
     const history = 'php/ajax/vz2_history.php';
@@ -227,6 +227,13 @@ module.exports = async function ({ clients, request, good, upload, wav, db, chec
     await detail(p(mixOnly), 'recordings', 404);
     check(true, 'read-only HTTP entry point validates methods, sessions, contexts and identities');
 
+    if (recordingsPage) {
+        const seed = await read('php/ajax/vz2_playlists.php', { action:'create',
+            title:'Test Nahrávky', items:[{ recording_id:standalone }] });
+        await require('./vz2_recordings_page.browser')({ base, clients, request, check, db, playlist:seed.playlist,
+            ids:{ timed:p(timed), open:p(open), plain:p(plain), historic:p(restricted) }, primaryFile:first.sources.clip.file_id });
+        return;
+    }
     const originalPath = physical(original);
     const clipPath = physical(clip);
     fs.renameSync(originalPath, originalPath + '.held');

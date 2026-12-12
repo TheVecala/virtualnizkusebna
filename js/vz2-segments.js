@@ -274,7 +274,7 @@
     audio.addEventListener('error', () => { $('segments-audio-status').textContent = 'Audio se nepodařilo načíst. Zkuste ho otevřít v přehrávači.'; });
     $('segments-play').onclick = play;
     function openLinkedSegment(refreshOnMissing = false) {
-        if (!workspace || workspace.hidden || !catalog) return false;
+        if (workspace?.hidden || !catalog) return false;
         const params = new URLSearchParams(location.search);
         const segmentId = params.get('segment_id'), recordingId = params.get('recording_id');
         if (!segmentId || !recordingId) return false;
@@ -284,6 +284,11 @@
             selectedIds.add(recordingId);
             render();
             if (panel.select(recordingId, segmentId)) {
+                const rawTime = params.get('time_ms');
+                if (segmentId === 'recording' && rawTime && /^\d{1,9}$/.test(rawTime)) {
+                    const time_ms = Math.min(Number(rawTime), recording.duration_ms ?? 604800000);
+                    seekPosition({ recording_id:recording.id, recording, segment_id:segmentId, time_ms });
+                }
                 if ($('segments-status').classList.contains('is-error')) status('');
                 $('segments-selection').scrollIntoView({ block: 'nearest' });
                 return true;

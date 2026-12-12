@@ -821,7 +821,7 @@
     },
     "management_entities": {
       "title": "Jak spolu souvisejí nahrávky a soubory?",
-      "block_1": "Skladba či zkouška sdružuje nahrávky. Nahrávka má jeden soubor nebo sadu stop. Úsek ukládá časy v nahrávce a může odkazovat na skladbu. Jedna nahrávka tak může zpřístupnit více skladeb.",
+      "block_1": "Skladba či zkouška sdružuje nahrávky. Nahrávka má jeden soubor nebo sadu stop. Úsek ukládá časy v nahrávce a může odkazovat na skladbu. Jedna nahrávka tak může zpřístupnit více skladeb. Položka Nahrávky v hlavním menu nabízí společný poslech po skladbách i po zkouškách.",
       "block_2_alt": "Kolekce obsahuje nahrávku. Nahrávka má jednu či více stop a může mít označené úseky s vazbami na skladby.",
       "link_1": "Úseky nahrávek",
       "link_2": "Organizace zkoušek",

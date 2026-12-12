@@ -1,3 +1,4 @@
+<?php if (($standalonePage ?? null) !== 'nahravky.php'): ?><a class="shell-beta-link" href="nahravky.php"><span>Nahrávky</span><small class="beta-badge">beta</small></a><?php endif; ?>
 <?php if (($standalonePage ?? null) !== 'live.php'): ?><a class="shell-beta-link" href="live.php"><span>zkušebna live!</span><small class="beta-badge">beta</small></a><?php endif; ?>
 <?php if (($standalonePage ?? null) !== 'playlisty.php'): ?><a class="shell-beta-link" href="playlisty.php"><span>Playlisty</span><small class="beta-badge">beta</small></a><?php endif; ?>
 <?php if (($standalonePage ?? null) !== 'srovnavac.php'): ?><a class="shell-beta-link" href="srovnavac.php"><span>Porovnávač nahrávek</span><small class="beta-badge">beta</small></a><?php endif; ?>

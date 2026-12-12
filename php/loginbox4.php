@@ -6,7 +6,7 @@ require_once __DIR__ . "/../config.php";
 header('Cache-Control: no-store');
 $login_action = $_SERVER['PHP_SELF'];
 $standalone_return = null;
-if (in_array($_GET['continue'] ?? null, ['srovnavac', 'playlisty', 'soubory'], true)) {
+if (in_array($_GET['continue'] ?? null, ['srovnavac', 'playlisty', 'soubory', 'nahravky'], true)) {
     $destination = $_GET['continue'];
     $idKey = ['playlisty'=>'playlist_id', 'srovnavac'=>'song_id'][$destination] ?? null;
     $standalone_query = $idKey !== null && is_string($_GET[$idKey] ?? null) ? [$idKey=>$_GET[$idKey]] : [];

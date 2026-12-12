@@ -297,10 +297,13 @@
             row.append(line, panel);
 
             const primary = M.main(data, item, context, config.primaryAction);
-            const main = config.onAction && primary ? button('', event => {
-                if (!event.target.closest('.vz2-plays-badge')) config.onAction(primary);
-            }, 'vz2-plays-main')
-                : node('div', 'vz2-plays-main');
+            const inspect = config.inspectUnavailable && !item.available && item.has_detail && item.actions.detail?.allowed;
+            let toggle;
+            const main = (config.onAction && primary) || inspect ? button('', event => {
+                if (event.target.closest('.vz2-plays-badge')) return;
+                if (inspect) toggle.click();
+                else config.onAction(primary);
+            }, 'vz2-plays-main') : node('div', 'vz2-plays-main');
             const dotHost = node('span', 'vz2-plays-dot-host');
             const dot = node('span', 'device-audio-dot');
             dot.setAttribute('role', 'img');
@@ -329,19 +332,20 @@
                 main.append(plus);
             }
             if (main.tagName === 'BUTTON') {
-                attr(main, 'aria-label', (actionLabels[primary.name] || primary.name) + ' · '
+                attr(main, 'aria-label', (inspect ? 'Detail nahrávky' : (actionLabels[primary.name] || primary.name)) + ' · '
                     + [item.song_title, item.rehearsal_title, item.label, item.technical.file_name].filter(Boolean).join(' · '));
             }
             line.append(main);
             const preview = M.action(data, item, 'play');
             const unwatch = watchFile(primary?.file?.url ? primary.file : preview?.file, dot);
 
-            if (!full && item.has_detail && item.actions.detail?.allowed) {
-                const toggle = button('Detail zahrání', () => {
+            if ((!full || inspect) && item.has_detail && item.actions.detail?.allowed) {
+                toggle = button('Detail zahrání', () => {
                     const open = !openDetails.has(item.id);
                     if (open) openDetails.add(item.id); else openDetails.delete(item.id);
                     panel.hidden = !open;
                     attr(toggle, 'aria-expanded', open);
+                    if (inspect) attr(main, 'aria-expanded', open);
                     toggle.textContent = open ? '⌃' : '⌄';
                     if (open) {
                         showDetail(item.id, panel);
@@ -351,6 +355,10 @@
                 attr(toggle, 'aria-controls', panel.id);
                 attr(toggle, 'aria-expanded', !panel.hidden);
                 line.append(toggle);
+                if (inspect) {
+                    attr(main, 'aria-controls', panel.id);
+                    attr(main, 'aria-expanded', !panel.hidden);
+                }
                 toggle.textContent = panel.hidden ? '⌄' : '⌃';
                 if (!panel.hidden) showDetail(item.id, panel);
             }
