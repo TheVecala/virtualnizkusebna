@@ -13,6 +13,7 @@ const vz2TableCount = 19;
 const playMigrationSuite = process.env.VZ2_TEST_SUITE === 'play-migration';
 const playsBrowserSuite = process.env.VZ2_TEST_SUITE === 'plays-browser';
 const recordingsPageSuite = process.env.VZ2_TEST_SUITE === 'recordings-page';
+const matrixPageSuite = process.env.VZ2_TEST_SUITE === 'matrix-page';
 const segmentsPickerSuite = process.env.VZ2_TEST_SUITE === 'segments-picker';
 const playlistPickerSuite = process.env.VZ2_TEST_SUITE === 'playlist-picker';
 assert(php && Number.isInteger(dbPort) && dbPort > 1024 && dbPort < 65536 && dbPort !== 3306, 'Set PHP_BIN and dedicated VZ2_TEST_DB_PORT');
@@ -34,7 +35,7 @@ const write = (name, value) => { fs.mkdirSync(path.dirname(name), { recursive: t
 const phpString = value => "'" + String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 for (const dir of ['php', 'js', 'css', 'meat', 'help']) fs.cpSync(path.join(root, dir), path.join(web, dir), { recursive: true });
 for (const dir of ['migrations', 'tools']) fs.cpSync(path.join(root, '_pomocne', dir), path.join(web, dir), { recursive: true });
-for (const file of ['index.php', 'admin.php', 'admin-help.php', 'help.php', 'prehled.php', 'useky.php', 'srovnavac.php', 'playlisty.php', 'nahravky.php', 'navod-playlist.php', 'soubory.php', 'live.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
+for (const file of ['index.php', 'admin.php', 'admin-help.php', 'help.php', 'prehled.php', 'useky.php', 'srovnavac.php', 'playlisty.php', 'nahravky.php', 'matice.php', 'navod-playlist.php', 'soubory.php', 'live.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
 write(path.join(media, '.vz2-storage-id'), database);
 write(path.join(temp, 'db.php'), `<?php
 if(PHP_SAPI!=='cli')exit;
@@ -277,8 +278,8 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             await require('./vz2_play_identity.integration')({ clients, request, good, upload, wav, db, check, media });
             console.log('PASS stable play identity suite: ' + checks + ' checks'); return;
         }
-        if (playsBrowserSuite || recordingsPageSuite || playlistPickerSuite || segmentsPickerSuite || process.env.VZ2_TEST_SUITE === 'plays') {
-            await require('./vz2_plays.integration')({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated: playsBrowserSuite, recordingsPage: recordingsPageSuite, playlistPicker: playlistPickerSuite, segmentsPicker: segmentsPickerSuite });
+        if (playsBrowserSuite || recordingsPageSuite || playlistPickerSuite || segmentsPickerSuite || matrixPageSuite || process.env.VZ2_TEST_SUITE === 'plays') {
+            await require('./vz2_plays.integration')({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated: playsBrowserSuite, recordingsPage: recordingsPageSuite, playlistPicker: playlistPickerSuite, segmentsPicker: segmentsPickerSuite, matrixPage: matrixPageSuite });
             console.log('PASS shared plays suite: ' + checks + ' checks'); return;
         }
         if (process.env.VZ2_TEST_SUITE === 'file-browser') {

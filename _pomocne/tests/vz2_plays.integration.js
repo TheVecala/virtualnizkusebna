@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { gzipSync } = require('node:zlib');
 const { createHash, randomBytes } = require('node:crypto');
 
-module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated, recordingsPage, playlistPicker, segmentsPicker }) {
+module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated, recordingsPage, playlistPicker, segmentsPicker, matrixPage }) {
     const url = 'php/ajax/vz2_plays.php';
     const stamps = 'php/ajax/vz2_timestamps.php';
     const history = 'php/ajax/vz2_history.php';
@@ -227,6 +227,36 @@ module.exports = async function ({ clients, request, good, upload, wav, db, chec
     await detail(p(mixOnly), 'recordings', 404);
     check(true, 'read-only HTTP entry point validates methods, sessions, contexts and identities');
 
+    if (matrixPage) {
+        await stamp(multi, { action:'create', kind:'note', time_ms:750, body:'Poznámka k jednotlivým stopám' });
+        await good('admin', { action:'recording_update', id:multi,
+            revision:db('SELECT revision FROM vz2_recordings WHERE id=?', [multi])[0].revision,
+            title:'Vícestopá jedna stopa', summary:'Popis původní vícestopé sady.' });
+        db("UPDATE vz2_collections SET lifecycle='active' WHERE id=?", [archived]);
+        const archive = db('SELECT revision,title FROM vz2_recordings WHERE id=?', [archivedClip])[0];
+        await good('admin', { action:'remove_audio', id:archivedClip, revision:archive.revision,
+            confirm:archive.title, request_key:randomBytes(16).toString('hex') });
+        const longName = 'Dlouhý název skladby pro ověření sticky záhlaví a vodorovného posunu Matice';
+        const songs = [], rehearsals = [];
+        for (let i=0; i<36; i++) songs.push(await collection('song', longName + ' ' + (i + 1)));
+        for (let i=0; i<50; i++) rehearsals.push(await collection('rehearsal', 'Zkouška pro velkou Matici ' + (i + 1)));
+        const loadHistory = view => read(history + (view ? '?view=matrix' : ''));
+        const legacy = await loadHistory(false), compact = await loadHistory(true);
+        assert.deepEqual(compact.plays.map(x => x.id), legacy.plays.map(x => x.id));
+        assert.deepEqual(compact.songs, legacy.songs);
+        assert.deepEqual(compact.rehearsals, legacy.rehearsals);
+        assert(legacy.plays.find(play => play.id === timed.id).notes.length);
+        assert(compact.plays.every(play => !play.notes.length && !play.source?.summary && !play.clip?.summary));
+        assert(!compact.plays.some(play => [open.id, openUnassigned.id, openLinked.id, unassigned.id].includes(play.id)));
+        check(true, 'compact history uses authoritative identical counts without embedded notes or summaries, omits open and unassigned takes');
+        await require('./vz2_matrix_page.browser')({
+            base, clients, request, check, compact, song, rehearsal, old, archived, songs, rehearsals,
+            ids:{ linked:p(timed), open:p(open), openLinked:p(openLinked), plain:p(plain), standalone:r(standalone), clipOnly:p(unanchored),
+                old:p(oldPlay), historic:p(arch), multi:p(mixOnly), hybrid:p(hybrid), clip:r(clip) },
+            sourcePath:physical(later), clip, original, multi, timedStart:timed.start_timestamp_id
+        });
+        return;
+    }
     if (segmentsPicker) {
         const long = await audio(rehearsal, 'Dlouhá zkouška');
         const duration = 3610;

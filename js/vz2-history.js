@@ -2,12 +2,37 @@
 'use strict';
 const $=id=>document.getElementById(id), n=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const selectedSongs=new Set(), selectedRehearsals=new Set(), filter=$('history-filter');
-let data=null, transposed=false, scroll={x:0,y:0}, cell=null, listCell=null, playsByCell=new Map();
+let data=null, writeGeneration=0, transposed=false, scroll={x:0,y:0}, cell=null, listCell=null, playsByCell=new Map();
+const host=window.VZ2_HISTORY_HOST||{
+ active:()=>window.Vz2Layout.getWorkspace()==='history',
+ clock:ms=>window.Vz2Timestamps.format(ms),
+ refreshRecording:id=>window.Vz2Timestamps.reload(id).catch(()=>{}),
+ stopLoop:()=>window.Vz2Timestamps?.stopLoop(),
+ openMixer:(recording,start)=>window.Vz2App.openRecording(recording.id,start)
+};
 const detailPlayers=[];
 function releaseDetailPlayers(){detailPlayers.splice(0).forEach(player=>player.destroy());}
-async function request(body){const r=await fetch('php/ajax/vz2_history.php',{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json','X-CSRF-Token':window.VZ2.csrf}:{},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok||!j.ok)throw Error(j.error||'Historii nelze načíst.');if(body){const rid=body.source_recording_id||data?.plays.find(p=>Number(p.id)===Number(body.id))?.source_recording_id;if(rid)window.Vz2Timestamps.reload(rid).catch(()=>{});}return j;}
+async function request(body){
+ const url='php/ajax/vz2_history.php'+(host.renderCell?'?view=matrix':'');
+ const r=await fetch(url,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',
+  headers:body?{'Content-Type':'application/json','X-CSRF-Token':window.VZ2.csrf}:{},
+  body:body?JSON.stringify(body):undefined});
+ const j=await r.json();if(!r.ok||!j.ok)throw Error(j.error||'Historii nelze načíst.');
+ if(body){
+  const rid=body.source_recording_id||data?.plays.find(p=>Number(p.id)===Number(body.id))?.source_recording_id;
+  if(rid)host.refreshRecording?.(rid);
+ }
+ return j;
+}
+function replaceHistory(next, written=false){
+ if(written)writeGeneration++;
+ if(data)host.invalidatePlays?.();
+ data=next;render();
+ if($('history-list').open)renderList();
+ if($('history-unassigned').open)renderUnassigned();
+}
 function playable(p){return [p.clip,p.source].some(r=>r?.files?.some(f=>f.url));}
-function clock(ms){return Vz2Timestamps.format(ms);}
+function clock(ms){return host.clock(ms);}
 function recordingName(r){return (r?.files||[]).map(f=>f.display_name||f.original_name||f.title).filter(Boolean).join(', ')||r?.title||'';}
 function contextTitle(song,rehearsal){return 'skladba: '+song+' × zkouška: '+rehearsal;}
 function title(p){return recordingName(p.clip)||p.clip_title||(recordingName(p.source)?recordingName(p.source)+' · ':'')+clock(p.start_ms||0);}
@@ -78,6 +103,11 @@ function renderList(){
  const {song,rehearsal}=listCell,items=$('history-list').querySelector('.history-attempts'),plays=cellPlays(song,rehearsal);
  $('history-list-title').textContent=contextTitle(song.title,rehearsal.title);
  items.replaceChildren();
+ $('history-list-add').hidden=!data.can_edit;
+ if(host.renderCell){
+  host.renderCell({song,rehearsal,plays,items,onEdit:p=>{$('history-list').close();detail(p);}});
+  return;
+ }
  const groups=new Map();
  plays.forEach(p=>{
   if(p.source_recording_id!=null){
@@ -115,9 +145,18 @@ function renderList(){
   li.append(heading,clips);items.append(li);
  }
  if(!plays.length)items.append(n('li','V této buňce nejsou žádné úseky odpovídající filtrům.','history-list-empty'));
- $('history-list-add').hidden=!data.can_edit;
 }
-function openList(song,rehearsal){listCell={song,rehearsal};renderList();if(!$('history-list').open)$('history-list').showModal();}
+function openList(song,rehearsal){
+ listCell={song,rehearsal};
+ renderList();
+ if(!$('history-list').open)$('history-list').showModal();
+}
+function focusCell(){
+ if(!listCell||!host.active())return;
+ const {song,rehearsal}=listCell;
+ const badge=$('history-matrix').querySelector('[data-song-id="'+Number(song.id)+'"][data-rehearsal-id="'+Number(rehearsal.id)+'"] button');
+ (badge||$('history-matrix')).focus({preventScroll:true});
+}
 function renderUnassigned(){
  const content=$('history-unassigned-content');content.replaceChildren();
  const sections=[
@@ -135,15 +174,23 @@ function renderUnassigned(){
   content.append(section);
  });
 }
-$('history-unassigned-open').onclick=async()=>{
+$('history-unassigned-open').onclick=()=>{
  const dialog=$('history-unassigned'),content=$('history-unassigned-content');
  if(data)renderUnassigned();else content.replaceChildren(n('p','Načítám nezařazené položky…'));
  dialog.showModal();
- if(!data)try{data=await request();render();if(dialog.open)renderUnassigned();}catch(error){if(dialog.open)content.replaceChildren(n('p',error.message,'error'));}
+ if(!data)void loadHistory();
 };
 function returnToList(){if(listCell && !$('history-workspace').hidden)openList(listCell.song,listCell.rehearsal);}
 $('history-list-add').onclick=()=>{const {song,rehearsal}=listCell;$('history-list').close();openAdd(song,rehearsal);};
 $('history-detail').addEventListener('close',()=>{if($('history-detail').open)return;releaseDetailPlayers();returnToList();});
+if(host.renderCell){
+ $('history-list').addEventListener('close',()=>{
+  if($('history-list').open)return;
+  host.closeCell();
+  if(!$('history-detail').open&&!$('history-add').open)focusCell();
+ });
+ $('history-add').addEventListener('close',()=>{if(!$('history-list').open&&!$('history-add').open)focusCell();});
+}
 window.addEventListener('pagehide',releaseDetailPlayers);
 document.querySelectorAll('[data-history-back]').forEach(b=>b.onclick=()=>{$('history-add').close();returnToList();});
 function audioButton(recording,label,start=0){
@@ -155,7 +202,7 @@ function audioButton(recording,label,start=0){
   open.setAttribute('aria-label','Otevřít v mixéru: '+label);
   open.onclick=async()=>{
    open.disabled=true;status.textContent='';
-   try{if(await window.Vz2App.openRecording(recording.id,start))$('history-detail').close();}
+   try{if(await host.openMixer(recording,start))$('history-detail').close();}
    catch(error){status.textContent=error.message;}
    finally{open.disabled=false;}
   };
@@ -168,12 +215,53 @@ function audioButton(recording,label,start=0){
 }
 function details(label,contents){const d=n('details'),s=n('summary',label);d.append(s,...contents);return d;}
 function historyCard(label,contents,open=false){const card=details(label,contents);card.className='history-detail-card';card.open=open;card.addEventListener('toggle',()=>{if(!card.open)card.querySelectorAll('audio').forEach(audio=>audio.pause());});return card;}
+let editBusy=false;
+async function saveEdit(button,error,body){
+ if(editBusy)return;
+ editBusy=true;button.disabled=true;error.textContent='';
+ try{replaceHistory(await request(body),true);$('history-detail').close();}
+ catch(e){error.textContent=e.message;}
+ finally{editBusy=false;button.disabled=false;}
+}
+function clipEditor(p,error){
+  const clips=data.unassigned_clips.filter(c=>c.collection_id==p.song_collection_id && c.rehearsal_collection_id==null),sel=n('select'),label=n('label','Připojený výstřižek');
+  sel.append(option('','Bez připojeného výstřižku'));
+  if(p.clip_recording_id)sel.append(option(p.clip_recording_id,recordingName(p.clip)||p.clip_title));
+  clips.forEach(c=>sel.append(option(c.id,c.title)));sel.value=p.clip_recording_id||'';sel.id='history-clip-select';label.htmlFor=sel.id;
+  const save=n('button');
+  const updateAction=()=>{
+   const next=sel.value?Number(sel.value):null;
+   save.textContent=next?(p.clip_recording_id?'Změnit připojený výstřižek':'Připojit výstřižek'):(p.clip_recording_id?'Odpojit výstřižek':'Připojit výstřižek');
+   save.disabled=next===(p.clip_recording_id??null);
+  };
+  sel.onchange=updateAction;updateAction();
+  save.type='button';
+  save.onclick=()=>saveEdit(save,error,{
+   action:'update',id:p.id,revision:p.revision,song_collection_id:p.song_collection_id,
+   rehearsal_collection_id:p.rehearsal_collection_id,clip_recording_id:sel.value?Number(sel.value):null
+  });
+ return [label,sel,save];
+}
+function removalControls(p,error){
+  const del=n('button','Odebrat úsek z historie');del.className='danger';
+  del.type='button';
+  del.onclick=()=>{if(!confirm('Odebrat pouze historický úsek? Audio ani značky se nesmažou.'))return;
+   saveEdit(del,error,{action:'delete',id:p.id,revision:p.revision});
+  };
+ return [n('p','Nahrávky, výstřižky a časové značky zůstanou zachované.','history-removal-help'),del];
+}
 function detail(p){
  const dialog=$('history-detail'),body=dialog.querySelector('.history-detail-body'),context=dialog.querySelector('.history-detail-context');
  releaseDetailPlayers();
  context.replaceChildren(n('span','zkouška: ','history-context-label'),n('strong',p.rehearsal_title),n('span',' × ','history-context-cross'),n('span','skladba: ','history-context-label'),n('strong',p.song_title));
  $('history-detail-title').textContent=p.start_body?.trim()||title(p);
  body.replaceChildren();
+ const editError=n('p','','error');
+ editError.setAttribute('role','alert');
+ if(host.renderCell){
+  if(p.can_edit)body.append(...clipEditor(p,editError),...removalControls(p,editError),editError);
+  dialog.showModal();return;
+ }
  const type=origin(p),badge=n('span',type.label,'history-origin-badge history-detail-origin');badge.dataset.origin=type.key;body.append(badge);
  if(p.source_recording_id||p.source){
   const deleted=!p.source||p.source.audio_state==='deleted',contents=[];
@@ -188,7 +276,7 @@ function detail(p){
     if(player){
      const jump=n('button',range,'history-card-range history-range-jump');jump.type='button';jump.title='Přejít na začátek úseku';
      jump.setAttribute('aria-label','Přejít na začátek úseku '+clock(p.start_ms));
-     jump.onclick=()=>{window.Vz2Timestamps?.stopLoop();const audio=player.querySelector('audio'),time=p.start_ms/1000;if(!audio){player.querySelector('.history-open-mixer').click();return;}if(audio.readyState>=1)audio.currentTime=time;else{audio.addEventListener('loadedmetadata',()=>{audio.currentTime=time;},{once:true});audio.load();}};
+     jump.onclick=()=>{host.stopLoop?.();const audio=player.querySelector('audio'),time=p.start_ms/1000;if(!audio){player.querySelector('.history-open-mixer').click();return;}if(audio.readyState>=1)audio.currentTime=time;else{audio.addEventListener('loadedmetadata',()=>{audio.currentTime=time;},{once:true});audio.load();}};
      line.append(jump);
     }else line.append(n('small',range,'history-card-range'));
    }
@@ -205,21 +293,7 @@ function detail(p){
   const player=audioButton(p.clip,'Výstřižek');
   if(player){window.Vz2Downloads.markLocal(name,p.clip.files);clipContents.push(player);}
  }else if(p.clip_recording_id)clipContents.push(n('p','Výstřižek už není dostupný.','history-card-unavailable'));
- if(p.can_edit){
-  const clips=data.unassigned_clips.filter(c=>c.collection_id==p.song_collection_id && c.rehearsal_collection_id==null),sel=n('select'),label=n('label','Připojený výstřižek');
-  sel.append(option('','Bez připojeného výstřižku'));
-  if(p.clip_recording_id)sel.append(option(p.clip_recording_id,recordingName(p.clip)||p.clip_title));
-  clips.forEach(c=>sel.append(option(c.id,c.title)));sel.value=p.clip_recording_id||'';sel.id='history-clip-select';label.htmlFor=sel.id;
-  const save=n('button');
-  const updateAction=()=>{
-   const next=sel.value?Number(sel.value):null;
-   save.textContent=next?(p.clip_recording_id?'Změnit připojený výstřižek':'Připojit výstřižek'):(p.clip_recording_id?'Odpojit výstřižek':'Připojit výstřižek');
-   save.disabled=next===(p.clip_recording_id??null);
-  };
-  sel.onchange=updateAction;updateAction();
-  save.onclick=async()=>{data=await request({action:'update',id:p.id,revision:p.revision,song_collection_id:p.song_collection_id,rehearsal_collection_id:p.rehearsal_collection_id,source_recording_id:p.source_recording_id,start_timestamp_id:p.start_timestamp_id,end_timestamp_id:p.end_timestamp_id,clip_recording_id:sel.value?Number(sel.value):null});$('history-detail').close();render();};
-  clipContents.push(label,sel,save);
- }
+ if(p.can_edit)clipContents.push(...clipEditor(p,editError));
  if(p.clip||p.clip_recording_id||p.can_edit){
   const clipCard=historyCard(p.source_recording_id!=null?'Výstřižek':'Samostatný soubor',clipContents,false);
   if(p.clip||p.clip_recording_id)body.append(clipCard);
@@ -229,12 +303,8 @@ function detail(p){
    body.append(add,clipCard);
   }
  }
- if(p.source)body.append(details('Poznámky ('+p.notes.length+')',p.notes.length?p.notes.map(x=>n('p',Vz2Timestamps.format(x.time_ms)+' · '+x.body)):[n('p','Žádné poznámky v úseku.')]));
- if(p.can_edit){
-  const del=n('button','Odebrat úsek z historie');del.className='danger';
-  del.onclick=async()=>{if(!confirm('Odebrat pouze historický úsek? Audio ani značky se nesmažou.'))return;data=await request({action:'delete',id:p.id,revision:p.revision});$('history-detail').close();render();};
-  body.append(n('p','Nahrávky, výstřižky a časové značky zůstanou zachované.','history-removal-help'),del);
- }
+ if(p.source)body.append(details('Poznámky ('+p.notes.length+')',p.notes.length?p.notes.map(x=>n('p',clock(x.time_ms)+' · '+x.body)):[n('p','Žádné poznámky v úseku.')]));
+ if(p.can_edit)body.append(...removalControls(p,editError),editError);
  dialog.showModal();}
 let addBusy=false;
 function renderCandidates(){
@@ -264,8 +334,7 @@ async function addCandidate(fields,row){
  const context=cell,dialog=$('history-add'),next=row.nextElementSibling?.querySelector('button')?.closest('[data-candidate]')?.dataset.candidate;
  addBusy=true;dialog.querySelectorAll('.history-candidate button').forEach(button=>button.disabled=true);dialog.querySelector('.error').textContent='';dialog.querySelector('.history-add-status').textContent='';
  try{
-  data=await request({action:'create',song_collection_id:Number(context.song.id),rehearsal_collection_id:Number(context.rehearsal.id),source_recording_id:null,start_timestamp_id:null,end_timestamp_id:null,clip_recording_id:null,...fields});
-  render();if($('history-list').open)renderList();
+  replaceHistory(await request({action:'create',song_collection_id:Number(context.song.id),rehearsal_collection_id:Number(context.rehearsal.id),source_recording_id:null,start_timestamp_id:null,end_timestamp_id:null,clip_recording_id:null,...fields}),true);
   if(dialog.open && context===cell){
    addBusy=false;renderCandidates();dialog.querySelector('.history-add-status').textContent='Úsek přidán.';
    const remaining=[...dialog.querySelectorAll('.history-candidate')];
@@ -279,12 +348,20 @@ const reload = $('history-reload');
 let loading = false;
 async function loadHistory(){
  if(loading)return;
- loading=true;reload.disabled=true;$('history-status').textContent='Načítám historii…';
- try{data=await request();render();$('history-status').textContent='';}
- catch(e){$('history-status').textContent=e.message;}
- finally{loading=false;reload.disabled=false;}
+ loading=true;if(reload)reload.disabled=true;$('history-status').textContent='Načítám historii…';
+ const generation=writeGeneration;
+ try{
+  const result=await request();
+  if(generation===writeGeneration)replaceHistory(result);
+  $('history-status').textContent='';
+ }
+ catch(e){
+  $('history-status').textContent=e.message;
+  if(!data&&$('history-unassigned').open)$('history-unassigned-content').replaceChildren(n('p',e.message,'error'));
+ }
+ finally{loading=false;if(reload)reload.disabled=false;}
 };
-reload.onclick=loadHistory;
+if(reload)reload.onclick=loadHistory;
 function syncControls(){
  const counts=[];
  if(selectedSongs.size)counts.push('Skladby: '+selectedSongs.size);
@@ -306,6 +383,6 @@ document.addEventListener('keydown',e=>{
  filter.open=false;filter.querySelector('summary').focus();e.preventDefault();
 });
 document.addEventListener('vz2:workspace-changed',e=>{if(e.detail.workspace==='history')loadHistory();else if(popupOpen())filter.open=false;});
-document.addEventListener('vz2:timestamps-updated',()=>{if(window.Vz2Layout.getWorkspace()==='history')loadHistory();});
-if(window.Vz2Layout.getWorkspace()==='history')loadHistory();
+document.addEventListener('vz2:timestamps-updated',()=>{if(host.active())loadHistory();});
+if(host.active())loadHistory();
 })();

@@ -1,23 +1,27 @@
 (function (root) {
     'use strict';
 
-    async function resolve(item, signal, context) {
+    async function resolve(item, signal, context, { accept = () => true, allowOffline = true } = {}) {
         const url = 'php/ajax/vz2_plays.php?' + new URLSearchParams({ context, id:item.id });
         let response;
         try { response = await fetch(url, { signal }); }
         catch (error) {
-            if (!signal.aborted && error instanceof TypeError && await root.Vz2Downloads.local(item.file).catch(() => null)) return item;
+            if (allowOffline && !signal.aborted && error instanceof TypeError && await root.Vz2Downloads.local(item.file).catch(() => null)) return item;
             throw error;
         }
         if (!response.ok) {
-            if (response.status === 404) throw new Error('Zahrání už není dostupné.');
-            if (response.status === 401) throw new Error('Přihlášení vypršelo. Obnov stránku a přihlas se.');
-            throw new Error('Aktuální dostupnost nahrávky nelze ověřit.');
+            const message = {
+                401:'Přihlášení vypršelo. Obnov stránku a přihlas se.',
+                403:'K zahrání nemáš přístup.',
+                404:'Zahrání už není dostupné.'
+            }[response.status];
+            throw Object.assign(Error(message || 'Aktuální dostupnost nahrávky nelze ověřit.'),
+                { refused:!!message, status:response.status });
         }
         const data = await response.json();
-        const playback = data.version === 1 && data.context === context && data.item?.id === item.id
+        const playback = data.version === 1 && data.context === context && data.item?.id === item.id && accept(data.item)
             ? root.Vz2PlaysModel.action(data, data.item, 'play') : null;
-        if (!playback?.file?.url) throw new Error('Audio už není dostupné. Obnov seznam nahrávek.');
+        if (!playback?.file?.url) throw Object.assign(Error('Audio už není dostupné. Obnov seznam nahrávek.'), { refused:true });
         return queueItem(playback);
     }
 

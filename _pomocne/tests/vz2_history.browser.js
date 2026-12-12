@@ -93,13 +93,19 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         assert.equal(await page.locator('#song-workspace').isVisible(), false);
         assert.equal(await page.locator('#player-shell').isVisible(), true);
         assert.equal(await page.evaluate(() => window.Vz2Player.getState().playing), true);
-        const geometry = await page.evaluate(() => {
-            const history = document.getElementById('history-workspace').getBoundingClientRect();
-            const player = document.getElementById('player-shell').getBoundingClientRect();
-            const sidebar = document.getElementById('sidebar-slot').getBoundingClientRect();
-            return { history: { x: history.x, y: history.y, bottom: history.bottom, width: history.width }, playerBottom: player.bottom, sidebarRight: sidebar.right };
-        });
-        assert(geometry.history.x >= geometry.sidebarRight && geometry.history.y >= geometry.playerBottom && geometry.history.bottom <= 1000);
+        for (const position of ['bottom', 'top']) {
+            const button = page.locator('#player-shell [data-player-position="' + position + '"]');
+            if (await button.getAttribute('aria-pressed') !== 'true') await button.click();
+            const geometry = await page.evaluate(() => {
+                const history = document.getElementById('history-workspace').getBoundingClientRect();
+                const player = document.getElementById('player-shell').getBoundingClientRect();
+                const sidebar = document.getElementById('sidebar-slot').getBoundingClientRect();
+                return { history:history.toJSON(), player:player.toJSON(), sidebarRight:sidebar.right, height:innerHeight };
+            });
+            assert(geometry.history.x >= geometry.sidebarRight && geometry.history.bottom <= geometry.height);
+            assert(position === 'bottom' ? geometry.history.bottom <= geometry.player.top
+                : geometry.history.top >= geometry.player.bottom, 'Matrix and ' + position + ' player do not overlap');
+        }
         await history.locator('.panel-fullscreen-button').click();
         assert.equal(await history.locator('.panel-fullscreen-button').getAttribute('aria-pressed'), 'true');
         assert.deepEqual(await history.evaluate(n => { const r = n.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }), [0, 0, 1440, 1000]);

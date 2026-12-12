@@ -7,20 +7,20 @@ function vz2_history_right(): bool {
         && ($_SESSION['role'] ?? '') !== 'host' && (auth_is_admin() || ma_pravo('comment'));
 }
 
-function vz2_history_recording(?array $r): ?array {
+function vz2_history_recording(?array $r, bool $includeDetails = true): ?array {
     if (!$r) return null;
     return ['id'=>(int)$r['id'], 'collection_id'=>(int)$r['collection_id'], 'kind'=>$r['kind'],
         'duration_ms'=>$r['duration_ms']===null?null:(int)$r['duration_ms'], 'title'=>$r['title'],
-        'summary'=>$r['summary'], 'audio_state'=>$r['audio_state'], 'files'=>$r['files']];
+        'summary'=>$includeDetails ? $r['summary'] : null, 'audio_state'=>$r['audio_state'], 'files'=>$r['files']];
 }
 
-function vz2_history_data(mysqli $db): array {
+function vz2_history_data(mysqli $db, bool $includeDetails = true): array {
     $catalog=vz2_catalog();
     $collections=[]; foreach($catalog['collections'] as $c)$collections[(int)$c['id']]=$c;
     $recordings=[]; foreach($catalog['recordings'] as $r)$recordings[(int)$r['id']]=$r;
     $counted = vz2_counted_play_sql();
     $plays=vz2_rows($db,"SELECT p.*,COALESCE(s.title,p.song_title_snapshot) song_title,COALESCE(h.title,p.rehearsal_title_snapshot) rehearsal_title,
-        sr.title source_title,cr.title clip_title,st.time_ms start_ms,st.body start_body,et.time_ms end_ms
+        sr.title source_title,cr.title clip_title,st.time_ms start_ms,st.body start_body,st.created_by start_owner,et.time_ms end_ms
         FROM vz2_rehearsal_plays p
         LEFT JOIN vz2_collections s ON s.id=p.song_collection_id LEFT JOIN vz2_collections h ON h.id=p.rehearsal_collection_id
         LEFT JOIN vz2_recordings sr ON sr.id=p.source_recording_id LEFT JOIN vz2_recordings cr ON cr.id=p.clip_recording_id
@@ -30,12 +30,12 @@ function vz2_history_data(mysqli $db): array {
         foreach(['source_recording_id','start_timestamp_id','end_timestamp_id','clip_recording_id','start_ms','end_ms'] as $k)$p[$k]=$p[$k]===null?null:(int)$p[$k];
         $source=$p['source_recording_id']?($recordings[$p['source_recording_id']]??null):null;
         $clip=$p['clip_recording_id']?($recordings[$p['clip_recording_id']]??null):null;
-        $p['source']=vz2_history_recording($source);
-        $p['clip']=vz2_history_recording($clip);
+        $p['source']=vz2_history_recording($source, $includeDetails);
+        $p['clip']=vz2_history_recording($clip, $includeDetails);
         $p['notes']=[];
-        if($p['source_recording_id'] && $p['start_ms']!==null && $p['end_ms']!==null)foreach($source['timestamps']??[] as $t)if($t['kind']==='note' && $t['time_ms'] >= $p['start_ms'] && $t['time_ms'] < $p['end_ms'])$p['notes'][]=$t;
-        $startOwner=null;if($p['start_timestamp_id'])foreach($source['timestamps']??[] as $t)if($t['id']===$p['start_timestamp_id'])$startOwner=$t['created_by'];
-        $p['can_edit']=vz2_history_right() && ($startOwner===null || vz2_timestamp_right($startOwner));
+        if($includeDetails && $p['source_recording_id'] && $p['start_ms']!==null && $p['end_ms']!==null)foreach($source['timestamps']??[] as $t)if($t['kind']==='note' && $t['time_ms'] >= $p['start_ms'] && $t['time_ms'] < $p['end_ms'])$p['notes'][]=$t;
+        $p['can_edit']=vz2_history_right() && ($p['start_owner']===null || vz2_timestamp_right((int)$p['start_owner']));
+        unset($p['start_owner']);
     } unset($p);
     $usedStarts = array_flip(array_filter(array_column($plays, 'start_timestamp_id')));
     $clipLinks = array_column(vz2_rows($db, 'SELECT clip_recording_id,rehearsal_collection_id,song_collection_id,start_timestamp_id
@@ -66,7 +66,7 @@ function vz2_history_data(mysqli $db): array {
         'plays'=>$plays,'unassigned_intervals'=>$intervals,'unassigned_clips'=>$clips,'can_edit'=>vz2_history_right()];
 }
 
-function vz2_history_read(): array { return vz2_history_data(vz2_db()); }
+function vz2_history_read(bool $includeDetails = true): array { return vz2_history_data(vz2_db(), $includeDetails); }
 
 function vz2_history_clip(mysqli $db, int $clipId, ?int $songId, ?int $playId = null): void {
     $recording = vz2_one($db, 'SELECT * FROM vz2_recordings WHERE id=? FOR UPDATE', [$clipId]);
@@ -206,8 +206,8 @@ function vz2_history_assign(mysqli $db, array $in): void {
     }
 }
 
-function vz2_history_write(array $in): array {
-    return vz2_write(function(mysqli $db) use ($in): array {
+function vz2_history_write(array $in, bool $includeDetails = true): array {
+    return vz2_write(function(mysqli $db) use ($in, $includeDetails): array {
         if (!vz2_history_right()) throw new Vz2Error('Historii smí upravovat člen s právem zapisovat poznámky.', 403);
         $action = $in['action'] ?? '';
         if ($action === 'create') {
@@ -217,6 +217,6 @@ function vz2_history_write(array $in): array {
         } else {
             throw new Vz2Error('Neznámá operace historie.');
         }
-        return vz2_history_data($db);
+        return vz2_history_data($db, $includeDetails);
     });
 }

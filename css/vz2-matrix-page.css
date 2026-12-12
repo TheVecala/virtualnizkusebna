@@ -1,0 +1,62 @@
+.matrix-page { margin: 0; min-width: 0; background: var(--color-background); }
+.matrix-page [hidden] { display: none !important; }
+.matrix-nav {
+    display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between;
+    padding: 8px clamp(10px, 2vw, 24px);
+    border-bottom: 1px solid var(--color-border); background: var(--color-shell);
+}
+.matrix-main { display: flex; flex: 1; min-height: 0; min-width: 0; padding: 10px clamp(6px, 2vw, 20px); }
+.matrix-page #history-workspace { margin: 0; }
+.matrix-page #history-status { margin: 0 14px; }
+.matrix-page #history-status:empty, #history-download-status:empty { display: none; }
+.matrix-page #history-matrix { margin: 8px; }
+.matrix-page #history-controls-slot { min-width: 0; flex: 0 1 auto; }
+.matrix-page #history-controls-slot #history-controls {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: end;
+    gap: 5px; background: none; border: 0; padding: 0;
+}
+.matrix-page #history-controls-slot :is(#history-controls > button, #history-controls > label, #history-filter > summary),
+.matrix-help-link {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto;
+    min-height: 34px; padding: 4px 8px; white-space: normal; font-size: 12px;
+}
+.matrix-help-link { color: var(--color-link); }
+.matrix-page .history-header { z-index: 4; flex-wrap: wrap; gap: 6px 12px; }
+.matrix-page .history-heading { display: block; min-width: 0; }
+.matrix-page .history-heading h1 { font-size: clamp(16px, 2.2vw, 24px); margin: 0; }
+.matrix-page .history-heading :is(p, .history-emblem) { display: none; }
+.matrix-page .history-filter-menu { max-width: calc(100vw - 30px); }
+.matrix-page #history-list { width: min(660px, calc(100vw - 16px)); max-height: min(85dvh, 85vh); }
+.matrix-page #history-list #history-plays .vz2-plays-toolbar { display: none; }
+#history-download-status, #history-multitracks-heading { margin: 8px 0 4px; font-size: 13px; }
+.matrix-page #history-list .history-attempts { padding: 0; }
+.matrix-multitrack {
+    display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
+    padding: 6px 8px; border-top: 1px solid var(--color-border); overflow-wrap: anywhere;
+}
+.matrix-multitrack-detail { flex: 1 0 100%; color: var(--color-text-muted); font-size: 12px; }
+.matrix-multitrack-detail > summary { cursor: pointer; }
+.matrix-multitrack-detail p { margin: 4px 0; white-space: pre-wrap; }
+.matrix-track-title { flex: 1 1 200px; min-width: 0; }
+.matrix-multitrack svg {
+    display: inline-block; vertical-align: middle; width: 18px; height: 18px;
+    fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round;
+}
+.matrix-player {
+    border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-panel);
+    padding: 6px 10px; margin: 0 0 8px; min-width: 0;
+}
+.matrix-transport, .matrix-position { display: flex; align-items: center; gap: 8px; }
+.matrix-transport strong { min-width: 0; overflow-wrap: anywhere; }
+.matrix-position input { min-width: 0; flex: 1; }
+.matrix-position output { font-variant-numeric: tabular-nums; }
+#history-player-status { margin: 4px 0 0; }
+@media (max-width: 767px) {
+    .matrix-page .history-header { display: block; }
+    .matrix-page #history-controls-slot #history-controls { justify-content: start; padding-top: 4px; }
+    .matrix-page .history-filter-menu { left: 0; right: auto; }
+    .matrix-page #history-filter { position: static; }
+    .matrix-page #history-controls .history-check .section-icon,
+    .matrix-page #history-filter > summary .section-icon { display: block; }
+    .matrix-page .history-header { position: relative; }
+}
