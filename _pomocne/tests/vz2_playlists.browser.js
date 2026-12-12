@@ -47,8 +47,8 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.click('#pl-new');
         await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
         await page.fill('#pl-name','Mobilní playlist');
-        await page.click('#pl-search-toggle');await page.fill('#pl-search','Prvni');
-        await page.getByRole('button',{name:'Přidat: První nahrávka',exact:true}).click();
+        await page.locator('#pl-sources').getByRole('searchbox').fill('Prvni');
+        await page.locator('#pl-sources').getByRole('button',{name:/Přidat do playlistu.*První nahrávka/}).press('Enter');
         await page.click('#pl-save');
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Mobilní playlist');
         await page.reload();
@@ -57,7 +57,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         assert(await page.locator('#pl-play').isVisible());
-        const output=path.resolve(__dirname,'../artifacts/playlists');fs.mkdirSync(output,{recursive:true});
+        const output=path.resolve(__dirname,'../.runtime/playlists');fs.mkdirSync(output,{recursive:true});
         await page.screenshot({path:path.join(output,'mobile.png'),fullPage:true});
         await page.setViewportSize({width:1280,height:900});
         await page.screenshot({path:path.join(output,'desktop.png'),fullPage:true});

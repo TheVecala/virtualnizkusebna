@@ -13,6 +13,7 @@ const vz2TableCount = 19;
 const playMigrationSuite = process.env.VZ2_TEST_SUITE === 'play-migration';
 const playsBrowserSuite = process.env.VZ2_TEST_SUITE === 'plays-browser';
 const recordingsPageSuite = process.env.VZ2_TEST_SUITE === 'recordings-page';
+const playlistPickerSuite = process.env.VZ2_TEST_SUITE === 'playlist-picker';
 assert(php && Number.isInteger(dbPort) && dbPort > 1024 && dbPort < 65536 && dbPort !== 3306, 'Set PHP_BIN and dedicated VZ2_TEST_DB_PORT');
 const root = path.resolve(__dirname, '..', '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vz2-integration-'));
@@ -275,8 +276,8 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             await require('./vz2_play_identity.integration')({ clients, request, good, upload, wav, db, check, media });
             console.log('PASS stable play identity suite: ' + checks + ' checks'); return;
         }
-        if (playsBrowserSuite || recordingsPageSuite || process.env.VZ2_TEST_SUITE === 'plays') {
-            await require('./vz2_plays.integration')({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated: playsBrowserSuite, recordingsPage: recordingsPageSuite });
+        if (playsBrowserSuite || recordingsPageSuite || playlistPickerSuite || process.env.VZ2_TEST_SUITE === 'plays') {
+            await require('./vz2_plays.integration')({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated: playsBrowserSuite, recordingsPage: recordingsPageSuite, playlistPicker: playlistPickerSuite });
             console.log('PASS shared plays suite: ' + checks + ' checks'); return;
         }
         if (process.env.VZ2_TEST_SUITE === 'file-browser') {

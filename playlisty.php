@@ -23,11 +23,11 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <meta charset="utf-8">
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Playlisty · Zkušebna DK!</title>
-<?php foreach (['themes','vz2-playlists'] as $name): ?>
+<?php foreach (['themes','vz2-playlists','vz2-plays-list'] as $name): ?>
 <link rel="stylesheet" href="css/<?=$name?>.css?v=<?=filemtime(__DIR__.'/css/'.$name.'.css')?>">
 <?php endforeach; ?>
 <script>window.VZ2=<?=json_encode($config,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_APOS)?>;</script>
-<?php foreach (['vz2-cache','vz2-downloads','vz2-playlist-store','vz2-playlist-queue','vz2-playlists'] as $name): ?>
+<?php foreach (['vz2-cache','vz2-downloads','vz2-playlist-store','vz2-playlist-queue','vz2-song-colors','vz2-plays-model','vz2-plays-list','vz2-play-preview','vz2-playlists'] as $name): ?>
 <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
 <?php endforeach; ?>
 </head>
@@ -54,9 +54,26 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <dialog id="pl-editor" class="pl-editor" aria-labelledby="pl-editor-title"><form id="pl-form">
     <header class="pl-dialog-head"><h2 id="pl-editor-title">Změnit playlist</h2><button type="button" data-close="pl-editor" aria-label="Zavřít editor">×</button></header>
     <div class="pl-fields"><label>Název playlistu<input id="pl-name" maxlength="200" required autocomplete="off"></label><label>Popis <span class="pl-muted">(nepovinný)</span><textarea id="pl-desc" maxlength="4000" rows="2"></textarea></label></div>
-    <p id="pl-editor-status" role="status" aria-live="polite"></p>
+    <p id="pl-editor-status" role="status" aria-live="polite"></p><span id="pl-add-status" class="pl-add-status" role="status"></span>
     <div class="pl-editor-columns"><section><h3>Pořadí nahrávek <span id="pl-draft-count"></span></h3><p class="pl-muted pl-editor-hint">Pořadí změníš šipkami. Odebrání nemaže nahrávku.</p><ol id="pl-draft" class="pl-draft"></ol></section>
-    <section><div class="pl-source-heading"><h3>Nahrávky a úseky z matice</h3><button id="pl-search-toggle" type="button" aria-label="Hledat nahrávky" aria-expanded="false" aria-controls="pl-search"><span class="search-icon" aria-hidden="true"></span></button></div><input hidden id="pl-search" type="search" placeholder="Nahrávka, úsek, skladba nebo zkouška…" aria-label="Hledat nahrávky"><div id="pl-sources" class="pl-sources"></div></section></div>
+    <section>
+        <h3 id="pl-sources-title">Nahrávky k přidání</h3>
+        <div id="pl-preview" class="pl-preview" hidden>
+            <div class="pl-preview-controls">
+                <button id="pl-preview-play" type="button" aria-label="Přehrát náhled">▶︎</button>
+                <div><small>Náhled</small><strong id="pl-preview-title"></strong></div>
+                <button id="pl-preview-close" type="button" aria-label="Zavřít náhled">×</button>
+            </div>
+            <div class="pl-preview-controls">
+                <output id="pl-preview-time">0:00</output>
+                <input id="pl-preview-seek" type="range" min="0" max="0" value="0" step="0.1" aria-label="Pozice náhledu">
+                <output id="pl-preview-duration">0:00</output>
+            </div>
+            <div id="pl-preview-status" role="status" hidden></div>
+            <div id="pl-preview-audio" hidden></div>
+        </div>
+        <div id="pl-sources" class="pl-sources" role="region" aria-labelledby="pl-sources-title"></div>
+    </section></div>
     <footer class="pl-dialog-footer"><button id="pl-delete" type="button" class="pl-danger" hidden>Odstranit playlist</button><button type="button" data-close="pl-editor">Zrušit</button><button id="pl-save" type="submit" class="pl-primary">Uložit playlist</button></footer>
 </form></dialog>
 <dialog id="pl-share-dialog" aria-labelledby="pl-share-title"><header class="pl-dialog-head"><h2 id="pl-share-title">Odkaz na playlist</h2><button type="button" data-close="pl-share-dialog" aria-label="Zavřít sdílení">×</button></header><p>Odkaz otevře aktuální playlist po přihlášení do zkušebny.</p><input id="pl-share-url" readonly aria-label="Odkaz ke zkopírování"><button id="pl-copy" class="pl-primary" type="button">Kopírovat odkaz</button><p id="pl-share-status" role="status"></p></dialog>

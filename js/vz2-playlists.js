@@ -5,12 +5,90 @@
     const countLabel = n => `${n} ${n === 1 ? 'nahrávka' : n >= 2 && n <= 4 ? 'nahrávky' : 'nahrávek'}`;
     const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
     const button = (text, fn, label) => { const b = node('button', text); b.type = 'button'; b.onclick = fn; if (label) b.setAttribute('aria-label', label); return b; };
-    let selected = null, canEdit = false, draft = null, sources = [], saving = false, dirty = false;
+    let selected = null, canEdit = false, draft = null, sourceList = null, saving = false, dirty = false;
+    let previewOrigin;
     let loadSerial = 0, editorSerial = 0, pickerSerial = 0, queueVersion = '', queueRows = [];
     const player = new window.Vz2PlaylistQueue({ host: $('audio-host'), resolve: store.resolve,
         source: (...args) => window.Vz2Downloads.source(...args), onChange: renderPlayer });
+    const playPreview = window.Vz2PlayPreview;
+    const preview = new window.Vz2PlaylistQueue({
+        host: $('preview-audio'),
+        resolve: (item, signal) => playPreview.resolve(item, signal, 'playlists'),
+        source: window.Vz2Downloads.source,
+        onChange: renderPreview,
+        endMessage: 'Náhled dohrál.'
+    });
+    function renderPreview(state) {
+        $('preview').hidden = !state.item;
+        if (!state.item) return;
+        const active = state.playing || state.wantsPlay;
+        $('preview-title').textContent = state.item.title;
+        $('preview-play').textContent = active ? 'Ⅱ' : '▶︎';
+        $('preview-play').setAttribute('aria-label', active ? 'Pozastavit náhled' : 'Přehrát náhled');
+        window.Vz2Downloads.playSource($('preview-play'), state.source);
+        $('preview-seek').disabled = saving || state.phase !== 'ready';
+        $('preview-seek').max = state.duration;
+        $('preview-seek').value = state.position;
+        $('preview-time').textContent = clock(state.position);
+        $('preview-duration').textContent = clock(state.duration);
+        const status = state.phase === 'loading' ? 'Načítám náhled…' : state.message;
+        $('preview-status').hidden = !status;
+        $('preview-status').textContent = status;
+    }
+    function stopPreview(restoreFocus = false) {
+        preview.destroy();
+        $('preview').hidden = true;
+        if (restoreFocus && previewOrigin?.isConnected) previewOrigin.focus();
+        previewOrigin = null;
+    }
+    function usePlaylistAudio(action) {
+        stopPreview();
+        return action();
+    }
     function message(value) { $('status').textContent = value; }
-    const itemKey = item => item.item_kind === 'play' ? 'play:' + item.play_id : 'recording:' + item.recording_id;
+    const itemKey = item => item.item_kind === 'play'
+        ? (item.play_id == null ? null : 'play:' + item.play_id)
+        : (item.recording_id == null ? null : 'recording:' + item.recording_id);
+    function syncAddedItems() {
+        sourceList?.setAddedItems(draft.items.map(itemKey).filter(Boolean));
+    }
+    function sourceAction(payload) {
+        if (!draft || saving || !$('editor').open) return;
+        if (payload.name === 'play') {
+            player.pause();
+            previewOrigin = document.activeElement;
+            preview.replace([playPreview.queueItem(payload)]);
+            void preview.select(0, true);
+            $('preview-play').focus({ preventScroll:true });
+            $('preview').scrollIntoView({ block:'nearest' });
+            return;
+        }
+        const { item, source, file, rule } = payload;
+        if (payload.name !== 'add_to_playlist' || !rule.allowed || !file?.url
+            || draft.items.some(existing => itemKey(existing) === item.id)) return;
+        if (draft.items.length >= 500) {
+            $('editor-status').textContent = 'Playlist může mít nejvýše 500 položek.';
+            return;
+        }
+        const before = $('sources').getBoundingClientRect().top;
+        const title = item.kind === 'play'
+            ? [...new Set([item.song_title, item.label].filter(Boolean))].join(' · ') || 'Nepřiřazené zahrání'
+            : item.label || file.display_name;
+        draft.items.push({
+            item_kind: item.kind === 'play' ? 'play' : 'recording',
+            play_id: item.play_id, recording_id: source.recording_id,
+            title,
+            song_title: item.song_title, source: item.rehearsal_title || item.song_title,
+            file_name: file.display_name, file, available: true,
+            playback_kind: { clip:'clip', original:'segment', recording:'file' }[rule.source]
+        });
+        dirty = true;
+        renderDraft();
+        syncAddedItems();
+        // On narrow layouts the draft is above the list and may grow.
+        $('editor').scrollTop += $('sources').getBoundingClientRect().top - before;
+        $('add-status').textContent = 'Přidáno: ' + title;
+    }
     function sourceLabel(item) {
         let type = { segment: 'Úsek', clip: 'Výstřižek', file: 'Samostatný soubor' }[item.playback_kind] || 'Samostatný soubor';
         if (item.playback_kind === 'segment' && item.end_ms != null) type += ' ' + clock(item.start_ms / 1000) + '–' + clock(item.end_ms / 1000);
@@ -63,7 +141,7 @@
         if (key !== queueVersion) {
             queueVersion = key; queueRows = []; $('queue').replaceChildren();
             state.items.forEach((item, index) => {
-                const li = node('li'), b = button('', () => { void player.select(index, true); }); b.className = 'pl-queue-row';
+                const li = node('li'), b = button('', () => void usePlaylistAudio(() => player.select(index, true))); b.className = 'pl-queue-row';
                 b.append(node('span', String(index + 1)), rowCopy(item), node('span', item.duration_ms === null ? '—' : clock(item.duration_ms / 1000)));
                 b.disabled = !item.available; li.append(b); $('queue').append(li); queueRows.push(b);
                 window.Vz2Downloads.watchFiles([item.file], b, source => {
@@ -90,6 +168,7 @@
             selected = result.playlist; canEdit = result.can_edit;
             if (route) setRoute(selected.id);
             $('snapshot').hidden = true; renderSelected();
+            stopPreview();
             player.replace(selected.items);
             if (selected.items.length) void player.select(0);
             message(selected.items.length ? 'Připraveno k poslechu.' : 'Playlist je prázdný. Přidej do něj nahrávky.');
@@ -129,40 +208,13 @@
             const move = delta => { [draft.items[index],draft.items[index+delta]] = [draft.items[index+delta],draft.items[index]]; dirty = true; renderDraft(index + delta, delta < 0 ? 0 : 1); };
             const up = button('↑', () => move(-1), 'Posunout výše: ' + item.title), down = button('↓', () => move(1), 'Posunout níže: ' + item.title);
             up.disabled = index === 0 || saving; down.disabled = index === draft.items.length - 1 || saving;
-            const remove = button('×', () => { draft.items.splice(index,1); dirty = true; renderDraft(Math.min(index,draft.items.length-1),2); renderSources(); }, 'Odebrat: ' + item.title); remove.disabled = saving;
+            const remove = button('×', () => { draft.items.splice(index,1); dirty = true; renderDraft(Math.min(index,draft.items.length-1),2); syncAddedItems(); $('add-status').textContent = ''; }, 'Odebrat: ' + item.title); remove.disabled = saving;
             controls.append(up,down,remove); row.append(rowCopy(item),controls); $('draft').append(row);
         });
         if (focusIndex >= 0) {
             const buttons = $('draft').children[focusIndex]?.querySelectorAll('button');
             const target = buttons?.[action]?.disabled ? [...buttons].find(b => !b.disabled) : buttons?.[action]; target?.focus();
         }
-    }
-    const normalize = s => s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-    const openGroups = new Set();
-    function renderSources() {
-        $('sources').replaceChildren();
-        const filter = normalize($('search').value);
-        const visible = sources.filter(r => normalize(r.title + ' ' + r.source + ' ' + (r.file_name || '')).includes(filter));
-        const groups = new Map();
-        for (const item of visible) {
-            const key = item.group_id || item.source;
-            if (!groups.has(key)) {
-                const group = node('details', undefined, 'pl-source-group');
-                group.open = !!filter || openGroups.has(key);
-                const kind = item.group_kind === 'song' ? 'Skladba' : item.group_kind === 'rehearsal' ? 'Zkouška' : 'Skupina';
-                group.append(node('summary', kind + ' · ' + item.source));
-                group.addEventListener('toggle', () => { if (!filter && group.isConnected) { if (group.open) openGroups.add(key); else openGroups.delete(key); } });
-                groups.set(key, group); $('sources').append(group);
-            }
-            const row = node('div', undefined, 'pl-edit-row');
-            const included = draft.items.some(i => itemKey(i) === itemKey(item));
-            const add = button(included ? 'Přidáno' : '+ Přidat', () => {
-                if (draft.items.length >= 500) { $('editor-status').textContent = 'Playlist může mít nejvýše 500 položek.'; return; }
-                draft.items.push({ ...item }); dirty = true; renderDraft(); renderSources();
-            }, (included ? 'Přidáno: ' : 'Přidat: ') + item.title);
-            add.disabled = included || saving; row.append(rowCopy(item),add); groups.get(item.group_id || item.source).append(row);
-        }
-        if (!visible.length) $('sources').append(node('p', 'Žádné dostupné nahrávky nebo zahrání pro tento výběr.', 'pl-muted'));
     }
     async function edit(create = false, id = selected?.id) {
         if (!canEdit) return;
@@ -174,26 +226,39 @@
         if ($('picker').open) $('picker').close();
         draft = create ? { title:'', description:'', items:[] } : structuredClone(target);
         if (!draft) return;
-        dirty = false; sources = []; openGroups.clear();
-        $('search').hidden = true; $('search-toggle').setAttribute('aria-expanded', 'false');
+        dirty = false;
         $('editor-title').textContent = create ? 'Nový playlist' : 'Změnit playlist';
-        $('name').value = draft.title; $('desc').value = draft.description; $('search').value = '';
-        $('delete').hidden = !draft.id; $('editor-status').textContent = 'Načítám dostupné nahrávky…';
-        renderDraft(); renderSources(); $('editor').showModal(); $('name').focus();
-        try {
-            const result = await store.sources();
-            if (serial !== editorSerial || !$('editor').open) return;
-            sources = result.recordings; $('editor-status').textContent = ''; renderSources();
-        } catch (error) { if (serial === editorSerial) $('editor-status').textContent = error.message; }
+        $('name').value = draft.title; $('desc').value = draft.description;
+        $('delete').hidden = !draft.id;
+        $('editor-status').textContent = '';
+        $('add-status').textContent = '';
+        renderDraft();
+        $('editor').showModal();
+        sourceList?.destroy();
+        sourceList = window.Vz2PlaysList.create($('sources'), {
+            context: 'playlists',
+            menuActions: [{ name:'play', label:'Poslechnout' }],
+            onAction: sourceAction
+        });
+        syncAddedItems();
+        $('name').focus();
+    }
+    function releaseEditor() {
+        ++editorSerial;
+        stopPreview();
+        sourceList?.destroy();
+        sourceList = null;
+        draft = null;
     }
     function closeEditor() {
         if (saving || (dirty && !confirm('Zahodit neuložené změny playlistu?'))) return;
-        ++editorSerial; $('editor').close(); draft = null;
+        releaseEditor(); $('editor').close();
     }
     function busy(value) {
         saving = value;
-        $('editor').querySelectorAll('input,textarea,button').forEach(e => { e.disabled = value; });
-        renderDraft(); renderSources();
+        for (const id of ['name','desc','save','delete']) $(id).disabled = value;
+        if (value) stopPreview();
+        if (draft) renderDraft();
     }
     $('form').addEventListener('submit', async event => {
         event.preventDefault(); if (saving || !draft) return;
@@ -205,7 +270,7 @@
             const same = selected?.id === result.playlist.id;
             const showSaved = same || !draft.id || !selected;
             if (showSaved) selected = result.playlist; canEdit = result.can_edit; dirty = false;
-            $('editor').close(); ++editorSerial;
+            releaseEditor(); $('editor').close();
             renderSelected(); if (showSaved) setRoute(selected.id, same);
             if (showSaved && (!same || player.state().index < 0)) {
                 player.replace(selected.items); if (selected.items.length) void player.select(0); $('snapshot').hidden = true;
@@ -220,8 +285,10 @@
         if (saving || !draft?.id || !confirm('Odstranit tento společný playlist? Nahrávky zůstanou ve zkušebně.')) return;
         busy(true);
         try {
-            await store.remove(draft.id,draft.revision); dirty = false; $('editor').close(); ++editorSerial;
-            if (selected?.id === draft.id) { selected = null; player.replace([]); setRoute(null); $('snapshot').hidden = true; }
+            const id = draft.id;
+            await store.remove(id,draft.revision); dirty = false;
+            releaseEditor(); $('editor').close();
+            if (selected?.id === id) { selected = null; player.replace([]); setRoute(null); $('snapshot').hidden = true; }
             renderSelected(); void refreshList();
             message('Playlist byl odstraněn.');
         } catch (error) { $('editor-status').textContent = error.message; }
@@ -230,11 +297,14 @@
     $('editor').addEventListener('cancel', event => { event.preventDefault(); closeEditor(); });
     document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.dataset.close === 'pl-editor' ? closeEditor() : document.getElementById(b.dataset.close).close());
     $('name').oninput = $('desc').oninput = () => { dirty = true; };
-    $('search').oninput = renderSources;
-    $('search-toggle').onclick = () => { const show = $('search').hidden; $('search').hidden = !show; $('search-toggle').setAttribute('aria-expanded', String(show)); if (show) $('search').focus(); else { $('search').value = ''; renderSources(); } };
     $('new').onclick = () => void edit(true);
     $('queue-toggle').onclick = () => { const open = $('queue-panel').hidden; $('queue-panel').hidden = !open; $('queue-toggle').setAttribute('aria-expanded',String(open)); $('queue-arrow').textContent = open ? '⌄' : '›'; };
-    $('play').onclick = () => player.toggle(); $('prev').onclick = () => void player.previous(); $('next').onclick = () => void player.next();
+    $('preview-play').onclick = () => { if (!saving) { player.pause(); preview.toggle(); } };
+    $('preview-close').onclick = () => stopPreview(true);
+    $('preview-seek').oninput = () => preview.seek(Number($('preview-seek').value));
+    $('play').onclick = () => usePlaylistAudio(() => player.toggle());
+    $('prev').onclick = () => void usePlaylistAudio(() => player.previous());
+    $('next').onclick = () => void usePlaylistAudio(() => player.next());
     $('back').onclick = () => player.seek(player.state().position-10); $('forward').onclick = () => player.seek(player.state().position+10);
     $('seek').oninput = () => player.seek(Number($('seek').value));
     async function sharePlaylist(playlist) {
@@ -249,6 +319,14 @@
         try { await navigator.clipboard.writeText($('share-url').value); $('share-status').textContent = 'Odkaz zkopírován.'; }
         catch { $('share-url').select(); $('share-status').textContent = 'Zkopíruj označený odkaz ručně.'; }
     };
+    window.addEventListener('pagehide', event => {
+        stopPreview();
+        player.pause();
+        if (!event.persisted) {
+            releaseEditor();
+            player.destroy();
+        }
+    });
     window.addEventListener('beforeunload', event => { if (dirty && $('editor').open) { event.preventDefault(); event.returnValue = ''; } });
     window.addEventListener('popstate', () => {
         const id = new URLSearchParams(location.search).get('playlist_id');

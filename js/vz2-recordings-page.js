@@ -18,33 +18,10 @@
         element.hidden = !message;
     }
 
-    async function resolve(item, signal) {
-        const url = 'php/ajax/vz2_plays.php?' + new URLSearchParams({ context:'recordings', id:item.id });
-        let response;
-        try { response = await fetch(url, { signal }); }
-        catch (error) {
-            if (!signal.aborted && error instanceof TypeError && await downloads.local(item.file).catch(() => null)) return item;
-            throw error;
-        }
-        if (!response.ok) {
-            if (response.status === 401) throw new Error('Přihlášení vypršelo. Obnov stránku a přihlas se.');
-            throw new Error('Aktuální dostupnost nahrávky nelze ověřit.');
-        }
-        const data = await response.json();
-        const playback = data.version === 1 && data.context === 'recordings' && data.item?.id === item.id
-            ? model.action(data, data.item, 'play') : null;
-        if (!playback?.file?.url) throw new Error('Audio už není dostupné. Obnov seznam nahrávek.');
-        return queueItem(playback);
-    }
-
-    function queueItem({ id, item, source, file }) {
-        return { id, available:true, file, start_ms:source.start_ms, end_ms:source.end_ms,
-            title:[item.song_title, item.label, item.rehearsal_title].filter(Boolean).join(' · ') || file.display_name,
-            technical:model.technical(item) };
-    }
+    const { queueItem, resolve } = window.Vz2PlayPreview;
 
     const queue = new window.Vz2PlaylistQueue({
-        host:$('audio'), resolve, source:downloads.source,
+        host:$('audio'), resolve:(item, signal) => resolve(item, signal, 'recordings'), source:downloads.source,
         endMessage:'Nahrávka dohrála.',
         onChange(state) {
             if (!state.item) return;

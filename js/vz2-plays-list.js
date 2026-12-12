@@ -61,6 +61,7 @@
 
         let config, context, pref, data, index, listRequest, menu, destroyed = false;
         let query = '';
+        let addedItems = new Set();
         const expanded = { song: new Set(), rehearsal: new Set() };
         const openDetails = new Set();
         const details = new Map();
@@ -302,7 +303,7 @@
             const main = (config.onAction && primary) || inspect ? button('', event => {
                 if (event.target.closest('.vz2-plays-badge')) return;
                 if (inspect) toggle.click();
-                else config.onAction(primary);
+                else if (primary.name !== 'add_to_playlist' || !addedItems.has(item.id)) config.onAction(primary);
             }, 'vz2-plays-main') : node('div', 'vz2-plays-main');
             const dotHost = node('span', 'vz2-plays-dot-host');
             const dot = node('span', 'device-audio-dot');
@@ -326,14 +327,22 @@
             copy.append(top);
             if (!full) copy.append(node('small', 'vz2-plays-technical', tech));
             main.append(dotHost, copy);
+            const title = [item.song_title, item.rehearsal_title, item.label, item.technical.file_name].filter(Boolean).join(' · ');
+            if (main.tagName === 'BUTTON') {
+                attr(main, 'aria-label', (inspect ? 'Detail nahrávky' : (actionLabels[primary.name] || primary.name)) + ' · ' + title);
+            }
+            let updateAdded;
             if (primary?.name === 'add_to_playlist' && config.onAction) {
-                const plus = node('span', 'vz2-plays-plus', '+');
+                const plus = node('span', 'vz2-plays-plus');
                 plus.setAttribute('aria-hidden', 'true');
                 main.append(plus);
-            }
-            if (main.tagName === 'BUTTON') {
-                attr(main, 'aria-label', (inspect ? 'Detail nahrávky' : (actionLabels[primary.name] || primary.name)) + ' · '
-                    + [item.song_title, item.rehearsal_title, item.label, item.technical.file_name].filter(Boolean).join(' · '));
+                updateAdded = () => {
+                    const added = addedItems.has(item.id);
+                    attr(main, 'aria-disabled', added);
+                    attr(main, 'aria-label', (added ? 'Přidáno do playlistu' : actionLabels.add_to_playlist) + ' · ' + title);
+                    plus.textContent = added ? '✓' : '+';
+                };
+                updateAdded();
             }
             line.append(main);
             const preview = M.action(data, item, 'play');
@@ -396,7 +405,7 @@
                 attr(trigger, 'aria-controls', pop.id);
                 line.append(trigger, pop);
             }
-            return { row, panel, unwatch };
+            return { row, panel, unwatch, updateAdded };
         }
 
         function orderChildren(parent, children) {
@@ -599,6 +608,16 @@
             options.restrict = config.restrict = restrict;
             render();
         },
+            setAddedItems(ids) {
+                if (destroyed) return;
+                const previous = addedItems;
+                addedItems = new Set(ids);
+                for (const group of groups.values()) {
+                    for (const [id, row] of group.rows) {
+                        if (previous.has(id) !== addedItems.has(id)) row.updateAdded?.();
+                    }
+                }
+            },
             refreshAvailability() {
                 if (destroyed) return;
                 for (const watch of watches.values()) watch.stop?.();

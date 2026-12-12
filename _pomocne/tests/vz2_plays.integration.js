@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { gzipSync } = require('node:zlib');
 const { createHash, randomBytes } = require('node:crypto');
 
-module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated, recordingsPage }) {
+module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated, recordingsPage, playlistPicker }) {
     const url = 'php/ajax/vz2_plays.php';
     const stamps = 'php/ajax/vz2_timestamps.php';
     const history = 'php/ajax/vz2_history.php';
@@ -232,6 +232,20 @@ module.exports = async function ({ clients, request, good, upload, wav, db, chec
             title:'Test Nahrávky', items:[{ recording_id:standalone }] });
         await require('./vz2_recordings_page.browser')({ base, clients, request, check, db, playlist:seed.playlist,
             ids:{ timed:p(timed), open:p(open), plain:p(plain), historic:p(restricted) }, primaryFile:first.sources.clip.file_id });
+        return;
+    }
+    if (playlistPicker) {
+        const ep = 'php/ajax/vz2_playlists.php';
+        const playlist = (await read(ep, { action:'create', title:'Ověření výběru zdrojů',
+            items:[{ recording_id:standalone }, { play_id:arch }] })).playlist;
+        db("UPDATE vz2_collections SET lifecycle='active' WHERE id=?", [archived]);
+        const archive = db('SELECT revision,title FROM vz2_recordings WHERE id=?', [archivedClip])[0];
+        await good('admin', { action:'remove_audio', id:archivedClip, revision:archive.revision,
+            confirm:archive.title, request_key:randomBytes(16).toString('hex') });
+        await require('./vz2_playlist_picker.browser')({ base, clients, request, check, db, playlist,
+            ids:{ standalone:r(sameName), original:r(original), linked:p(timed), open:p(open), openClip:p(openLinked),
+                plain:p(plain), oldPlay:p(oldPlay), clipOnly:p(unanchored), historic:p(arch), rejected:p(restricted), clip:r(clip) },
+            sourcePath:physical(original) });
         return;
     }
     const originalPath = physical(original);
