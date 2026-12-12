@@ -560,7 +560,7 @@ Tři rozšířené staré prohlížečové běhy znovu selhaly ve stejných scé
 | --- | --- | --- |
 | 3 Nahrávky | Kontrakt v1 a `recordings` pokrývají potřebný seznam, detail a informace pro volbu zdroje. Společný základ nemá známou blokující chybu. | Připojit existující přehrávač stránky, rozlišit skutečné hranice a smyčku, prověřit postupný poslech, chyby a offline přehrávání na výsledné stránce. |
 | 4 Playlisty | `playlists` rozlišuje hlavní přidání a náhled. Stabilní ID a oprávnění jsou k dispozici. | Předat `play_id` nebo `recording_id` starému editoru, spustit náhled nezávisle, prověřit uložené playlisty, scroll a chování při souběhu. |
-| 5 Úseky | `segments` předá originál a jeho pozici, s fallbackem na klip. | Připojit výběr v editoru bez automatického přehrávání a ověřit vazbu na časovou osu, přechod na klip a změnu timestampu. |
+| 5 Úseky | Samostatná stránka `useky.php` použije kontext `segments` s předností originálu a náhradním výstřižkem. | Ověřit výběr bez automatického přehrávání, vazbu na časovou osu, výstřižek, změny značek a dosavadní workspace indexu. |
 | 6 Matice | `matrix` a omezení na dvojici skladba a zkouška poskytují společný seznam pro detail buňky. | Založit `matice.php` se všemi dosavadními funkcemi Matice a sdílit implementaci pro samostatný vstup i budoucí index. Matice v indexu zůstane funkční. Prověřit statistiky, focus, geometrii, poslech a oddělené vícestopé vazby. Finální sjednocení indexu je samostatná pozdější etapa. Dřívější prohlížečový test geometrie zůstává v evidenci. |
 | Hlavní index | Lze využít `recordings`, vlastní `preferenceKey` a předání akce mimo komponentu. | Zapojit stávající Looper a koordinaci s Mixérem, prověřit více instancí, úzký panel, načítání při vstupu do sekce a sdílení přehrávače. |
 

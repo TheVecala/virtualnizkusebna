@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { gzipSync } = require('node:zlib');
 const { createHash, randomBytes } = require('node:crypto');
 
-module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated, recordingsPage, playlistPicker }) {
+module.exports = async function ({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated, recordingsPage, playlistPicker, segmentsPicker }) {
     const url = 'php/ajax/vz2_plays.php';
     const stamps = 'php/ajax/vz2_timestamps.php';
     const history = 'php/ajax/vz2_history.php';
@@ -227,6 +227,37 @@ module.exports = async function ({ clients, request, good, upload, wav, db, chec
     await detail(p(mixOnly), 'recordings', 404);
     check(true, 'read-only HTTP entry point validates methods, sessions, contexts and identities');
 
+    if (segmentsPicker) {
+        const long = await audio(rehearsal, 'Dlouhá zkouška');
+        const duration = 3610;
+        const length = duration * 16000 + 44;
+        const header = wav(0);
+        header.writeUInt32LE(length - 8, 4);
+        header.writeUInt32LE(length - 44, 40);
+        fs.writeFileSync(physical(long), header);
+        fs.truncateSync(physical(long), length);
+        const hash = createHash('sha256');
+        for await (const chunk of fs.createReadStream(physical(long))) hash.update(chunk);
+        db('UPDATE vz2_audio_files SET byte_size=?,sha256=?,duration_ms=? WHERE recording_id=?', [length, hash.digest('hex'), duration * 1000, long]);
+        db('UPDATE vz2_recordings SET duration_ms=? WHERE id=?', [duration * 1000, long]);
+        const zero = await take(long, 0, 1000, song, 'Od začátku');
+        const late = await take(long, 3609755, 3609950, song, 'Těsně před koncem');
+        await stamp(clip, { action:'create', kind:'note', time_ms:420, body:'Vlastní poznámka výstřižku' });
+        db("UPDATE vz2_collections SET lifecycle='active' WHERE id=?", [archived]);
+        const archive = db('SELECT revision,title FROM vz2_recordings WHERE id=?', [archivedClip])[0];
+        await good('admin', { action:'remove_audio', id:archivedClip, revision:archive.revision,
+            confirm:archive.title, request_key:randomBytes(16).toString('hex') });
+        await require('./vz2_segments_picker.browser')({
+            base, clients, request, check, sourcePath:physical(original), songs:{ song, alpha },
+            linkClip: on => attach(timed, on ? clip : null),
+            deletePlay: id => read(history, { action:'delete_play', id, revision:playById(id).revision }),
+            recordings:{ original, later, clip, clipOnly, standalone, long, multi, oldRecording },
+            ids:{ linked:p(timed), open:p(open), unassigned:p(unassigned), openUnassigned:p(openUnassigned),
+                plain:p(plain), clipOnly:p(unanchored), historic:p(arch), rejected:p(restricted), standalone:r(standalone),
+                original:r(original), late:p(late), zero:p(zero), old:p(oldPlay) }
+        });
+        return;
+    }
     if (recordingsPage) {
         const seed = await read('php/ajax/vz2_playlists.php', { action:'create',
             title:'Test Nahrávky', items:[{ recording_id:standalone }] });

@@ -25,6 +25,7 @@ $config = ['csrf'=>auth_csrf_token(),'write'=>defined('VZ2_WRITES_ENABLED') && V
 <link rel="stylesheet" href="css/themes.css?v=<?=filemtime(__DIR__.'/css/themes.css')?>">
 <link rel="stylesheet" href="css/vz2.css?v=<?=filemtime(__DIR__.'/css/vz2.css')?>">
 <link rel="stylesheet" href="css/vz2-segments.css?v=<?=filemtime(__DIR__.'/css/vz2-segments.css')?>">
+<link rel="stylesheet" href="css/vz2-plays-list.css?v=<?=filemtime(__DIR__.'/css/vz2-plays-list.css')?>">
 <script>window.VZ2=<?=json_encode($config,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?>;</script>
 <script defer src="js/vz2-cache.js?v=<?=filemtime(__DIR__.'/js/vz2-cache.js')?>"></script>
 <script defer src="js/vz2-downloads.js?v=<?=filemtime(__DIR__.'/js/vz2-downloads.js')?>"></script>
@@ -32,19 +33,20 @@ $config = ['csrf'=>auth_csrf_token(),'write'=>defined('VZ2_WRITES_ENABLED') && V
 <script defer src="js/vz2-timestamp-store.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-store.js')?>"></script>
 <script defer src="js/vz2-timestamp-playback.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-playback.js')?>"></script><script defer src="js/vz2-note-editor.js?v=<?=filemtime(__DIR__.'/js/vz2-note-editor.js')?>"></script><script defer src="js/vz2-timestamp-controls.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-controls.js')?>"></script><script defer src="js/vz2-timestamp-editor.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-editor.js')?>"></script>
 <script defer src="js/vz2-timeline.js?v=<?=filemtime(__DIR__.'/js/vz2-timeline.js')?>"></script><script src="js/vz2-segments-panel.js?v=<?=filemtime(__DIR__.'/js/vz2-segments-panel.js')?>" defer></script>
+<?php foreach (['vz2-plays-model', 'vz2-plays-list', 'vz2-segments-source'] as $name): ?>
+<script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
+<?php endforeach; ?>
 <script src="js/vz2-segments.js?v=<?=filemtime(__DIR__.'/js/vz2-segments.js')?>" defer></script>
 <link rel="stylesheet" href="css/vz2-timestamp-editor.css?v=<?=filemtime(__DIR__.'/css/vz2-timestamp-editor.css')?>">
-<link rel="stylesheet" href="css/vz2-select.css?v=<?=filemtime(__DIR__.'/css/vz2-select.css')?>">
-<script defer src="js/vz2-select.js?v=<?=filemtime(__DIR__.'/js/vz2-select.js')?>"></script>
 <?php $optionsPage = 'segments'; require __DIR__.'/php/inc/vz2_options_assets.php'; ?>
 </head>
 <body class="segments-page">
 <header class="segments-topbar"><?php require __DIR__.'/php/inc/vz2_options_button.php'; ?><a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'useky.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
-<div class="standalone-layout">
-<?php require __DIR__.'/php/inc/vz2_options_panel.php'; ?>
+<div class="standalone-layout segments-standalone-layout">
+<?php $segmentsStandalone = true; require __DIR__.'/php/inc/vz2_options_panel.php'; ?>
 <main>
-<header class="segments-intro"><div><p class="segments-kicker">SAMOSTATNÝ PANEL · ČASOVÝ PŘEHLED</p><h1>Úseky nahrávek</h1><p>Celá zkouška. Jednotlivé úseky. Každá pasáž na svém místě.</p></div><button id="segments-reload" type="button">Obnovit data</button></header>
-<?php $segmentsStandalone = true; require __DIR__ . '/php/inc/vz2_segments_view.php'; ?>
+<header class="segments-intro"><div><h1>Úseky nahrávek</h1></div><button id="segments-reload" type="button">Obnovit data</button></header>
+<?php require __DIR__ . '/php/inc/vz2_segments_view.php'; ?>
 </main>
 </div>
 </body>

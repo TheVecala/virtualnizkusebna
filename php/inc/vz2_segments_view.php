@@ -1,4 +1,5 @@
 <?php if (empty($segmentsStandalone)) require __DIR__.'/vz2_segments_controls.php'; ?>
+<?php if (empty($segmentsStandalone)): ?>
 <dialog id="segments-collection-dialog" class="segments-page" aria-labelledby="segments-collection-title">
 <div class="segments-collection-dialog-header"><h2 id="segments-collection-title">Skladby a zkoušky</h2><button id="segments-collection-close" type="button" aria-label="Zavřít filtr nahrávek" title="Zavřít">×</button></div>
 <div class="segments-collection-presets" role="group" aria-label="Výběr skupiny">
@@ -11,6 +12,9 @@
 <fieldset><legend>Zkoušky</legend><div id="segments-rehearsal-choices"></div></fieldset>
 </div>
 </dialog>
+<?php else: ?>
+<div id="segments-open-recordings" aria-label="Otevřené nahrávky" hidden></div>
+<?php endif; ?>
 <p id="segments-status" class="segments-status" role="status" aria-live="polite">Načítám nahrávky…</p>
 <div id="segments-panel"></div>
 <div id="segments-legend" class="segments-legend" aria-label="Legenda barev"></div>

@@ -192,3 +192,15 @@ body.segments-page:has(.standalone-layout) .segments-collection-lists label {
     min-height: 28px;
     padding-block: 2px;
 }
+
+#segments-plays { min-width: 0; max-height: min(58vh, 37rem); overflow: auto; overscroll-behavior: contain; }
+#segments-plays .vz2-plays-toolbar { align-items: flex-start; }
+#segments-plays input[type="checkbox"] { width: auto; margin: 0; padding: 0; }
+@media (min-width: 1050px) {
+    .segments-standalone-layout.standalone-layout { grid-template-columns: minmax(290px, 22vw) minmax(0, 1fr); }
+}
+#segments-multitracks { margin: .55rem 0; }
+#segments-multitrack-choices { display: grid; gap: .3rem; padding: .3rem; }
+#segments-multitrack-choices button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+#segments-open-recordings { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .4rem; }
+#segments-open-recordings button { max-width: 100%; padding: .25rem .5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

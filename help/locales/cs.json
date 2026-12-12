@@ -276,7 +276,7 @@
       "link_2": "Looper",
       "link_3": "Celá zkouška",
       "paragraph_1_runs_1": "Úsek je označený začátek a konec určité části nahrávky. Odkazuje na původní zvukový soubor.",
-      "paragraph_2_runs_1": "Při přehrávání úseku posloucháš jen vybranou část nahrávky.",
+      "paragraph_2_runs_1": "Na stránce Úseky vyber zahrání podle skladby nebo zkoušky. Otevře se původní nahrávka pozastavená na začátku zahrání. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
       "image_1_alt": "Olivově zvýrazněný úsek má svislé hranice Začátek a Konec. Křivka pokračuje po obou stranách."
     },
     "recordings_create_segment": {
@@ -421,7 +421,7 @@
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": " a potom ",
       "paragraph_1_runs_4_strong": "Porovnat úseky",
-      "paragraph_1_runs_5": ". Otevře se plocha Úseky s vybranou nahrávkou. Tam můžeš přehrávat a porovnávat označené úseky."
+      "paragraph_1_runs_5": ". Otevře se plocha Úseky s vybranou nahrávkou. Na samostatné stránce Úseky můžeš navíc vybrat další zahrání ze seznamu a porovnávat jejich časové osy."
     },
     "lyrics_intro": {
       "title": "Kde najdu text a akordy?",

@@ -10,10 +10,10 @@ function vz2_timestamp_right(?int $owner = null): bool {
 }
 
 function vz2_timestamp_entries(mysqli $db, array $recording): array {
-    $rows = vz2_rows($db, 'SELECT t.*,u.name author,e.name editor,p.song_title_snapshot history_song_title,s.title song_title FROM vz2_timestamps t JOIN users u ON u.id=t.created_by JOIN users e ON e.id=t.updated_by LEFT JOIN vz2_rehearsal_plays p ON p.start_timestamp_id=t.id LEFT JOIN vz2_collections s ON s.id=t.song_collection_id WHERE t.recording_id=? ORDER BY t.time_ms,t.id', [$recording['id']]);
+    $rows = vz2_rows($db, 'SELECT t.*,u.name author,e.name editor,p.id history_play_id,p.song_title_snapshot history_song_title,s.title song_title FROM vz2_timestamps t JOIN users u ON u.id=t.created_by JOIN users e ON e.id=t.updated_by LEFT JOIN vz2_rehearsal_plays p ON p.start_timestamp_id=t.id LEFT JOIN vz2_collections s ON s.id=t.song_collection_id WHERE t.recording_id=? ORDER BY t.time_ms,t.id', [$recording['id']]);
     foreach ($rows as &$row) {
         foreach (['id','recording_id','time_ms','revision','created_by','updated_by'] as $key) $row[$key] = (int)$row[$key];
-        foreach (['paired_timestamp_id','end_time_ms','song_collection_id','parent_timestamp_id'] as $key) $row[$key] = $row[$key] === null ? null : (int)$row[$key];
+        foreach (['paired_timestamp_id','end_time_ms','song_collection_id','parent_timestamp_id','history_play_id'] as $key) $row[$key] = $row[$key] === null ? null : (int)$row[$key];
         $row['can_edit'] = $row['can_delete'] = $recording['lifecycle'] === 'active' && vz2_timestamp_right($row['created_by']);
     }
     unset($row);

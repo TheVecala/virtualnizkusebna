@@ -371,6 +371,17 @@
             const editor = active;
             if (editor?.panel === panel) { editor.dialog.close(); editor.destroy(); }
         },
+        async leaveSource(adapter) {
+            const editor = active;
+            if (opening) return false;
+            if (!editor?.dialog.open || editor.adapter !== adapter) return true;
+            if (editor.busy() || editor.dirty() && !confirm('Zahodit rozepsané změny?')) return false;
+            await new Promise(resolve => {
+                editor.dialog.addEventListener('close', resolve, { once:true });
+                editor.dialog.close();
+            });
+            return true;
+        },
         canLeave() { return !active?.panel || !active.dialog.open || !active.busy() && (!active.dirty() || confirm('Zahodit rozepsané změny?')); },
         async open({ recording_id, kind = 'take', item_id = null, adapter = null, finish = false, draft = {}, list = null, parent_id = null, playback = true }) {
             if (opening) return;

@@ -170,6 +170,7 @@
                 options = { ...options, ...next }; render();
             },
             setWaveform(id, data) { waves.set(String(id), data); render(); },
+            clearWaveform(id) { waves.delete(String(id)); },
             clearWaveforms() { waves.clear(); },
             clearSelection() { selected = null; host.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false')); setPlayhead(null, null); },
             select(id, segmentId, notify = true) {
