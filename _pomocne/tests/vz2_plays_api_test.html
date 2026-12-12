@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="cs" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nahrávky – ověření proti PHP API</title>
+<link rel="stylesheet" href="css/themes.css">
+<link rel="stylesheet" href="css/vz2-plays-list.css">
+<style>
+body { margin: 0; background: var(--color-background); color: var(--color-text); font: 15px/1.35 system-ui, sans-serif; }
+main { margin: 1rem auto; }
+h1 { margin: 0 0 .55rem; font-size: 1.25rem; }
+</style>
+<main><h1>Nahrávky</h1><div id="list"></div></main>
+<script>window.VZ2 = { cachePrefix: 'vz2-integrated:beta:' };</script>
+<script src="js/vz2-cache.js"></script>
+<script src="js/vz2-downloads.js"></script>
+<script src="js/vz2-song-colors.js"></script>
+<script src="js/vz2-plays-model.js"></script>
+<script src="js/vz2-plays-list.js"></script>
+<script>
+window.playActions = [];
+window.mountPlays = (options = {}) => {
+    window.plays?.destroy();
+    window.plays = Vz2PlaysList.create(document.querySelector('#list'), {
+        menuActions: [{ name: 'play', label: 'Poslechnout' }, { name: 'download' }, { name: 'keep_offline' }],
+        onAction: payload => window.playActions.push(payload),
+        ...options
+    });
+};
+</script>
+</html>

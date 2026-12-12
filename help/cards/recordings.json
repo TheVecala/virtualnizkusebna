@@ -1,0 +1,206 @@
+[
+  {
+    "id": "recordings_player",
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "playback",
+      "audio_source"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "recordings_full"
+      },
+      {
+        "label": "@link_3",
+        "target": "looper_intro"
+      }
+    ]
+  },
+  {
+    "id": "recordings_full",
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "rehearsals",
+      "segments"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "recording"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "recordings_segments"
+      },
+      {
+        "label": "@link_2",
+        "target": "offline_full_recording"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_create_segment"
+      }
+    ]
+  },
+  {
+    "id": "recordings_segments",
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "segments",
+      "playback"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "segment"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "offline_full_recording"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_full"
+      }
+    ]
+  },
+  {
+    "id": "recordings_create_segment",
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "segments",
+      "timestamp_editor"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1",
+          {
+            "strong": "@paragraph_2_runs_2_strong"
+          },
+          "@paragraph_2_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_3_label"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_3_runs_1",
+          {
+            "strong": "@paragraph_3_runs_2_strong"
+          },
+          "@paragraph_3_runs_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "recordings_segments"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_repeat"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_comments"
+      }
+    ]
+  }
+]

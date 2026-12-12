@@ -53,40 +53,12 @@ function vz2_file_browser_nodes(array $nodes, int $depth = 0): void {
 }
 
 ?>
-<section id="file-browser" class="file-browser-layout" aria-labelledby="file-browser-title">
-    <aside id="file-settings-sidebar" class="file-settings-sidebar" aria-label="Nastavení zobrazení">
-        <div id="file-settings-controls" class="file-settings-controls">
-            <label for="file-filter">Typ souboru</label>
-            <select id="file-filter">
-                <option value="all">Vše</option>
-                <option value="audio">Nahrávky</option>
-                <option value="text">Texty</option>
-                <option value="image">Obrázky</option>
-                <option value="pdf">PDF</option>
-                <option value="other">Ostatní</option>
-            </select>
-            <label for="file-availability">Dostupnost</label>
-            <select id="file-availability">
-                <option value="all">Vše</option>
-                <option value="offline">V zařízení</option>
-                <option value="web">Pouze na webu</option>
-            </select>
-            <div class="file-folder-actions" role="group" aria-label="Složky">
-                <button type="button" data-fold="expand">Rozbalit vše</button>
-                <button type="button" data-fold="collapse">Sbalit vše</button>
-                <button type="button" data-fold="subfolders">Sbalit podsložky</button>
-            </div>
-            <p id="file-count" aria-live="polite"></p>
-        </div>
-    </aside>
+<section id="file-browser" class="standalone-layout" aria-labelledby="file-browser-title">
+    <?php require __DIR__.'/vz2_options_panel.php'; ?>
     <section class="file-browser-content" aria-label="Seznam souborů">
         <p id="file-empty" role="status" hidden>Žádné soubory k zobrazení.</p>
         <ul id="file-tree" aria-label="Soubory podle složek"><?php vz2_file_browser_nodes($tree); ?></ul>
     </section>
-    <dialog id="file-settings-drawer" class="file-settings-drawer" aria-labelledby="file-settings-title">
-        <header><h2 id="file-settings-title">Nastavení zobrazení</h2><form method="dialog"><button aria-label="Zavřít nastavení">×</button></form></header>
-        <div id="file-settings-slot"></div>
-    </dialog>
     <dialog id="file-preview" aria-labelledby="file-preview-title">
         <header><h2 id="file-preview-title"></h2><form method="dialog"><button>Zavřít</button></form></header>
         <div id="file-preview-content"></div>

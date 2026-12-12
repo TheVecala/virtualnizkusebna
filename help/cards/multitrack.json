@@ -1,0 +1,117 @@
+[
+  {
+    "id": "multitrack_intro",
+    "title": "@title",
+    "topics": [
+      "multitrack",
+      "mixer",
+      "tracks"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "tracks"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "mixer_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_data"
+      },
+      {
+        "label": "@link_3",
+        "target": "multitrack_retention"
+      }
+    ]
+  },
+  {
+    "id": "multitrack_data",
+    "title": "@title",
+    "topics": [
+      "multitrack",
+      "mobile_data",
+      "downloads"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "image",
+        "alt": "@image_1_alt",
+        "art": "data"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "mixer_offline"
+      },
+      {
+        "label": "@link_2",
+        "target": "multitrack_retention"
+      }
+    ]
+  },
+  {
+    "id": "multitrack_retention",
+    "title": "@title",
+    "topics": [
+      "multitrack",
+      "retention",
+      "storage"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "recordings_full"
+      },
+      {
+        "label": "@link_2",
+        "target": "mixer_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_multitrack_retention"
+      }
+    ]
+  }
+]

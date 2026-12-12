@@ -1,0 +1,156 @@
+[
+  {
+    "id": "offline_full_recording",
+    "title": "@title",
+    "topics": [
+      "offline",
+      "downloads",
+      "recordings",
+      "segments"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "download_flow",
+        "entries": [
+          "@download_flow_1_entries_1",
+          "@download_flow_1_entries_2",
+          "@download_flow_1_entries_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "offline_download"
+      },
+      {
+        "label": "@link_2",
+        "target": "offline_storage"
+      }
+    ]
+  },
+  {
+    "id": "offline_download",
+    "title": "@title",
+    "topics": [
+      "offline",
+      "downloads",
+      "mobile_data"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label",
+            "icon": "dots-vertical"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label",
+            "icon": "wifi-off"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1",
+          {
+            "strong": "@paragraph_2_runs_2_strong"
+          },
+          "@paragraph_2_runs_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "offline_full_recording"
+      },
+      {
+        "label": "@link_2",
+        "target": "offline_storage"
+      }
+    ]
+  },
+  {
+    "id": "offline_storage",
+    "title": "@title",
+    "topics": [
+      "offline",
+      "browser_storage",
+      "downloads"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@example_1_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@example_1_controls_2_label"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "offline_download"
+      },
+      {
+        "label": "@link_2",
+        "target": "mixer_offline"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_storage_types"
+      }
+    ]
+  }
+]

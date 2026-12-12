@@ -6,9 +6,16 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const fixture = require('./vz2_segments.fixture.js');
-const viewPath = 'php/inc/vz2_segments_view.php';
-const php = fs.readFileSync(path.join(root, 'useky.php'), 'utf8')
-    .replace(`<?php require __DIR__ . '/${viewPath}'; ?>`, () => fs.readFileSync(path.join(root, viewPath), 'utf8'));
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const { execFileSync } = require('node:child_process');
+// Use the existing index workspace markup with the standalone stylesheet and transport.
+const workspace = execFileSync(process.env.PHP_BIN || 'php', ['-r',
+    'require "php/inc/vz2_segments_view.php";'], { cwd:root, encoding:'utf8' });
+const php = read('useky.php')
+    .replace(/<\?php foreach[\s\S]*?<\?php endforeach; \?>/, '')
+    .replace("<?php require __DIR__ . '/php/inc/vz2_segments_view.php'; ?>", workspace)
+    .replace(/<\?php[^?]*require __DIR__\s*\.\s*'(\/php\/inc\/vz2_options_assets.php)'; \?>/g, (_, file) => read(file))
+    .replace('<main>', '<main id="segments-workspace">');
 const html = php.slice(php.indexOf('<!doctype html>')).replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify({ csrf: 'test', write: false, cachePrefix: 'segments-test:' })).replace(/<\?[\s\S]*?\?>/g, '').replace('data-theme=""', 'data-theme="dark"');
 const wav = Buffer.alloc(44 + 8000 * 420 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -37,7 +44,17 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
             if (pathname.startsWith('/js/') || pathname.startsWith('/css/')) return route.fulfill({ contentType: pathname.endsWith('.js') ? 'text/javascript' : 'text/css', body: fs.readFileSync(file) });
             return route.fulfill({ status: 404, body: 'Not found' });
         });
-        await page.goto('http://segments.test/useky.php');
+        const segmentsUrl = 'http://segments.test/useky.php';
+        const choice = id => page.locator(`input[name="segment-recording"][value="${id}"]`);
+        await page.goto(segmentsUrl + '?recording_id=12&segment_id=recording');
+        await page.locator('.segment-recording[data-recording-id="12"]').waitFor();
+        assert.equal(await choice(12).isChecked(), true);
+        await page.locator('#segments-select-none').click();
+        assert.equal(await page.locator('.segment-recording').count(), 0);
+        await page.locator('#segments-wave').check();
+        assert.equal(requests.filter(r => r.path.includes('peaks') || r.path === '/sample.wav').length, 0);
+        await page.locator('#segments-wave').uncheck();
+        await choice(11).check();
         await page.locator('.segment-recording').waitFor();
         assert.equal(await page.locator('#segments-view').inputValue(), 'stack');
         assert.equal(await page.locator('#segments-color').inputValue(), 'song');
@@ -45,10 +62,7 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         assert.equal(await page.locator('#segments-zoom').count(), 0);
         assert(await page.locator('.segments-toolbar').evaluate(toolbar => toolbar.querySelector('.segments-switches').getBoundingClientRect().bottom
             <= toolbar.querySelector('label:has(#segments-view)').getBoundingClientRect().top));
-        const downloads = page.locator('#segments-downloads');
-        await downloads.locator('summary').click();
-        await downloads.getByRole('heading', { name: 'Soubory v zařízení', exact: true }).waitFor();
-        await downloads.locator('summary').click();
+        assert.equal(await page.locator('#segments-downloads').count(), 0);
         assert.equal(await page.locator('.segment-range').count(), 9);
         assert.equal(await page.locator('.segment-point').count(), 2);
         assert.equal(requests.filter(r => r.path.includes('peaks') || r.path === '/sample.wav').length, 0, 'no media downloads before opt-in');
@@ -56,7 +70,7 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         assert.equal(await page.locator('#segments-selected-title').textContent(), 'Refrén');
         assert.equal(await page.locator('#segments-selected-time').textContent(), '04:30 – 05:00');
         assert.match(await page.locator('#segments-open').getAttribute('href'), /recording_id=11.*time_ms=270000/);
-        await page.locator('input[name="segment-recording"][value="12"]').check();
+        await choice(12).check();
         assert.equal(await page.locator('.segment-recording').count(), 2);
         const widths = () => page.locator('.segment-baseline .segment-item').evaluateAll(items => items.map(i => i.getBoundingClientRect().width));
         let sizes = await widths(); assert(Math.abs(sizes[1] - sizes[0]) < 1, 'each recording fills the timeline by default');
@@ -102,7 +116,7 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
             throw e;
         });
         assert(await page.locator('audio').evaluate(a => a.currentTime >= 65 && a.currentTime < 66), 'playback stops on reaching the end boundary');
-        await page.locator('#segments-loop').check(); await page.locator('#segments-play').click();
+        await page.locator('#segments-loop').evaluate(el => el.click()); await page.locator('#segments-play').click();
         await page.evaluate(() => { document.querySelector('audio').currentTime = 65.1; });
         await page.waitForFunction(() => { const a = document.querySelector('audio'); return !a.paused && a.currentTime < 11; });
         await page.locator('[data-segment-id="t14"]').click();
@@ -110,14 +124,19 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         assert(await page.locator('#segments-loop').isDisabled(), 'point markers cannot loop');
         await page.setViewportSize({ width: 390, height: 844 });
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'mobile has no page overflow');
-        await page.locator('#segments-compact').check();
-        if (screenshots) await page.screenshot({ path: path.join(screenshots, 'segments-mobile.png'), fullPage: true });
+        await page.locator('#segments-collection').click();
+        const collection = page.getByRole('dialog', { name: 'Skladby a zkoušky' });
+        await collection.waitFor();
+        await collection.getByRole('button', { name: 'Zavřít filtr nahrávek' }).click();
+        assert(await page.locator('#segments-search').isHidden());
+        await page.locator('.search-disclosure > summary').click();
         await page.locator('#segments-search').fill('bez značek'); assert.equal(await page.locator('.segments-recording-option').count(), 1);
         await page.locator('#segments-select-none').click(); await page.locator('input[name="segment-recording"][value="14"]').check();
         assert.match(await page.locator('.segment-panel').textContent(), /zatím nemá časové značky/);
         assert.match(await page.locator('.segment-panel').textContent(), /Délka neznámá/);
         await page.locator('#segments-search').fill('');
-        await page.locator('#segments-view').selectOption('single'); await page.locator('input[name="segment-recording"][value="13"]').check();
+        await page.locator('#segments-view').selectOption('single');
+        await choice(13).check();
         await page.locator('[data-segment-id="t7"]').click();
         assert(await page.locator('#segments-play').isDisabled(), 'multitrack never plays just the first track');
         assert.match(await page.locator('#segments-open').getAttribute('href'), /view=mixer/);

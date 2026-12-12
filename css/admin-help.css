@@ -1,0 +1,54 @@
+.help-header .card-help-admin-back { font-size: 13px; }
+.card-help-admin { overflow-wrap: anywhere; }
+.card-help-checks { border: 1px solid var(--color-border); border-radius: 6px; padding: 8px 10px; }
+.card-help-checks summary, .card-help-branch summary { cursor: pointer; }
+.card-help-checks p { margin: 6px 0; }
+.card-help-admin-modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+.card-help-admin-modes > button, #help-detail > button, #help-filter {
+    padding: 5px 8px;
+    border: 1px solid var(--color-control-border);
+    border-radius: 4px;
+    background: var(--color-control-bg);
+    color: var(--color-control-text);
+    font: inherit;
+    font-size: 13px;
+}
+.card-help-admin-modes > button, #help-detail > button { cursor: pointer; }
+.card-help-admin button[aria-pressed=true] { border-color: var(--color-primary); background: var(--color-primary-bg); }
+.card-help-admin-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+.card-help-admin-browser:only-child,
+.card-help-admin-browser:has(+ [hidden]) { grid-column: 1 / -1; }
+.card-help-admin h2 { font-size: 17px; margin: 10px 0 4px; }
+.card-help-admin h3 { font-size: 14px; margin: 10px 0 2px; }
+.card-help-admin .card-help-branch { padding: 3px 0; }
+#help-tree ul { margin: 3px 0; padding-inline-start: 15px; list-style: none; border-inline-start: 1px solid var(--color-border); }
+#help-tree li { padding: 3px 0; }
+#help-tree small { color: var(--color-text-muted); }
+.card-help-admin .card-help-detail-link {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-link);
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+}
+.card-help-context-row { margin: 4px 0; }
+#help-list label { display: block; font-size: 13px; }
+#help-list input { width: 100%; }
+#help-count { margin: 4px 0; color: var(--color-text-muted); font-size: 13px; }
+.card-help-list-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; padding: 4px 0; border-top: 1px solid var(--color-border); }
+.card-help-list-row code { color: var(--color-text-muted); font-size: 11px; }
+#help-detail { border: 1px solid var(--color-border); border-radius: 6px; padding: 10px; }
+#help-detail h2 { margin-top: 0; }
+#help-detail dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 9px; font-size: 13px; }
+#help-detail dd { margin: 0; }
+#help-detail dt { color: var(--color-text-muted); }
+#help-detail ul { margin: 0; padding-inline-start: 18px; }
+#help-detail section p { margin: 0; }
+#help-detail section + section { border-top: 1px solid var(--color-border); margin-top: 8px; }
+.card-help-admin-content { padding: 10px; margin-bottom: 10px; border-radius: 5px; background: #171a16; font-size: 14px; }
+@media (max-width: 700px) {
+    .card-help-admin-grid { grid-template-columns: 1fr; }
+}

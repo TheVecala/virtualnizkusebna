@@ -110,7 +110,7 @@
         event.preventDefault();
         target.scrollIntoView({ block: 'start' });
     });
-    const filterPopupOpen = () => filterPanel.open && !filterPanel.closest('#tool-sidebar-slot');
+    const filterPopupOpen = () => filterPanel.open && !filterPanel.closest('#tool-sidebar-slot, [data-standalone-options]');
     document.addEventListener('pointerdown', event => {
         if (filterPopupOpen() && !filterPanel.contains(event.target)) filterPanel.open = false;
     });

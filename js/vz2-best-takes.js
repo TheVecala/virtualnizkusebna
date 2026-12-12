@@ -10,6 +10,7 @@
     const overviewRows = $('songs');
     const mobileUser = $('mobile-user');
     const mobile = window.matchMedia('(max-width: 680px)');
+    const searchDisclosure = search.closest('.search-disclosure');
     const songId = new URLSearchParams(location.search).get('song_id');
     let data = null, draft = null, saving = false, stale = false;
     let activeMix = null, expanded = null, playerId = 0;
@@ -65,7 +66,7 @@
         const list = operation === 'remove' ? candidates : selected;
         const row = list.querySelector(`[data-play-id="${id}"]`);
         const target = row?.querySelector(`[data-action="${operation}"]:not(:disabled)`)
-            || row?.querySelector('.best-actions button:not(:disabled)') || (save.disabled ? search : save);
+            || row?.querySelector('.best-actions button:not(:disabled)') || (save.disabled ? (searchDisclosure.open ? search : searchDisclosure.querySelector('summary')) : save);
         target.focus();
     }
 
@@ -282,6 +283,7 @@
     function beginEdit(list) {
         closePreview();
         draft = { list, ids: [...list.play_ids] };
+        searchDisclosure.open = false;
         search.value = '';
         $('edit-title').textContent = listTitle(list);
         message('', false, editStatus);

@@ -30,7 +30,7 @@ záznamu nemůže proběhnout tiše.
 
 Čtení odpovídá dnešnímu přihlášenému VZ2. Zápis historie používá stejné právo
 `comment` jako timestampy a není dostupný hostovi; úplné odebrání kolekce dál
-smí jen admin. Odebrání zahrání maže pouze řádek historie a zapisuje audit.
+smí jen admin. Akce **Odebrat úsek z historie** odstraní přiřazení ke skladbě a zapíše audit. Časové značky a audio při této operaci zůstávají. Úmyslné odstranění celého zahrání používá samostatnou operaci historie.
 Skladba s historií se při adminské mazací akci označí `archived`; její nahrávky
 ani audio se touto archivací nemažou. V hlavním katalogu se archivovaná skladba
 nezobrazuje, v historii se zobrazuje pod aktuálním, případně snapshotovaným
@@ -81,3 +81,18 @@ Přidat. Úsek zobrazuje název zdrojového souboru, rozsah v `mm:ss` a text zna
 začátku. Po úspěšném přiřazení položka zmizí z dostupných podkladů, matice se
 aktualizuje a dialog zůstane otevřený pro další přidávání. Hotovo nebo křížek
 vrátí uživatele k seznamu pokusů.
+
+## Samostatná Matice
+
+Z hlavní nabídky lze otevřít [samostatnou Matici](../../../matice.php). Kliknutí
+na počet v buňce zobrazí zahrání podle dané skladby a zkoušky. Kliknutí na
+zahrání spustí dostupný výstřižek nebo úsek původní nahrávky. Šipka u položky
+zobrazí poznámky, popis a informace o zdroji. Vícestopé vazby najdeš pod
+seznamem s odkazem do Mixéru. Tlačítko **Prohodit osy** mění uspořádání mřížky.
+
+Pokud máš oprávnění upravovat vazbu, otevři nabídku položky a zvol **Upravit
+vazbu**. Zařazení dalšího existujícího úseku nebo výstřižku najdeš pod seznamem
+buňky. Počet v buňce se aktualizuje po úspěšném zápisu. Otevřený pokus se
+do počtu zahrne po označení konce, pokud je přiřazený ke skladbě.
+
+Technické podrobnosti a regresní ověření jsou v [reportu etapy 6](seznam-zahrani-etapa-6.md).

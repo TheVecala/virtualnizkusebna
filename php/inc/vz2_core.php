@@ -109,6 +109,13 @@ function vz2_idle(mysqli $db, string $type, int $id): void {
         throw new Vz2Error('Nejdříve dokončete rozpracovanou souborovou operaci.', 409);
     }
 }
+
+// Keep the historical matrix and rankings scoped to assigned, finished plays.
+function vz2_counted_play_sql(string $alias = 'p'): string {
+    return "($alias.song_collection_id IS NOT NULL AND ($alias.end_timestamp_id IS NOT NULL
+        OR ($alias.start_timestamp_id IS NULL AND $alias.clip_recording_id IS NOT NULL)))";
+}
+
 function vz2_mutate(array $in): array {
     return vz2_write(function(mysqli $db) use ($in): array {
         $action = $in['action'] ?? '';
@@ -148,17 +155,16 @@ function vz2_mutate(array $in): array {
             if ($move) {
                 $target = vz2_collection($db,vz2_id($in['collection_id'] ?? null)); vz2_active($target);
                 if (!$attachment) {
-                    $links=vz2_rows($db,'SELECT id,source_recording_id,clip_recording_id,start_timestamp_id FROM vz2_rehearsal_plays WHERE source_recording_id=? OR clip_recording_id=? FOR UPDATE',[$id,$id]);
-                    if ($links && $origin['kind']!==$target['kind']) throw new Vz2Error('Propojenou nahrávku lze přesunout jen mezi složkami stejného druhu. Nejprve odeberte vazbu v matici.',409);
+                    $links=vz2_rows($db,'SELECT id,source_recording_id,start_timestamp_id,song_collection_id FROM vz2_rehearsal_plays WHERE source_recording_id=? OR clip_recording_id=? FOR UPDATE',[$id,$id]);
+                    if ($links && $origin['kind']!==$target['kind']) throw new Vz2Error('Nahrávku s historií lze přesunout jen mezi složkami stejného druhu.',409);
                     foreach ($links as $link) {
                         $source=(int)$link['source_recording_id']===$id;
                         if (($source && $origin['kind']!=='rehearsal') || (!$source && $origin['kind']!=='song')) throw new Vz2Error('Vazba nahrávky neodpovídá její složce. Přesun vyžaduje kontrolu historie.',409);
-                        if ($source) vz2_query($db,'UPDATE vz2_rehearsal_plays SET rehearsal_collection_id=?,rehearsal_title_snapshot=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$target['id'],$target['title'],vz2_actor(),$link['id']]);
-                        else {
-                            if($link['start_timestamp_id'] && (int)$target['id']!==(int)$origin['id'])throw new Vz2Error('Nejprve odpojte výstřižek od úseku v historii.',409);
+                        if (!$source && $link['song_collection_id']!==null && (int)$target['id']!==(int)$link['song_collection_id']) {
+                            if($link['start_timestamp_id']!==null)throw new Vz2Error('Nejprve odpojte výstřižek od úseku v historii.',409);
                             vz2_query($db,'UPDATE vz2_rehearsal_plays SET song_collection_id=?,song_title_snapshot=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$target['id'],$target['title'],vz2_actor(),$link['id']]);
+                            vz2_log($db,'history.reassigned','rehearsal_play',(int)$link['id'],$r['title'],'Přesun výstřižku #'.$id);
                         }
-                        vz2_log($db,'history.reassigned','rehearsal_play',(int)$link['id'],$r['title'],'Přesun nahrávky #'.$id.' do #'.$target['id']);
                     }
                 }
                 vz2_query($db,"UPDATE $table SET collection_id=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?",[$target['id'],vz2_actor(),$id]);
@@ -166,7 +172,7 @@ function vz2_mutate(array $in): array {
                 if (!$attachment && $target['kind']==='rehearsal') {
                     require_once __DIR__.'/vz2_timestamp_intervals.php';
                     $moved=$r;$moved['collection_id']=$target['id'];
-                    foreach(vz2_rows($db,"SELECT id FROM vz2_timestamps WHERE recording_id=? AND kind='song_start' AND song_collection_id IS NOT NULL",[$id]) as $take)
+                    foreach(vz2_rows($db,"SELECT id FROM vz2_timestamps WHERE recording_id=? AND kind='song_start'",[$id]) as $take)
                         vz2_timestamp_sync_history($db,$moved,(int)$take['id']);
                 }
                 vz2_log($db,$type.'.moved',$type,$id,$r['title'],'Z kolekce #'.$r['collection_id'].' do #'.$target['id'].' '.$target['title']);

@@ -1,0 +1,160 @@
+[
+  {
+    "id": "intro",
+    "title": "@title",
+    "topics": [
+      "playback",
+      "audio_source",
+      "mobile_data"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "play",
+            "source": "offline"
+          }
+        ],
+        "title": "@example_1_title",
+        "runs": [
+          "@example_1_runs_1"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "play",
+            "source": "web"
+          }
+        ],
+        "title": "@example_2_title",
+        "runs": [
+          "@example_2_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          {
+            "strong": "@paragraph_2_runs_1_strong"
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "offline_download"
+      },
+      {
+        "label": "@link_2",
+        "target": "recordings_full"
+      },
+      {
+        "label": "@link_3",
+        "target": "features_intro"
+      }
+    ]
+  },
+  {
+    "id": "features_intro",
+    "title": "@title",
+    "topics": [
+      "recordings",
+      "looper",
+      "multitrack"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "features_collections"
+      },
+      {
+        "label": "@link_2",
+        "target": "features_playback"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_intro"
+      }
+    ]
+  },
+  {
+    "id": "features_collections",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "rehearsals",
+      "matrix"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songs_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "rehearsals_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "matrix_intro"
+      }
+    ]
+  },
+  {
+    "id": "features_playback",
+    "title": "@title",
+    "topics": [
+      "playback",
+      "looper",
+      "multitrack"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "multitrack_intro"
+      }
+    ]
+  }
+]

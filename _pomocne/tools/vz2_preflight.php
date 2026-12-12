@@ -97,10 +97,16 @@ try {
     $names = array_column($tables, 'TABLE_NAME');
     sort($names); sort($expected);
     $details['tables'] = $names;
-    vz2_preflight_report($names === $expected, '19 VZ2 tables (migrations through 015), exact names');
+    vz2_preflight_report($names === $expected, '19 VZ2 tables (migrations through 016), exact names');
     vz2_preflight_report(count($tables)===count($expected) && !array_filter($tables, static fn($table) => $table['ENGINE'] !== 'InnoDB'), 'All VZ2 tables use InnoDB');
     $playlistColumns=array_column(vz2_rows($db,'SHOW COLUMNS FROM vz2_playlist_items'),'Field');
     vz2_preflight_report(!array_diff(['item_kind','play_id','file_name_snapshot'],$playlistColumns),'Playlist play references (migration 015)');
+    $playColumns = array_column(vz2_rows($db, 'SHOW COLUMNS FROM vz2_rehearsal_plays'), 'Null', 'Field');
+    $playIndexes = vz2_rows($db, "SHOW INDEX FROM vz2_rehearsal_plays WHERE Key_name='uq_vz2_play_start'");
+    vz2_preflight_report(($playColumns['song_collection_id'] ?? null) === 'YES'
+        && ($playColumns['song_title_snapshot'] ?? null) === 'YES'
+        && count($playIndexes) === 1 && $playIndexes[0]['Column_name'] === 'start_timestamp_id'
+        && !(int)$playIndexes[0]['Non_unique'], 'Stable play identity (migration 016)');
     $collectionColumns=array_column(vz2_rows($db,'SHOW COLUMNS FROM vz2_collections'),'Field');
     vz2_preflight_report(!array_diff(['song_description','song_tempos','song_meters'],$collectionColumns),'Song description, tempos and meters (migration 010)');
     $timestampColumns=array_column(vz2_rows($db,'SHOW COLUMNS FROM vz2_timestamps'),'Field');

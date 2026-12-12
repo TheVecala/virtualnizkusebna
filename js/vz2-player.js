@@ -105,7 +105,7 @@
                 control.disabled = false;
                 control.setAttribute('aria-disabled', 'true');
                 control.setAttribute('aria-haspopup', 'dialog');
-                control.setAttribute('aria-controls', 'player-help-dialog');
+                control.setAttribute('aria-controls', 'card-help-dialog');
             } else {
                 control.removeAttribute('aria-disabled');
                 control.removeAttribute('aria-haspopup');
@@ -121,6 +121,7 @@
         $('looper-panel').hidden = mode !== 'looper'; mixer.hidden = mode !== 'mixer';
         $('player-mode').textContent = mode === 'mixer' ? 'Mixér' : mode === 'looper' ? 'Editor' : 'Přehrávač';
         $('mixer-beta').hidden = mode !== 'mixer';
+        window.Vz2CardHelp?.labelContext($('player-help'), mode === 'empty' ? 'recordings' : mode);
         window.Vz2Layout.updatePlayerPosition();
         for (const name of ['player-collapse', 'player-fullscreen', 'player-close']) $(name).disabled = mode === 'empty';
         $('player-collapse').disabled = mode === 'empty' || !!fullscreen;
@@ -419,11 +420,10 @@
         ctx.strokeStyle = colors.playhead; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
     }
     shell.addEventListener('click', e => {
-        if (mode !== 'empty') return;
+        if (mode !== 'empty' || e.target.closest('[data-card-help]')) return;
         e.preventDefault(); e.stopImmediatePropagation();
-        if (!$('player-help-dialog').open) $('player-help-dialog').showModal();
+        window.Vz2CardHelp?.openContext('recordings');
     }, true);
-    $('player-help-close').onclick = () => $('player-help-dialog').close();
     $('player-collapse').onclick = () => { collapsed = !collapsed; layout(); };
     window.Vz2Layout.registerFullscreen(shell, {
         enter() {

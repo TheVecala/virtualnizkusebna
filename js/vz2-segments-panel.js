@@ -48,7 +48,7 @@
         function render() {
             const focus = host.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
             content.replaceChildren(); host.classList.toggle('segment-compact', options.compact);
-            if (!models.length) { content.append(el('p', 'Vyberte alespoň jednu nahrávku.', 'segment-empty')); return; }
+            if (!models.length) { content.append(el('p', config.emptyMessage ?? 'Vyberte alespoň jednu nahrávku.', 'segment-empty')); return; }
             const viewport = el('div', undefined, 'segment-scroll'); viewport.tabIndex = 0; viewport.setAttribute('aria-label', 'Časový přehled nahrávek');
             const surface = el('div', undefined, 'segment-surface'); viewport.append(surface); content.append(viewport);
             const commonDuration = Math.max(...models.map(m => m.extent_ms));
@@ -170,6 +170,7 @@
                 options = { ...options, ...next }; render();
             },
             setWaveform(id, data) { waves.set(String(id), data); render(); },
+            clearWaveform(id) { waves.delete(String(id)); },
             clearWaveforms() { waves.clear(); },
             clearSelection() { selected = null; host.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false')); setPlayhead(null, null); },
             select(id, segmentId, notify = true) {

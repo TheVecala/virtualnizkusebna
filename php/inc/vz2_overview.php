@@ -151,10 +151,12 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
             'body'=>$post['body'], 'at'=>$post['created_at'], 'author'=>$post['author']]);
     }
 
-    $plays = $songId !== null ? [] : vz2_rows($db, 'SELECT p.rehearsal_collection_id,p.song_collection_id,s.title song_title,COUNT(*) play_count
+    $counted = vz2_counted_play_sql();
+    $plays = $songId !== null ? [] : vz2_rows($db, "SELECT p.rehearsal_collection_id,p.song_collection_id,s.title song_title,COUNT(*) play_count
         FROM vz2_rehearsal_plays p JOIN vz2_collections s ON s.id=p.song_collection_id
+        WHERE $counted
         GROUP BY p.rehearsal_collection_id,p.song_collection_id,s.title
-        ORDER BY p.rehearsal_collection_id,s.title,p.song_collection_id');
+        ORDER BY p.rehearsal_collection_id,s.title,p.song_collection_id");
     foreach ($plays as $play) {
         $id = (int)$play['rehearsal_collection_id'];
         if (!isset($groups['rehearsal'][$id])) continue;

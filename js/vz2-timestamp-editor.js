@@ -53,6 +53,10 @@
             panel.editorHost.hidden = false; panel.container.classList.add('ts-editing'); panel.openDrawer();
             dialog.querySelector('.annotation-reference').remove();
         }
+        if (kind === 'note') {
+            const help = window.Vz2CardHelp?.createTrigger('comments');
+            if (help) dialog.querySelector('.annotation-close').before(help);
+        }
         const form = dialog.querySelector('form'), error = dialog.querySelector('.annotation-error'), timeError = dialog.querySelector('.annotation-time-error');
         const label = form.elements.label, choices = {}, controls = root.Vz2TimestampControls;
         let selected = item, revision = list.timestamps_revision, busy = false, start, end, note = '', baseline, pendingLatest = null, noteDialog = null, latestList = list;
@@ -366,6 +370,17 @@
             panels.delete(panel);
             const editor = active;
             if (editor?.panel === panel) { editor.dialog.close(); editor.destroy(); }
+        },
+        async leaveSource(adapter) {
+            const editor = active;
+            if (opening) return false;
+            if (!editor?.dialog.open || editor.adapter !== adapter) return true;
+            if (editor.busy() || editor.dirty() && !confirm('Zahodit rozepsané změny?')) return false;
+            await new Promise(resolve => {
+                editor.dialog.addEventListener('close', resolve, { once:true });
+                editor.dialog.close();
+            });
+            return true;
         },
         canLeave() { return !active?.panel || !active.dialog.open || !active.busy() && (!active.dirty() || confirm('Zahodit rozepsané změny?')); },
         async open({ recording_id, kind = 'take', item_id = null, adapter = null, finish = false, draft = {}, list = null, parent_id = null, playback = true }) {

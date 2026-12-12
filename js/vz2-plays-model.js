@@ -1,0 +1,73 @@
+(function (root) {
+    'use strict';
+    const contexts = {
+        recordings: { action: 'play', grouped: true, availableOnly: false },
+        playlists: { action: 'add_to_playlist', grouped: true, availableOnly: true },
+        segments: { action: 'open_original', grouped: true, availableOnly: false },
+        matrix: { action: 'play', grouped: false, availableOnly: false }
+    };
+    const number = id => Number.isInteger(id) && id > 0;
+    function preferences(value, defaults, songs) {
+        const ids = new Set(songs?.map(song => song.id));
+        return {
+            view: value?.view === 'rehearsal' ? 'rehearsal' : 'song',
+            songs: [...new Set((Array.isArray(value?.songs) ? value.songs : [])
+                .filter(id => number(id) && (!songs || ids.has(id))))],
+            availableOnly: typeof value?.availableOnly === 'boolean' ? value.availableOnly : defaults.availableOnly
+        };
+    }
+    function normalize(value) {
+        return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+    function searchIndex(data) {
+        return new Map(Object.values(data.items).map(item => {
+            const names = Object.values(item.sources).flatMap(source => {
+                const f = data.files[source?.file_id];
+                return f ? [f.display_name, f.original_name] : [];
+            });
+            return [item.id, normalize([item.song_title, item.song_title_snapshot, item.rehearsal_title,
+                item.rehearsal_title_snapshot, item.label, item.technical.file_name, ...names].filter(Boolean).join(' '))];
+        }));
+    }
+    function groups(data, index, state, restriction) {
+        const selected = new Set(state.songs);
+        const terms = normalize(state.query).split(/\s+/).filter(Boolean);
+        return data.groups[state.view].map(group => ({ ...group, item_ids: group.item_ids.filter(id => {
+            const item = data.items[id];
+            if (!item) return false;
+            if (item.kind === 'rehearsal_recording' && (state.view === 'song' || selected.size)) return false;
+            return (!restriction || restriction(item))
+                && (!state.availableOnly || item.available)
+                && (!selected.size || selected.has(item.song_id))
+                && terms.every(term => index.get(id).includes(term));
+        }) })).filter(group => group.item_ids.length);
+    }
+    function time(ms) {
+        const seconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const tail = String(seconds % 60).padStart(2, '0');
+        return minutes < 60 ? minutes + ':' + tail
+            : Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') + ':' + tail;
+    }
+    function technical(item) {
+        const t = item.technical;
+        const range = t.source === 'original' && t.start_ms != null
+            ? time(t.start_ms) + ' – ' + (t.end_ms == null ? '?' : time(t.end_ms)) : null;
+        return [range, t.file_name, item.kind === 'rehearsal_recording' && t.duration_ms != null
+            ? time(t.duration_ms) : null].filter(Boolean).join(' · ');
+    }
+    function action(data, item, name) {
+        const rule = item.actions[name];
+        if (!rule?.allowed) return null;
+        const source = item.sources[rule.source] || null;
+        return { id: item.id, name, item, rule, source, file: data.files[source?.file_id] || null };
+    }
+    function main(data, item, context, name) {
+        const result = action(data, item, name || contexts[context].action);
+        // An editor can open a whole recording or a surviving clip.
+        return result || (!name && context === 'segments' ? action(data, item, 'play') : null);
+    }
+    const api = { contexts, preferences, searchIndex, groups, normalize, time, technical, action, main };
+    if (typeof module !== 'undefined') module.exports = api;
+    root.Vz2PlaysModel = api;
+})(typeof window === 'undefined' ? globalThis : window);

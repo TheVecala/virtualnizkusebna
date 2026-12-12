@@ -62,7 +62,7 @@ Je součástí úplné sady `playlists`; browser režim zůstává `playlists`.
 
 1. **Vybrat playlist** otevře společné seznamy kapely.
 2. **Nový playlist** založí seznam; **tužka u playlistu** upraví název, popis,
-   výběr a pořadí nahrávek. Šipky fungují i na mobilu a klávesnicí.
+   výběr a pořadí nahrávek. Šipky fungují i na mobilu a klávesnicí. V seznamu zdrojů přepni pohled podle skladeb nebo zkoušek, vyber skladby nebo hledej podle názvu. Kliknutí na plus přidá položku do rozpracovaného playlistu. Zaškrtnutí značí přidanou položku. V menu položky je **Poslechnout**, které pozastaví frontu a přehraje náhled. Filtrování, rozbalení a pozice seznamu při přidání zůstávají.
 3. **Play** spustí poslech od vybrané položky. Ve frontě pod přehrávačem lze začít
    libovolnou dostupnou položkou. Po poslední nahrávce poslech skončí.
 4. **Ikona sdílení u playlistu** používá systémové sdílení nebo kopírování adresy
@@ -81,7 +81,7 @@ poslech zastaví s možností opakovat Play nebo zvolit další položku.
 
 ## Nasazení
 
-V databázi s migracemi do 013 nejprve proveď `014_vz2_playlists.sql`, která
+Společný seznam zdrojů předpokládá i schéma po migraci 016. Podrobnosti jsou v [postupu migrace a obnovy](seznam-zahrani-etapa-2.md#provozní-checklist-pro-migraci-016). V databázi s migracemi do 013 nejprve proveď `014_vz2_playlists.sql`, která
 přidává dvě InnoDB tabulky. Poté proveď `015_vz2_playlist_plays.sql` pro
 podporu zahrání. Již provedené migrace neopakuj. `vz2_preflight.php` ověřuje
 celkem 19 VZ2 tabulek a nové sloupce položek. Úplný release automaticky

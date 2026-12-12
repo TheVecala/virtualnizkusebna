@@ -2,8 +2,8 @@
 (function (root) {
     'use strict';
     class PlaylistQueue {
-        constructor({ host, resolve, source, onChange = () => {} }) {
-            Object.assign(this, { host, resolve, source, onChange });
+        constructor({ host, resolve, source, onChange = () => {}, endMessage = 'Playlist dohrál.' }) {
+            Object.assign(this, { host, resolve, source, onChange, endMessage });
             this.items = []; this.index = -1; this.serial = 0;
             this.phase = 'empty'; this.message = ''; this.wantsPlay = false;
         }
@@ -40,7 +40,7 @@
             if (index < 0 || index >= this.items.length) {
                 this.index = Math.min(Math.max(0, index), this.items.length - 1);
                 this.phase = 'ended'; this.wantsPlay = false;
-                this.message = skipped ? 'Žádná další dostupná nahrávka.' : 'Playlist dohrál.'; this.notify(); return;
+                this.message = skipped ? 'Žádná další dostupná nahrávka.' : this.endMessage; this.notify(); return;
             }
             this.phase = 'loading'; this.notify();
             const serial = this.serial, controller = new AbortController(); this.abort = controller;
@@ -65,7 +65,7 @@
                     if (!live() || finished || this.phase !== 'ready') return;
                     finished = true; clearInterval(this.boundaryTimer); audio.pause();
                     if (index + 1 < this.items.length) void this.select(index + 1, true);
-                    else { this.phase = 'ended'; this.wantsPlay = false; this.message = 'Playlist dohrál.'; this.notify(); }
+                    else { this.phase = 'ended'; this.wantsPlay = false; this.message = this.endMessage; this.notify(); }
                 };
                 const boundary = () => {
                     if (!live() || this.phase !== 'ready' || !this.wantsPlay || audio.seeking) return;

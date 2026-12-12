@@ -41,27 +41,6 @@
     setView('distance', preference('distance', distances, 'normal'));
   });
 
-  const menuToggle = $('header-menu-toggle');
-  const headerMenu = $('header-menu');
-  const mobileMenu = window.matchMedia('(max-width: 960px)');
-  const menuIsOpen = () => menuToggle.getAttribute('aria-expanded') === 'true';
-  function setMenu(open, restoreFocus = false) {
-    menuToggle.setAttribute('aria-expanded', String(open));
-    menuToggle.setAttribute('aria-label', open ? 'Zavřít nastavení zobrazení' : 'Nastavení zobrazení');
-    if (restoreFocus) menuToggle.focus();
-  }
-  menuToggle.addEventListener('click', () => setMenu(!menuIsOpen()));
-  headerMenu.addEventListener('click', event => {
-    if (menuIsOpen() && event.target.closest('button, a')) setMenu(false, true);
-  });
-  document.addEventListener('click', event => {
-    if (menuIsOpen() && !headerMenu.contains(event.target) && !menuToggle.contains(event.target)) setMenu(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && menuIsOpen()) setMenu(false, true);
-  });
-  mobileMenu.addEventListener('change', () => setMenu(false));
-
   function element(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -285,7 +264,7 @@
   async function readSongView(id, signal, info = false) {
     const params = new URLSearchParams({ data: '1', song: id });
     if (info) params.set('content', 'info');
-    const response = await fetch('simple.php?' + params, { signal, headers: { Accept: 'application/json' } });
+    const response = await fetch('live.php?' + params, { signal, headers: { Accept: 'application/json' } });
     const detail = await response.json();
     if (!response.ok) throw new Error(detail.error || 'Podklady se nepodařilo načíst.');
     return detail;
@@ -301,13 +280,13 @@
     detailStatus('Načítání podkladů…');
     try {
       if (view === 'default') {
-        load.default ??= readSongView(load.id, load.signal);
+        if (load.default == null) load.default = readSongView(load.id, load.signal);
         const detail = await load.default;
         if (load !== songLoad || view !== songView) return;
         if (!load.rendered) { renderDetail(detail); load.rendered = true; }
         $('song-content').hidden = false;
       } else {
-        load.info ??= readSongView(load.id, load.signal, true);
+        if (load.info == null) load.info = readSongView(load.id, load.signal, true);
         const snapshot = await load.info;
         if (load !== songLoad || view !== songView) return;
         if (view === 'map') {
@@ -366,7 +345,8 @@
     const params = new URLSearchParams(window.location.hash.slice(1));
     const id = params.get('song');
     songLoad = null;
-    setMenu(false);
+    const optionsDrawer = $('live-settings-drawer');
+    if (optionsDrawer?.open) optionsDrawer.close();
     $('song-view-controls').hidden = !byId.has(id);
     if (id) {
       openSong(id);

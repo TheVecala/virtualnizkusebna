@@ -10,7 +10,9 @@
         const dialog = make('dialog', undefined, 'vz2-content-dialog song-map-dialog');
         dialog.setAttribute('aria-label', title);
         const header = make('div', undefined, 'dialog-header');
-        const close = button('×', () => dialog.dispatchEvent(new Event('cancel', { cancelable: true })), 'modal-close');
+        const close = button('×', () => {
+            if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+        }, 'modal-close');
         close.setAttribute('aria-label', 'Zavřít ' + title); header.append(make('h2', title), close); dialog.append(header);
         document.body.append(dialog); dialog.addEventListener('close', () => dialog.remove());
         return dialog;
@@ -649,6 +651,8 @@
     function history(ctx) {
         if (ctx.busy) return;
         const dialog = modal('Historie mapy'), status = make('p', 'Načítám…'), list = make('div');
+        const help = window.Vz2CardHelp?.createTrigger('document_history');
+        if (help) dialog.querySelector('.modal-close').before(help);
         const older = button('Starší verze', () => load(before)); let before, loading = false; older.hidden = true;
         dialog.append(status, list, older); dialog.addEventListener('cancel', e => { e.preventDefault(); dialog.close(); }); dialog.showModal();
         async function load(cursor) {

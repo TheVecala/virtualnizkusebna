@@ -141,12 +141,12 @@
             return () => watches.forEach(unwatch => unwatch());
         },
         markLocal(label, files, onChange) {
-            if (!files.some(file => file?.url)) return;
+            if (!files.some(file => file?.url)) return () => {};
             const dot = document.createElement('span');
             dot.className = 'device-audio-dot';
             dot.setAttribute('role', 'img');
             label.prepend(dot);
-            api.watchFiles(files, dot, (source, saved, total) => {
+            return api.watchFiles(files, dot, (source, saved, total) => {
                 const text = source === 'offline' ? 'V zařízení' : saved ? saved + ' z ' + total + ' stop v zařízení' : 'Ze sítě';
                 label.dataset.deviceSource = source;
                 dot.dataset.partial = String(saved > 0 && saved < total);

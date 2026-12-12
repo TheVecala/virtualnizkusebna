@@ -314,14 +314,24 @@ function auth_save_member(mysqli $db, array $input, array $guest): int {
     return $id ?: (int) $db->insert_id;
 }
 
+function auth_standalone_query(string $page, array $query): array {
+    $allowed = match ($page) {
+        'playlisty' => ['playlist_id'],
+        'srovnavac' => ['song_id'],
+        'useky' => ['recording_id', 'segment_id', 'time_ms'],
+        default => []
+    };
+    return array_filter(array_intersect_key($query, array_flip($allowed)), 'is_string');
+}
+
 // Only the reviewed application entry points may execute through this configuration.
 function auth_vz2_entry_guard(): void {
     if (PHP_SAPI === 'cli') return;
     $root = realpath(dirname(__DIR__));
     $script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '');
-    $allowed = ['index.php','admin.php','help.php','prehled.php','useky.php','srovnavac.php','playlisty.php','simple.php','hrani.php','soubory.php','php/ajax/vz2.php',
+    $allowed = ['index.php','admin.php','admin-help.php','help.php','prehled.php','useky.php','srovnavac.php','playlisty.php','live.php','simple.php','hrani.php','soubory.php','nahravky.php','matice.php','php/ajax/vz2.php',
         'php/ajax/vz2_files.php','php/ajax/vz2_timestamps.php','php/ajax/vz2_content.php',
-        'php/ajax/vz2_peaks.php','php/ajax/vz2_history.php','php/ajax/vz2_best_takes.php','php/ajax/vz2_playlists.php','php/ajax/vz2_overview.php','tools/vz2_preflight.php',
+        'php/ajax/vz2_peaks.php','php/ajax/vz2_history.php','php/ajax/vz2_best_takes.php','php/ajax/vz2_playlists.php','php/ajax/vz2_overview.php','php/ajax/vz2_plays.php','tools/vz2_preflight.php',
         'tools/vz2_storage_probe.php'];
     foreach ($allowed as $path) if ($script !== false && $script === realpath($root.'/'.$path)) return;
     http_response_code(410);

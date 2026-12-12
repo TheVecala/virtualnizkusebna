@@ -6,10 +6,9 @@ require_once __DIR__ . "/../config.php";
 header('Cache-Control: no-store');
 $login_action = $_SERVER['PHP_SELF'];
 $standalone_return = null;
-if (in_array($_GET['continue'] ?? null, ['srovnavac', 'playlisty', 'soubory'], true)) {
+if (in_array($_GET['continue'] ?? null, ['srovnavac', 'playlisty', 'soubory', 'nahravky', 'matice', 'useky'], true)) {
     $destination = $_GET['continue'];
-    $idKey = ['playlisty'=>'playlist_id', 'srovnavac'=>'song_id'][$destination] ?? null;
-    $standalone_query = $idKey !== null && is_string($_GET[$idKey] ?? null) ? [$idKey=>$_GET[$idKey]] : [];
+    $standalone_query = auth_standalone_query($destination, $_GET);
     $login_action .= '?'.http_build_query(['v'=>'2', 'continue'=>$destination] + $standalone_query);
     $standalone_return = $destination.'.php'.($standalone_query ? '?'.http_build_query($standalone_query) : '');
 }
@@ -45,6 +44,7 @@ if (isset($_POST['submit_single'])) {
 <html lang="cs" data-theme="<?= site_theme() ?>">
 <head>
     <meta charset="utf-8">
+<?php require __DIR__.'/inc/browser_compat.php'; ?>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Zkušebna DK!</title>
     <style><?php readfile(__DIR__ . '/../css/themes.css'); ?></style>

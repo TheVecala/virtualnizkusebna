@@ -6,6 +6,7 @@
     const el = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     const request = (id, fields) => fields ? fields.kind === 'note' ? Store.saveNote(id, fields) : Store.save(id, fields) : Store.load(id);
     const publish = value => Store.accept(value);
+    const isModal = dialog => root.Vz2Compat ? root.Vz2Compat.isModal(dialog) : dialog.matches(':modal');
     const timestampBody = (kind, body) => {
         const value = body.trim();
         if (value) return value;
@@ -254,11 +255,11 @@
                 openPairDialog(activePair.context, activePair.fields);
                 pairDialog.querySelector('select').value = pairChoice;
             }
-        } else if (!mobile && (editor.classList.contains('ts-inline') || editor.matches(':modal'))) {
+        } else if (!mobile && (editor.classList.contains('ts-inline') || isModal(editor))) {
             const pairVisible = !!pairDialog?.open;
             const pairChoice = pairVisible ? pairDialog.querySelector('select').value : '';
             if (pairVisible) pairDialog.close();
-            if (editor.matches(':modal')) editor.close();
+            if (isModal(editor)) editor.close();
             document.getElementById('player-shell')?.classList.remove('ts-creating');
             editor.classList.remove('ts-inline', 'ts-keyboard-open');
             editor.style.removeProperty('--ts-inline-max-height'); editor.style.removeProperty('--ts-inline-bottom');

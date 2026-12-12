@@ -1,0 +1,490 @@
+{
+  "data": {
+    "file": "data.svg",
+    "viewBox": [
+      400,
+      110
+    ],
+    "labels": {
+      "label_1": [
+        12,
+        21,
+        "start"
+      ],
+      "label_2": [
+        12,
+        66,
+        "start"
+      ]
+    }
+  },
+  "recording": {
+    "file": "recording.svg",
+    "viewBox": [
+      400,
+      110
+    ],
+    "labels": {
+      "label_1": [
+        200,
+        20,
+        "middle"
+      ],
+      "label_2": [
+        73,
+        101,
+        "middle"
+      ],
+      "label_3": [
+        202,
+        101,
+        "middle"
+      ],
+      "label_4": [
+        321,
+        101,
+        "middle"
+      ]
+    }
+  },
+  "segment": {
+    "file": "segment.svg",
+    "viewBox": [
+      400,
+      110
+    ],
+    "labels": {
+      "label_1": [
+        200,
+        20,
+        "middle"
+      ],
+      "label_2": [
+        130,
+        101,
+        "middle"
+      ],
+      "label_3": [
+        270,
+        101,
+        "middle"
+      ]
+    }
+  },
+  "tracks": {
+    "file": "tracks.svg",
+    "viewBox": [
+      400,
+      143
+    ],
+    "labels": {
+      "label_1": [
+        18,
+        26,
+        "start"
+      ],
+      "label_2": [
+        18,
+        59,
+        "start"
+      ],
+      "label_3": [
+        18,
+        92,
+        "start"
+      ],
+      "label_4": [
+        18,
+        125,
+        "start"
+      ]
+    }
+  },
+  "song_recordings": {
+    "file": "song_recordings.svg",
+    "viewBox": [
+      400,
+      134
+    ],
+    "labels": {
+      "song": [
+        217,
+        32,
+        "middle"
+      ],
+      "first": [
+        88,
+        108,
+        "middle"
+      ],
+      "second": [
+        217,
+        108,
+        "middle"
+      ],
+      "third": [
+        346,
+        108,
+        "middle"
+      ]
+    }
+  },
+  "band_workspace": {
+    "file": "band_workspace.svg",
+    "viewBox": [
+      400,
+      112
+    ],
+    "labels": {}
+  },
+  "idea_sketch": {
+    "file": "idea_sketch.svg",
+    "viewBox": [
+      400,
+      112
+    ],
+    "labels": {}
+  },
+  "document_timeline": {
+    "file": "document_timeline.svg",
+    "viewBox": [
+      400,
+      112
+    ],
+    "labels": {
+      "original": [
+        69,
+        94,
+        "middle"
+      ],
+      "revised": [
+        200,
+        94,
+        "middle"
+      ],
+      "chords": [
+        331,
+        94,
+        "middle"
+      ]
+    }
+  },
+  "file_lifecycle": {
+    "file": "file_lifecycle.svg",
+    "viewBox": [
+      400,
+      79
+    ],
+    "labels": {
+      "label_1": [
+        40,
+        57,
+        "middle"
+      ],
+      "label_2": [
+        120,
+        57,
+        "middle"
+      ],
+      "label_3": [
+        200,
+        57,
+        "middle"
+      ],
+      "label_4": [
+        280,
+        57,
+        "middle"
+      ],
+      "label_5": [
+        360,
+        57,
+        "middle"
+      ]
+    }
+  },
+  "file_upload": {
+    "file": "file_upload.svg",
+    "viewBox": [
+      400,
+      79
+    ],
+    "labels": {
+      "label_1": [
+        100,
+        57,
+        "middle"
+      ],
+      "label_2": [
+        300,
+        57,
+        "middle"
+      ]
+    }
+  },
+  "file_download": {
+    "file": "file_download.svg",
+    "viewBox": [
+      400,
+      79
+    ],
+    "labels": {
+      "label_1": [
+        100,
+        57,
+        "middle"
+      ],
+      "label_2": [
+        300,
+        57,
+        "middle"
+      ]
+    }
+  },
+  "file_move": {
+    "file": "file_move.svg",
+    "viewBox": [
+      400,
+      93
+    ],
+    "labels": {
+      "label_1": [
+        70,
+        75,
+        "middle"
+      ],
+      "label_2": [
+        330,
+        75,
+        "middle"
+      ]
+    }
+  },
+  "file_sizes": {
+    "file": "file_sizes.svg",
+    "viewBox": [
+      400,
+      114
+    ],
+    "labels": {
+      "label_1": [
+        14,
+        24,
+        "start"
+      ],
+      "label_2": [
+        14,
+        70,
+        "start"
+      ],
+      "label_3": [
+        14,
+        107,
+        "start"
+      ]
+    }
+  },
+  "file_entities": {
+    "file": "file_entities.svg",
+    "viewBox": [
+      400,
+      141
+    ],
+    "labels": {
+      "label_1": [
+        54,
+        89,
+        "middle"
+      ],
+      "label_2": [
+        170,
+        89,
+        "middle"
+      ],
+      "label_3": [
+        296,
+        28,
+        "start"
+      ],
+      "label_4": [
+        256,
+        134,
+        "middle"
+      ],
+      "label_5": [
+        347,
+        134,
+        "middle"
+      ]
+    }
+  },
+  "file_tree": {
+    "file": "file_tree.svg",
+    "viewBox": [
+      400,
+      111
+    ],
+    "labels": {
+      "label_1": [
+        58,
+        29,
+        "start"
+      ],
+      "label_2": [
+        254,
+        29,
+        "start"
+      ],
+      "label_3": [
+        93,
+        64,
+        "start"
+      ],
+      "label_4": [
+        93,
+        97,
+        "start"
+      ],
+      "label_5": [
+        289,
+        64,
+        "start"
+      ],
+      "label_6": [
+        289,
+        97,
+        "start"
+      ]
+    }
+  },
+  "file_attachments": {
+    "file": "file_attachments.svg",
+    "viewBox": [
+      400,
+      107
+    ],
+    "labels": {
+      "label_1": [
+        58,
+        73,
+        "middle"
+      ],
+      "label_2": [
+        180,
+        97,
+        "middle"
+      ],
+      "label_3": [
+        259,
+        97,
+        "middle"
+      ],
+      "label_4": [
+        338,
+        97,
+        "middle"
+      ]
+    }
+  },
+  "file_delete_wave": {
+    "file": "file_delete_wave.svg",
+    "viewBox": [
+      400,
+      123
+    ],
+    "labels": {
+      "label_1": [
+        22,
+        15,
+        "start"
+      ],
+      "label_2": [
+        22,
+        70,
+        "start"
+      ]
+    }
+  },
+  "file_delete_links": {
+    "file": "file_delete_links.svg",
+    "viewBox": [
+      400,
+      109
+    ],
+    "labels": {
+      "label_1": [
+        66,
+        72,
+        "middle"
+      ],
+      "label_2": [
+        177,
+        96,
+        "middle"
+      ],
+      "label_3": [
+        259,
+        96,
+        "middle"
+      ],
+      "label_4": [
+        342,
+        96,
+        "middle"
+      ]
+    }
+  },
+  "file_capacity": {
+    "file": "file_capacity.svg",
+    "viewBox": [
+      400,
+      117
+    ],
+    "labels": {
+      "label_1": [
+        32,
+        61,
+        "start"
+      ],
+      "label_2": [
+        220,
+        61,
+        "start"
+      ],
+      "label_3": [
+        32,
+        86,
+        "start"
+      ],
+      "label_4": [
+        220,
+        86,
+        "start"
+      ],
+      "label_5": [
+        200,
+        108,
+        "middle"
+      ]
+    }
+  },
+  "file_track_archive": {
+    "file": "file_track_archive.svg",
+    "viewBox": [
+      400,
+      113
+    ],
+    "labels": {
+      "label_1": [
+        101,
+        99,
+        "middle"
+      ],
+      "label_2": [
+        300,
+        99,
+        "middle"
+      ]
+    }
+  }
+}

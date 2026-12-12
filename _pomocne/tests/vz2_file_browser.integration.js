@@ -59,14 +59,14 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(base + 'soubory.php');
         await page.waitForFunction(() => document.getElementById('file-count').textContent === '8 souborů');
-        const opener = page.getByRole('button', { name: 'Otevřít nastavení zobrazení' });
-        const drawer = page.getByRole('dialog', { name: 'Nastavení zobrazení' });
+        const opener = page.getByRole('button', { name: 'Možnosti' });
+        const drawer = page.getByRole('dialog', { name: 'Možnosti' });
         const openSettings = async () => {
             await opener.click();
             await drawer.waitFor();
         };
         const closeSettings = async () => {
-            await drawer.getByRole('button', { name: 'Zavřít nastavení' }).click();
+            await drawer.getByRole('button', { name: 'Zavřít možnosti' }).click();
             await drawer.waitFor({ state: 'hidden' });
             assert(await opener.evaluate(button => button === document.activeElement));
         };
@@ -83,7 +83,7 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         await openSettings();
         assert.equal(await drawer.getByLabel('Typ souboru').count(), 1);
         await page.setViewportSize({ width: 1100, height: 760 });
-        const sidebar = page.getByRole('complementary', { name: 'Nastavení zobrazení' });
+        const sidebar = page.getByRole('complementary', { name: 'Možnosti zobrazení' });
         await sidebar.getByLabel('Typ souboru').waitFor();
         assert(await drawer.isHidden());
         assert(await sidebar.evaluate(panel => {
@@ -180,7 +180,9 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         assert.equal(await page.locator('#file-tree details[open]').count(), 3);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await page.locator('.standalone-menu > summary').click();
-        assert.equal(await page.locator('.standalone-menu .beta-badge').count(), 5);
+        for (const target of ['nahravky.php','playlisty.php','useky.php','matice.php','srovnavac.php','prehled.php','live.php']) {
+            assert(await page.locator('.standalone-menu a[href="' + target + '"]').isVisible(), target);
+        }
         assert.deepEqual(errors, []);
         check(true, 'browser: settings drawer and desktop sidebar, combined filters, byte sizes, file actions and navigation');
     } finally { await browser.close(); }

@@ -38,38 +38,96 @@ function vz2_timestamp_validate_graph(mysqli $db, array $recording): void {
     }
 }
 
-// song_collection_id on the start is the authority. History is an atomic
-// projection of an assigned, complete take in a rehearsal, retaining its ID.
+// A start in a rehearsal owns the identity. Assignment and the end are projections of its markers.
 function vz2_timestamp_sync_history(mysqli $db, array $recording, int $startId): void {
-    $starts=vz2_rows($db,"SELECT * FROM vz2_timestamps WHERE id=? AND recording_id=? AND kind='song_start'",[$startId,$recording['id']]);
-    if(!$starts)return;$start=$starts[0];
-    $history=vz2_rows($db,'SELECT * FROM vz2_rehearsal_plays WHERE start_timestamp_id=? FOR UPDATE',[$startId]);
-    $existing=$history[0]??null;
-    $ends=vz2_rows($db,"SELECT * FROM vz2_timestamps WHERE paired_timestamp_id=? AND kind='song_end'",[$startId]);
-    $end=$ends[0]??null;
-    $songId=$start['song_collection_id'];
-    if(!$songId){
-        if($existing){
-            if($existing['clip_recording_id'])vz2_query($db,'UPDATE vz2_rehearsal_plays SET source_recording_id=NULL,start_timestamp_id=NULL,end_timestamp_id=NULL,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[vz2_actor(),$existing['id']]);
-            else vz2_query($db,'DELETE FROM vz2_rehearsal_plays WHERE id=?',[$existing['id']]);
-            vz2_log($db,'history.unassigned','rehearsal_play',(int)$existing['id'],$existing['song_title_snapshot'],'Odebráno přiřazení úseku');
+    $rehearsal = vz2_collection($db, (int)$recording['collection_id']);
+    if ($rehearsal['kind'] !== 'rehearsal') return;
+    vz2_active($rehearsal);
+    $start = vz2_one($db, "SELECT * FROM vz2_timestamps WHERE id=? AND recording_id=? AND kind='song_start'", [$startId,$recording['id']]);
+    $existing = vz2_rows($db, 'SELECT * FROM vz2_rehearsal_plays WHERE start_timestamp_id=? FOR UPDATE', [$startId])[0] ?? null;
+    $endId = vz2_rows($db, "SELECT id FROM vz2_timestamps WHERE paired_timestamp_id=? AND kind='song_end'", [$startId])[0]['id'] ?? null;
+    $songId = $start['song_collection_id'];
+    $songTitle = $songId === null ? null : vz2_collection($db, (int)$songId)['title'];
+    $actor = vz2_actor();
+    if ($existing) {
+        if ($songId !== null && $existing['clip_recording_id'] !== null && $existing['song_collection_id'] !== $songId) {
+            $clip = vz2_one($db, 'SELECT collection_id FROM vz2_recordings WHERE id=? FOR UPDATE', [$existing['clip_recording_id']]);
+            if ((int)$clip['collection_id'] !== (int)$songId) {
+                throw new Vz2Error('Nejprve odpojte výstřižek původní skladby v historii.', 409);
+            }
         }
+        $songSnapshot = $existing['song_collection_id'] === $songId ? $existing['song_title_snapshot'] : $songTitle;
+        $rehearsalSnapshot = (int)$existing['rehearsal_collection_id'] === (int)$rehearsal['id']
+            ? $existing['rehearsal_title_snapshot'] : $rehearsal['title'];
+        vz2_query($db, 'UPDATE vz2_rehearsal_plays SET song_collection_id=?,song_title_snapshot=?,
+            rehearsal_collection_id=?,rehearsal_title_snapshot=?,end_timestamp_id=?,
+            revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',
+            [$songId,$songSnapshot,$rehearsal['id'],$rehearsalSnapshot,$endId,$actor,$existing['id']]);
+        vz2_log($db, 'history.updated', 'rehearsal_play', (int)$existing['id'], $songTitle ?? $rehearsal['title']);
         return;
     }
-    if(!$end){if($existing)throw new Vz2Error('Úsek v historii musí mít konec. Nejprve odeberte jeho přiřazení.',409);return;}
-    $song=vz2_one($db,'SELECT * FROM vz2_collections WHERE id=?',[$songId]);
-    $rehearsal=vz2_one($db,'SELECT * FROM vz2_collections WHERE id=?',[$existing['rehearsal_collection_id']??$recording['collection_id']]);
-    if($rehearsal['kind']!=='rehearsal')return;
-    if($existing){
-        if($existing['clip_recording_id'] && (int)$existing['song_collection_id']!==(int)$songId)throw new Vz2Error('Nejprve odpojte výstřižek původní skladby v historii.',409);
-        if((int)$existing['song_collection_id']===(int)$songId && (int)$existing['end_timestamp_id']===(int)$end['id'])return;
-        vz2_query($db,'UPDATE vz2_rehearsal_plays SET song_collection_id=?,song_title_snapshot=?,end_timestamp_id=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$songId,$song['title'],$end['id'],vz2_actor(),$existing['id']]);
-        $historyId=(int)$existing['id'];$verb='updated';
-    }else{
-        vz2_query($db,'INSERT INTO vz2_rehearsal_plays(rehearsal_collection_id,song_collection_id,rehearsal_title_snapshot,song_title_snapshot,source_recording_id,start_timestamp_id,end_timestamp_id,created_by,updated_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())',[$rehearsal['id'],$songId,$rehearsal['title'],$song['title'],$recording['id'],$startId,$end['id'],vz2_actor(),vz2_actor()]);
-        $historyId=(int)$db->insert_id;$verb='created';
+    vz2_query($db, 'INSERT INTO vz2_rehearsal_plays(rehearsal_collection_id,song_collection_id,rehearsal_title_snapshot,
+        song_title_snapshot,source_recording_id,start_timestamp_id,end_timestamp_id,created_by,updated_by,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())',
+        [$rehearsal['id'],$songId,$rehearsal['title'],$songTitle,$recording['id'],$startId,$endId,$actor,$actor]);
+    vz2_log($db, 'history.created', 'rehearsal_play', (int)$db->insert_id, $songTitle ?? $rehearsal['title']);
+}
+
+function vz2_timestamp_delete_rows(mysqli $db, array $rows): void {
+    foreach ($rows as $row) {
+        vz2_permission('comment', (int)$row['created_by']);
+        if (vz2_rows($db, 'SELECT id FROM vz2_timestamps WHERE parent_timestamp_id=?', [$row['id']])) {
+            throw new Vz2Error('Úsek obsahuje přiřazené pasáže. Nejprve je odpojte nebo odstraňte.', 409);
+        }
     }
-    vz2_log($db,'history.'.$verb,'rehearsal_play',$historyId,$song['title'],'Přiřazeno u úseku');
+    foreach (array_reverse($rows) as $row) {
+        if ($row['kind'] === 'song_end' && $row['paired_timestamp_id'] !== null) {
+            // Release the FK before deleting this marker. The caller synchronizes the remaining start.
+            vz2_query($db, 'UPDATE vz2_rehearsal_plays SET end_timestamp_id=NULL
+                WHERE start_timestamp_id=? AND end_timestamp_id=?', [$row['paired_timestamp_id'],$row['id']]);
+        }
+        vz2_query($db, 'UPDATE vz2_timestamps SET paired_timestamp_id=NULL,revision=revision+1,
+            updated_by=?,updated_at=UTC_TIMESTAMP() WHERE paired_timestamp_id=?', [vz2_actor(),$row['id']]);
+        vz2_query($db, 'DELETE FROM vz2_timestamps WHERE id=?', [$row['id']]);
+    }
+}
+
+function vz2_timestamp_delete_take(mysqli $db, array $start, ?array $play, bool $deletePlay, bool $confirmed): ?array {
+    if ($play && !$deletePlay && !$confirmed && $play['song_collection_id'] !== null && $play['end_timestamp_id'] !== null) {
+        throw new Vz2Error('Úsek je propojený se skladbou v matici.', 409, 'timestamp_history_linked');
+    }
+    $ends = vz2_rows($db, 'SELECT * FROM vz2_timestamps WHERE paired_timestamp_id=? FOR UPDATE', [$start['id']]);
+    $keptClip = $play && !$deletePlay && $play['clip_recording_id'] !== null;
+    if ($keptClip) {
+        vz2_query($db, 'UPDATE vz2_rehearsal_plays SET source_recording_id=NULL,start_timestamp_id=NULL,
+            end_timestamp_id=NULL,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',
+            [vz2_actor(),$play['id']]);
+    } elseif ($play) {
+        vz2_query($db, 'DELETE FROM vz2_rehearsal_plays WHERE id=?', [$play['id']]);
+    }
+    vz2_timestamp_delete_rows($db, [$start,...$ends]);
+    if (!$play) return null;
+    $title = $play['song_title_snapshot'] ?? $play['rehearsal_title_snapshot'];
+    if ($deletePlay) {
+        vz2_log($db, 'history.deleted', 'rehearsal_play', (int)$play['id'], $title);
+    } else {
+        vz2_log($db, 'history.unassigned', 'rehearsal_play', (int)$play['id'], $title, 'Odstraněn zdrojový úsek');
+    }
+    return ['id'=>(int)$play['id'],'kept_clip'=>$keptClip];
+}
+
+function vz2_timestamp_convert_start(mysqli $db, int $startId): void {
+    $play = vz2_rows($db, 'SELECT p.*, EXISTS(SELECT 1 FROM vz2_playlist_items i WHERE i.play_id=p.id)
+        OR EXISTS(SELECT 1 FROM vz2_best_take_items i WHERE i.play_id=p.id) AS in_use
+        FROM vz2_rehearsal_plays p WHERE p.start_timestamp_id=? FOR UPDATE', [$startId])[0] ?? null;
+    if (!$play) return;
+    // The raw editor can still correct a provisional start entered as the wrong marker type.
+    if ($play['song_collection_id'] !== null || $play['end_timestamp_id'] !== null
+        || $play['clip_recording_id'] !== null || $play['in_use']) {
+        throw new Vz2Error('Typ propojeného začátku nelze změnit. Nejprve odstraňte zdrojový úsek.', 409);
+    }
+    vz2_query($db, 'DELETE FROM vz2_rehearsal_plays WHERE id=?', [$play['id']]);
+    vz2_log($db, 'history.deleted', 'rehearsal_play', (int)$play['id'], $play['rehearsal_title_snapshot'], 'Opraven typ nepřiřazené značky');
 }
 
 function vz2_timestamp_mutate(array $in): array {
@@ -86,37 +144,27 @@ function vz2_timestamp_mutate(array $in): array {
         $affected=[];$detachedHistory=[];
         if($row && $row['paired_timestamp_id'])$affected[]=(int)$row['paired_timestamp_id'];
         if($deleting){
-            $targets=[(int)$row['id']];
-            if($interval && $row['kind']==='song_start'){
-                foreach(vz2_rows($db,'SELECT * FROM vz2_timestamps WHERE paired_timestamp_id=? FOR UPDATE',[$row['id']]) as $end){vz2_permission('comment',(int)$end['created_by']);$targets[]=(int)$end['id'];}
-            }
-            $links=[];
-            foreach($targets as $target){
-                foreach(vz2_rows($db,'SELECT * FROM vz2_rehearsal_plays WHERE start_timestamp_id=? OR end_timestamp_id=? FOR UPDATE',[$target,$target]) as $link)$links[(int)$link['id']]=$link;
-                if(vz2_rows($db,'SELECT id FROM vz2_timestamps WHERE parent_timestamp_id=?',[$target]))throw new Vz2Error('Úsek obsahuje přiřazené pasáže. Nejprve je odpojte nebo odstraňte.',409);
-            }
-            if($links){
-                $detachable=$interval && $row['kind']==='song_start';
-                foreach($links as $link)if((int)$link['start_timestamp_id']!==(int)$row['id'] || !in_array((int)$link['end_timestamp_id'],$targets,true))$detachable=false;
-                if(!$detachable)throw new Vz2Error('Značka je propojená s historií. Nejprve odeberte její vazbu v matici.',409);
-                if(($in['remove_history_links']??false)!==true)throw new Vz2Error('Úsek je propojený se skladbou v matici.',409,'timestamp_history_linked');
-                foreach($links as $link){
-                    if($link['clip_recording_id'])vz2_query($db,'UPDATE vz2_rehearsal_plays SET source_recording_id=NULL,start_timestamp_id=NULL,end_timestamp_id=NULL,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[vz2_actor(),$link['id']]);
-                    else vz2_query($db,'DELETE FROM vz2_rehearsal_plays WHERE id=?',[$link['id']]);
-                    $detachedHistory[]=['id'=>(int)$link['id'],'kept_clip'=>(bool)$link['clip_recording_id']];
-                    vz2_log($db,'history.unassigned','rehearsal_play',(int)$link['id'],$link['song_title_snapshot'],'Odebrána vazba při mazání časového úseku');
-                }
-            }
-            // Delete the end first. A raw start deletion keeps an orphan boundary.
-            foreach(array_reverse($targets) as $target){
-                vz2_query($db,'UPDATE vz2_timestamps SET paired_timestamp_id=NULL,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE paired_timestamp_id=?',[vz2_actor(),$target]);
-                vz2_query($db,'DELETE FROM vz2_timestamps WHERE id=?',[$target]);
+            $play = $row['kind'] === 'song_start'
+                ? (vz2_rows($db, 'SELECT * FROM vz2_rehearsal_plays WHERE start_timestamp_id=? FOR UPDATE', [$row['id']])[0] ?? null)
+                : null;
+            if ($row['kind'] === 'song_start' && ($interval || $play)) {
+                $change = vz2_timestamp_delete_take($db, $row, $play, false, ($in['remove_history_links'] ?? false) === true);
+                if ($change) $detachedHistory[] = $change;
+            } else {
+                vz2_timestamp_delete_rows($db, [$row]);
             }
             $timestampId=(int)$row['id'];$kind=$row['kind'];$time=(int)$row['time_ms'];
         }else{
             $kind=$in['kind']??'';
             if(!in_array($kind,$interval?['song_start','passage']:['song_start','song_end','passage','note'],true))throw new Vz2Error('Neplatný typ zápisu.');
             if($interval && $row && $kind!==$row['kind'])throw new Vz2Error('Typ existujícího intervalu nelze změnit.');
+            if ($row && $row['kind'] === 'song_start' && $kind !== 'song_start') {
+                vz2_timestamp_convert_start($db, (int)$row['id']);
+            }
+            if ($row && $row['kind'] === 'song_end' && $kind !== 'song_end'
+                && vz2_rows($db, 'SELECT id FROM vz2_rehearsal_plays WHERE end_timestamp_id=?', [$row['id']])) {
+                throw new Vz2Error('Typ konce zahrání nelze změnit. Konec můžete odebrat.', 409);
+            }
             $time=vz2_timestamp_ms($in['time_ms']??null,$recording,isset($row['time_ms'])?(int)$row['time_ms']:null);
             $type=$kind==='passage'?($in['passage_type']??$row['passage_type']??'custom'):null;
             if($type!==null && (!is_string($type) || !isset(vz2_passage_types()[$type])))throw new Vz2Error('Neplatný typ pasáže.');
@@ -160,8 +208,7 @@ function vz2_timestamp_mutate(array $in): array {
                     if($end)vz2_query($db,'UPDATE vz2_timestamps SET time_ms=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$endTime,vz2_actor(),$end['id']]);
                     else vz2_query($db,"INSERT INTO vz2_timestamps(recording_id,kind,time_ms,body,paired_timestamp_id,created_by,updated_by,created_at,updated_at) VALUES (?,'song_end',?,'↓',?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())",[$id,$endTime,$timestampId,vz2_actor(),vz2_actor()]);
                 }elseif($end){
-                    if(vz2_rows($db,'SELECT id FROM vz2_rehearsal_plays WHERE end_timestamp_id=?',[$end['id']]))throw new Vz2Error('Úsek v historii musí mít konec. Nejprve odeberte příslušný úsek.',409);
-                    vz2_query($db,'DELETE FROM vz2_timestamps WHERE id=?',[$end['id']]);
+                    vz2_timestamp_delete_rows($db, [$end]);
                 }
             }
         }

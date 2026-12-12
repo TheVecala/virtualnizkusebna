@@ -124,6 +124,10 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         for (let i = 0; i < 8; i++) await readOnly.getByRole('button', { name: 'Zmenšit písmo', exact: true }).click();
         assert(await readOnly.getByRole('button', { name: 'Zmenšit písmo', exact: true }).isDisabled());
         assert.deepEqual(await readText.evaluate(el => [el.selectionStart, el.selectionEnd]), [2, 8]);
+        await readOnly.getByRole('button', { name: 'Zavřít Detail taktu', exact: true }).click();
+        await readOnly.waitFor({ state: 'hidden' });
+        await bars.first().click();
+        await readOnly.waitFor();
         assert.equal(await page.evaluate(() => window.Vz2SongMap.canLeave(-1)), true);
         await readOnly.waitFor({ state: 'hidden' });
         await open(); await text.fill('Navigation draft');

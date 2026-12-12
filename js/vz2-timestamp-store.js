@@ -22,7 +22,9 @@
         let value;
         try { value = await r.json(); } catch (_) { throw Error('Odpověď nelze načíst. Ověřte připojení a přihlášení.'); }
         if (!r.ok || !value.ok) { const e = Error(value.error || 'Značky nelze načíst.'); e.status = r.status; e.reason = value.reason; throw e; }
-        return accept(value);
+        const result = accept(value);
+        if (fields) root.document.dispatchEvent(new CustomEvent('vz2:timestamps-saved', { detail:result }));
+        return result;
     }
     function load(id) {
         id = Number(id);

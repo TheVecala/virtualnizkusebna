@@ -5,6 +5,7 @@
     const tree = find('file-tree');
     const filter = find('file-filter');
     const availability = find('file-availability');
+    const controls = find('file-settings-controls');
     const status = find('file-count');
     const empty = find('file-empty');
     const rows = [...tree.querySelectorAll('[data-file-kind]')];
@@ -14,38 +15,6 @@
     const content = find('file-preview-content');
     const menus = [...tree.querySelectorAll('.file-actions')];
     let request, unfilteredOpen, updatePending = false;
-
-    const mobile = matchMedia('(max-width: 767px)');
-    const openSettings = document.getElementById('file-settings-open');
-    const drawer = find('file-settings-drawer');
-    const sidebar = find('file-settings-sidebar');
-    const drawerSlot = find('file-settings-slot');
-    const controls = find('file-settings-controls');
-
-    function placeSettings() {
-        const wasOpen = drawer.open;
-        const target = mobile.matches ? drawerSlot : sidebar;
-        if (!mobile.matches && wasOpen) drawer.close();
-        if (controls.parentElement !== target) target.append(controls);
-        if (!mobile.matches && wasOpen) filter.focus();
-    }
-    mobile.addEventListener('change', placeSettings);
-    placeSettings();
-    openSettings.onclick = () => {
-        if (!mobile.matches || drawer.open) return;
-        drawer.showModal();
-        openSettings.setAttribute('aria-expanded', 'true');
-    };
-    drawer.addEventListener('close', () => {
-        openSettings.setAttribute('aria-expanded', 'false');
-        if (mobile.matches) openSettings.focus();
-    });
-    drawer.addEventListener('click', event => {
-        if (event.target !== drawer) return;
-        const bounds = drawer.getBoundingClientRect();
-        if (event.clientX > bounds.right || event.clientX < bounds.left ||
-            event.clientY > bounds.bottom || event.clientY < bounds.top) drawer.close();
-    });
 
     function closeMenus(except) {
         for (const menu of menus) {

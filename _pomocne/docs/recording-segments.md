@@ -1,11 +1,16 @@
 # Úseky nahrávek
 
-Samostatná přihlášená stránka `useky.php`, dostupná z hlavní nabídky. Alternativní vizuální přehled timestampů pro jednu nahrávku nebo několik nahrávek nad sebou. Panel používá společnou vrstvu timestampů; aktuální verze vyžaduje migraci 009 (viz [kontrakt](vz2/timestamp-layer.md)).
+Samostatná přihlášená stránka [Úseky nahrávek](../../useky.php) je dostupná z hlavní nabídky. Po otevření stránky je editor prázdný. V levém panelu vyber zahrání podle skladby nebo zkoušky. Na telefonu otevři **Možnosti → Výběr zahrání**. Hledání a filtry pomáhají zúžit seznam. Pohled, vybrané skladby a filtr dostupnosti si stránka zapamatuje.
+
+- Vybrané zahrání otevře původní nahrávku na jeho začátku. Přehrávač zůstane pozastavený a můžeš pracovat s celou nahrávkou.
+- Pokud originál chybí a existuje použitelný výstřižek, otevře se od začátku se svými značkami. Historie bez dostupného audia zůstává šedá a nabízí informativní detail.
+- Celou zkoušku můžeš otevřít od začátku v pohledu **Podle zkoušek**. Vícestopé nahrávky najdeš pod stejnojmenným rozbalovacím výběrem a pro poslech je otevřeš v Mixéru.
+- Otevřené osy můžeš porovnat nad sebou nebo v nastavení přepnout na jednu nahrávku. Tlačítko u názvu nahrávky ji odebere z osy. Klepnutím na značku přímo na časové ose vybereš konkrétní interval; dvojklik spustí jeho poslech.
 
 ## Společná data a význam pásů
 
-- Čte stejný `php/ajax/vz2.php?action=catalog` jako hlavní aplikace a matice: `recordings[].annotations` (starší cache přes `timestamps`), `collections`, `recording_links`. Kompaktní výpis čte stejné databázové značky. Nevzniká druhá evidence úseků.
-- Pokus vznikne pouze z `song_start` a explicitně spárovaného `song_end`. Neúplné hranice zůstávají body; známou délku nepřekročí.
+- Samostatná stránka čte seznam z `php/ajax/vz2_plays.php?context=segments` a značky vybrané nahrávky z `php/ajax/vz2_timestamps.php`. Workspace v indexu, explicitní historické odkazy a výběr vícestopých nahrávek používají existující katalog.
+- Pokus může mít pouze `song_start`. Úplný úsek má také explicitně spárovaný `song_end`. Otevřené začátky zůstávají body a dovolují pokračovat v zápisu.
 - Pasáž používá výhradně uložený konec. Pasáž bez konce zůstává rozpracovaným bodem bez smyčky. Příslušnost k pokusu je explicitní vazba. Panel, Looper i export používají společný kontrakt `Vz2TimestampModel`.
 - Poznámky jsou body. Shodné časy a překryvy mají oddělené řádky. Pokud délka není známá, osa končí poslední značkou a není vydávána za délku audia.
 - Katalog nově vrací také `recording_links[].start_timestamp_id` a `end_timestamp_id`, aby přiřazení skladby nebylo závislé na shodě časů. Jde pouze o rozšíření odpovědi existujícími sloupci.
@@ -37,27 +42,17 @@ panel.destroy();
 
 Model `Vz2SegmentsModel.build(recording, catalog)` je čistá funkce použitelná i z Node.js. Přijímá `timestamps` z katalogu nebo `entries` z timestamp API. Renderer sám nic nenačítá ani nepřehrává; události a přehrávač vlastní hostitel. Data a velikosti jsou v milisekundách. Nastavení `takes`, `passages`, `notes`, `labels` pouze filtrují vykreslení.
 
-Samostatná stránka zachytává existující událost `vz2:timestamps-updated`; pro změny z jiné karty slouží „Obnovit data“. Žádné automatické zapisování ani sdílení lokálních preferencí.
+Editor aktualizuje časovou osu přes `vz2:timestamps-updated`. Seznam se obnoví po úspěšném zápisu značek. Po změně zdroje, výstřižku nebo historie z jiné stránky použij „Obnovit data“.
 
 ## Přehrávání a křivka
 
-Běžné nahrávky mají přehrání/pozastavení a opakování vybraného rozsahu. Body spouštějí přehrávání od značky; nelze je opakovat jako interval. Audio se načte až při spuštění. Hranice smyčky řídí HTML audio, nejde o vzorkově přesný looper. Vícestopé nahrávky odkazují do stávajícího mixéru, nikdy nepřehrávají jen první stopu jako celek.
+Běžné nahrávky mají přehrání/pozastavení a opakování vybraného rozsahu. Body spouštějí přehrávání od značky; nelze je opakovat jako interval. Po výběru ze seznamu načte přehrávač potřebná metadata. Stávající přímé odkazy načtou audio při pokynu k přehrání. Hranice smyčky řídí HTML audio, nejde o vzorkově přesný looper. Vícestopé nahrávky odkazují do stávajícího mixéru, nikdy nepřehrávají jen první stopu jako celek.
 
 Volitelná wavekřivka používá výhradně existující `vz2_peaks.php` GET. Nevytváří nové peaks a nestahuje celé audio pro vykreslení. Chybějící křivka je popsaná přímo v panelu. Pro multitrack zatím chybí agregovaný průběh mixu; panel zůstává funkční bez něj.
 
 ## Ověření
 
-```sh
-node _pomocne/tests/vz2_segments.test.js
-node _pomocne/tests/vz2_timestamps.test.js
-node _pomocne/tests/vz2_segments.browser.test.js
-```
-
-Pro browser test je potřeba Playwright. Volitelné `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` vybere instalovaný Chromium/Edge, `SEGMENTS_SCREENSHOT_DIR` uloží desktopový a mobilní snímek. Test používá skutečná JS/CSS aktiva a izolované odpovědi API se syntetickým tichým WAV, ne produkční data. Ověřuje i absenci POST, přehrávání a smyčky, chybu načtení, přepínání pohledů, aktualizaci značek a bezpečné vykreslení textu.
-
-V lokálním prostředí byl ověřen model a browser test v Edge. PHP/MySQL runtime zde není k dispozici, proto nebylo provedeno skutečné přihlášení a databázový integrační test. Přístupová brána stránky přebírá postup existujícího `prehled.php`.
-
-K nasazení patří `useky.php`, `css/vz2-segments.css`, tři soubory `js/vz2-segments*.js`, změněný `index.php` a `php/inc/vz2_catalog.php`. Pomocné testy a dokumentace se na web nekopírují.
+Postup pro integrační scénáře v PHP, MariaDB a Chromiu, regresní test časové osy a pořízení snímků je v [dokumentaci etapy 5](vz2/seznam-zahrani-etapa-5.md).
 
 ## Společná obsluha
 

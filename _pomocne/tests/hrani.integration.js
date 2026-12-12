@@ -70,13 +70,14 @@ module.exports = async ({ clients, request, good, upload, wav, db, check }) => {
     assert.equal((await request(clients.guest, 'hrani.php?data=1&song=../etc')).status, 400);
     assert.equal((await request(clients.guest, 'hrani.php?data=1&song=4294967295')).status, 404);
     assert.equal((await request(clients.alice, 'hrani.php?data=1', { action: 'delete_collection', id: song.id })).status, 405);
-    const simple = await request(clients.guest, 'simple.php');
-    assert.equal(simple.status, 200, simple.text);
-    assert.deepEqual(catalog(simple).map(row => String(row.id)), [String(empty.id), String(song.id)]);
-    assert.match(simple.text, /<title>zkušebna live!<\/title>/);
-    assert.doesNotMatch(simple.text, /id="(?:rehearsal-data|rehearsal-view|show-rehearsals)"/);
-    assert.equal((await request(clients.guest, `simple.php?data=1&rehearsal=${rehearsal.id}`)).status, 400);
-    const info = await request(clients.guest, `simple.php?data=1&song=${song.id}&content=info`);
+    const live = await request(clients.guest, 'live.php');
+    assert.equal(live.status, 200, live.text);
+    assert.deepEqual(catalog(await request(clients.guest, 'simple.php')), catalog(live));
+    assert.deepEqual(catalog(live).map(row => String(row.id)), [String(empty.id), String(song.id)]);
+    assert.match(live.text, /<title>zkušebna live!<\/title>/);
+    assert.doesNotMatch(live.text, /id="(?:rehearsal-data|rehearsal-view|show-rehearsals)"/);
+    assert.equal((await request(clients.guest, `live.php?data=1&rehearsal=${rehearsal.id}`)).status, 400);
+    const info = await request(clients.guest, `live.php?data=1&song=${song.id}&content=info`);
     assert.equal(info.status, 200, info.text);
     const snapshot = info.json();
     assert.equal(snapshot.id, song.id);
@@ -96,9 +97,9 @@ module.exports = async ({ clients, request, good, upload, wav, db, check }) => {
     assert.deepEqual([assigned.rehearsalTitle, assigned.label, assigned.startMs, assigned.endMs],
         [rehearsalTitle, 'Druhý pokus', 500, 1500]);
     assert.equal((await request(clients.guest, assigned.url)).status, 200);
-    const blankInfo = (await request(clients.guest, `simple.php?data=1&song=${empty.id}&content=info`)).json();
+    const blankInfo = (await request(clients.guest, `live.php?data=1&song=${empty.id}&content=info`)).json();
     assert.deepEqual(blankInfo.files, []);
-    assert.equal((await request(clients.guest, `simple.php?data=1&song=${rehearsal.id}&content=info`)).status, 404);
+    assert.equal((await request(clients.guest, `live.php?data=1&song=${rehearsal.id}&content=info`)).status, 404);
     const blank = (await request(clients.guest, `hrani.php?data=1&song=${empty.id}`)).json();
     assert.deepEqual([blank.text, blank.tab, blank.files, blank.notes.items], ['', '', [], []]);
     assert.equal(db('SELECT COUNT(*) n FROM vz2_activity_log')[0].n, before);

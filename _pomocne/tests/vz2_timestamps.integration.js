@@ -84,6 +84,16 @@ module.exports = async function ({ request, clients, db, good, upload, check, lo
     result = await write('alice', { action: 'delete', id: own.id, revision: 2, timestamps_revision: list.timestamps_revision });
     check(result.status === 200 && !result.json().entries.some(t => t.id === own.id), 'member can edit and delete own timestamp after audio removal');
     const c = db('SELECT * FROM vz2_collections WHERE id=?', [collection.id])[0];
-    await good('admin', { action: 'delete_collection', id: c.id, revision: c.revision, confirm: c.title, request_key: require('node:crypto').randomBytes(16).toString('hex') });
+    list = result.json();
+    const removeCollection = { action: 'delete_collection', id: c.id, revision: c.revision, confirm: c.title,
+        request_key: require('node:crypto').randomBytes(16).toString('hex') };
+    assert.equal((await request(clients.admin, 'php/ajax/vz2.php', removeCollection)).status, 409);
+    for (const start of list.entries.filter(t => t.kind === 'song_start')) {
+        const deletion = await write('admin', { action: 'delete_interval', id: start.id, revision: start.revision,
+            timestamps_revision: list.timestamps_revision });
+        assert.equal(deletion.status, 200, deletion.text);
+        list = deletion.json();
+    }
+    await good('admin', removeCollection);
     check((await read('admin')).status === 404 && db("SELECT id FROM vz2_activity_log WHERE action='timestamp.deleted' AND target_id=?", [row.id]).length === 1, 'full deletion removes timestamp data but preserves its audit');
 };

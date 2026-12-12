@@ -1,0 +1,115 @@
+[
+  {
+    "id": "rehearsals_intro",
+    "title": "@title",
+    "topics": [
+      "rehearsals",
+      "recordings"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "rehearsals_browse"
+      },
+      {
+        "label": "@link_2",
+        "target": "rehearsals_assign"
+      },
+      {
+        "label": "@link_3",
+        "target": "matrix_intro"
+      }
+    ]
+  },
+  {
+    "id": "rehearsals_browse",
+    "title": "@title",
+    "topics": [
+      "rehearsals",
+      "recordings",
+      "playback"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "recordings_full"
+      },
+      {
+        "label": "@link_2",
+        "target": "offline_download"
+      },
+      {
+        "label": "@link_3",
+        "target": "rehearsals_assign"
+      }
+    ]
+  },
+  {
+    "id": "rehearsals_assign",
+    "title": "@title",
+    "topics": [
+      "rehearsals",
+      "segments",
+      "timestamp_editor",
+      "history"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "recordings_create_segment"
+      },
+      {
+        "label": "@link_2",
+        "target": "song_recordings_source"
+      },
+      {
+        "label": "@link_3",
+        "target": "matrix_intro"
+      }
+    ]
+  }
+]

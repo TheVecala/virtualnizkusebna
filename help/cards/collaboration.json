@@ -1,0 +1,787 @@
+[
+  {
+    "id": "collaboration_intro",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "songs",
+      "rehearsals",
+      "discussion",
+      "ideas"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "band_workspace",
+        "alt": "@block_2_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_ownership"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_content_types"
+      },
+      {
+        "label": "@link_3",
+        "target": "ideas_intro"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_ownership",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "ownership",
+      "documents",
+      "discussion",
+      "timestamps"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "comparison",
+        "items": [
+          {
+            "icon": "users",
+            "title": "@block_2_1_title",
+            "caption": "@block_2_1_text"
+          },
+          {
+            "icon": "user",
+            "title": "@block_2_2_title",
+            "caption": "@block_2_2_text"
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_permissions"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_comments"
+      },
+      {
+        "label": "@link_3",
+        "target": "discussion_intro"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_content_types",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "descriptions",
+      "discussion",
+      "timestamps"
+    ],
+    "content": [
+      {
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "file-text",
+            "title": "@block_1_1_title",
+            "runs": [
+              "@block_1_1_text"
+            ]
+          },
+          {
+            "icon": "pencil",
+            "title": "@block_1_2_title",
+            "runs": [
+              "@block_1_2_text"
+            ]
+          },
+          {
+            "icon": "messages",
+            "title": "@block_1_3_title",
+            "runs": [
+              "@block_1_3_text"
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_descriptions"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_comments"
+      },
+      {
+        "label": "@link_3",
+        "target": "discussion_intro"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_descriptions",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "descriptions",
+      "permissions",
+      "recordings",
+      "songs",
+      "rehearsals"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "songs_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "rehearsals_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_player"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_shared_documents",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "documents",
+      "edit_text",
+      "song_map",
+      "lyrics"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "lyrics_edit"
+      },
+      {
+        "label": "@link_2",
+        "target": "songmap_edit"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_versions"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_comments",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "timestamps",
+      "recordings",
+      "ownership"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "clock",
+            "title": "@block_2_1_title",
+            "runs": [
+              "@block_2_1_text"
+            ]
+          },
+          {
+            "icon": "clock",
+            "title": "@block_2_2_title",
+            "runs": [
+              "@block_2_2_text"
+            ]
+          },
+          {
+            "icon": "clock",
+            "title": "@block_2_3_title",
+            "runs": [
+              "@block_2_3_text"
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_notes_edit"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_permissions"
+      },
+      {
+        "label": "@link_3",
+        "target": "discussion_intro"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_notes_edit",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "timestamps",
+      "recordings",
+      "permissions"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_comments"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      }
+    ]
+  },
+  {
+    "id": "discussion_intro",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "discussion",
+      "songs",
+      "rehearsals"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "user",
+            "title": "@block_2_1_title",
+            "runs": [
+              "@block_2_1_text"
+            ]
+          },
+          {
+            "icon": "user",
+            "title": "@block_2_2_title",
+            "runs": [
+              "@block_2_2_text"
+            ]
+          },
+          {
+            "icon": "user",
+            "title": "@block_2_3_title",
+            "runs": [
+              "@block_2_3_text"
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "discussion_add"
+      },
+      {
+        "label": "@link_2",
+        "target": "discussion_edit"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_comments"
+      }
+    ]
+  },
+  {
+    "id": "discussion_add",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "discussion",
+      "posts",
+      "permissions"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_2_label",
+            "icon": "message-plus"
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "discussion_threads"
+      },
+      {
+        "label": "@link_2",
+        "target": "discussion_edit"
+      }
+    ]
+  },
+  {
+    "id": "discussion_edit",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "discussion",
+      "posts",
+      "permissions"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_permissions"
+      },
+      {
+        "label": "@link_2",
+        "target": "discussion_intro"
+      }
+    ]
+  },
+  {
+    "id": "discussion_threads",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "discussion",
+      "songs",
+      "rehearsals",
+      "ideas"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "ideas_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_comments"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_permissions",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "permissions",
+      "roles",
+      "documents",
+      "ownership"
+    ],
+    "content": [
+      {
+        "type": "comparison",
+        "items": [
+          {
+            "icon": "users-group",
+            "title": "@block_1_1_title",
+            "caption": "@block_1_1_text"
+          },
+          {
+            "icon": "user-edit",
+            "title": "@block_1_2_title",
+            "caption": "@block_1_2_text"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_shared_documents"
+      },
+      {
+        "label": "@link_2",
+        "target": "discussion_edit"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_roles"
+      }
+    ]
+  },
+  {
+    "id": "ideas_intro",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "ideas",
+      "discussion"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "idea_sketch",
+        "alt": "@block_2_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "ideas_add"
+      },
+      {
+        "label": "@link_2",
+        "target": "ideas_browse"
+      },
+      {
+        "label": "@link_3",
+        "target": "songs_intro"
+      }
+    ]
+  },
+  {
+    "id": "ideas_add",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "ideas",
+      "posts"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "ideas_browse"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_roles"
+      }
+    ]
+  },
+  {
+    "id": "ideas_browse",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "ideas",
+      "recordings",
+      "posts"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "ideas_add"
+      },
+      {
+        "label": "@link_2",
+        "target": "recordings_player"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_history",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "versions",
+      "activity",
+      "history",
+      "matrix"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "document_timeline",
+        "alt": "@block_2_alt"
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_versions"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_activity"
+      },
+      {
+        "label": "@link_3",
+        "target": "history_records"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_versions",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "versions",
+      "documents",
+      "song_map",
+      "lyrics"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_restore"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_history"
+      },
+      {
+        "label": "@link_3",
+        "target": "collaboration_shared_documents"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_restore",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "versions",
+      "restore",
+      "permissions"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_versions"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_permissions"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_activity",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "activity",
+      "admin",
+      "audit"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_versions"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_roles"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_operation_history"
+      }
+    ]
+  },
+  {
+    "id": "collaboration_roles",
+    "title": "@title",
+    "topics": [
+      "collaboration",
+      "roles",
+      "permissions"
+    ],
+    "content": [
+      {
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "user",
+            "title": "@block_1_1_title",
+            "runs": [
+              "@block_1_1_text"
+            ]
+          },
+          {
+            "icon": "music",
+            "title": "@block_1_2_title",
+            "runs": [
+              "@block_1_2_text"
+            ]
+          },
+          {
+            "icon": "shield",
+            "title": "@block_1_3_title",
+            "runs": [
+              "@block_1_3_text"
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "collaboration_permissions"
+      },
+      {
+        "label": "@link_2",
+        "target": "collaboration_history"
+      }
+    ]
+  }
+]

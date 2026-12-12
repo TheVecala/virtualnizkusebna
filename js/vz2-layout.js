@@ -232,6 +232,8 @@
         $('panel-lyrics').querySelector('.panel-header h2').textContent = panelName('lyrics');
         $('panel-tablature').setAttribute('aria-label', panelName('tablature'));
         $('panel-tablature').querySelector('.panel-header h2').textContent = panelName('tablature');
+        $('lyrics-help').hidden = $('songmap-help').hidden = collectionKind === 'rehearsal';
+        window.Vz2CardHelp?.labelContext($('collection-help'), collectionKind === 'rehearsal' ? 'rehearsals' : 'songs');
         updateFullscreenButton($('panel-lyrics'), fullscreenPanel === $('panel-lyrics'));
         updateFullscreenButton($('panel-tablature'), fullscreenPanel === $('panel-tablature'));
         document.querySelectorAll('[data-desktop-panel="lyrics"], [data-mobile-panel="lyrics"]').forEach(control => {

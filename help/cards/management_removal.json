@@ -1,0 +1,294 @@
+[
+  {
+    "id": "management_delete_difference",
+    "title": "@title",
+    "topics": [
+      "management",
+      "deletion",
+      "offline",
+      "server",
+      "recordings"
+    ],
+    "content": [
+      {
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "device-mobile",
+            "title": "@block_1_1_title",
+            "runs": [
+              "@block_1_1_text"
+            ]
+          },
+          {
+            "icon": "server",
+            "title": "@block_1_2_title",
+            "runs": [
+              "@block_1_2_text"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "warning",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "offline_storage"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_delete_audio"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_entities"
+      }
+    ]
+  },
+  {
+    "id": "management_delete_audio",
+    "title": "@title",
+    "topics": [
+      "management",
+      "deletion",
+      "recordings",
+      "matrix",
+      "ownership"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "warning",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_delete_recording"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_safe_delete"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_replace_audio"
+      }
+    ]
+  },
+  {
+    "id": "management_delete_recording",
+    "title": "@title",
+    "topics": [
+      "management",
+      "deletion",
+      "recordings",
+      "multitrack",
+      "ownership"
+    ],
+    "content": [
+      {
+        "type": "warning",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_delete_audio"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_delete_collection"
+      },
+      {
+        "label": "@link_3",
+        "target": "matrix_history"
+      }
+    ]
+  },
+  {
+    "id": "management_delete_segment",
+    "title": "@title",
+    "topics": [
+      "management",
+      "deletion",
+      "segments",
+      "matrix",
+      "history"
+    ],
+    "content": [
+      {
+        "type": "image",
+        "art": "file_delete_wave",
+        "alt": "@block_1_alt"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      },
+      {
+        "type": "warning",
+        "runs": [
+          "@block_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "recordings_segments"
+      },
+      {
+        "label": "@link_2",
+        "target": "history_records"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_delete_audio"
+      }
+    ]
+  },
+  {
+    "id": "management_safe_delete",
+    "title": "@title",
+    "topics": [
+      "management",
+      "deletion",
+      "safety",
+      "links",
+      "recordings"
+    ],
+    "content": [
+      {
+        "type": "image",
+        "art": "file_delete_links",
+        "alt": "@block_1_alt"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      },
+      {
+        "type": "warning",
+        "runs": [
+          "@block_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_entities"
+      },
+      {
+        "label": "@link_2",
+        "target": "matrix_history"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_server_storage"
+      }
+    ]
+  },
+  {
+    "id": "management_delete_collection",
+    "title": "@title",
+    "topics": [
+      "management",
+      "deletion",
+      "rehearsals",
+      "archive",
+      "admin",
+      "history"
+    ],
+    "content": [
+      {
+        "type": "warning",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "matrix_intro"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_safe_delete"
+      },
+      {
+        "label": "@link_3",
+        "target": "management_retry"
+      }
+    ]
+  },
+  {
+    "id": "management_attachment_delete",
+    "title": "@title",
+    "topics": [
+      "management",
+      "deletion",
+      "attachments",
+      "ownership"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1"
+        ]
+      },
+      {
+        "type": "warning",
+        "runs": [
+          "@block_2"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "management_attachments"
+      },
+      {
+        "label": "@link_2",
+        "target": "management_storage_types"
+      }
+    ]
+  }
+]

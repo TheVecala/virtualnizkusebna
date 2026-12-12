@@ -8,3 +8,4 @@ user
 /dist/vz2-session/
 /_pomocne/.preview/
 /_pomocne/.runtime/
+/_pomocne/tools/browser-compat/node_modules/

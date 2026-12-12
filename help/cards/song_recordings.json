@@ -1,0 +1,125 @@
+[
+  {
+    "id": "song_recordings_select",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "recordings",
+      "playback"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1",
+          {
+            "strong": "@paragraph_2_runs_2_strong"
+          },
+          "@paragraph_2_runs_3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "song_recordings_source"
+      },
+      {
+        "label": "@link_2",
+        "target": "song_recordings_compare"
+      },
+      {
+        "label": "@link_3",
+        "target": "recordings_player"
+      }
+    ]
+  },
+  {
+    "id": "song_recordings_source",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "recordings",
+      "segments",
+      "rehearsals"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_2_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "rehearsals_assign"
+      },
+      {
+        "label": "@link_2",
+        "target": "recordings_segments"
+      },
+      {
+        "label": "@link_3",
+        "target": "matrix_history"
+      }
+    ]
+  },
+  {
+    "id": "song_recordings_compare",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "recordings",
+      "comparator",
+      "looper"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@paragraph_1_runs_1",
+          {
+            "strong": "@paragraph_1_runs_2_strong"
+          },
+          "@paragraph_1_runs_3",
+          {
+            "strong": "@paragraph_1_runs_4_strong"
+          },
+          "@paragraph_1_runs_5"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@link_1",
+        "target": "song_recordings_select"
+      },
+      {
+        "label": "@link_2",
+        "target": "looper_intro"
+      }
+    ]
+  }
+]

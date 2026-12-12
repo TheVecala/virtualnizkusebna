@@ -39,19 +39,20 @@ module.exports=async({base,clients,check,playlist,phase})=>{
     await page.click('#pl-play');await page.click('#pl-menu-open');await page.getByRole('button',{name:'Upravit playlist: Úseky a výstřižky',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
     assert.match(await page.locator('#pl-draft').innerText(),/Úsek/);
-    assert.equal(await page.locator('#pl-sources details[open]').count(),0);
-    assert.equal(await page.locator('#pl-search').isVisible(),false);
-    await page.locator('#pl-sources summary').filter({hasText:'Zkouška s úseky'}).click();
-    assert(await page.locator('#pl-sources').getByRole('button',{name:/Přidáno: Píseň s úsekem · První pokus/}).isDisabled());
-    await page.click('#pl-search-toggle');await page.fill('#pl-search','Druhy pokus');
-    await page.getByRole('button',{name:/Přidat: Píseň s úsekem · Druhý pokus/}).click();
+    const picker=page.locator('#pl-sources');
+    await picker.getByRole('searchbox').waitFor();
+    assert.equal(await picker.locator('.vz2-plays-row').count(),0);
+    await picker.getByRole('button',{name:'Píseň s úsekem',exact:true}).click();
+    assert(await picker.getByRole('button',{name:/Přidáno do playlistu.*První pokus/}).isDisabled());
+    await picker.getByRole('searchbox').fill('Druhy pokus');
+    await picker.getByRole('button',{name:/Přidat do playlistu.*Druhý pokus/}).press('Enter');
     await page.click('#pl-save');await page.waitForFunction(()=>!document.querySelector('#pl-editor').open);
     await page.reload();await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Úseky a výstřižky');
     if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');assert.equal(await page.locator('#pl-queue button').count(),3);
     assert.match(await page.locator('#pl-queue').innerText(),/Druhý pokus/);
    }
   }
-  const fs=require('node:fs'),path=require('node:path');const out=path.resolve(__dirname,'../artifacts/playlist-plays');fs.mkdirSync(out,{recursive:true});
+  const fs=require('node:fs'),path=require('node:path');const out=path.resolve(__dirname,'../.runtime/playlist-plays');fs.mkdirSync(out,{recursive:true});
   await page.screenshot({path:path.join(out,phase+'.png'),fullPage:true});
   assert.deepEqual(errors,[]);check(true,'playlist browser: '+phase+' variant, relative transport and queue behavior');
  }finally{await browser.close();}

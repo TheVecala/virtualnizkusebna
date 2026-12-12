@@ -1,0 +1,11 @@
+:root { --vz2-vh: 1vh; }
+@supports (height: 1dvh) { :root { --vz2-vh: 1dvh; } }
+/* Dialog defaults are loaded separately, only when native support is missing. */
+.vz2-dialog-polyfill dialog:not([open]) { display: none !important; }
+.vz2-dialog-polyfill dialog + .backdrop, .vz2-dialog-polyfill ._dialog_overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; }
+.vz2-dialog-polyfill dialog + .backdrop { background: rgba(0, 0, 0, .55); }
+#vz2-browser-notice { position: relative; z-index: 2147483647; display: block; visibility: visible !important; box-sizing: border-box; padding: 18px; border: 2px solid #9a6b00; background: #fff3cc; color: #271d00; font: 16px/1.5 sans-serif; }
+.vz2-browser-unsupported #vz2-boot { display: none !important; }
+.vz2-browser-unsupported.vz2-booting body { overflow: auto; }
+.vz2-browser-unsupported.vz2-booting body > :not(#vz2-boot) { visibility: visible; }
+@supports not selector(:focus-visible) { :focus { outline: 2px solid var(--color-focus, #578adb); outline-offset: 3px; } }
