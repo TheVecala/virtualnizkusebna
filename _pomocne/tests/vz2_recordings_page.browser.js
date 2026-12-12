@@ -1,9 +1,10 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { chromium } = require('playwright');
 
-module.exports = async ({ base, clients, request, check, db, playlist, ids, primaryFile }) => {
+module.exports = async ({ base, clients, request, check, db, playlist, ids, primaryFile, sourcePaths }) => {
     const anonymous = await request(clients.anon, 'nahravky.php');
     assert.equal(anonymous.status, 302);
     assert.equal(anonymous.headers.get('location'), 'index.php?v=2&continue=nahravky');
@@ -73,6 +74,20 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, prim
         const saved = db('SELECT id,play_id FROM vz2_playlist_items WHERE playlist_id=? ORDER BY position', [playlist.id]);
         assert.deepEqual(saved.map(item => item.play_id), [null, Number(ids.timed.slice(5))]);
         assert.equal(saved[0].id, playlist.items[0].id);
+        for (const file of sourcePaths) fs.renameSync(file, file + '.held');
+        try {
+            await row(ids.timed).locator('.vz2-plays-main .vz2-plays-label').click();
+            const status = page.locator('#recordings-player-status');
+            await status.getByText('Audio už není dostupné.', { exact:false }).waitFor();
+            assert.equal(await audio.count(), 0);
+            await page.route(url => url.searchParams.get('id') === ids.timed, route => route.abort(), { times:1 });
+            await page.getByRole('button', { name:'Přehrát', exact:true }).click();
+            await status.getByText(/Failed to fetch/).waitFor({ timeout:1500 });
+            assert.equal(await audio.count(), 0);
+        } finally {
+            for (const file of sourcePaths) fs.renameSync(file + '.held', file);
+        }
+        check(true, 'recordings: confirmed server refusal stays authoritative when retry loses network and a local copy exists');
         await menu(ids.timed);
         await row(ids.timed).getByRole('button', { name:'Otevřít v Úsecích' }).click();
         await page.waitForURL(/useky\.php\?.*time_ms=1000/);

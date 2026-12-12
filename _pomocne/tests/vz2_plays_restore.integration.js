@@ -28,11 +28,21 @@ module.exports = ({ container, database, root, check }) => (verify) => {
         sql(backup, restored);
         assert.deepEqual(dump(restored), backup);
         assert.equal(sql(diagnostic, restored).replace(restored, database), baseline);
-        assert.match(sql(migration, restored), /inserted_plays\n3(?:\n|$)/);
+        const split = migration.indexOf('START TRANSACTION;');
+        assert(split > 0);
+        const ddl = migration.slice(0, split);
+        const backfill = migration.subarray(split).toString();
+        sql(ddl, restored);
+        assert.match(sql(backfill.replace(/COMMIT;\s*$/, 'ROLLBACK;'), restored), /inserted_plays\n3(?:\n|$)/);
+        // DDL survives a lost connection while the uncommitted backfill does not.
+        assert.equal(sql('SELECT COUNT(*) FROM vz2_rehearsal_plays;', restored),
+            sql('SELECT COUNT(*) FROM vz2_rehearsal_plays;', database));
+        assert.match(sql(backfill, restored), /inserted_plays\n3(?:\n|$)/);
+        assert.match(sql(backfill, restored), /inserted_plays\n0(?:\n|$)/);
         const after = sql(diagnostic, restored);
         assert.match(after, /uq_vz2_play_start/);
         verify(query => sql(query, restored));
-        check(true, 'pre-016 dump restored into a separate DB, identical DDL and diagnostics, then migrated and rechecked');
+        check(true, 'pre-016 dump restored into a separate DB, identical DDL and diagnostics, then recovered from an interrupted backfill after implicit DDL commit');
     } finally {
         if (created) sql('DROP DATABASE `' + restored + '`;');
     }

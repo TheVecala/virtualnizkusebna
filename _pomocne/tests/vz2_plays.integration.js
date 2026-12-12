@@ -292,7 +292,7 @@ module.exports = async function ({ clients, request, good, upload, wav, db, chec
         const seed = await read('php/ajax/vz2_playlists.php', { action:'create',
             title:'Test Nahrávky', items:[{ recording_id:standalone }] });
         await require('./vz2_recordings_page.browser')({ base, clients, request, check, db, playlist:seed.playlist,
-            ids:{ timed:p(timed), open:p(open), plain:p(plain), historic:p(restricted) }, primaryFile:first.sources.clip.file_id });
+            ids:{ timed:p(timed), open:p(open), plain:p(plain), historic:p(restricted) }, primaryFile:first.sources.clip.file_id, sourcePaths:[physical(original), physical(clip)] });
         return;
     }
     if (playlistPicker) {
@@ -483,18 +483,20 @@ module.exports = async function ({ clients, request, good, upload, wav, db, chec
     fs.writeFileSync(benchmark, `<?php
 require $argv[1].'/config.php';
 require $argv[1].'/php/inc/vz2_plays.php';
+require $argv[1].'/php/inc/vz2_history.php';
 $db=vz2_db();
 $status=static fn()=>(int)$db->query("SHOW SESSION STATUS LIKE 'Com_select'")->fetch_row()[1];
 $samples=[];
 for($i=0;$i<7;$i++){
     $before=$status();
     $start=hrtime(true);
-    $identity=isset($argv[2])?['play',(int)$argv[2]]:null;
-    $result=['ok'=>true]+vz2_plays_read($db,'recordings',$identity,true);
+    $target=$argv[2]??null;
+    $result=['ok'=>true]+($target==='matrix' ? vz2_history_data($db,false)
+        : vz2_plays_read($db,'recordings',$target===null?null:['play',(int)$target],true));
     $json=json_encode($result,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
     $samples[]=['sql'=>$status()-$before,'ms'=>(hrtime(true)-$start)/1000000,
-        'bytes'=>strlen($json),'items'=>isset($result['items'])?count((array)$result['items']):1,
-        'files'=>count((array)$result['files'])];
+        'bytes'=>strlen($json),'items'=>isset($result['items'])?count((array)$result['items']):count($result['plays']??[1]),
+        'files'=>count((array)($result['files']??[]))];
 }
 echo json_encode($samples);
 `);
@@ -507,6 +509,8 @@ echo json_encode($samples);
     };
     const small = measure();
     const smallDetail = measure(timed.id);
+    const auditMatrix = integrated && process.env.VZ2_AUDIT_MATRIX === '1';
+    const smallMatrix = auditMatrix ? measure('matrix') : null;
     if (browserCheck) await browserCheck.measure(browserArgs, 'small', p(timed));
     const fileBytes = wav(10);
     const bulkRecordings = db(`INSERT INTO vz2_recordings (collection_id,kind,title,storage_dir,duration_ms,sort_order,lifecycle,created_by,updated_by,created_at,updated_at)
@@ -545,5 +549,31 @@ echo json_encode($samples);
     assert.equal(httpLarge.buffer.length, large.bytes);
     large.gzip_bytes = gzipSync(httpLarge.buffer).length;
     console.log('MEASURE plays ' + JSON.stringify({ small, large, smallDetail, largeDetail }));
+    if (auditMatrix) {
+        db(`INSERT INTO vz2_timestamps (recording_id,kind,time_ms,body,paired_timestamp_id,created_by,updated_by,created_at,updated_at)
+            SELECT recording_id,'song_end',time_ms+50,'↓',id,1,1,UTC_TIMESTAMP(),UTC_TIMESTAMP()
+            FROM vz2_timestamps WHERE kind='song_start' AND recording_id>=?`, [bulkRecordings.id]);
+        db(`UPDATE vz2_rehearsal_plays p JOIN vz2_timestamps e ON e.paired_timestamp_id=p.start_timestamp_id
+            SET p.end_timestamp_id=e.id WHERE p.source_recording_id>=?`, [bulkRecordings.id]);
+        const newSongs = db(`INSERT INTO vz2_collections (kind,title,storage_slug,lifecycle,sort_order,created_by,updated_by,created_at,updated_at)
+            SELECT 'song',CONCAT('Audit – zátěžová skladba ',seq),CONCAT('audit-song-',seq),'active',seq+10,1,1,UTC_TIMESTAMP(),UTC_TIMESTAMP()
+            FROM seq_1_to_36`).id;
+        const newRehearsals = db(`INSERT INTO vz2_collections (kind,title,storage_slug,lifecycle,sort_order,created_by,updated_by,created_at,updated_at)
+            SELECT 'rehearsal',CONCAT('Audit – zátěžová zkouška ',seq),CONCAT('audit-rehearsal-',seq),'active',seq+10,1,1,UTC_TIMESTAMP(),UTC_TIMESTAMP()
+            FROM seq_1_to_50`).id;
+        db(`UPDATE vz2_recordings SET collection_id=?+MOD(id-?,50) WHERE id>=?`, [newRehearsals, bulkRecordings.id, bulkRecordings.id]);
+        db(`UPDATE vz2_rehearsal_plays p JOIN vz2_timestamps t ON t.id=p.start_timestamp_id
+            JOIN vz2_recordings r ON r.id=p.source_recording_id
+            JOIN vz2_collections s ON s.id=?+MOD(t.id,36) JOIN vz2_collections h ON h.id=r.collection_id
+            SET p.song_collection_id=s.id, t.song_collection_id=s.id, p.song_title_snapshot=s.title,
+                p.rehearsal_collection_id=h.id, p.rehearsal_title_snapshot=h.title WHERE r.id>=?`, [newSongs,bulkRecordings.id]);
+        const largeMatrix = measure('matrix');
+        assert.equal(largeMatrix.sql, smallMatrix.sql);
+        const matrixJson = (await request(clients.admin, history + '?view=matrix')).buffer;
+        await browserCheck.measureMatrix(browserArgs, { bytes:matrixJson.length, gzip:gzipSync(matrixJson).length,
+            plays:JSON.parse(matrixJson).plays.length, smallSql:smallMatrix.sql, largeSql:largeMatrix.sql,
+            smallServerMs:smallMatrix.ms, largeServerMs:largeMatrix.ms });
+        check(true, 'large matrix with 2,520 counted fixture takes under realistic shared HTTP projection');
+    }
     check(true, 'five list selects at both scales, scoped detail and HTTP payload measurement');
 };

@@ -1,13 +1,18 @@
-# Úplný balíček zkušebny VZ2.1.1
+# Úplný balíček zkušebny VZ2
 
 Zdrojový commit a přesný obsah tohoto konkrétního balíčku jsou v manifest.json.
 Jde o aktualizaci existující instalace VZ2, nikoli automatickou migraci staré VZ1.
 
-## Migrace pro VZ2.1.1
+Pro Seznam zahrání použijte [kontrolní postup etapy 7](seznam-zahrani-etapa-7-nasazeni.md).
+Zahrnuje zastavení zápisů, diagnostiku 016, rozhodnutí o nasazení a obnovu obou webů.
+Pole version v manifestu má hodnotu jen pro zdrojový commit označený příslušným tagem.
 
-Před nahráním aplikace proveďte `2_migrace/010_vz2_song_details.sql` nad
-společnou databází, která již má migrace 001–009. Přidává popisek celé skladby,
-seznam BPM a taktů bez změny existujících dat. SQL a návod v `2_migrace/`
+## Předchozí migrace a požadované schéma
+
+Nejprve ověřte, které dřívější migrace databáze obsahuje. Dále uvedené převody
+spouštějte pouze na doloženém výchozím schématu. Migrace
+`2_migrace/010_vz2_song_details.sql` vyžaduje migrace 001–009. Přidává popisek
+celé skladby, seznam BPM a taktů bez změny existujících dat. SQL a návod v `2_migrace/`
 nepatří do veřejného webu. Podrobný postup pro alfu je v
 `2_migrace/song-details-v2.1.1.md`. Již provedenou 010 na společné DB není
 potřeba opakovat pro druhou instalaci.
@@ -31,10 +36,9 @@ Tento balíček vyžaduje `2_migrace/016_vz2_play_identity.sql`. Alfa a Beta
 sdílejí databázi, proto aktualizujte obě instalace v jednom okně údržby se
 zastavenými zápisy. Před DDL vytvořte obnovitelnou zálohu a uložte výstup
 `2_migrace/seznam-zahrani-kontrola.sql`. Stejné kontroly opakujte po migraci.
-Kompatibilní balíček musí být na obou webech před obnovením zápisů. Postup
-kontrol, nasazení a obnovy je v `2_migrace/seznam-zahrani-etapa-2.md`
-v části 2A.2.
-Existující playlisty a nahrávky zachovává.
+Kompatibilní balíček musí být na obou webech před obnovením zápisů.
+Migrace zachovává existující playlisty a nahrávky. Pořadí operací,
+podmínky pokračování a obnovu určuje výše uvedený postup etapy 7.
 
 ## Jednorázový přechod Mapy skladby na schéma 2
 

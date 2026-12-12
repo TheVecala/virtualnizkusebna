@@ -8,7 +8,6 @@
     const listHost = $('history-plays');
     const transport = $('history-play');
     const position = $('history-seek');
-    const refused = new Set();
     let projection, projectionRequest, list, selectedCell, stopWatching = [];
 
     function loadProjection() {
@@ -48,13 +47,9 @@
     const player = new window.Vz2PlaylistQueue({
         host:$('history-audio'), source:downloads.source,
         async resolve(item, signal) {
-            const key = item.id + ':' + item.file.url + ':' + item.file.sha256;
             try {
-                const resolved = await preview.resolve(item, signal, context, {
-                    accept:activePlay, allowOffline:!refused.has(key)
-                });
+                const resolved = await preview.resolve(item, signal, context, { accept:activePlay });
                 if (!signal.aborted) {
-                    refused.delete(key);
                     if (resolved.file.url !== item.file.url
                         || resolved.file.sha256 !== item.file.sha256 || resolved.file.byte_size !== item.file.byte_size) {
                         invalidatePlays();
@@ -64,7 +59,6 @@
                 return resolved;
             } catch (error) {
                 if (!signal.aborted && error.refused) {
-                    refused.add(key);
                     if (error.status !== 401 && error.status !== 403) {
                         invalidatePlays();
                         void list?.reload();

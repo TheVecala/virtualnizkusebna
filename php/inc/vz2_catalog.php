@@ -4,8 +4,17 @@ require_once __DIR__.'/vz2_storage.php';
 require_once __DIR__.'/vz2_timestamps.php';
 
 function vz2_file_public(array $f,string $type,?string $verifiedRoot=null):array {
-    $available=$f['state']==='available' && is_file(vz2_path($f['relative_path'],false,$verifiedRoot));
-    $status=$f['state']==='available' && !$available?'missing':$f['state'];
+    $status=$f['state'];
+    $available=false;
+    if($status==='available'){
+        try{
+            $available=is_file(vz2_path($f['relative_path'],false,$verifiedRoot));
+            if(!$available)$status='missing';
+        }catch(Vz2Error $e){
+            if($e->status!==422)throw $e;
+            $status='unsafe_path';
+        }
+    }
     $format=$type==='audio'?($f['format']??pathinfo($f['original_name'],PATHINFO_EXTENSION)):pathinfo($f['original_name'],PATHINFO_EXTENSION);
     $displayName=$f['title']?:$f['original_name'];
     if($format!=='' && !str_ends_with(strtolower($displayName),'.'.strtolower($format)))$displayName.='.'.$format;
@@ -30,6 +39,7 @@ function vz2_catalog():array {
         $c['can_edit_details']=$canEditDetails;
     }unset($c);
     $recordings=vz2_rows($db,'SELECT r.*,u.name author,s.name summary_author,e.name summary_editor FROM vz2_recordings r JOIN users u ON u.id=r.created_by LEFT JOIN users s ON s.id=r.summary_created_by LEFT JOIN users e ON e.id=r.summary_updated_by ORDER BY r.collection_id,r.sort_order,r.id');
+    $timestamps=vz2_timestamp_entries_by_recording($db,$recordings);
     $allFiles=vz2_rows($db,'SELECT * FROM vz2_audio_files ORDER BY recording_id,sort_order,id');$byRecording=[];
     foreach($allFiles as $f)$byRecording[$f['recording_id']][]=vz2_file_public($f,'audio');
     foreach($recordings as &$r){
@@ -40,7 +50,7 @@ function vz2_catalog():array {
         $r['can_move']=auth_is_admin() || (ma_pravo('move_file') && (int)$r['created_by']===(int)($_SESSION['user_id']??0));
         $states=array_column($r['files'],'state');
         $r['audio_state']=$states && count(array_unique($states))===1?$states[0]:'partial';
-        $r['timestamps']=vz2_timestamp_entries($db,$r);
+        $r['timestamps']=$timestamps[$r['id']]??[];
         $r['annotation_version']=1;$r['annotations']=vz2_timestamp_annotations($r,$r['timestamps']);
     }unset($r);
     $attachments=vz2_rows($db,'SELECT a.*,u.name author FROM vz2_attachments a JOIN users u ON u.id=a.created_by ORDER BY a.id');

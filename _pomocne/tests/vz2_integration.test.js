@@ -282,6 +282,10 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             await require('./vz2_plays.integration')({ clients, request, good, upload, wav, db, check, media, web, php, temp, base, integrated: playsBrowserSuite, recordingsPage: recordingsPageSuite, playlistPicker: playlistPickerSuite, segmentsPicker: segmentsPickerSuite, matrixPage: matrixPageSuite });
             console.log('PASS shared plays suite: ' + checks + ' checks'); return;
         }
+        if (process.env.VZ2_TEST_SUITE === 'audit-workflow') {
+            await require('./vz2_audit_workflow.browser')({ base, clients, request, good, upload, wav, db, check, media });
+            console.log('PASS cross-page audit workflow: ' + checks + ' checks'); return;
+        }
         if (process.env.VZ2_TEST_SUITE === 'file-browser') {
             await require('./vz2_file_browser.integration')({ base, clients, request, good, upload, wav, db, check, media, root });
             console.log('PASS file browser suite: ' + checks + ' checks'); return;

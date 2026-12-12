@@ -8,7 +8,10 @@ require_once __DIR__.'/php/inc/vz2_core.php';
 try {
     vz2_ready(); vz2_login();
 } catch (Vz2Error $e) {
-    if ($e->status === 401) { header('Location: index.php?v=2',true,302); exit; }
+    if ($e->status === 401) {
+        header('Location: index.php?'.http_build_query(['v'=>'2', 'continue'=>'useky'] + auth_standalone_query('useky', $_GET)), true, 302);
+        exit;
+    }
     http_response_code($e->status);
     echo '<p>'.auth_h($e->getMessage()).'</p><a href="index.php?v=2">Zpět do zkušebny</a>';
     exit;

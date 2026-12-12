@@ -55,6 +55,9 @@ const support = [
     ['_pomocne/migrations/016_vz2_play_identity.sql', '2_migrace/016_vz2_play_identity.sql'],
     ['_pomocne/sql/seznam-zahrani-kontrola.sql', '2_migrace/seznam-zahrani-kontrola.sql'],
     ['_pomocne/docs/vz2/seznam-zahrani-etapa-2.md', '2_migrace/seznam-zahrani-etapa-2.md'],
+    ['_pomocne/docs/vz2/seznam-zahrani-etapa-7-nasazeni.md', 'seznam-zahrani-etapa-7-nasazeni.md'],
+    ['_pomocne/docs/vz2/seznam-zahrani-etapa-7-hosting.md', 'seznam-zahrani-etapa-7-hosting.md'],
+    ['_pomocne/docs/vz2/seznam-zahrani-etapa-7-uat.md', 'seznam-zahrani-etapa-7-uat.md'],
     ['_pomocne/docs/vz2/playlists.md', '2_migrace/playlists.md'],
     ['_pomocne/docs/vz2/song-details-v2.1.1.md', '2_migrace/song-details-v2.1.1.md'],
     ['_pomocne/docs/vz2/song-map-cutover.md', '2_migrace/song-map-cutover.md'],
@@ -70,7 +73,7 @@ const support = [
 fs.copyFileSync(path.join(root,'_pomocne/deploy/current/README.cs.md'),path.join(out,'README.cs.md'));
 fs.writeFileSync(path.join(out,'removed-files.txt'),removed.join('\n')+'\n');
 fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify({
-    version:'VZ2.1.1', required_migration:'016', required_song_map_schema:2, support_files:support,
+    version:git('tag','--points-at','HEAD').split('\n').find(tag => /^VZ[0-9]+(?:\.[0-9]+)+$/.test(tag)) || null, required_migration:'016', required_song_map_schema:2, support_files:support,
     mode:'full', source_commit:git('rev-parse','HEAD'), working_tree_changes:git('status','--porcelain'),
     note:'Hashes identify working-tree content. Files outside _pomocne are included automatically, except Git metadata and preserved server configuration. removed-files.txt applies only to this installation.',
     preserved_server_files:serverConfiguration,

@@ -17,13 +17,7 @@ function vz2_play_project_files(array $rows, array $recordings, string $root): a
         if (!isset($recordings[$id]) || !vz2_play_recording_readable($recordings[$id])
             || isset($files[$id]['url'])) continue;
         if (isset($files[$id]) && $row['state'] !== 'available') continue;
-        try {
-            $file = vz2_file_public($row, 'audio', $root);
-        } catch (Vz2Error $e) {
-            if ($e->status !== 422) throw $e;
-            $row['state'] = 'unsafe_path';
-            $file = vz2_file_public($row, 'audio', $root);
-        }
+        $file = vz2_file_public($row, 'audio', $root);
         unset($file['deleted_by']);
         $files[$id] ??= $file;
         if ($file['url'] !== null) $files[$id] = $file;

@@ -74,10 +74,17 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         assert.equal(projection().length, 1);
         await shot('04-otevrene-zahrani');
         await choose(ids.linked);
+        await selected(recordings.original, 1000);
         await get('segments-play').click();
         await page.waitForFunction(() => {
             const a = document.querySelector('#segments-audio');
             return !a.paused && a.currentTime > 2.15;
+        }).catch(async error => {
+            const audio = await get('segments-audio').evaluate(a => ({
+                currentTime:a.currentTime, paused:a.paused, ready:a.readyState, error:a.error?.message
+            }));
+            console.error('Sections transport', audio, await get('segments-audio-status').textContent(), errors);
+            throw error;
         });
         await get('segments-play').click();
         assert(await get('segments-audio').evaluate(a => a.paused));

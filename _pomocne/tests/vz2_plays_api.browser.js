@@ -421,3 +421,43 @@ exports.measure = async function (args, scale, id) {
         console.log('MEASURE browser ' + scale + ' ' + JSON.stringify(metrics));
     });
 };
+
+exports.measureMatrix = async function (args, server) {
+    await withPage(args, async ({ page, requests }) => {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Performance.enable');
+        const metrics = async () => {
+            await cdp.send('HeapProfiler.collectGarbage');
+            const dom = await cdp.send('Memory.getDOMCounters');
+            const sample = (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'JSHeapUsedSize');
+            return { nodes:dom.nodes, listeners:dom.jsEventListeners, heapBytes:sample.value };
+        };
+        const before = performance.now();
+        await page.goto(args.base + 'matice.php');
+        await page.locator('#history-matrix table').waitFor();
+        const gridMs = Math.round(performance.now()-before);
+        const cells = await page.locator('#history-matrix td').count();
+        assert(cells >= 2000 && server.plays >= 2500);
+        const populatedCell = page.locator('#history-matrix .history-count:not(.is-empty)').first();
+        const opened = performance.now();
+        await populatedCell.click();
+        await page.locator('#history-plays [data-item]').first().waitFor();
+        const cellMs = Math.round(performance.now()-opened);
+        const close = page.getByRole('button', { name:'Zavřít seznam', exact:true });
+        await close.click();
+        const beforeRepeated = await metrics();
+        for (let i=0;i<12;i++) {
+            await populatedCell.press('Enter');
+            await page.locator('#history-plays [data-item]').first().waitFor();
+            await close.click();
+            await page.locator('#history-plays .vz2-plays').waitFor({ state:'detached' });
+        }
+        const afterRepeated = await metrics();
+        const projections = requests.filter(r => r.includes(api) && !isDetail(r)).length;
+        assert.equal(projections,1);
+        assert.equal(await page.locator('#history-audio audio').count(),0);
+        assert(!requests.some(r => r.includes('vz2_files') || r.includes('vz2_peaks')));
+        console.log('MEASURE matrix audit ' + JSON.stringify({ ...server, cells, gridMs, cellMs,
+            beforeRepeated, afterRepeated, projections }));
+    });
+};

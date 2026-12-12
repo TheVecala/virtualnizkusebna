@@ -1,10 +1,41 @@
 -- Kontroly před a po migraci 016. Skript pouze čte.
--- Připojte se účtem pro čtení ke zvolené schválené databázi.
+-- V Admineru vyberte 18810_VZ2 na správném hostingu a použijte účet pro čtení.
+-- Stejný skript spusťte před i po, při odstavených zápisech. Odevzdejte výstupy
+-- odděleně. Pokud se checked_database liší od očekávané, výstup nepoužijte.
+-- Export nezahrnuje názvy skladeb nebo zvukových souborů v otevřené podobě.
 -- Kontrolní součty exportujte do chráněného úložiště pro porovnání dle dokumentace.
 
 SELECT DATABASE() AS checked_database, VERSION() AS mariadb_version,
        @@session.foreign_key_checks AS foreign_key_checks,
-       @@session.check_constraint_checks AS check_constraint_checks;
+       @@session.check_constraint_checks AS check_constraint_checks,
+       @@global.foreign_key_checks AS global_foreign_key_checks,
+       @@global.check_constraint_checks AS global_check_constraint_checks,
+       @@session.sql_mode AS session_sql_mode,
+       @@global.sql_mode AS global_sql_mode,
+       @@transaction_isolation AS transaction_isolation;
+
+-- Fingerprint schématu. Před 016 jsou obě pole povinná, původní index
+-- uq_vz2_play_interval existuje. Po DDL jsou obě nullable, existuje
+-- uq_vz2_play_start a ck_vz2_play_song_snapshot. Smíšený stav vyžaduje rozbor.
+SELECT COLUMN_NAME, IS_NULLABLE, COLUMN_TYPE
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='vz2_rehearsal_plays'
+    AND COLUMN_NAME IN ('song_collection_id','song_title_snapshot')
+ORDER BY COLUMN_NAME;
+
+SELECT INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='vz2_rehearsal_plays'
+    AND INDEX_NAME IN ('PRIMARY','uq_vz2_play_start','uq_vz2_play_interval','uq_vz2_play_clip')
+ORDER BY INDEX_NAME, SEQ_IN_INDEX;
+
+SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE
+FROM information_schema.TABLE_CONSTRAINTS
+WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (
+    'vz2_rehearsal_plays','vz2_timestamps','vz2_recordings','vz2_audio_files','vz2_collections',
+    'vz2_playlists','vz2_playlist_items','vz2_best_take_lists','vz2_best_take_items','vz2_best_take_song_orders'
+)
+ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME;
 
 SELECT TABLE_NAME, ENGINE
 FROM information_schema.TABLES
@@ -29,6 +60,17 @@ SHOW CREATE TABLE vz2_best_take_items;
 SHOW CREATE TABLE vz2_best_take_song_orders;
 
 START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY;
+
+SELECT 'collections' AS entity, COUNT(*) AS exact_rows FROM vz2_collections
+UNION ALL SELECT 'recordings', COUNT(*) FROM vz2_recordings
+UNION ALL SELECT 'audio_files', COUNT(*) FROM vz2_audio_files
+UNION ALL SELECT 'timestamps', COUNT(*) FROM vz2_timestamps
+UNION ALL SELECT 'rehearsal_plays', COUNT(*) FROM vz2_rehearsal_plays
+UNION ALL SELECT 'playlists', COUNT(*) FROM vz2_playlists
+UNION ALL SELECT 'playlist_items', COUNT(*) FROM vz2_playlist_items
+UNION ALL SELECT 'best_take_lists', COUNT(*) FROM vz2_best_take_lists
+UNION ALL SELECT 'best_take_items', COUNT(*) FROM vz2_best_take_items
+UNION ALL SELECT 'best_take_song_orders', COUNT(*) FROM vz2_best_take_song_orders;
 
 -- Očekávané: žádné duplicitní a vadné vazby následujících tří dotazů.
 SELECT start_timestamp_id, COUNT(*) AS linked_plays
@@ -202,5 +244,22 @@ ORDER BY id;
 SELECT list_id, play_id, position
 FROM vz2_best_take_items
 ORDER BY list_id, play_id;
+
+SELECT id, SHA2(JSON_ARRAY(recording_id, kind, time_ms, body, paired_timestamp_id,
+    song_collection_id, parent_timestamp_id, end_time_ms, passage_type, note_text,
+    revision, created_by, updated_by, created_at, updated_at), 256)
+    AS timestamp_fingerprint
+FROM vz2_timestamps
+ORDER BY id;
+
+SELECT id, SHA2(JSON_ARRAY(title, description, revision, created_by, updated_by,
+    created_at, updated_at), 256) AS playlist_fingerprint
+FROM vz2_playlists
+ORDER BY id;
+
+SELECT id, SHA2(JSON_ARRAY(recording_id, relative_path, state, byte_size, sha256,
+    duration_ms, deleted_at), 256) AS audio_metadata_fingerprint
+FROM vz2_audio_files
+ORDER BY id;
 
 ROLLBACK;

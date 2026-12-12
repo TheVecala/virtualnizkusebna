@@ -1,12 +1,18 @@
 (function (root) {
     'use strict';
 
-    async function resolve(item, signal, context, { accept = () => true, allowOffline = true } = {}) {
+    const refused = new Set();
+    const version = file => JSON.stringify([file.id, file.sha256, file.byte_size, file.url]);
+
+    async function resolve(item, signal, context, { accept = () => true } = {}) {
+        const key = context + ':' + item.id + ':' + version(item.file);
         const url = 'php/ajax/vz2_plays.php?' + new URLSearchParams({ context, id:item.id });
         let response;
         try { response = await fetch(url, { signal }); }
         catch (error) {
-            if (allowOffline && !signal.aborted && error instanceof TypeError && await root.Vz2Downloads.local(item.file).catch(() => null)) return item;
+            if (!signal.aborted && error instanceof TypeError && !refused.has(key)
+                && await root.Vz2Downloads.local(item.file).catch(() => null)
+                && !signal.aborted && !refused.has(key)) return item;
             throw error;
         }
         if (!response.ok) {
@@ -15,13 +21,19 @@
                 403:'K zahrání nemáš přístup.',
                 404:'Zahrání už není dostupné.'
             }[response.status];
+            if (message) refused.add(key);
             throw Object.assign(Error(message || 'Aktuální dostupnost nahrávky nelze ověřit.'),
                 { refused:!!message, status:response.status });
         }
         const data = await response.json();
         const playback = data.version === 1 && data.context === context && data.item?.id === item.id && accept(data.item)
             ? root.Vz2PlaysModel.action(data, data.item, 'play') : null;
-        if (!playback?.file?.url) throw Object.assign(Error('Audio už není dostupné. Obnov seznam nahrávek.'), { refused:true });
+        if (!playback?.file?.url) {
+            refused.add(key);
+            throw Object.assign(Error('Audio už není dostupné. Obnov seznam nahrávek.'), { refused:true });
+        }
+        if (version(playback.file) === version(item.file)) refused.delete(key);
+        else refused.add(key);
         return queueItem(playback);
     }
 

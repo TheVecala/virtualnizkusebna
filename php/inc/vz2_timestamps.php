@@ -10,14 +10,28 @@ function vz2_timestamp_right(?int $owner = null): bool {
 }
 
 function vz2_timestamp_entries(mysqli $db, array $recording): array {
-    $rows = vz2_rows($db, 'SELECT t.*,u.name author,e.name editor,p.id history_play_id,p.song_title_snapshot history_song_title,s.title song_title FROM vz2_timestamps t JOIN users u ON u.id=t.created_by JOIN users e ON e.id=t.updated_by LEFT JOIN vz2_rehearsal_plays p ON p.start_timestamp_id=t.id LEFT JOIN vz2_collections s ON s.id=t.song_collection_id WHERE t.recording_id=? ORDER BY t.time_ms,t.id', [$recording['id']]);
-    foreach ($rows as &$row) {
+    $id = (int)$recording['id'];
+    return vz2_timestamp_entries_by_recording($db, [$recording], $id)[$id] ?? [];
+}
+
+function vz2_timestamp_entries_by_recording(mysqli $db, array $recordings, ?int $recordingId = null): array {
+    if (!$recordings) return [];
+    $states = array_column($recordings, 'lifecycle', 'id');
+    $rows = vz2_rows($db, 'SELECT t.*,u.name author,e.name editor,p.id history_play_id,p.song_title_snapshot history_song_title,s.title song_title
+        FROM vz2_timestamps t JOIN users u ON u.id=t.created_by JOIN users e ON e.id=t.updated_by
+        LEFT JOIN vz2_rehearsal_plays p ON p.start_timestamp_id=t.id LEFT JOIN vz2_collections s ON s.id=t.song_collection_id'
+        . ($recordingId === null ? '' : ' WHERE t.recording_id=?') . ' ORDER BY t.recording_id,t.time_ms,t.id',
+        $recordingId === null ? [] : [$recordingId]);
+    $grouped = [];
+    foreach ($rows as $row) {
+        $id = (int)$row['recording_id'];
+        if (!isset($states[$id])) continue;
         foreach (['id','recording_id','time_ms','revision','created_by','updated_by'] as $key) $row[$key] = (int)$row[$key];
         foreach (['paired_timestamp_id','end_time_ms','song_collection_id','parent_timestamp_id','history_play_id'] as $key) $row[$key] = $row[$key] === null ? null : (int)$row[$key];
-        $row['can_edit'] = $row['can_delete'] = $recording['lifecycle'] === 'active' && vz2_timestamp_right($row['created_by']);
+        $row['can_edit'] = $row['can_delete'] = $states[$id] === 'active' && vz2_timestamp_right($row['created_by']);
+        $grouped[$id][] = $row;
     }
-    unset($row);
-    return $rows;
+    return $grouped;
 }
 
 // Caller holds either a consistent read snapshot or the recording write lock.

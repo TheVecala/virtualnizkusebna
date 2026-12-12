@@ -314,6 +314,16 @@ function auth_save_member(mysqli $db, array $input, array $guest): int {
     return $id ?: (int) $db->insert_id;
 }
 
+function auth_standalone_query(string $page, array $query): array {
+    $allowed = match ($page) {
+        'playlisty' => ['playlist_id'],
+        'srovnavac' => ['song_id'],
+        'useky' => ['recording_id', 'segment_id', 'time_ms'],
+        default => []
+    };
+    return array_filter(array_intersect_key($query, array_flip($allowed)), 'is_string');
+}
+
 // Only the reviewed application entry points may execute through this configuration.
 function auth_vz2_entry_guard(): void {
     if (PHP_SAPI === 'cli') return;

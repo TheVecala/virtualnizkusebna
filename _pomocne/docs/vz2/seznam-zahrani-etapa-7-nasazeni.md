@@ -1,0 +1,34 @@
+# Seznam zahrání – nasazení a obnova
+
+Správce koordinuje Alfu i Betu v jednom schváleném okně. V repozitáři jsou [čtecí SQL](../../sql/seznam-zahrani-kontrola.sql) a [migrace 016](../../migrations/016_vz2_play_identity.sql). Balíček má oba soubory v adresáři 2_migrace/. Exporty, zálohy, manifesty i pomocné soubory patří do chráněného úložiště mimo veřejný web.
+
+## Pořadí a kontrolní body
+
+1. **Revize a konfigurace.** Zapište schválený commit kandidáta a jeho manifest. Pro Alfu a Betu zjistěte skutečně nasazený commit nebo manifest a archivujte nynější kód i konfigurace. Ověřte DB, dataset, fyzické úložiště, identitu prostředí, URL, ochranu souborů a zápisové nastavení. Zastavte, pokud identifikace webů, DB nebo cest nesouhlasí.
+2. **Balíček.** Sestavte z čistého schváleného commitu pomocí nástroje vz2_release.js v režimu full do nového adresáře. Ověřte source_commit, hash souborů, prázdné working_tree_changes a požadované schéma. Kód z 1_soubory/ vyzkoušejte v oddělené instalaci. Seznam změn oproti Alfě musí vycházet z porovnání dvou doložených revizí. VZ1 seznam v balíčku je historický.
+3. **Zálohy.** Připravte logickou zálohu celé DB a inventář relevantních uživatelských souborů s chráněnou kopií a otisky. Zkušebně obnovte zálohu do oddělené DB a ověřte dostupnost souborů z kopie. Těsně před DDL bude potřeba konečná aktuální záloha odstaveného stavu.
+4. **Zastavení zápisů.** Odstavte Alfu i Betu, vynucení ověřte i na přímých endpointových zápisech a případných dávkách. Přesměrování rozcestníku na maintenance samo nestačí. Vyčkejte ukončení již běžících přesunů, uploadů, výměn a mazání. Teď pořiďte finální konzistentní DB zálohu, zaznamenejte okamžik a otisky. Zastavte, pokud některou kopii nelze ověřit nebo pokud chybí oprávnění k bezpečné obnově.
+5. **Diagnostika před migrací.** V Admineru vyberte 18810_VZ2 na ověřeném hostingu. Čtecí SQL uložte celý jako „před“. Zkontrolujte InnoDB, aktivní FK a CHECK, očekávaný tvar po 015 a aktuální celkové počty. Výstup má mít prázdné kontroly duplikátů, vadných vazeb, nedokončených a blokovaných operací. Znovu sečtěte chybějící identity podle přiřazení a úplnosti. Schvalte očekávaný přírůstek v historii i Matici. Zastavte při jiné podobě schématu, nečekané odchylce nebo nesouhlasu s čerstvou zálohou.
+6. **Migrace.** Po výslovném schválení spusťte celý soubor 016 jen jednou, v jedné relaci správce na ověřené DB. Uložte výstup včetně inserted_plays. DDL dělá implicitní commit. Při přerušení nejprve použijte čtecí diagnostiku. Potvrzený dokončený ALTER se znovu nespouští. Při doloženém tvaru po ALTER a chybějících identitách lze použít jen část od START TRANSACTION, po schválení a ověření, že zápisy zůstaly zastavené.
+7. **Diagnostika po migraci.** Spusťte stejný čtecí SQL jako „po“. Očekávejte volitelné song_collection_id a song_title_snapshot, jedinečný uq_vz2_play_start, kontrolu ck_vz2_play_song_snapshot, vyřazený starý index a původní FK. Chybějící identity musí být nulové. Porovnejte otisky všech již existujících ID zahrání, timestampů, playlistů, playlistových položek a audia i uložené pořadí Nejlepších zahrání. Součty Matice se smějí změnit jen o schválený počet nově evidovaných uzavřených přiřazených zahrání. Zastavte při změně starého otisku, nevysvětleném počtu nebo nekonzistentním schématu.
+8. **Kompatibilní kód na oba weby.** Při trvající odstávce nahrajte 1_soubory/ na všechny instance se zápisem. Zachovejte příslušný config.php, URL, dataset, ochranu neveřejného storage a pravidla webserveru. V config.vz2.php nastavte pro Alfu alpha a pro Betu beta. Zápisy povolujte samostatně až po převzetí; soubor z Gitu je může mít povolené. Zkontrolujte skutečné verze souborů a načtených skriptů podle manifestu. Nepoužívejte automatické mazání celých adresářů.
+9. **Provozní smoke test.** Po autorizovaném zpřístupnění účtům pro smoke test ponechte obecné zápisy zastavené. Proveďte bezpečné části [checklistu hostingu](seznam-zahrani-etapa-7-hosting.md) a [akceptace](seznam-zahrani-etapa-7-uat.md). Ověřte dostupnost původních nahrávek, HTTP Range, playlisty, Matici, Úseky, Nahrávky, index i Mixér. Pokud některá kontrola selže, ponechte odstávku a rozhodněte podle obnovy.
+10. **Obnovení provozu.** Až po převzetí obou webů postupně obnovte zápisy a zaznamenejte okamžik. Proveďte schválené kontrolní uložení na určené testovací položce. Uložte skutečné hashe obou instalací a jejich konfigurační výjimky. Po samostatném schválení lze výslednou produkční revizi Alfy označit tagem.
+
+## Referenční snímek z Admineru
+
+Výpis dodaný při auditu ukazuje MariaDB 11.4.12-MariaDB-log, InnoDB a zapnuté globální i relační FK/CHECK. Běžný SQL mód Admineru je NO_ENGINE_SUBSTITUTION. Migrace nastavuje přísnější vlastní relaci a aplikace nastavuje přísný mód na svém připojení. Schéma je před DDL 016. Výpis obsahuje 32 kolekcí, 50 nahrávek, 52 audio souborů v evidenci, 273 timestampů, 125 existujících identit, 2 playlisty s 10 položkami, 6 žebříčků se 14 položkami a jedno osobní pořadí skladeb.
+
+Za tohoto výchozího stavu přidá 016 **17 otevřených nepřiřazených identit** a celkem bude **142 identit**. Počet zahrání Matice zůstává **125 v 62 buňkách**. Patří mezi ně jedno samostatné vícestopé zahrání. Výpis nemá přerušené operace ani vadné či duplicitní vazby. Fyzickou dostupnost souborů ověří provozní zkouška. Celé otisky zůstanou v chráněném úložišti správce mimo repozitář.
+
+## Obnova
+
+| Okamžik zjištění | Postup při zachované odstávce |
+| --- | --- |
+| Před DDL | Ověřte původní schéma a data. Odstraňte příčinu, případně vraťte původní soubory a konfigurace. Původní verze spusťte až po ověření shody. |
+| Během migrace | Zaznamenejte chybu, celý SQL výstup a nové čtecí kontroly. Určete, které DDL je potvrzené a zda DML doběhlo. Při doloženém ALTER a neúplném DML použijte jen schválenou transakční část. U smíšeného stavu obnovte do oddělené DB, porovnejte a vyžádejte schválení před přepnutím. |
+| Po migraci před nasazením | Diagnostika rozhodne, zda dokončit kompatibilní kód, nebo vrátit konzistentní předmigrační DB a oba původní kódy. Starý zapisující kód a schéma po 016 se nesmějí kombinovat. |
+| Po nasazení před obnovením zápisů | Ponechte oba weby odstavené. Při správných datech lze opravit kód či konfiguraci a zopakovat smoke test. Návrat ke starému kódu vyžaduje současný návrat předmigrační DB a souborů, pokud se mezitím prokazatelně změnily. |
+| Po obnovení zápisů | Znovu zastavte všechny zápisy. Uchovejte nový dump, log změn a aktuální kopii souborů. Upřednostněte opravu na kompatibilním schématu. Obnova starší zálohy může vyřadit všechny pozdější změny a vyžaduje schválený plán jejich zachování či rekonstrukce. |
+
+Před každým přepnutím uchovejte kopie obou stavů a protokol zásahů. Uveďte čas, verze, otisky, nasazené nastavení, výsledky kontrol a vlastníka rozhodnutí.

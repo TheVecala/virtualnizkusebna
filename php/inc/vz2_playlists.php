@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/vz2_catalog.php';
+require_once __DIR__.'/vz2_play_sources.php';
 
 function vz2_playlists_can_edit(): bool {
     return defined('VZ2_WRITES_ENABLED') && VZ2_WRITES_ENABLED === true
@@ -41,10 +41,14 @@ function vz2_playlist_sources(mysqli $db): array {
 
 function vz2_playlist_plays(mysqli $db): array {
     $recordings = [];
-    foreach (vz2_rows($db, "SELECT r.*,c.lifecycle collection_lifecycle FROM vz2_recordings r
+    foreach (vz2_rows($db, "SELECT r.*,c.lifecycle collection_state,c.kind collection_kind FROM vz2_recordings r
         JOIN vz2_collections c ON c.id=r.collection_id") as $r) $recordings[$r['id']] = $r + ['files'=>[]];
+    $files = [];
     foreach (vz2_rows($db, 'SELECT * FROM vz2_audio_files ORDER BY sort_order,id') as $f) {
-        $recordings[$f['recording_id']]['files'][] = vz2_file_public($f, 'audio');
+        $id = (int)$f['recording_id'];
+        $file = vz2_file_public($f, 'audio');
+        $recordings[$id]['files'][] = $file;
+        if (!isset($files[$id]['url']) && ($file['url'] !== null || !isset($files[$id]))) $files[$id] = $file;
     }
     $plays = vz2_rows($db, 'SELECT p.*,s.title song_title,h.title rehearsal_title,
         st.time_ms start_ms,et.time_ms end_ms,st.body label FROM vz2_rehearsal_plays p
@@ -56,21 +60,17 @@ function vz2_playlist_plays(mysqli $db): array {
     foreach ($plays as $p) {
         $source = $recordings[$p['source_recording_id']] ?? null;
         $clip = $recordings[$p['clip_recording_id']] ?? null;
-        $chosen = null; $kind = $clip ? 'clip' : 'segment'; $start = 0; $end = null; $recordingId = null;
-        foreach ([['clip',$clip],['segment',$source]] as [$candidateKind,$r]) {
-            if (!$r || $r['kind'] !== 'single' || $r['lifecycle'] !== 'active'
-                || !in_array($r['collection_lifecycle'], ['active','archived'], true)) continue;
-            $files = array_values(array_filter($r['files'], fn($f) => $f['url'] !== null));
-            if (!$files) continue;
-            $f = $files[0]; $a = 0; $b = null;
-            if ($candidateKind === 'segment') {
-                if ($p['start_ms'] === null || $p['end_ms'] === null) continue;
-                $a = (int)$p['start_ms']; $b = (int)$p['end_ms'];
-                if ($f['duration_ms'] !== null) $b = min($b, (int)$f['duration_ms']);
-                if ($a < 0 || $b <= $a) continue;
-            }
-            $chosen = $f; $kind = $candidateKind; $start = $a; $end = $b; $recordingId = (int)$r['id']; break;
-        }
+        $candidates = [
+            'original'=>vz2_play_source($source, $files, vz2_play_int($p['start_ms']), vz2_play_int($p['end_ms']), true),
+            'clip'=>vz2_play_source($clip, $files, 0, null, false),
+        ];
+        $key = vz2_play_resolve($candidates, 'playlists', true, false)['actions']['add_to_playlist']['source'];
+        $selected = $candidates[$key] ?? null;
+        $recordingId = $selected['recording_id'] ?? null;
+        $chosen = $files[$recordingId] ?? null;
+        $kind = $key === 'original' || (!$key && !$clip) ? 'segment' : 'clip';
+        $start = $selected['start_ms'] ?? 0;
+        $end = $selected['end_ms'] ?? null;
         $deleted = true;
         foreach ([$source,$clip] as $r) if ($r) foreach ($r['files'] as $f) if ($f['state'] !== 'deleted') $deleted = false;
         $label = trim($p['label'] ?? '');

@@ -180,7 +180,9 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         assert.equal(await page.locator('#file-tree details[open]').count(), 3);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await page.locator('.standalone-menu > summary').click();
-        assert.equal(await page.locator('.standalone-menu .beta-badge').count(), 5);
+        for (const target of ['nahravky.php','playlisty.php','useky.php','matice.php','srovnavac.php','prehled.php','live.php']) {
+            assert(await page.locator('.standalone-menu a[href="' + target + '"]').isVisible(), target);
+        }
         assert.deepEqual(errors, []);
         check(true, 'browser: settings drawer and desktop sidebar, combined filters, byte sizes, file actions and navigation');
     } finally { await browser.close(); }

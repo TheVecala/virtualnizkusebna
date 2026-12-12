@@ -41,3 +41,19 @@ Rozsah pokrytí, obsahové nesrovnalosti a výsledky dalších testů jsou v [au
 **Opakované ověření etapy 5** Obě sady `vz2_delete_link.browser.js` a `vz2_timestamps.browser.js` se zastavily na stejném tlačítku „Otevřít časové značky“ na referenci `abd336bfd2ab3637d4c03c00d2c4caf70622e41c` i s integrací Úseků. Serverová sada práce s intervaly prošla. Test `vz2_offline.browser.test.js` znovu hlásil chybějící ovládací prvky v syntetické stránce a vypršel při čekání na připravenost, a to v obou verzích. Geometrie Matice znovu selhala ve stejné aserci v obou verzích. Záznam zůstává otevřený. [Výsledky etapy 5](docs/vz2/seznam-zahrani-etapa-5.md#výsledky-ověření)
 
 **Ověření Matice v etapě 6** Test `vz2_history.browser.js` chybně předpokládal, že je přehrávač vždy nahoře. Výchozí rozložení indexu ho umisťuje dolů. Nová kontrola měří polohu a nepřekrývání při aktivním přehrávání pro obě polohy. Celá prohlížečová sada prošla s PHP 8.1 a Chromium. Položka geometrie je tím vyřešena jako chyba očekávání testu, ostatní evidované testy tato etapa neřešila. [Měření a ověření](docs/vz2/seznam-zahrani-etapa-6.md#geometrie-dosavadní-matice)
+
+**Opakované ověření etapy 7** Geometrie původní Matice opět prošla v Chromiu s PHP 8.1. Blokace mazání zkoušky prošla ve vyhrazeném prostředí s fyzickým WAV, včetně souběhu a opakování. U indexových sad `vz2_timestamps.browser.js` a `vz2_delete_link.browser.js` testy čekají na tlačítko v kartě. Aktuální index otevírá správu časových značek ve zvoleném Looperu nebo Mixéru. Test mazání navíc čeká na dřívější seznam nahrávek v samostatných Úsecích. Syntetická offline fixture skládá jen část HTML pracovních ploch, po načtení chybí vyžadované prvky a inicializace skončí před kontrolou cache. Klasifikace těchto tří selhání je nesoulad testu s aktuálním rozhraním. Pokrytí konkrétních starších průchodů zůstává otevřené. Běhy přes skutečné PHP ověřily společný seznam, Úseky, nahrávky, fyzické soubory a IndexedDB. [Report etapy 7](docs/vz2/seznam-zahrani-etapa-7.md#integrační-a-regresní-ověření)
+
+**Další indexové regrese** Doplňkové běhy Přehledu, obsahu, Looperu, Nápadů a dosavadních Nahrávek skončily na stejných kontrolách na výchozím commitu i s etapou 7. Diagnostika mobilní Mapy skladby vyčkala na otevření nabídky v obou revizích a poté reprodukovala stejnou odchylku její geometrie. Tyto průchody zůstávají v provozní akceptaci. [Srovnávací ověření](docs/vz2/seznam-zahrani-etapa-7.md#integrační-a-regresní-ověření)
+
+## Vysoká priorita — náhled znovu použil offline audio po výslovném odmítnutí
+
+**Stav** Opraveno v izolovaném kandidátu etapy 7. Čeká na provozní ověření.
+
+**Reprodukce a oprava** Nahrávky měly místní kopii. Server po odebrání obou fyzických zdrojů ohlásil nedostupnost. Při dalším pokusu s dočasným výpadkem sítě původní náhled začal hrát z uložené kopie. Společný adaptér drží odmítnutí pro konkrétní kontext, položku a verzi a převezme případný nový validní zdroj z živé odpovědi. Test prošel s reálnými WAV a IndexedDB po předchozím selhání na výchozím kódu. [Regrese](tests/vz2_recordings_page.browser.js) · [Přehrávací adaptér](../js/vz2-play-preview.js)
+
+## Vysoká priorita — Úseky po práci s metadaty nezačaly v Chromiu hrát
+
+**Stav** Opraveno v izolovaném kandidátu etapy 7, ověření na hostingu zůstává otevřené.
+
+**Reprodukce a oprava** Po přesunu na vybranou značku měl přehrávač dostupná metadata. U několika běhů po výslovném spuštění zůstal na čase 1,000 s ve stavu HAVE_METADATA. Akce Play nyní povoluje načítání celého audio zdroje, samotný výběr si ponechává načtení metadat a pozastavení. Test ověřil přehrávání od značky, překročení hranice úseku a opakované použití stejného média. [Prohlížečový test](tests/vz2_segments_picker.browser.js) · [Přehrávání v Úsecích](../js/vz2-segments.js)

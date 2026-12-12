@@ -32,7 +32,9 @@ const out = path.join(temp, 'bundle');
 execFileSync(process.execPath, [path.join(root, '_pomocne/tools/vz2_release.js'), out], { cwd:root, windowsHide:true });
 const manifest = JSON.parse(fs.readFileSync(path.join(out,'manifest.json')));
 assert.deepEqual(manifest.removed_files, removed);
-assert.equal(manifest.version, 'VZ2.1.1');
+const version = execFileSync('git', ['tag', '--points-at', 'HEAD'], { cwd:root, encoding:'utf8' })
+    .split(/\r?\n/).find(tag => /^VZ[0-9]+(?:\.[0-9]+)+$/.test(tag));
+assert.equal(manifest.version, version || null);
 assert.equal(manifest.required_migration, '016');
 assert.equal(manifest.required_song_map_schema, 2);
 for (const file of manifest.support_files) {
@@ -43,13 +45,14 @@ for (const file of manifest.support_files) {
 assert(manifest.support_files.some(file => file.path === '2_migrace/010_vz2_song_details.sql'));
 for (const file of ['2_migrace/016_vz2_play_identity.sql', '2_migrace/seznam-zahrani-kontrola.sql',
     '2_migrace/seznam-zahrani-etapa-2.md', '2_migrace/song-map-cutover.md', '2_migrace/song-map-inventory.sql',
-    '2_migrace/vz2_song_map_migrate.php', 'CHANGELOG.md']) {
+    '2_migrace/vz2_song_map_migrate.php', 'CHANGELOG.md', 'seznam-zahrani-etapa-7-nasazeni.md',
+    'seznam-zahrani-etapa-7-hosting.md', 'seznam-zahrani-etapa-7-uat.md']) {
     assert(manifest.support_files.some(item => item.path === file));
 }
 assert(manifest.files.some(f => f.path === 'php/login/connect.php'));
 assert(manifest.files.some(f => f.path === 'js/multitrack.js'));
 assert(manifest.files.some(f => f.path === 'maintenance.html'));
-for (const name of ['playlisty.php', 'php/ajax/vz2_playlists.php', 'js/vz2-playlist-store.js', 'js/vz2-playlist-queue.js', 'prehled.php', 'useky.php', 'php/inc/vz2_overview_view.php', 'php/inc/vz2_segments_view.php', 'config.theme.php', 'config.vz2.php']) {
+for (const name of ['playlisty.php', 'php/ajax/vz2_playlists.php', 'js/vz2-playlist-store.js', 'js/vz2-playlist-queue.js', 'prehled.php', 'useky.php', 'nahravky.php', 'matice.php', 'php/inc/vz2_overview_view.php', 'php/inc/vz2_segments_view.php', 'config.theme.php', 'config.vz2.php']) {
     assert(manifest.files.some(f => f.path === name), 'Complete release omits application file: ' + name);
 }
 assert.deepEqual(manifest.preserved_server_files, ['config.php']);
@@ -83,6 +86,8 @@ put('_pomocne/deploy/vz1-retirement/removed-files.txt', read('_pomocne/deploy/vz
 put('_pomocne/deploy/current/README.cs.md', read('_pomocne/deploy/current/README.cs.md'));
 for (const file of ['_pomocne/migrations/015_vz2_playlist_plays.sql', '_pomocne/migrations/011_vz2_audio_replacement.sql', '_pomocne/migrations/012_vz2_best_takes.sql', '_pomocne/migrations/013_vz2_best_take_song_orders.sql', '_pomocne/migrations/014_vz2_playlists.sql', '_pomocne/docs/vz2/playlists.md', '_pomocne/migrations/010_vz2_song_details.sql', '_pomocne/docs/vz2/song-details-v2.1.1.md',
     '_pomocne/migrations/016_vz2_play_identity.sql', '_pomocne/sql/seznam-zahrani-kontrola.sql', '_pomocne/docs/vz2/seznam-zahrani-etapa-2.md',
+    '_pomocne/docs/vz2/seznam-zahrani-etapa-7-nasazeni.md', '_pomocne/docs/vz2/seznam-zahrani-etapa-7-hosting.md',
+    '_pomocne/docs/vz2/seznam-zahrani-etapa-7-uat.md',
     '_pomocne/docs/vz2/song-map-cutover.md', '_pomocne/sql/song-map-inventory.sql',
     '_pomocne/tools/vz2_song_map_migrate.php', '_pomocne/CHANGELOG.md']) put(file, read(file));
 fixtureGit('init', '--quiet');

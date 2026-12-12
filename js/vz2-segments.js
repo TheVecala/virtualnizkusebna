@@ -416,6 +416,7 @@
         try {
             await validateSelected(file);
             if (token !== playSerial) return;
+            audio.preload = 'auto';
             await prepareAudio(file, token);
             if (token !== playSerial) return;
             if (value.wholePlayback) {
