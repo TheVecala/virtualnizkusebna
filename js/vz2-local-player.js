@@ -74,7 +74,7 @@
             if (!s) { onChange?.(null); return; }
             mini.firstElementChild.textContent = s.title;
             root.Vz2Downloads.playSource(pauseButton, s.media?.local ? 'offline' : 'web');
-            status.textContent = [s.open && 'Konec zahrání není určen. Přehrává se do konce nahrávky.',
+            status.textContent = [s.open && 'Konec úseku není určen. Přehrává se do konce nahrávky.',
                 s.phase === 'loading' && 'Načítám audio…', s.phase === 'ended' && 'Nahrávka dohrála.', s.error].filter(Boolean).join(' ');
             paintTime();
         }
@@ -164,7 +164,7 @@
                         if (!s.start) return finish();
                         audio.addEventListener('seeked', () => positionReady(), { once:true, signal });
                         function positionReady() {
-                            if (Math.abs(audio.currentTime * 1000 - s.start) > 2) finish(Error('Nelze nastavit začátek zahrání.'));
+                            if (Math.abs(audio.currentTime * 1000 - s.start) > 2) finish(Error('Nelze nastavit začátek úseku.'));
                             else finish();
                         }
                         audio.currentTime = s.start / 1000;
@@ -299,7 +299,7 @@
             sources.checkSession(data);
             if (!current) return;
             const item = data.items[current.source.id];
-            const action = item && root.Vz2PlaysModel.action(data, item, 'play');
+            const action = item && root.Vz2PlaysModel.action(data, item, current.source.name);
             try { if (action && sources.key(sources.snapshot(action, context)) === sources.key(current.source)) return; }
             catch { /* Missing or unusable new version. */ }
             close();
@@ -328,7 +328,7 @@
         const options = {signal:events.signal};
         document.addEventListener('visibilitychange', () => { if (current) update(current); }, options);
         document.addEventListener('vz2:play-invalid', e => {
-            if (current && sources.key(current.source) === e.detail) fail(current, 'Audio už není dostupné. Obnovte seznam nahrávek.');
+            if (current && sources.accessKey(current.source) === e.detail) fail(current, 'Audio už není dostupné. Obnovte seznam nahrávek.');
         }, options);
         document.addEventListener('vz2:audio-denied', e => {
             if (current && root.Vz2Downloads.key(e.detail) === root.Vz2Downloads.key(current.source.file))
@@ -343,5 +343,36 @@
         return { select, openAt, useLocal, play, pause, seek, bindRow, transfer, snapshot, reconcile, close, destroy,
             setVisibility(value) { visible = value; paint(); } };
     }
-    root.Vz2LocalPlayer = { create };
+    function editorBridge(notify) {
+        // Keep this document alive until the same-origin editor confirms adoption.
+        // No position, file URL or permission is transported in a public link.
+        let editor, opening = 0;
+        return async function openLooper(job) {
+            const attempt = ++opening;
+            try { if (editor?.closed || editor && !editor.Vz2App) editor = null; }
+            catch { editor = null; } // The tab may have navigated to a different origin.
+            if (!editor) editor = window.open('index.php?v=2', '_blank');
+            if (!editor) throw Error('Povolte otevření karty s Looperem a zkuste to znovu.');
+            const tab = editor;
+            tab.focus();
+            notify('Otevírám v Looperu…');
+            const deadline = Date.now() + 30000;
+            while (!tab.closed && !tab.Vz2App?.canReceivePlay() && Date.now() < deadline && job.valid()) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            if (!job.valid()) { if (opening === attempt) notify(''); return false; }
+            if (tab.closed || !tab.Vz2App?.canReceivePlay()) throw Error('Karta s Looperem není připravena.');
+            const receiver = tab.Vz2App;
+            try {
+                const ok = await receiver.receivePlay({ ...job,
+                    valid:() => job.valid() && !tab.closed && tab.Vz2App === receiver });
+                if (opening === attempt) notify(ok || !job.valid() ? '' : 'Předání do Looperu nebylo dokončeno.');
+                return ok;
+            } catch (error) {
+                if (opening === attempt) notify('');
+                throw error;
+            }
+        };
+    }
+    root.Vz2LocalPlayer = { create, editorBridge };
 })(window);

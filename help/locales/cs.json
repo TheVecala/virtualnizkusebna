@@ -256,7 +256,7 @@
       "link_1": "Zdroj přehrávání",
       "link_2": "Nahrávky zkoušek",
       "link_3": "Looper",
-      "paragraph_1_runs_1": "V panelu Nahrávky zvol Zahrání. Název rozbalí detail, trojúhelník spustí poslech. Při hledání nebo přepnutí na Soubory a správa můžeš skrytou přehrávanou položku pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
+      "paragraph_1_runs_1": "V panelu Nahrávky zvol Poslech. Název rozbalí detail, trojúhelník spustí poslech. Při hledání nebo přepnutí na Soubory a správa můžeš skrytou přehrávanou položku pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": ".",
       "example_1_controls_1_label": "Otevřít v editoru",
@@ -276,7 +276,7 @@
       "link_2": "Looper",
       "link_3": "Celá zkouška",
       "paragraph_1_runs_1": "Úsek je označený začátek a konec určité části nahrávky. Odkazuje na původní zvukový soubor.",
-      "paragraph_2_runs_1": "Na stránce Úseky vyber zahrání podle skladby nebo zkoušky. Otevře se původní nahrávka pozastavená na začátku zahrání. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
+      "paragraph_2_runs_1": "Na stránce Úseky vyber nahrávku podle skladby nebo zkoušky. Otevře se původní nahrávka pozastavená na začátku úseku. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
       "image_1_alt": "Olivově zvýrazněný úsek má svislé hranice Začátek a Konec. Křivka pokračuje po obou stranách."
     },
     "recordings_create_segment": {
@@ -400,7 +400,7 @@
       "paragraph_1_runs_2_strong": "Skladby",
       "paragraph_1_runs_3": ", vyber skladbu a zobraz ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": ". V části Zahrání stiskni trojúhelník u vybrané položky. Pro práci s původními soubory a jejich pořadím zvol Soubory a správa.",
+      "paragraph_1_runs_5": ". V části Poslech stiskni trojúhelník u vybrané položky. Pro práci s původními soubory a jejich pořadím zvol Soubory a správa.",
       "paragraph_2_runs_1": "U propojených úseků můžeš vybírat z více pokusů a přes ",
       "paragraph_2_runs_2_strong": "Najít ve zkoušce",
       "paragraph_2_runs_3": " přejít k původní nahrávce."
@@ -421,7 +421,7 @@
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": " a potom ",
       "paragraph_1_runs_4_strong": "Porovnat úseky",
-      "paragraph_1_runs_5": ". Otevře se plocha Úseky s vybranou nahrávkou. Na samostatné stránce Úseky můžeš navíc vybrat další zahrání ze seznamu a porovnávat jejich časové osy."
+      "paragraph_1_runs_5": ". Otevře se plocha Úseky s vybranou nahrávkou. Na samostatné stránce Úseky můžeš navíc vybrat další nahrávky ze seznamu a porovnávat jejich časové osy."
     },
     "lyrics_intro": {
       "title": "Kde najdu text a akordy?",
@@ -458,7 +458,7 @@
       "paragraph_1_runs_2_strong": "Zkoušky",
       "paragraph_1_runs_3": ", vyber zkoušku ze seznamu a v panelu ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": " zvol Zahrání a seskupení Podle zkoušek. Bez filtru skladeb tu uvidíš i celé záznamy. Název otevře detail a trojúhelník spustí poslech.",
+      "paragraph_1_runs_5": " zvol Poslech a seskupení Podle zkoušek. Bez filtru skladeb tu uvidíš i celé záznamy. Název otevře detail a trojúhelník spustí poslech.",
       "paragraph_2_runs_1": "Celý záznam můžeš stáhnout předem a poslouchat ho ze zařízení."
     },
     "rehearsals_assign": {
@@ -501,9 +501,9 @@
       "link_1": "Více pokusů",
       "link_2": "Stavy buněk",
       "link_3": "Běžné přehrávání",
-      "paragraph_1_runs_1": "Na samostatné stránce Matice otevři buňku a klikni na zahrání. Přehrávač spustí dostupný výstřižek nebo vymezený úsek originálu. V pracovní ploše hlavní Zkušebny vyber přehrávač v detailu pokusu.",
+      "paragraph_1_runs_1": "Otevři buňku. Trojúhelník spustí výstřižek, pokud je dostupný, jinak úsek originálu. Oba zdroje můžeš vybrat v nabídce u řádku. Název rozbalí informace a poznámky. Šipka ↗ otevře aktuální zdroj v editoru bez spuštění. Ze samostatné Matice se editor otevře na kartě Zkušebny.",
       "icon_rows_1_items_1_title": "Audio je dostupné",
-      "icon_rows_1_items_1_runs_1": "Vícestopé vazby pod seznamem otevřeš v Mixéru. Šipka u běžného zahrání rozbalí jeho poznámky a zdroje.",
+      "icon_rows_1_items_1_runs_1": "Vícestopé nahrávky otevřeš pod seznamem v Mixéru. Zavřením buňky ukončíš pouze její poslech.",
       "icon_rows_1_items_2_title": "Audio není dostupné",
       "icon_rows_1_items_2_runs_1": "Záznam může být v Matici i bez přehratelného souboru."
     },
@@ -511,7 +511,7 @@
       "title": "Více pokusů na jedné zkoušce",
       "link_1": "Stavy buněk",
       "link_2": "Nahrávky skladby",
-      "paragraph_1_runs_1": "Vyšší číslo v buňce značí více záznamů téže skladby na jedné zkoušce. Na samostatné stránce jsou všechna běžná zahrání téže buňky v jednom seznamu. Propojený výstřižek a úsek se počítají jako jedno zahrání.",
+      "paragraph_1_runs_1": "Vyšší číslo v buňce značí více záznamů téže skladby na jedné zkoušce. Výstřižek propojený s úsekem se počítá jako jeden pokus. Vícestopá nahrávka může mít vlastní odkaz pod seznamem.",
       "paragraph_2_runs_1": "V Matici můžeš prohodit osy a omezit výběr jen na některé skladby nebo zkoušky.",
       "link_3": "Co zůstane v historii"
     },

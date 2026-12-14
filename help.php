@@ -70,7 +70,7 @@
         <div class="split-copy"><div><h3>Nahrání souboru</h3><p>U vybrané skladby nebo zkoušky zvolte <b>Vložit</b>, vyberte druh Běžná, Vícestopá nebo Příloha a soubory. Potvrďte tlačítkem <b>Nahrát</b>.</p></div><div><h3>Úpravy nahrávky</h3><p>Rozbalte kartu nahrávky. Její nabídka umožňuje podle vašich práv upravit popisek, přesunout záznam, odstranit audio se zachováním zápisu nebo úplně smazat vlastní nahrávku. Nahrávku propojenou s historií lze odstranit jen se zachováním zápisu.</p></div></div>
         <p><a href="navod-playlist.php">Jak porovnávat nahrávky</a></p>
         <h3 id="matice">Matice zkoušek</h3>
-        <p>V hlavním menu otevři <a href="matice.php">Matici</a>. Číslo v buňce je počet zahrání jedné skladby na dané zkoušce. Otevři buňku a klikni na zahrání. Přehrávač použije dostupný výstřižek nebo vymezený úsek originálu. Šipka u položky rozbalí její poznámky a informace o zdrojích. Vícestopé nahrávky mají vlastní odkaz do Mixéru.</p>
+        <p>V hlavním menu otevři <a href="matice.php">Matici</a>. Číslo v buňce udává počet pokusů jedné skladby na dané zkoušce. Název rozbalí detail a poznámky, trojúhelník spustí poslech a šipka ↗ otevře editor. Přednost má dostupný výstřižek. Úsek originálu můžeš zvolit v nabídce u řádku. Vícestopé nahrávky otevřeš v Mixéru.</p>
       </section>
 
       <section id="looper" class="help-section searchable">

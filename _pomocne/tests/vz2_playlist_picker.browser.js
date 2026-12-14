@@ -154,7 +154,7 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, sour
             assert.equal(await main(id).count(), 0);
             assert.equal(await row(id).getByRole('button', { name:'Akce nahrávky' }).count(), 0);
         }
-        await row(ids.historic).getByRole('button', { name:'Detail zahrání' }).click();
+        await row(ids.historic).getByRole('button', { name:'Podrobnosti nahrávky' }).click();
         await row(ids.historic).getByText('Audio bylo odstraněno.').waitFor();
 
         await list.evaluate(el => { el.scrollTop = 0; });

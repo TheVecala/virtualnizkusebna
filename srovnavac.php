@@ -49,12 +49,12 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
         <h1><img src="meat/ikona_diskuse.png" width="48" height="48" alt="">Porovnávač nahrávek</h1>
         <a class="best-guide-link" href="navod-playlist.php">Návod</a>
     </header>
-    <p id="best-status" class="segments-status" role="status">Načítám zahrání…</p>
+    <p id="best-status" class="segments-status" role="status">Načítám nahrávky…</p>
     <section id="best-overview" aria-label="Přehled skladeb" hidden>
         <div class="best-toolbar best-overview-toolbar">
             <label id="best-mobile-view" class="best-picker best-mobile-view"><span>Výběr podle:</span><select id="best-mobile-user"></select></label>
         </div>
-        <div id="best-winners-panel" class="best-panel best-overview-panel" role="region" aria-label="Vítězná zahrání podle skladeb" tabindex="0">
+        <div id="best-winners-panel" class="best-panel best-overview-panel" role="region" aria-label="Vítězné nahrávky podle skladeb" tabindex="0">
             <table class="best-overview-table" id="best-song-table">
                 <thead><tr id="best-winner-head"></tr></thead>
                 <tbody id="best-songs"></tbody>
@@ -80,16 +80,16 @@ window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadat
             <p id="best-edit-status" class="segments-status best-dialog-status" role="status"></p>
             <div id="best-edit-scroll" class="best-dialog-columns">
                 <section class="best-panel" aria-labelledby="best-selected-title">
-                    <header class="best-panel-header"><h3 id="best-selected-title">Vybraná zahrání</h3></header>
-                    <p id="best-no-selected" class="best-empty" hidden>Výběr zatím neobsahuje žádné zahrání.</p>
+                    <header class="best-panel-header"><h3 id="best-selected-title">Vybrané nahrávky</h3></header>
+                    <p id="best-no-selected" class="best-empty" hidden>Výběr zatím neobsahuje žádnou nahrávku.</p>
                     <ol id="best-selected" class="best-list"></ol>
                 </section>
                 <section class="best-panel" aria-labelledby="best-candidates-title">
                     <header class="best-panel-header">
-                        <h3 id="best-candidates-title">Zahrání k přidání</h3>
+                        <h3 id="best-candidates-title">Nahrávky k přidání</h3>
                         <details class="search-disclosure">
-                            <summary aria-label="Hledat v ostatních zahráních" title="Hledat v ostatních zahráních"><span class="search-icon" aria-hidden="true"></span></summary>
-                            <input id="best-search" type="search" aria-label="Hledat v ostatních zahráních" placeholder="Hledat zahrání">
+                            <summary aria-label="Hledat v ostatních nahrávkách" title="Hledat v ostatních nahrávkách"><span class="search-icon" aria-hidden="true"></span></summary>
+                            <input id="best-search" type="search" aria-label="Hledat v ostatních nahrávkách" placeholder="Hledat nahrávky">
                         </details>
                     </header>
                     <p id="best-no-candidates" class="best-empty" hidden></p>

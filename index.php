@@ -132,6 +132,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <link rel="stylesheet" data-vz2-style media="print" href="css/card-help.css?v=<?=filemtime(__DIR__ . '/css/card-help.css')?>">
 <link rel="stylesheet" data-vz2-icons media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-plays-list.css?v=<?=filemtime(__DIR__.'/css/vz2-plays-list.css')?>">
+<link rel="stylesheet" data-vz2-style media="print" href="css/vz2-matrix-page.css?v=<?=filemtime(__DIR__.'/css/vz2-matrix-page.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-workspaces.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-workspaces.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-segments.css?v=<?=filemtime(__DIR__.'/css/vz2-segments.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-overview-render.css?v=<?=filemtime(__DIR__.'/css/vz2-overview-render.css')?>">
@@ -236,7 +237,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <section id="song-workspace" data-workspace="panels" aria-label="Pracovní plocha skladby">
 <div id="content-area">
 <section id="panel-recordings" class="panel" data-panel="recordings" aria-label="Nahrávky"><div class="panel-header"><svg class="section-icon panel-section-icon" aria-hidden="true"><use href="#section-icon-recordings"/></svg><h2>Nahrávky</h2><?php if($config['canUpload']):?><div class="panel-header-actions"><button id="upload-open" type="button" aria-haspopup="dialog" aria-controls="upload-dialog" hidden>Vložit soubor</button></div><?php endif;?></div><div class="panel-body"><div id="recordings-views" class="toolbar" role="group" aria-label="Zobrazení nahrávek" hidden>
-<button type="button" id="recordings-browse" aria-pressed="true" aria-controls="index-plays">Zahrání</button>
+<button type="button" id="recordings-browse" aria-pressed="true" aria-controls="index-plays">Poslech</button>
 <button type="button" id="recordings-manage" aria-pressed="false" aria-controls="content">Soubory a správa</button>
 </div>
 <div id="index-plays" hidden></div>
@@ -318,6 +319,8 @@ window.MULTITRACK_CONFIG={listUrl:'php/ajax/vz2.php?action=mixer',detailUrl:'php
 <script defer src="js/vz2-local-player.js?v=<?=filemtime(__DIR__.'/js/vz2-local-player.js')?>"></script>
 <script defer src="js/vz2-index-recordings.js?v=<?=filemtime(__DIR__.'/js/vz2-index-recordings.js')?>"></script>
 <script defer src="js/vz2-player.js?v=<?=filemtime(__DIR__.'/js/vz2-player.js')?>"></script><script defer src="js/vz2-audio.js?v=<?=filemtime(__DIR__.'/js/vz2-audio.js')?>"></script><script defer src="js/vz2-song-details.js?v=<?=filemtime(__DIR__ . '/js/vz2-song-details.js')?>"></script><script defer src="js/vz2.js?v=<?=filemtime(__DIR__.'/js/vz2.js')?>"></script>
+<script defer src="js/vz2-matrix-cell.js?v=<?=filemtime(__DIR__.'/js/vz2-matrix-cell.js')?>"></script>
+<script defer src="js/vz2-matrix-page.js?v=<?=filemtime(__DIR__.'/js/vz2-matrix-page.js')?>"></script>
 <script defer src="js/vz2-history.js?v=<?=filemtime(__DIR__.'/js/vz2-history.js')?>"></script>
 <script defer src="js/vz2-segments.js?v=<?=filemtime(__DIR__.'/js/vz2-segments.js')?>"></script>
 <script defer src="js/vz2-overview-filter.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-filter.js')?>"></script>

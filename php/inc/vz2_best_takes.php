@@ -198,7 +198,7 @@ function vz2_best_takes_save(array $in): array {
     return vz2_write(function (mysqli $db) use ($in): array {
         vz2_permission('reorder');
         $actor = vz2_best_take_viewer();
-        if ($actor === null) throw new Vz2Error('Výběry zahrání upravují pouze muzikanti.', 403);
+        if ($actor === null) throw new Vz2Error('Výběry nahrávek upravují pouze muzikanti.', 403);
         $ownerId = isset($in['owner_id']) ? vz2_id($in['owner_id']) : null;
         if ($ownerId !== null && $ownerId !== $actor) throw new Vz2Error('Upravit můžete jen svůj osobní výběr.', 403);
         $songId = vz2_id($in['song_id'] ?? null);
@@ -206,9 +206,9 @@ function vz2_best_takes_save(array $in): array {
         if ($song['kind'] !== 'song') throw new Vz2Error('Vyberte skladbu.');
         vz2_active($song);
         $playIds = $in['play_ids'] ?? null;
-        if (!is_array($playIds) || !array_is_list($playIds)) throw new Vz2Error('Neplatný seznam zahrání.');
+        if (!is_array($playIds) || !array_is_list($playIds)) throw new Vz2Error('Neplatný seznam nahrávek.');
         $playIds = array_map('vz2_id', $playIds);
-        if (count($playIds) !== count(array_unique($playIds))) throw new Vz2Error('Každé zahrání smí být ve výběru jednou.');
+        if (count($playIds) !== count(array_unique($playIds))) throw new Vz2Error('Každá nahrávka smí být ve výběru jednou.');
 
         $lists = vz2_rows($db, 'SELECT id,revision FROM vz2_best_take_lists WHERE song_collection_id=? AND owner_key=? FOR UPDATE', [$songId, $ownerId ?? 0]);
         $list = $lists[0] ?? ['id'=>null, 'revision'=>1];
@@ -218,7 +218,7 @@ function vz2_best_takes_save(array $in): array {
         $counted = vz2_counted_play_sql();
         $valid = array_map('intval', array_column(vz2_rows($db,
             "SELECT p.id FROM vz2_rehearsal_plays p WHERE p.song_collection_id=? AND $counted", [$songId]), 'id'));
-        if (array_diff($playIds, $valid)) throw new Vz2Error('Některé zahrání už ke skladbě nepatří. Obnovte seznam.', 409);
+        if (array_diff($playIds, $valid)) throw new Vz2Error('Některá nahrávka už ke skladbě nepatří. Obnovte seznam.', 409);
 
         $revision = (int)$list['revision'] + 1;
         $reservedPositions = [];
@@ -242,7 +242,7 @@ function vz2_best_takes_save(array $in): array {
             ++$position;
         }
         vz2_log($db, 'best_takes.saved', 'collection', $songId, $song['title'],
-            ($ownerId === null ? 'Sdílený výběr' : 'Osobní výběr').' · Vybraná zahrání: '.count($playIds));
+            ($ownerId === null ? 'Sdílený výběr' : 'Osobní výběr').' · Vybrané nahrávky: '.count($playIds));
         return ['revision'=>$revision, 'play_ids'=>$playIds];
     });
 }

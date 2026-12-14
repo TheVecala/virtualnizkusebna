@@ -22,8 +22,8 @@
         if (!response.ok) {
             const message = {
                 401:'Přihlášení vypršelo. Obnov stránku a přihlas se.',
-                403:'K zahrání nemáš přístup.',
-                404:'Zahrání už není dostupné.'
+                403:'K nahrávce nemáš přístup.',
+                404:'Nahrávka už není dostupná.'
             }[response.status];
             if (message) refused.add(key);
             throw Object.assign(Error(message || 'Aktuální dostupnost nahrávky nelze ověřit.'),

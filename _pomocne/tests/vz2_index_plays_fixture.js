@@ -5,20 +5,22 @@ module.exports = function plays(url, catalog, config) {
     const byId = new Map(catalog.recordings.map(r => [r.id, r]));
     const title = id => catalog.collections.find(c => c.id === id)?.title;
     function source(r, start_ms = 0, end_ms = null) {
-        if (r?.kind !== 'single') return null;
+        if (!r) return null;
+        if (r.kind === 'multitrack') return {recording_id:r.id,file_id:null,available:false,state:'multitrack',start_ms,end_ms};
         const f = r.files[0];
         if (f) files[f.id] = { display_name:f.original_name, ...f };
         return { recording_id:r.id, file_id:f?.id, start_ms, end_ms, duration_ms:r.duration_ms,
             state:f?.state || 'no_file', available:!!f?.url && f.state === 'available' && r.lifecycle === 'active' };
     }
     function add(id, kind, song_id, rehearsal_id, label, sources) {
+        if (!Object.values(sources).some(s => s && s.state !== 'multitrack')) return;
         const key = ['clip','original','recording'].find(k => sources[k]?.available);
         const shown = key || Object.keys(sources).find(k => sources[k]);
         if (!shown) return;
         const action = { allowed:!!key, source:key || null };
         const {start_ms = null, end_ms = null} = sources.original || {};
         items[id] = { id, kind, label, song_id, rehearsal_id, play_id:kind === 'play' ? Number(id.split(':')[1]) : null,
-            song_title:title(song_id), rehearsal_title:title(rehearsal_id), range:{start_ms,end_ms}, sources,
+            song_title:title(song_id), rehearsal_title:title(rehearsal_id), range:{start_ms,end_ms,completeness:start_ms == null ? 'none' : end_ms == null ? 'open' : 'complete'}, sources,
             technical:{ source:shown, file_name:files[sources[shown].file_id]?.display_name }, available:!!key,
             has_detail:true, unavailable_reasons:key ? [] : [sources[shown].state],
             actions:{ play:action, open_original:{allowed:!!sources.original?.available,source:'original'},
@@ -45,7 +47,7 @@ module.exports = function plays(url, catalog, config) {
         link.rehearsal_collection_id, link.start_body, {original:source(byId.get(link.source_recording_id),link.start_ms,link.end_ms),
             clip:source(byId.get(link.clip_recording_id))});
     const id = url.searchParams.get('id');
-    return {ok:true, version:1, userId:config.userId, context:'recordings', files,
+    return {ok:true, version:1, userId:config.userId, context:url.searchParams.get('context') || 'recordings', files,
         ...id ? {item:items[id],detail:{recordings:[],notes:[]}} :
             {items, groups, songs:catalog.collections.filter(c => c.kind === 'song')}};
 };

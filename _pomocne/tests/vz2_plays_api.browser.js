@@ -37,7 +37,7 @@ exports.scenarios = async function (args, fixture) {
         const list = page.locator('#list');
         const group = name => list.getByRole('button', { name, exact:true });
         const row = id => list.locator('[data-item="' + id + '"]');
-        const detailButton = id => row(id).getByRole('button', { name:'Detail zahrání' });
+        const detailButton = id => row(id).getByRole('button', { name:'Podrobnosti nahrávky' });
         const main = id => row(id).locator('button.vz2-plays-main');
         const search = list.getByRole('searchbox');
         const count = (detail = false) => requests.filter(url => url.includes(api) && isDetail(url) === detail).length;

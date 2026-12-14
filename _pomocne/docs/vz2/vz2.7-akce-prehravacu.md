@@ -32,7 +32,7 @@ Cílové chování. **N** je návrh pro detail, kde zadání neurčuje jedinou m
 | A20 S | Play zavřeného intervalu | S | A01 | pauza | relativně 0 až B−A | zastavit na B | ne | D | pozdní metadata neaktivují |
 | A21 S | Play otevřeného originálu | S | A01 | pauza | A až EOF | oznámit neurčený konec | ne | D | F, bez startu |
 | A22 S | Play klipu nebo celého souboru | S | A01 | pauza | 0 až skutečný EOF | bez automatického dalšího | ne | D | F, bez startu |
-| A23 S | Filtr, řazení, sbalení, popis, render, přepnutí Zahrání / Soubory a správa | stejný S | pokračuje | beze změny | držet | při skrytí název a Pauza v záhlaví | ne | D při skutečné změně | ponechat poslední data |
+| A23 S | Filtr, řazení, sbalení, popis, render, přepnutí Poslech / Soubory a správa | stejný S | pokračuje | beze změny | držet | při skrytí název a Pauza v záhlaví | ne | D při skutečné změně | ponechat poslední data |
 | A24 jiná sekce | Text, Mapa, diskuse, jiný seznam | vlastní UI | pokračuje | beze změny | držet | žádný zánik S/L/M | ne | — | F |
 | A25 kolekce | Nahradit obsah sekce nebo ji zavřít | nový obsah | ukončit jen dotčený S | L/M drží | S zahodit | po úspěchu uvolnit zdroj S, při zániku sekce zničit instanci | G jen zanikající práce | D | F před výměnou |
 | A26 S nebo P | Odeslat právě hraný zdroj | L | odesílatel pauza až po převzetí | beze změny | aktuální p | L stojí, zdroj i fronta drží | G v L | D, hráč dál běží | F, nepozastavit |

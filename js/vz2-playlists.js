@@ -71,7 +71,7 @@
         }
         const before = $('sources').getBoundingClientRect().top;
         const title = item.kind === 'play'
-            ? [...new Set([item.song_title, item.label].filter(Boolean))].join(' · ') || 'Nepřiřazené zahrání'
+            ? [...new Set([item.song_title, item.label].filter(Boolean))].join(' · ') || 'Nepřiřazená nahrávka'
             : item.label || file.display_name;
         draft.items.push({
             item_kind: item.kind === 'play' ? 'play' : 'recording',

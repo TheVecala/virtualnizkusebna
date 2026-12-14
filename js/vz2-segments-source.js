@@ -11,8 +11,8 @@
             if (response.status === 401) sessionRefused = true;
             const message = {
                 401:'Přihlášení vypršelo. Obnovte stránku a přihlaste se.',
-                403:'K zahrání nemáte přístup.',
-                404:'Zahrání už není dostupné. Obnovte seznam.'
+                403:'K nahrávce nemáte přístup.',
+                404:'Nahrávka už není dostupná. Obnovte seznam.'
             }[response.status];
             throw Object.assign(Error(message || 'Dostupnost nahrávky nelze ověřit. Zkuste to znovu.'),
                 { refused:!!message });
@@ -66,7 +66,7 @@
         const action = model.action(data, data.item, payload.name);
         if (action?.rule.source !== payload.rule.source || !action.source?.available || key(action) !== key(payload)) {
             recordRefusal(payload, data);
-            throw Error('Zdroj audia se změnil nebo už není dostupný. Vyberte zahrání znovu.');
+            throw Error('Zdroj audia se změnil nebo už není dostupný. Vyberte nahrávku znovu.');
         }
         recordApproval(payload);
     }

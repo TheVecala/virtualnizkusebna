@@ -58,12 +58,19 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             return route.fulfill({ json: id ? { ok: true, multitrack: { version: 1, id, name: r.title, created: '2026-11-01', tracks: r.files.map((f, i) => ({ file: f.original_name, name: 'Stopa ' + (i + 1), order: i, fileId: f.id, sha256: f.sha256, byteSize: f.byte_size, url: f.url })) } }
                 : { ok: true, multitracks: recordings.filter(r => r.kind === 'multitrack').map(r => ({ id: r.id, name: r.title })) } });
         }
-        if (url.pathname === '/php/ajax/vz2_history.php') return route.fulfill({ json: matrix });
+        if (url.pathname === '/php/ajax/vz2_history.php') return route.fulfill({ json: {...matrix,userId:account} });
         if (url.pathname === '/php/ajax/vz2_timestamps.php') return route.fulfill({ json: { ok: true, recording_id: Number(url.searchParams.get('recording_id')), timestamps_revision: 1, duration_ms: 40000, entries: [], can_create: true } });
         if (url.pathname === '/php/ajax/vz2_content.php') return route.fulfill({ json: { ok: true, document: null, version: null, posts: [], thread: { id: 1 }, can_edit: false } });
         return route.fulfill({ status: 204, body: '' });
     });
-    const detail = page.locator('#history-detail');
+    const detail = page.locator('#history-list');
+    const attempt = detail.locator('[data-item="play:1"]'), audio = detail.locator('audio');
+    const set = id => detail.locator('[data-play-id="' + id + '"] .history-open-mixer');
+    async function original() {
+        await attempt.locator('[aria-label="Akce nahrávky"]').click();
+        await attempt.getByText('Přehrát úsek originálu').click();
+    }
+    async function playing() { await page.waitForFunction(() => document.querySelector('#history-audio audio')?.paused === false); }
     async function workspace(name) {
         await page.locator(`[data-workspace-target="${name}"]:visible`).click();
         await page.waitForFunction(name => document.body.dataset.workspace === name, name);
@@ -71,10 +78,10 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
     async function openAttempt(id) {
         if (await page.locator('body').getAttribute('data-workspace') !== 'history') await workspace('history');
         if (!await page.locator('#history-list').isVisible()) await page.locator('#history-matrix .history-count').click();
-        await page.locator(`#history-list [data-play-id="${id}"]`).click();
+        await (id === 1 ? attempt : set(id)).waitFor();
     }
     async function mediaReady(selector) { await page.waitForFunction(s => [...document.querySelectorAll(s)].length > 0 && [...document.querySelectorAll(s)].every(a => a.readyState >= 1), selector); }
-    async function closeDetail() { await detail.locator('[data-history-close]').click(); await page.locator('#history-list').waitFor(); }
+    async function closeDetail() { await detail.locator('[data-history-close]').click(); await detail.waitFor({state:'hidden'}); }
     try {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('http://listening.test/index.php?listen=1&recording_id=11&view=audio&time_ms=5000');
@@ -137,15 +144,17 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         assert.equal(await page.evaluate(url => fetch(url).then(() => true, () => false), linkedUrl), false);
         console.log('PASS linked audio: saved source without HTTP, exact interval end and URL cleanup on navigation');
 
-        await openAttempt(1); await mediaReady('#history-detail audio');
-        assert.equal(await detail.locator('audio').count(), 2);
-        const urls = await detail.locator('audio').evaluateAll(nodes => nodes.map(a => a.src));
+        await openAttempt(1);
+        assert.equal(await audio.count(),0);
+        await original(); await playing();
+        const urls = [await audio.getAttribute('src')];
+        assert(await audio.evaluate(a => a.currentTime >= 2 && a.currentTime < 2.5));
+        await attempt.locator('[aria-label="Akce nahrávky"]').click();
+        await attempt.getByText('Přehrát výstřižek').click();
+        await playing();
+        assert.equal(await audio.count(),1);
+        urls.push(await audio.getAttribute('src'));
         assert(urls.every(url => url.startsWith('blob:')));
-        assert(Math.abs(await detail.locator('audio').first().evaluate(a => a.currentTime) - 2) < 0.1);
-        await detail.locator('.history-detail-card').first().getByRole('button', { name: 'Přehrát', exact: true }).click();
-        await detail.locator('.history-detail-card').nth(1).locator('summary').click();
-        await detail.locator('.history-detail-card').nth(1).getByRole('button', { name: 'Přehrát', exact: true }).click();
-        await page.waitForFunction(() => { const [source, clip] = document.querySelectorAll('#history-detail audio'); return source.paused && !clip.paused; });
         await closeDetail();
         assert.deepEqual(await page.evaluate(urls => Promise.all(urls.map(url => fetch(url).then(() => true, () => false))), urls), [false, false]);
         assert.equal(audioRequests, savedRequests);
@@ -156,17 +165,18 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             idbKeyval.get = (key, db) => key.includes('audio:1:') ? new Promise(resolve => { finishAudioReads.push(async () => resolve(await originalGet(key, db))); }) : originalGet(key, db);
             Vz2Downloads.source = (...args) => { const p = originalSource(...args); pendingSources.push(p.catch(() => {})); return p; };
         });
-        await openAttempt(1); await page.waitForFunction(() => finishAudioReads.length > 0);
-        await page.evaluate(() => { window.closedAudio = document.querySelector('#history-detail audio'); });
+        await openAttempt(1);
+        await original();
+        await page.waitForFunction(() => finishAudioReads.length > 0 && pendingSources.length > 0);
         await closeDetail();
         await page.evaluate(async () => { await Promise.all(finishAudioReads.map(finish => finish())); await Promise.all(pendingSources); idbKeyval.get = originalGet; Vz2Downloads.source = originalSource; });
-        assert.equal(await page.evaluate(() => closedAudio.getAttribute('src')), null);
+        assert.equal(await audio.count(),0);
         assert.equal(audioRequests, savedRequests);
         console.log('PASS matrix lifecycle: late storage read cannot restore a closed player');
 
         await openAttempt(2);
         assert.equal(await detail.locator('audio').count(), 0, 'multitrack never becomes a first-track audio element');
-        await detail.getByRole('button', { name: 'Otevřít v mixéru: Původní nahrávka ze zkoušky', exact: true }).click();
+        await set(2).click();
         await page.waitForFunction(() => MultitrackApp.getState()?.id === '21' && MultitrackApp.getState()?.phase === 'ready');
         let state = await page.evaluate(() => MultitrackApp.getState());
         assert.equal(state.tracks.length, 2); assert.equal(state.source, 'offline'); assert(Math.abs(state.position - 7) < 0.1);
@@ -181,23 +191,22 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         await page.evaluate(async () => { document.querySelector('#mt-master-volume').value = 37; document.querySelector('#mt-master-volume').dispatchEvent(new Event('input')); await MultitrackApp.play(); });
         await page.locator('#mixer-back').click();
         assert.equal(await page.evaluate(() => MultitrackApp.getState().playing), false);
-        await openAttempt(1); await mediaReady('#history-detail audio');
-        await detail.locator('.history-detail-card').first().getByRole('button', { name: 'Přehrát', exact: true }).click();
-        await page.waitForFunction(() => !MultitrackApp.getState().playing && !document.querySelector('#history-detail audio').paused);
+        await openAttempt(1); await attempt.locator('.vz2-local-play').click(); await playing();
+        await page.waitForFunction(() => !MultitrackApp.getState().playing && !document.querySelector('#history-audio audio').paused);
         await page.evaluate(() => MultitrackApp.play());
-        await page.waitForFunction(() => MultitrackApp.getState().playing && [...document.querySelectorAll('#history-detail audio')].every(a => a.paused));
+        await page.waitForFunction(() => MultitrackApp.getState().playing && [...document.querySelectorAll('#history-audio audio')].every(a => a.paused));
         await closeDetail();
+        assert(await page.evaluate(() => MultitrackApp.getState().playing), 'closing the cell leaves Mixer playing');
         console.log('PASS exclusive playback: matrix audio pauses Mixer; every Mixer start pauses inline audio');
         await openAttempt(2);
-        await detail.getByRole('button', { name: 'Přejít na začátek úseku 00:07', exact: true }).click();
+        await set(2).click();
         assert.equal(await detail.isVisible(), false);
         assert.equal(await page.locator('#mt-master-volume').inputValue(), '37');
         assert.equal(await page.evaluate(() => MultitrackApp.getState().playing), false);
         await page.locator('#mixer-back').click();
         await openAttempt(3); assert.equal(await detail.locator('audio').count(), 0, 'even a one-track multitrack uses its explicit type');
-        await detail.locator('.history-detail-card summary').click();
         failMix = true;
-        await detail.getByRole('button', { name: 'Otevřít v mixéru: Výstřižek', exact: true }).click();
+        await set(3).click();
         await page.locator('#mt-notice').waitFor({state:'visible'});
         assert.equal(await page.evaluate(() => MultitrackApp.getState().id), '21');
         assert.equal(await page.locator('#mt-master-volume').inputValue(), '37');
@@ -211,13 +220,17 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
 
         await page.locator('#mixer-back').click(); blockAudio = false;
         await page.evaluate(async f => { const db = idbKeyval.createStore('zkusebna-vz2-cache', 'audio'); await idbKeyval.set(Vz2Downloads.key(f), new Blob(['incomplete']), db); }, file(1));
-        await openAttempt(1); await mediaReady('#history-detail audio');
-        assert.match(await detail.locator('audio').first().getAttribute('src'), /sample1\.wav$/);
-        assert.match(await detail.locator('audio').nth(1).getAttribute('src'), /^blob:/);
+        await openAttempt(1); await original(); await playing();
+        assert.match(await audio.getAttribute('src'), /sample1\.wav$/);
+        await attempt.locator('[aria-label="Akce nahrávky"]').click();
+        await attempt.getByText('Přehrát výstřižek').click(); await playing();
+        assert.match(await audio.getAttribute('src'), /^blob:/);
         await closeDetail();
         await page.evaluate(() => { window.originalGet = idbKeyval.get; idbKeyval.get = async () => { throw new DOMException('Storage unavailable', 'SecurityError'); }; });
-        await openAttempt(1); await mediaReady('#history-detail audio');
-        assert((await detail.locator('audio').evaluateAll(nodes => nodes.map(a => a.src))).every(url => !url.startsWith('blob:')));
+        await openAttempt(1); await attempt.locator('.vz2-local-play').click(); await playing();
+        assert.match(await audio.getAttribute('src'), /sample2\.wav$/);
+        await original(); await playing();
+        assert.match(await audio.getAttribute('src'), /sample1\.wav$/);
         await closeDetail(); await page.evaluate(() => { idbKeyval.get = originalGet; });
         console.log('PASS matrix fallback: incomplete local copy and inaccessible storage use the network');
 
@@ -225,7 +238,7 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         for (const width of [320, 390]) {
             await page.setViewportSize({ width, height: 844 });
             assert(await detail.evaluate(d => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && d.scrollWidth <= d.clientWidth + 1; }));
-            assert(await detail.locator('.history-open-mixer').isVisible());
+            assert(await set(2).isVisible());
         }
         await page.reload();
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));

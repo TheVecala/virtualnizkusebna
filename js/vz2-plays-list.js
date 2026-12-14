@@ -254,6 +254,8 @@
                 if (reason) line.append(node('div', '', reason));
                 panel.append(line);
             }
+            if (config.sourceChoice && item.range.start_ms != null)
+                panel.append(node('strong', '', 'Poznámky (' + detail.notes.length + ')'));
             if (detail.notes.length) {
                 const notes = node('ul');
                 for (const note of detail.notes) {
@@ -284,6 +286,7 @@
                 if (payload?.version !== 1 || payload.context !== context || payload.item?.id !== id || !payload.detail) {
                     throw new Error('Neplatný detail');
                 }
+                if (config.acceptDetail && !config.acceptDetail(data, payload)) throw new Error('Změněná položka');
                 details.set(id, { data: payload });
             } catch (error) {
                 if (details.get(id) !== entry || destroyed) return;
@@ -338,7 +341,9 @@
                 top.append(label);
             }
             copy.append(top);
-            if (!full) copy.append(node('small', 'vz2-plays-technical', tech));
+            const technical = node('small', 'vz2-plays-technical', tech);
+            if (!full) copy.append(technical);
+            config.describeRow?.(copy, item);
             main.append(dotHost, copy);
             const title = [item.song_title, item.rehearsal_title, item.label, item.technical.file_name].filter(Boolean).join(' · ');
             if (main.tagName === 'BUTTON') {
@@ -358,21 +363,55 @@
                 updateAdded();
             }
             line.append(main);
-            const preview = M.action(data, item, 'play');
-            let binding;
+            const preferred = M.action(data, item, 'play');
+            const original = config.sourceChoice && preferred?.rule.source === 'clip' && M.action(data, item, 'open_original');
+            let preview = preferred, binding, unwatch;
+            const sourceActions = [];
             if (local && preview) {
                 const play = button('Přehrát · ' + title, () => {}, 'vz2-plays-icon vz2-local-play', '▶');
                 line.prepend(play);
-                binding = local.bindRow(preview, row, play, title);
-                bindings.set(dot, binding);
+                const bind = payload => {
+                    binding?.remove();
+                    unwatch?.();
+                    preview = payload;
+                    binding = local.bindRow(payload, row, play, title);
+                    bindings.set(dot, binding);
+                    unwatch = watchFile(payload.file, dot);
+                    if (original) {
+                        technical.textContent = payload === original
+                            ? 'Originál · ' + M.technical({technical:{...payload.source, source:'original', file_name:payload.file.display_name}})
+                            : 'Výstřižek · ' + tech;
+                    }
+                };
+                const current = original && local.snapshot();
+                bind(current && current.id === item.id && current.source.name === 'open_original' ? original : preferred);
+                if (original) {
+                    const switchSource = payload => {
+                        bind(payload.name === 'open_original' ? original : preferred);
+                        local.play(preview).catch(error => config.onError?.(error.message));
+                    };
+                    sourceActions.push({name:'open_original', label:'Přehrát úsek originálu', onAction:switchSource},
+                        {name:'play', label:'Přehrát výstřižek', onAction:switchSource});
+                }
+                if (config.sourceChoice && (original || preferred.rule.source === 'original')) {
+                    sourceActions.push({name:'open_original', label:'Přejít na začátek úseku', onAction:() => {
+                        const payload = original || preferred;
+                        const state = local.snapshot();
+                        if (state?.id === item.id && state.source.sourceKey === 'original' && state.phase === 'playing') {
+                            local.seek(0);
+                        } else {
+                            if (preview !== payload) bind(payload);
+                            local.openAt(payload, payload.source.start_ms);
+                        }
+                    }});
+                }
                 const open = button('Otevřít v editoru', () => local.transfer(preview), 'vz2-plays-icon vz2-local-open', '↗');
                 line.append(open);
-            }
+            } else unwatch = watchFile(primary?.file?.url ? primary.file : preview?.file, dot);
             if (local) line.onclick = event => { if (event.target === line) toggle?.click(); };
-            const unwatch = watchFile(primary?.file?.url ? primary.file : preview?.file, dot);
 
             if ((!full || inspect) && item.has_detail && item.actions.detail?.allowed) {
-                toggle = button('Detail zahrání', () => {
+                toggle = button('Podrobnosti nahrávky', () => {
                     const open = !openDetails.has(item.id);
                     if (open) openDetails.add(item.id); else openDetails.delete(item.id);
                     panel.hidden = !open;
@@ -394,8 +433,8 @@
                 toggle.textContent = panel.hidden ? '⌄' : '⌃';
                 if (!panel.hidden) showDetail(item.id, panel);
             }
-            const menuActions = [...(config.menuActions || [])];
-            if (local && preview?.rule.source === 'clip') menuActions.unshift({
+            const menuActions = [...sourceActions, ...(config.menuActions || [])];
+            if (local && preferred?.rule.source === 'clip') menuActions.unshift({
                 name:'open_original', label:'Otevřít originál v editoru', onAction:p => local.transfer(p)
             });
             const actions = menuActions.map(spec => {
@@ -433,7 +472,7 @@
                 attr(trigger, 'aria-controls', pop.id);
                 line.append(trigger, pop);
             }
-            return { row, panel, unwatch, binding, updateAdded };
+            return { row, panel, unwatch:() => unwatch(), get binding() { return binding; }, updateAdded };
         }
 
         function orderChildren(parent, children) {
@@ -543,7 +582,7 @@
             if (destroyed) return;
             if (payload?.version !== 1 || payload.context !== context || !payload.items || !payload.files
                 || !Array.isArray(payload.groups?.song) || !Array.isArray(payload.groups?.rehearsal)
-                || !Array.isArray(payload.songs)) throw new TypeError('Neplatný seznam zahrání');
+                || !Array.isArray(payload.songs)) throw new TypeError('Neplatný seznam nahrávek');
             listRequest?.abort();
             listRequest = null;
             delete notice.dataset.loading;
@@ -592,7 +631,7 @@
             const next = { ...options, ...changes };
             delete next.data;
             const nextContext = next.context || 'recordings';
-            if (!Object.prototype.hasOwnProperty.call(M.contexts, nextContext)) throw new TypeError('Neplatný kontext zahrání');
+            if (!Object.prototype.hasOwnProperty.call(M.contexts, nextContext)) throw new TypeError('Neplatný kontext nahrávky');
             const changedContext = nextContext !== context;
             const changedLoader = previous && (next.loadList !== previous.loadList
                 || (next.endpoint ?? 'php/ajax/vz2_plays.php') !== previous.endpoint);

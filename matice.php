@@ -17,7 +17,7 @@ catch (Vz2Error $e) {
     exit;
 }
 $matrixStandalone = true;
-$config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONMENT.':'];
+$config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONMENT.':'];
 ?>
 <!doctype html>
 <html lang="cs" data-theme="<?=site_theme()?>">
@@ -31,7 +31,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <link rel="stylesheet" href="css/<?=$name?>.css?v=<?=filemtime(__DIR__.'/css/'.$name.'.css')?>">
 <?php endforeach; ?>
 <script>window.VZ2=<?=json_encode($config, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_APOS)?>;</script>
-<?php foreach (['vz2-playback','vz2-cache','vz2-downloads','vz2-song-colors','vz2-plays-model','vz2-plays-list','vz2-playlist-queue','vz2-play-preview','vz2-matrix-page','vz2-history'] as $name): ?>
+<?php foreach (['vz2-playback','vz2-cache','vz2-downloads','vz2-song-colors','vz2-plays-model','vz2-timestamp-model','vz2-plays-list','vz2-play-preview','vz2-play-source','vz2-local-player','vz2-matrix-cell','vz2-matrix-page','vz2-history'] as $name): ?>
 <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
 <?php endforeach; ?>
 </head>
@@ -41,7 +41,6 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
     <?php $standalonePage = 'matice.php'; require __DIR__.'/php/inc/vz2_page_menu.php'; ?>
 </header>
 <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-<symbol id="matrix-icon-mixer" viewBox="0 0 24 24"><path d="M5 4v7m0 4v5m7-16v3m0 4v9m7-16v11m0 4v1M2 11h6m1-4h6m1 8h6"/></symbol>
 <?php require __DIR__.'/php/inc/vz2_history_icons.php'; ?>
 </defs></svg>
 <main class="matrix-main">

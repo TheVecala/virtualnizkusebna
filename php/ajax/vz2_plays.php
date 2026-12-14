@@ -20,7 +20,7 @@ try {
     }
     $context = $_GET['context'] ?? 'recordings';
     if (!in_array($context, ['recordings', 'playlists', 'segments', 'matrix'], true)) {
-        throw new Vz2Error('Neplatný kontext zahrání.');
+        throw new Vz2Error('Neplatný kontext nahrávky.');
     }
     $identity = null;
     if (isset($_GET['id'])) {
@@ -39,5 +39,5 @@ try {
 } catch (Throwable $e) {
     error_log('VZ2 plays failed: '.get_class($e).' '.$e->getMessage());
     http_response_code(500);
-    echo '{"ok":false,"error":"Zahrání se nepodařilo načíst."}';
+    echo '{"ok":false,"error":"Nahrávky se nepodařilo načíst."}';
 }

@@ -6,7 +6,8 @@
     const version = s => JSON.stringify([s.cachePrefix, s.userId, s.source.recording_id,
         s.file.id, s.file.sha256, s.file.byte_size]);
     const key = s => JSON.stringify([s.context, s.id, s.name, s.sourceKey, version(s),
-        s.source.start_ms, s.source.end_ms]);
+        s.source.start_ms, s.source.end_ms,
+        s.context === 'matrix' && [s.song_id, s.rehearsal_id, s.range.start_ms, s.range.end_ms, s.originalId, s.clipId]]);
     const invalid = () => Error('Neplatný zdroj nebo časový rozsah nahrávky.');
     let revoked = false;
     document.addEventListener('vz2:session-revoked', () => { revoked = true; });
@@ -33,20 +34,27 @@
             file.id !== source.file_id || !source.recording_id || !file.id || !(file.byte_size > 0) ||
             !['original','clip','recording'].includes(rule.source) ||
             name === 'open_original' && rule.source !== 'original') throw invalid();
+        if (context === 'matrix' && (!item.song_id || !item.rehearsal_id || id !== 'play:' + item.play_id
+            || item.range?.completeness === 'open' || item.range?.start_ms != null && item.range.end_ms == null)) throw invalid();
         const s = Object.freeze({ context, id, name, play_id:item.play_id, song_id:item.song_id,
             rehearsal_id:item.rehearsal_id, sourceKey:rule.source,
+            originalId:item.sources.original?.recording_id, clipId:item.sources.clip?.recording_id,
             source:Object.freeze({...source}), file:Object.freeze({...file}), range:Object.freeze({...item.range}),
             cachePrefix:root.VZ2.cachePrefix, userId:root.VZ2.userId });
         bounds(s);
         return s;
     }
+    // A denied cell entry also invalidates its alternate preview (clip or original).
+    const accessKey = s => s.context === 'matrix'
+        ? JSON.stringify([s.context, s.cachePrefix, s.userId, s.song_id, s.rehearsal_id, s.id])
+        : key(s);
     function invalidate(s) {
-        refused.add(key(s));
-        document.dispatchEvent(new CustomEvent('vz2:play-invalid', { detail:key(s) }));
+        refused.add(accessKey(s));
+        document.dispatchEvent(new CustomEvent('vz2:play-invalid', { detail:accessKey(s) }));
     }
     function verify(s) {
         checkSession(s);
-        if (s.cachePrefix !== root.VZ2.cachePrefix || refused.has(key(s)))
+        if (s.cachePrefix !== root.VZ2.cachePrefix || refused.has(accessKey(s)))
             throw Error('Audio už není dostupné. Obnovte seznam nahrávek.');
     }
     async function resolve(s, signal, { offline = true } = {}) {
@@ -90,7 +98,7 @@
             throw Error('Zdroj nebo hranice se změnily. Obnovte seznam nahrávek.');
         }
         root.Vz2Downloads.allow(fresh.file);
-        refused.delete(key(s));
+        refused.delete(accessKey(s));
         return fresh;
     }
     async function acquire(s, signal) {
@@ -125,5 +133,5 @@
         }
         return { exact:false, position_ms:bounds(to).start, reason:'unknown' };
     }
-    root.Vz2PlaySource = { snapshot, version, key, bounds, convert, resolve, acquire, invalidate, verify, checkSession };
+    root.Vz2PlaySource = { snapshot, version, key, accessKey, bounds, convert, resolve, acquire, invalidate, verify, checkSession };
 })(window);

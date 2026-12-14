@@ -252,7 +252,7 @@
         const visible = others.filter(play => [play.rehearsal_title, attemptLabel(play), play.label, play.file_name]
             .join(' ').toLocaleLowerCase('cs').includes(query));
         $('no-candidates').hidden = visible.length > 0;
-        $('no-candidates').textContent = others.length ? 'Hledání neodpovídá žádné zahrání.' : 'Všechna zahrání už jsou ve výběru.';
+        $('no-candidates').textContent = others.length ? 'Hledání neodpovídá žádná nahrávka.' : 'Všechny nahrávky už jsou ve výběru.';
         candidates.append(...visible.map(play => row(play, null, 'candidates', true)));
     }
 

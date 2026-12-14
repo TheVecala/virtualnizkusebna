@@ -36,7 +36,7 @@
         const settings = $('segments-settings-pane');
         const pickerTab = $('segments-tab-recordings');
         const settingsTab = $('segments-tab-settings');
-        if (sourceHost) pickerTab.textContent = 'Výběr zahrání';
+        if (sourceHost) pickerTab.textContent = 'Výběr nahrávek';
         settings.append($('segments-toolbar'), $('segments-display-options'));
         for (const [tab, pane] of [[pickerTab, picker], [settingsTab, settings]]) {
             pane.setAttribute('role', 'tabpanel');

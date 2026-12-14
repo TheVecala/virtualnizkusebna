@@ -571,7 +571,7 @@
                 const fallback = from && !converted.exact;
                 const range = checked.sourceKey === 'recording' ? null : {start:b.start, end:b.open ? null : b.end};
                 return { range, position_ms:!from && !range ? null : Math.min(b.end, converted.position_ms),
-                    warning:fallback ? 'Přesnou pozici nelze převést. Otevírám na začátku zahrání.' : '' };
+                    warning:fallback ? 'Přesnou pozici nelze převést. Otevírám na začátku úseku.' : '' };
             }
         }).catch(e => {
             if (valid()) message(e.message, true);
