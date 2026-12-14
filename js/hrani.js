@@ -310,7 +310,7 @@
       if (button.dataset.songView === songView) return;
       songView = button.dataset.songView;
       document.querySelectorAll('[data-song-view]').forEach(control => control.setAttribute('aria-pressed', String(control === button)));
-      $('recordings').querySelectorAll('audio').forEach(audio => audio.pause());
+      $('recordings').querySelectorAll('audio').forEach(audio => window.Vz2Playback.pause(audio));
       updateSongView();
     });
   });
@@ -370,7 +370,7 @@
   }
   $('retry').addEventListener('click', () => { if (currentId) openSong(currentId); });
   window.addEventListener('hashchange', route);
-  window.addEventListener('pagehide', () => recordingPlayers.forEach(player => player.audio.pause()));
+  window.addEventListener('pagehide', () => recordingPlayers.forEach(player => window.Vz2Playback.pause(player.audio)));
   if (document.fullscreenEnabled) {
     $('fullscreen').hidden = false;
     $('fullscreen').addEventListener('click', async () => {

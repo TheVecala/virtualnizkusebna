@@ -30,6 +30,7 @@ $config = ['csrf'=>auth_csrf_token(),'write'=>defined('VZ2_WRITES_ENABLED') && V
 <link rel="stylesheet" href="css/vz2-segments.css?v=<?=filemtime(__DIR__.'/css/vz2-segments.css')?>">
 <link rel="stylesheet" href="css/vz2-plays-list.css?v=<?=filemtime(__DIR__.'/css/vz2-plays-list.css')?>">
 <script>window.VZ2=<?=json_encode($config,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?>;</script>
+<script defer src="js/vz2-playback.js?v=<?=filemtime(__DIR__.'/js/vz2-playback.js')?>"></script>
 <script defer src="js/vz2-cache.js?v=<?=filemtime(__DIR__.'/js/vz2-cache.js')?>"></script>
 <script defer src="js/vz2-downloads.js?v=<?=filemtime(__DIR__.'/js/vz2-downloads.js')?>"></script>
 <script defer src="js/vz2-song-colors.js?v=<?=filemtime(__DIR__.'/js/vz2-song-colors.js')?>"></script><script defer src="js/vz2-timestamp-model.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-model.js')?>"></script><script src="js/vz2-segments-model.js?v=<?=filemtime(__DIR__.'/js/vz2-segments-model.js')?>" defer></script>

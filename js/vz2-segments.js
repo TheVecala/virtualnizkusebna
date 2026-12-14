@@ -117,7 +117,7 @@
         if (window.Vz2TimestampPlayback.state()?.adapter === adapter) window.Vz2TimestampPlayback.stop();
     }
     function stop() {
-        stopRange(); ++playSerial; playRequest?.abort(); audio.pause();
+        stopRange(); ++playSerial; playRequest?.abort(); window.Vz2Playback.pause(audio);
         cancelAnimationFrame(animation); animation = null;
     }
     function releaseAudio() {
@@ -411,29 +411,41 @@
     }
     async function play() {
         if (!selection || !selectedFile()?.url) return;
-        if (!audio.paused) { stop(); return; }
+        const transport = window.Vz2Playback.forMedia(audio);
+        if (transport.current()) { stop(); return; }
+        const ticket = transport.request();
+        if (!ticket) return;
         const token = ++playSerial, value = selection, file = selectedFile();
+        $('segments-play').textContent = '❚❚ Pozastavit';
+        ticket.signal.addEventListener('abort', () => {
+            if (!transport.current()) $('segments-play').textContent = playLabel();
+        }, { once:true });
         try {
             await validateSelected(file);
-            if (token !== playSerial) return;
+            if (token !== playSerial || !ticket.current()) return;
             audio.preload = 'auto';
             await prepareAudio(file, token);
-            if (token !== playSerial) return;
+            if (token !== playSerial || !ticket.current()) return;
             if (value.wholePlayback) {
                 if (audio.readyState > 0 && value.time_ms != null && audio.currentTime === 0) audio.currentTime = value.time_ms / 1000;
-                await audio.play();
+                await window.Vz2Playback.startMedia(audio, ticket);
             } else {
                 await window.Vz2TimestampPlayback.play(adapter, { ...value.segment, recording_id: value.recording_id }, {
-                    repeat: $('segments-loop').checked, onError: text => { $('segments-audio-status').textContent = text; }
+                    ticket, repeat: $('segments-loop').checked, onError: text => { $('segments-audio-status').textContent = text; }
                 });
-                if (token !== playSerial) { if (audio.paused) stopRange(); return; }
+                if (token !== playSerial || !ticket.current()) return;
                 if (value.time_ms != null) audio.currentTime = value.time_ms / 1000;
             }
-            if (token !== playSerial) return;
+            if (token !== playSerial || !ticket.current()) return;
             $('segments-audio-status').textContent = value.wholePlayback || value.segment.end_ms === null
                 ? 'Přehrávání od vybrané značky.' : 'Přehrávání vybraného úseku.';
             $('segments-audio-status').textContent += audioSource?.local ? ' Ze zařízení.' : ' Ze sítě.';
-        } catch (e) { if (token === playSerial) $('segments-audio-status').textContent = 'Audio nelze přehrát. ' + e.message; }
+        } catch (e) {
+            if (token === playSerial && ticket.current()) {
+                transport.pause();
+                $('segments-audio-status').textContent = 'Audio nelze přehrát. ' + e.message;
+            }
+        }
     }
     audio.addEventListener('play', () => { $('segments-play').textContent = '❚❚ Pozastavit'; cancelAnimationFrame(animation); animation = requestAnimationFrame(tick); });
     const playLabel = () => selection?.wholePlayback ? '▶ Přehrát od značky' : '▶ Přehrát úsek';
@@ -565,7 +577,7 @@
         source: () => audioSource ? audioSource.local ? 'offline' : 'web' : expectedSource,
         canPlay: () => !!loadedAudio,
         isLoading: () => audio.readyState === 0 || audio.seeking,
-        pause: () => audio.pause(),
+        pause: () => window.Vz2Playback.pause(audio),
         isPlaying: () => !audio.paused && !audio.ended,
         durationMs: () => Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : selection?.recording.duration_ms,
         get file() { return selectedFile(); },
@@ -574,8 +586,11 @@
             await validateSelected(file);
             if (token === playSerial) await prepareAudio(file, token);
         },
-        play: () => audio.play(),
-        playRange: async start => { audio.currentTime = start / 1000; await audio.play(); },
+        play: () => window.Vz2Playback.play(audio),
+        playRange: async (start, end, ticket) => {
+            audio.currentTime = start / 1000;
+            await (ticket ? window.Vz2Playback.startMedia(audio, ticket) : window.Vz2Playback.play(audio));
+        },
         currentTimeMs: () => Math.round(audio.currentTime * 1000),
         seek: ms => { audio.currentTime = ms / 1000; }
     };

@@ -46,7 +46,7 @@
         ++audioSerial;
         const previous = single;
         single = null;
-        audio.pause(); audio.removeAttribute('src'); audio.load();
+        window.Vz2Playback.release(audio); audio.removeAttribute('src'); audio.load();
         previous?.abort.abort(); previous?.audioSource?.release();
     }
     async function openSingle(recording, seconds = 0, recovering = false) {
@@ -86,7 +86,7 @@
         current.phase = 'loading'; current.recovering = true;
         setStatus('Znovu načítám nahrávku…'); tick();
         audio.src = current.audioSource.url; audio.load();
-        if (requestPlay) audio.play().catch(() => {
+        if (requestPlay) window.Vz2Playback.play(audio).catch(() => {
             if (single === current && current.phase !== 'error') setStatus('Nahrávka se načítá. Po načtení stiskni Play.');
         });
     }
@@ -103,8 +103,6 @@
         setStatus('Audio nelze načíst. Stiskni Play pro další pokus.', true); tick();
     });
     onAudio('play', () => {
-        document.querySelectorAll('audio').forEach(other => { if (other !== audio) other.pause(); });
-        window.MultitrackApp?.pause();
         if (single) single.autoRetried = false;
     });
     function syncSingle() {
@@ -126,7 +124,6 @@
         } else if (single && routeRecording?.kind === 'multitrack') releaseSingle();
     }
     function seek(seconds) {
-        window.Vz2TimestampPlayback.stop();
         if (!single) return window.Vz2Player.seek(seconds);
         const duration = Number.isFinite(audio.duration) ? audio.duration : Number(single.file.duration_ms || 0) / 1000;
         const position = Math.max(0, Math.min(duration || 0, Number(seconds) || 0));
@@ -137,13 +134,13 @@
     async function play() {
         window.Vz2TimestampPlayback.stop();
         if (single) {
-            if (single.phase === 'ready') { await audio.play(); setStatus(''); }
+            if (single.phase === 'ready') { await window.Vz2Playback.play(audio); setStatus(''); }
             else if (single.phase === 'error') { single.autoRetried = true; retrySingle(single, true); }
         }
         else await window.Vz2Player.play();
         tick();
     }
-    function pause() { if (single) audio.pause(); else window.Vz2Player.pause(); tick(); }
+    function pause() { if (single) window.Vz2Playback.pause(audio); else window.Vz2Player.pause(); tick(); }
     function setStatus(value, error = false) {
         $('car-status').textContent = value;
         $('car-status').classList.toggle('is-error', error);
@@ -323,9 +320,6 @@
         if (!mobile.matches) return;
         if (mode.hidden) {
             previousFocus = document.activeElement;
-            window.Vz2TimestampPlayback.stop();
-            document.querySelectorAll('audio').forEach(other => other.pause());
-            window.Vz2Player.pause();
         }
         mode.hidden = false; document.body.classList.add('car-mode-open');
         if (manual) window.Vz2App?.setCarRoute(true, window.Vz2Player.getState());

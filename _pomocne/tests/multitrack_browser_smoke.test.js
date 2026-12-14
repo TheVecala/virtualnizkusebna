@@ -184,6 +184,7 @@ const audio = {
         await page.addStyleTag({ content: fs.readFileSync(path.resolve(__dirname, '..', '..', 'css', 'themes.css'), 'utf8')
             + fs.readFileSync(path.resolve(__dirname, '..', '..', 'css', 'multitrack.css'), 'utf8') });
         await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+        await page.addScriptTag({ path: path.resolve(__dirname, '..', '..', 'js', 'vz2-playback.js') });
         await page.addScriptTag({ path: path.resolve(__dirname, '..', '..', 'js', 'multitrack.js') });
         await page.evaluate(async () => { await window.MultitrackApp.refreshList(); window.MultitrackApp.load('set-a'); });
         await page.waitForFunction(() => window.MultitrackApp.getState()?.phase === 'ready');
@@ -197,13 +198,30 @@ const audio = {
         assert.match(await page.locator('#mt-notice').textContent(), /délky stop nejsou stejné/i);
         assert.equal(maximumConcurrentAudioRequests, 1, 'Síťové stahování stop musí být sekvenční.');
 
+        assert.equal(await page.evaluate(async () => {
+            const pending = MultitrackApp.play();
+            MultitrackApp.pause();
+            await pending;
+            return !MultitrackApp.getState().playing && !window.__starts.length;
+        }), true, 'Pause before AudioContext.resume resolves prevents all scheduled starts');
         await page.click('#mt-play');
         await page.waitForFunction(() => window.MultitrackApp.getState()?.playing === true);
         let starts = await page.evaluate(() => window.__starts.slice());
         assert.equal(starts.length, 2);
         assert.equal(starts[0].when, starts[1].when);
         assert.equal(starts[0].offset, starts[1].offset);
-        await page.click('#mt-play');
+        assert.equal(await page.evaluate(async () => {
+            const seek = document.getElementById('mt-seek');
+            seek.dispatchEvent(new Event('pointerdown'));
+            const next = Vz2Playback.register('other', { start() {}, pause() {} });
+            await next.play();
+            seek.dispatchEvent(new Event('change'));
+            await Promise.resolve();
+            const stopped = !MultitrackApp.getState().playing && window.__starts.length === 2 &&
+                window.__sources.every(source => source.stopped) && !!next.current();
+            next.dispose();
+            return stopped;
+        }), true, 'Releasing a scrub after another Play cannot restart any track');
 
         await page.$eval('#mt-seek', input => {
             input.value = '0.5';

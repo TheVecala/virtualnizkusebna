@@ -72,7 +72,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
     async function start(selector, playing = true) {
         await page.locator(selector).evaluate(audio => { audio.preload = 'auto'; audio.load(); });
         await page.waitForFunction(s => document.querySelector(s)?.readyState >= 2, selector);
-        await page.locator(selector).evaluate(async (audio, play) => { audio.currentTime = 12; audio.volume = 0.35; audio.muted = true; audio.loop = true; audio.playbackRate = 1.25; if (play) await audio.play(); }, playing);
+        await page.locator(selector).evaluate(async (audio, play) => { audio.currentTime = 12; audio.volume = 0.35; audio.muted = true; audio.loop = true; audio.playbackRate = 1.25; if (play) await Vz2Playback.play(audio); }, playing);
     }
     async function saved(selector, playing) {
         await page.waitForFunction(({ s, play }) => { const a = document.querySelector(s); return a?.currentSrc.startsWith('blob:') && a.readyState >= 2 && !a.dataset.sourceSwitching && a.paused === !play; }, { s: selector, play: playing });
@@ -204,7 +204,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.evaluate(() => { window.pendingPeaks = Vz2Player.openLooper(peakRecording, peakRecording.files[0]); });
         await peakStarted;
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready', null, { timeout: 2000 });
-        await page.locator('#looper-audio').evaluate(async audio => { audio.currentTime = 7; await audio.play(); });
+        await page.locator('#looper-audio').evaluate(async audio => { audio.currentTime = 7; await Vz2Playback.play(audio); });
         await page.evaluate(() => pendingPeaks);
         await waitForPeaks(recordings[0].files[0]);
         releasePeaks(); await page.unroute('**/vz2_peaks.php?*');
@@ -234,7 +234,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         assert.equal(audioRequests, requests, 'Seeking the saved file does not request server audio');
         await context.setOffline(false);
         await reconnect(single(1), 'ok');
-        await page.locator(single(1)).evaluate(a => a.pause());
+        await page.locator(single(1)).evaluate(a => Vz2Playback.pause(a));
         await start(single(2), false);
         await page.locator('#recording-2 [aria-label="Podržet v zařízení"]').evaluate(b => b.click());
         await saved(single(2), false);
@@ -428,7 +428,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         assert.match(await page.locator('[data-chapter-id="t1"]').textContent(), /Skladba A/);
         assert.match(await page.locator('[data-chapter-id="t3"]').textContent(), /bez konce/);
         for (const [time, ids] of [[2, ['t1']], [3.5, ['t1', 't4']], [4, ['t4']], [5.5, []], [6, ['t2']], [9, []], [12, []]]) {
-            await page.locator('#car-audio').evaluate((a, time) => { a.pause(); a.currentTime = time; }, time);
+            await page.locator('#car-audio').evaluate((a, time) => { Vz2Playback.pause(a); a.currentTime = time; }, time);
             await page.waitForFunction(ids => JSON.stringify([...document.querySelectorAll('.car-chapter.is-current')].map(b => b.dataset.chapterId)) === JSON.stringify(ids), ids);
         }
         await page.locator('[data-chapter-id="t2"]').click();

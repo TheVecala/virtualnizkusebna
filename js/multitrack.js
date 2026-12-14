@@ -641,7 +641,14 @@
         });
     }
 
+    // One owner for the entire graph, including scheduled starts and scrubbing.
+    var playback = null;
+    function transport() {
+        if (!playback) playback = window.Vz2Playback.register('mixer', { pause: stopTransport });
+        return playback;
+    }
     function cleanupCurrentSet() {
+        if (playback) { playback.dispose(); playback = null; }
         loadSerial += 1;
         offlineSerial += 1;
         if (loadAbortController) {
@@ -957,6 +964,7 @@
     function failSet(set, message) {
         if (set !== currentSet) return;
         set.phase = 'error';
+        playback?.pause('error');
         stopAllSources(set);
         setTransportEnabled(false);
         setLoadState('error');
@@ -1133,6 +1141,7 @@
                 set.playing = false;
                 updatePlaybackUi(false);
                 animationFrame = null;
+                playback?.finish(playback.current(), 'ended');
                 return;
             }
             animationFrame = window.requestAnimationFrame(tick);
@@ -1168,26 +1177,31 @@
         return when;
     }
 
-    function playTransport() {
+    function playTransport(ticket) {
         var set = currentSet;
         if (!set || set.phase !== 'ready' || set.playing || !set.activeTracks.length) return Promise.resolve();
+        var owner = transport();
+        ticket = ticket || owner.request();
+        if (!ticket || owner.current() !== ticket) return Promise.resolve();
         var context;
         try {
             context = getAudioContext();
         } catch (error) {
+            owner.finish(ticket);
             showNotice(errorMessage(error), 'error');
             return Promise.reject(error);
         }
         if (set.offset >= set.duration) set.offset = set.preview ? set.preview.start : 0;
         var intendedSet = set;
         return context.resume().then(function() {
-            if (intendedSet !== currentSet || intendedSet.phase !== 'ready' || intendedSet.playing) return;
+            if (!ticket.current() || intendedSet !== currentSet || intendedSet.phase !== 'ready' || intendedSet.playing) return;
             stopAllSources(intendedSet);
             var when;
             try {
                 when = createAndScheduleSources(intendedSet, intendedSet.offset);
             } catch (error) {
                 stopAllSources(intendedSet);
+                owner.finish(ticket);
                 showNotice('Přehrávání se nepodařilo spustit: ' + errorMessage(error), 'error');
                 return;
             }
@@ -1195,15 +1209,23 @@
             intendedSet.startedAt = when;
             intendedSet.playing = true;
             if (typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('multitrack:play'));
+            if (!ticket.current()) return;
             updatePlaybackUi(true);
             renderClock(intendedSet, intendedSet.offset);
             animateClock();
         }).catch(function(error) {
+            if (!ticket.current()) return;
+            owner.finish(ticket);
             showNotice('AudioContext se nepodařilo aktivovat: ' + errorMessage(error), 'error');
         });
     }
 
     function pauseTransport() {
+        playback?.pause();
+    }
+
+    function stopTransport() {
+        resumeAfterScrub = false;
         var set = currentSet;
         if (!set || !set.playing) return;
         set.offset = currentPosition(set);
@@ -1227,7 +1249,8 @@
         set.offset = target;
         updatePlaybackUi(false);
         renderClock(set, target);
-        if (wasPlaying && resumeIfPlaying !== false && target < set.duration) playTransport();
+        if (wasPlaying && resumeIfPlaying !== false && target < set.duration && playback?.current()) playTransport(playback.current());
+        else if (wasPlaying) playback.finish(playback.current());
     }
 
     function seekBy(seconds) {
@@ -1250,8 +1273,8 @@
 
     function togglePlayback() {
         if (!currentSet || currentSet.phase !== 'ready') return;
-        if (currentSet.playing) pauseTransport();
-        else playTransport();
+        if (currentSet.playing || playback?.current()) pauseTransport();
+        else return playTransport();
     }
 
     function manifestMatchesSet(manifest, set) {
@@ -1502,8 +1525,9 @@
 
     function beginScrub() {
         if (scrubbing || !currentSet || currentSet.phase !== 'ready') return;
-        resumeAfterScrub = currentSet.playing;
-        if (currentSet.playing) pauseTransport();
+        var ticket = playback?.current();
+        if (currentSet.playing) stopTransport();
+        resumeAfterScrub = ticket;
         scrubbing = true;
     }
 
@@ -1521,7 +1545,10 @@
         scrubbing = false;
         resumeAfterScrub = false;
         seekTo(target, false);
-        if (shouldResume && target < currentSet.duration) playTransport();
+        if (shouldResume && shouldResume.current()) {
+            if (target < currentSet.duration) playTransport(shouldResume);
+            else playback.finish(shouldResume);
+        }
     }
 
     function cacheDom() {
@@ -1552,7 +1579,7 @@
     }
 
     function bindEvents() {
-        function stopTimestampLoop() { window.Vz2Timestamps?.stopLoop(); }
+        function stopTimestampLoop() { if (playback?.current()) window.Vz2Timestamps?.stopLoop(); }
         if (dom.mixerToggle) dom.mixerToggle.addEventListener('click', function() {
             var open = dom.mixer.hidden;
             dom.mixer.hidden = !open;
@@ -1580,7 +1607,7 @@
         }
         if (dom.offline) dom.offline.addEventListener('click', requestOfflineChange);
         if (dom.loadingCancel) dom.loadingCancel.addEventListener('click', cancelTrackLoading);
-        window.addEventListener('pagehide', cleanupCurrentSet);
+        window.addEventListener('pagehide', function(event) { if (!event.persisted) cleanupCurrentSet(); });
     }
 
     function initialise() {
@@ -1606,7 +1633,16 @@
             return true;
         },
         pause: pauseTransport,
-        play: playTransport,
+        play: function() { return playTransport(); },
+        toggle: togglePlayback,
+        reservePreview: function() { return transport().request(); },
+        continuePreview: function(ticket) { if (ticket?.current()) return playTransport(ticket); },
+        playFrom: function(seconds, ticket) {
+            if (ticket && playback?.current() !== ticket) return;
+            stopTransport();
+            seekTo(seconds, false);
+            return playTransport(ticket);
+        },
         seek: function(seconds) { seekTo(seconds, true); },
         destroy: cleanupCurrentSet,
         restoreSettings: function(snapshot) {

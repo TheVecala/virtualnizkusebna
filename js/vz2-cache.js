@@ -34,6 +34,7 @@
             const url = URL.createObjectURL(blob);
             const restore = audio.readyState >= 1;
             const position = audio.currentTime, playing = !audio.paused && !audio.ended;
+            const ticket = window.Vz2Playback?.forMedia(audio).current();
             const rate = audio.playbackRate, preload = audio.preload;
             const live = () => audio.isConnected && audio.getAttribute('src') === url;
             const cleanup = () => {
@@ -48,7 +49,13 @@
                 if (!live()) return;
                 if (restore) audio.currentTime = Math.max(0, Math.min(position, Number.isFinite(audio.duration) ? audio.duration : position));
                 audio.playbackRate = rate;
-                if (playing) audio.play().catch(() => { if (live()) onError('Soubor je uložený. Pro pokračování stiskněte Přehrát.'); });
+                if (playing && ticket?.current()) {
+                    window.Vz2Playback.startMedia(audio, ticket).catch(() => {
+                        if (!live() || !ticket.current()) return;
+                        window.Vz2Playback.pause(audio);
+                        onError('Soubor je uložený. Pro pokračování stiskněte Přehrát.');
+                    });
+                }
             };
             audio.addEventListener('loadedmetadata', ready);
             audio.addEventListener('error', failed);

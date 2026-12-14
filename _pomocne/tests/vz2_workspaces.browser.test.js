@@ -2173,7 +2173,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await rehearsalInterval.locator('.vz2-audio-play-pause').click();
         await rehearsalInterval.locator('audio').evaluate(audio => { audio.currentTime = 11; });
         await page.waitForFunction(() => document.querySelector('.linked-recordings audio').currentTime <= 10);
-        await rehearsalInterval.locator('audio').evaluate(async audio => { audio.currentTime = 9.8; await audio.play(); });
+        await rehearsalInterval.locator('audio').evaluate(async audio => { audio.currentTime = 9.8; await Vz2Playback.play(audio); });
         await page.waitForFunction(() => {
             const audio = document.querySelector('.linked-recordings audio');
             return audio.paused && audio.currentTime >= 9.95 && audio.currentTime <= 10;

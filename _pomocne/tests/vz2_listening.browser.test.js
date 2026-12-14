@@ -151,6 +151,12 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         assert.equal(state.tracks.length, 2); assert.equal(state.source, 'offline'); assert(Math.abs(state.position - 7) < 0.1);
         assert.equal(await detail.isVisible(), false);
         assert.equal(await page.locator('#history-list').isVisible(), false);
+        assert.equal(await page.evaluate(async () => {
+            const pending = MultitrackApp.play();
+            MultitrackApp.pause();
+            await pending;
+            return !MultitrackApp.getState().playing && !Vz2Playback.current();
+        }), true, 'Immediate pause cancels a real Web Audio start');
         await page.evaluate(async () => { document.querySelector('#mt-master-volume').value = 37; document.querySelector('#mt-master-volume').dispatchEvent(new Event('input')); await MultitrackApp.play(); });
         await openAttempt(1); await mediaReady('#history-detail audio');
         await detail.locator('.history-detail-card').first().getByRole('button', { name: 'Přehrát', exact: true }).click();

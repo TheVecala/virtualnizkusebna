@@ -57,7 +57,7 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
 
         assert.equal(await page.evaluate(() => window.MultitrackApp.getState()), null);
         const audio = card(ids[0]).locator('audio');
-        await audio.evaluate(async a => { if (a.readyState < 1) await new Promise(r => a.addEventListener('loadedmetadata', r, { once: true })); a.currentTime = 2; await a.play(); });
+        await audio.evaluate(async a => { if (a.readyState < 1) await new Promise(r => a.addEventListener('loadedmetadata', r, { once: true })); a.currentTime = 2; await Vz2Playback.play(a); });
         assert.equal(await audio.evaluate(a => a.paused), false);
         await audio.evaluate(a => a.pause());
         const position = await audio.evaluate(a => a.currentTime);

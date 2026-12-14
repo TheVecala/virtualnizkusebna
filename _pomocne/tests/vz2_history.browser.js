@@ -69,7 +69,7 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
             window.songPanelBeforeHistory = document.getElementById('content-area');
         }, source);
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
-        await page.locator('#looper-audio').evaluate(async audio => { audio.muted = true; audio.loop = true; await audio.play(); });
+        await page.locator('#looper-audio').evaluate(async audio => { audio.muted = true; audio.loop = true; await Vz2Playback.play(audio); });
         await openHistory();
         await page.locator('#history-sidebar-slot').getByRole('button', { name: 'Nezařazené', exact: true }).click();
         await unassigned.waitFor();

@@ -28,17 +28,7 @@
     }
     function changeIcon(svg, name) { svg.innerHTML = iconPaths[name]; }
 
-    function pauseOtherAudio(current) {
-        document.querySelectorAll('audio').forEach(audio => { if (audio !== current) audio.pause(); });
-    }
-    // Capture native media events too, including Looper and car-mode playback.
-    document.addEventListener('play', event => {
-        if (!(event.target instanceof HTMLAudioElement)) return;
-        pauseOtherAudio(event.target);
-        window.MultitrackApp?.pause();
-    }, true);
-    document.addEventListener('multitrack:play', () => pauseOtherAudio());
-
+    const playback = window.Vz2Playback;
     function clock(seconds) {
         if (!Number.isFinite(seconds) || seconds < 0) seconds = 0;
         const total = Math.floor(seconds);
@@ -167,37 +157,37 @@
             mute.setAttribute('aria-pressed', String(audio.muted));
             if (loop) loop.setAttribute('aria-pressed', String(audio.loop));
         }
+        const playbackHandle = playback.forMedia(audio);
         async function startPlayback() {
             try {
-                if (options.prepare && (!await options.prepare() || !audio.isConnected || !audio.hasAttribute('src'))) return;
-                if (start && (audio.currentTime < start || audio.currentTime >= start + length() - 0.05)) audio.currentTime = start;
-                await audio.play();
-            }
-            catch (_) { if (audio.paused) setOpen(false); }
+                await playbackHandle.play(async ticket => {
+                    if (options.prepare && (!await options.prepare() || !ticket.current() || !audio.isConnected || !audio.hasAttribute('src'))) return false;
+                    if (start && (audio.currentTime < start || audio.currentTime >= start + length() - 0.05)) audio.currentTime = start;
+                });
+            } catch (_) { if (audio.paused) setOpen(false); }
         }
         trigger.addEventListener('click', () => {
-            window.Vz2Timestamps?.stopLoop();
-            if (actionRow) { const open = root.hidden; audio.pause(); setOpen(open); return; }
+            if (actionRow) { const open = root.hidden; playbackHandle.pause(); setOpen(open); return; }
             setOpen(true);
-            if (!audio.paused) { audio.pause(); return; }
+            if (playbackHandle.current()) { playbackHandle.pause(); return; }
             startPlayback();
         });
-        playPause.addEventListener('click', () => { window.Vz2Timestamps?.stopLoop(); if (audio.paused) startPlayback(); else audio.pause(); });
-        seek.addEventListener('input', () => { window.Vz2Timestamps?.stopLoop(); audio.currentTime = start + Number(seek.value); current.textContent = clock(Number(seek.value)); });
+        playPause.addEventListener('click', () => { if (playbackHandle.current()) playbackHandle.pause(); else startPlayback(); });
+        seek.addEventListener('input', () => { audio.currentTime = start + Number(seek.value); current.textContent = clock(Number(seek.value)); });
         if (compactLooper) {
-            const jump = seconds => { window.Vz2Timestamps?.stopLoop(); audio.currentTime = start + Math.max(0, Math.min(length(), (audio.currentTime || start) - start + seconds)); };
-            restart.addEventListener('click', () => { window.Vz2Timestamps?.stopLoop(); audio.currentTime = start; });
+            const jump = seconds => { audio.currentTime = start + Math.max(0, Math.min(length(), (audio.currentTime || start) - start + seconds)); };
+            restart.addEventListener('click', () => { audio.currentTime = start; });
             back.addEventListener('click', () => jump(-5));
             forward.addEventListener('click', () => jump(5));
-            loop.addEventListener('click', () => { window.Vz2Timestamps?.stopLoop(); audio.loop = !audio.loop; refresh(); });
+            loop.addEventListener('click', () => { audio.loop = !audio.loop; refresh(); });
         }
         mute.addEventListener('click', () => { audio.muted = !audio.muted; refresh(); });
-        collapse.addEventListener('click', () => { window.Vz2Timestamps?.stopLoop(); setOpen(false); trigger.focus(); });
+        collapse.addEventListener('click', () => { setOpen(false); trigger.focus(); });
         audio.addEventListener('play', () => setOpen(true));
         ['pause', 'ended', 'timeupdate', 'durationchange', 'loadedmetadata', 'volumechange', 'seeked'].forEach(event => audio.addEventListener(event, refresh));
         audio.addEventListener('vz2:source-change', updateSource);
         refresh();
-        return { root, trigger, play: startPlayback, updateSource, unwatch };
+        return { root, trigger, play: startPlayback, updateSource, unwatch() { unwatch(); playbackHandle.dispose(); } };
     }
 
     // Inline players share source selection and own their source until destroyed.
@@ -216,10 +206,10 @@
             const finish = () => Number.isFinite(audio.duration) ? Math.min(end, audio.duration) : end;
             audio.addEventListener('seeking', () => {
                 if (audio.currentTime < start) audio.currentTime = start;
-                else if (audio.currentTime > finish()) { audio.currentTime = finish(); audio.pause(); }
+                else if (audio.currentTime > finish()) { audio.currentTime = finish(); playback.pause(audio); }
             });
             audio.addEventListener('timeupdate', () => {
-                if (!audio.paused && audio.currentTime >= finish()) { audio.pause(); audio.currentTime = finish(); }
+                if (!audio.paused && audio.currentTime >= finish()) { playback.pause(audio); audio.currentTime = finish(); }
             });
             audio.addEventListener('play', () => {
                 if (audio.currentTime >= finish() - 0.05 || audio.currentTime < start) audio.currentTime = start;
@@ -243,7 +233,7 @@
         if (audio.preload !== 'none') void prepare();
         return { ...view, audio, prepare, destroy() {
             if (disposed) return;
-            disposed = true; view.unwatch(); abort.abort(); audio.pause(); audio.removeAttribute('src'); audio.load();
+            disposed = true; view.unwatch(); abort.abort(); audio.removeAttribute('src'); audio.load();
             source?.release(); source = null;
         } };
     }

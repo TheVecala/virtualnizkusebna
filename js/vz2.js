@@ -138,7 +138,6 @@
         return names.length === 1 ? names[0] : names[0] + ' +' + (names.length - 1);
     }
     function stopMixer() {
-        window.Vz2Timestamps.stopLoop();
         window.MultitrackApp?.destroy();
         mixerNotes?.destroy(); mixerNotes = null;
         $('mixer-export').disabled = true;
@@ -444,18 +443,17 @@
             file,
             prepare: async () => { await sourceReady; if (audio.preload === 'none') { audio.preload = 'metadata'; audio.load(); } },
             isPlaying: () => !audio.paused && !audio.ended,
-            pause: () => audio.pause(),
-            play: async () => { await sourceReady; if (!audio.isConnected) throw Error('Přehrávač již není otevřený.'); await audio.play(); },
+            pause: () => window.Vz2Playback.pause(audio),
+            play: () => window.Vz2Playback.play(audio, async () => { await sourceReady; return audio.isConnected; }),
             isLoading: () => audio.dataset.sourceSwitching === 'true',
             canPlay: () => audio.isConnected && audio.readyState >= 1 && !audio.error,
             currentTimeMs: () => Math.round(audio.currentTime * 1000),
             durationMs: () => Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : null,
             seek: ms => { audio.currentTime = ms / 1000; },
-            playRange: async (start, end) => {
+            playRange: async (start, end, ticket) => {
                 if (!audio.isConnected) throw new Error('Přehrávač již není otevřený.');
-                window.MultitrackApp?.pause();
-                document.querySelectorAll('#content audio').forEach(a => { if (a !== audio) a.pause(); });
-                audio.currentTime = start / 1000; await audio.play();
+                audio.currentTime = start / 1000;
+                await (ticket ? window.Vz2Playback.startMedia(audio, ticket) : window.Vz2Playback.play(audio));
             }
         };
     }
@@ -478,10 +476,9 @@
             currentTimeMs: () => Math.round((current()?.position || 0) * 1000),
             durationMs: () => current()?.duration == null ? null : Math.round(current().duration * 1000),
             seek: ms => { if (current()?.phase === 'ready') window.MultitrackApp.seek(ms / 1000); },
-            playRange: async (start, end) => {
+            playRange: async (start, end, ticket) => {
                 if (current()?.phase !== 'ready' || start >= Math.round(current().duration * 1000)) throw new Error('Tento úsek není v načteném audiu dostupný.');
-                document.querySelectorAll('#content audio').forEach(a => a.pause());
-                window.MultitrackApp.pause(); window.MultitrackApp.seek(start / 1000); await window.MultitrackApp.play();
+                await window.MultitrackApp.playFrom(start / 1000, ticket);
             }
         };
     }
@@ -553,7 +550,7 @@
             await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'looper', time_ms: String(Math.round(seconds * 1000)) });
         }, 'recording-text-action recording-looper-entry'), adapter.cache);
         const inlinePlayer = adapter?.audio ? window.Vz2Audio.mount(adapter.audio, {
-            file: adapter.file, inlineControls: true, knownDurationMs: r.duration_ms, label: primaryName, minimal: true
+            file: adapter.file, prepare: async () => { await adapter.prepare(); return true; }, inlineControls: true, knownDurationMs: r.duration_ms, label: primaryName, minimal: true
         }) : null;
         if (inlinePlayer) audioSources.push(inlinePlayer.unwatch);
         if (r.lifecycle === 'active' && r.kind === 'multitrack' && !mixed) actions.append(recordingIconButton('Otevřít v Mixéru', 'adjustments-horizontal', async () => {
@@ -651,7 +648,6 @@
                     status.textContent = 'Dokončuji náhradu…';
                     await api({ action: 'replace_audio', token: prepared.token }); saved = true;
                     const mixSettings = window.MultitrackApp?.getState();
-                    window.Vz2Timestamps.stopLoop();
                     if (mixerId === String(recording.id)) stopMixer();
                     if (window.Vz2Player.getState()?.id === String(recording.id)) window.Vz2Player.closeLooper();
                     dialog.close();
@@ -940,7 +936,7 @@
         const liveAttachmentIds = new Set(data.attachments.map(a => String(a.id)));
         for (const id of expandedAttachments) if (!liveAttachmentIds.has(id)) expandedAttachments.delete(id);
         document.querySelectorAll('.recording-actions-dialog').forEach(dialog => dialog.remove());
-        document.querySelectorAll('#content audio').forEach(a => a.pause()); audioSources.splice(0).forEach(release => release());
+        audioSources.splice(0).forEach(release => release());
         const list = data.collections.filter(c => c.kind === kind && c.lifecycle === 'active'); $('collections').replaceChildren();
         list.forEach(c => {
             const row = node('div', undefined, 'collection');
@@ -1211,7 +1207,7 @@
     document.addEventListener('multitrack:ready', seekMixerLink);
     document.addEventListener('vz2:player-close', closePlayer);
     document.addEventListener('multitrack:selected', e => {
-        mixerNotes?.destroy(); window.Vz2Timestamps.stopLoop();
+        mixerNotes?.destroy();
         mixerNotes = window.Vz2Timestamps.mount($('mixer-timestamps'), e.detail.id, mixerAdapter(e.detail.id));
         $('mixer-export').disabled = false;
     });

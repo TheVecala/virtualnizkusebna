@@ -27,31 +27,50 @@
         release() {
             ++this.serial; this.abort?.abort(); clearInterval(this.boundaryTimer);
             const audio = this.audio; this.audio = null;
-            if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); audio.remove(); }
+            if (audio) { root.Vz2Playback.detach(audio); audio.pause(); audio.removeAttribute('src'); audio.load(); audio.remove(); }
             this.audioSource?.release(); this.audioSource = null;
         }
+        request() {
+            if (!this.transport) this.transport = root.Vz2Playback.register(this.host, {
+                pause: reason => {
+                    this.wantsPlay = false;
+                    this.audio?.pause();
+                    if (reason !== 'dispose') this.notify();
+                }
+            });
+            return this.transport.request();
+        }
+        finish() {
+            this.transport?.finish(this.transport.current());
+            this.wantsPlay = false;
+        }
         replace(items) {
+            this.finish();
             this.release(); this.items = structuredClone(items); this.index = -1;
             this.phase = 'empty'; this.message = ''; this.wantsPlay = false; this.notify();
         }
-        async select(index, autoplay = false, direction = 1, skipped = 0) {
+        async select(index, autoplay = false, direction = 1, skipped = 0, continuation = null) {
+            if (continuation && !continuation.current()) return;
+            if (autoplay && !continuation && !this.request()) return;
+            if (!autoplay) this.finish();
             this.release();
             this.index = index; this.wantsPlay = autoplay; this.message = '';
             if (index < 0 || index >= this.items.length) {
                 this.index = Math.min(Math.max(0, index), this.items.length - 1);
-                this.phase = 'ended'; this.wantsPlay = false;
+                this.phase = 'ended'; this.finish();
                 this.message = skipped ? 'Žádná další dostupná nahrávka.' : this.endMessage; this.notify(); return;
             }
-            this.phase = 'loading'; this.notify();
             const serial = this.serial, controller = new AbortController(); this.abort = controller;
             const live = () => serial === this.serial;
+            this.phase = 'loading'; this.notify();
+            if (!live()) return;
             try {
                 const item = this.items[index];
                 const resolved = await this.resolve(item, controller.signal);
                 if (!live()) return;
                 if (!resolved?.available || !resolved.file?.url) {
                     this.items[index] = { ...item, ...resolved, status: resolved?.status || 'deleted', available: false, file: null };
-                    return this.select(index + direction, this.wantsPlay, direction, skipped + 1);
+                    return this.select(index + direction, this.wantsPlay, direction, skipped + 1, this.transport?.current());
                 }
                 this.items[index] = { ...item, ...resolved };
                 const resource = await this.source(resolved.file, { signal: controller.signal });
@@ -62,10 +81,11 @@
                 this.host.append(audio);
                 let finished = false;
                 const finish = () => {
-                    if (!live() || finished || this.phase !== 'ready') return;
+                    const ticket = this.transport?.current();
+                    if (!ticket || !live() || finished || this.phase !== 'ready') return;
                     finished = true; clearInterval(this.boundaryTimer); audio.pause();
-                    if (index + 1 < this.items.length) void this.select(index + 1, true);
-                    else { this.phase = 'ended'; this.wantsPlay = false; this.message = this.endMessage; this.notify(); }
+                    if (index + 1 < this.items.length) void this.select(index + 1, true, 1, 0, ticket);
+                    else { this.phase = 'ended'; this.finish(); this.message = this.endMessage; this.notify(); }
                 };
                 const boundary = () => {
                     if (!live() || this.phase !== 'ready' || !this.wantsPlay || audio.seeking) return;
@@ -73,22 +93,23 @@
                     if (audio.ended || audio.currentTime >= end) finish();
                 };
                 audio.addEventListener('loadedmetadata', () => {
-                    if (!live()) return;
+                    if (!live() || this.phase !== 'loading') return;
                     const bounds = this.bounds();
                     if (bounds.duration <= 0) {
                         this.items[index] = { ...this.items[index], available: false, status: 'unavailable' };
-                        void this.select(index + direction, this.wantsPlay, direction, skipped + 1); return;
+                        void this.select(index + direction, this.wantsPlay, direction, skipped + 1, this.transport?.current()); return;
                     }
                     audio.currentTime = bounds.start;
                     this.phase = 'ready'; this.notify();
+                    if (!live()) return;
                     this.boundaryTimer = setInterval(boundary, 25);
-                    if (this.wantsPlay) void this.play();
+                    if (this.wantsPlay && this.transport?.current()) void this.start(this.transport.current());
                 });
                 audio.addEventListener('ended', boundary);
                 audio.addEventListener('timeupdate', boundary);
                 audio.addEventListener('error', () => {
                     if (!live()) return;
-                    this.phase = 'error'; this.wantsPlay = false;
+                    this.phase = 'error'; this.finish();
                     this.message = 'Audio nelze načíst. Zkus Play znovu nebo přejdi na další nahrávku.'; this.notify();
                 });
                 ['timeupdate','durationchange','play','pause','seeked'].forEach(event => audio.addEventListener(event, () => { if (live()) this.notify(); }));
@@ -96,7 +117,7 @@
                 if (skipped) { this.message = 'Nedostupné nahrávky byly přeskočeny.'; this.notify(); }
             } catch (error) {
                 if (!live() || error.name === 'AbortError') return;
-                this.phase = 'error'; this.wantsPlay = false;
+                this.phase = 'error'; this.finish();
                 this.message = error.status === 401 ? 'Přihlášení vypršelo. Obnov stránku a přihlas se.' : error.message;
                 this.notify();
             }
@@ -104,18 +125,26 @@
         async play() {
             if (!this.items.length) return;
             if (this.index < 0 || ['error','ended','empty'].includes(this.phase)) return this.select(Math.max(0, this.index), true);
+            const ticket = this.request();
+            if (!ticket) return;
             this.wantsPlay = true;
             if (this.phase === 'loading') { this.notify(); return; }
+            return this.start(ticket);
+        }
+        async start(ticket) {
             const serial = this.serial;
-            try { await this.audio.play(); if (serial === this.serial) { this.message = ''; this.notify(); } }
+            try {
+                if (!await root.Vz2Playback.startMedia(this.audio, ticket)) return;
+                if (serial === this.serial) { this.message = ''; this.notify(); }
+            }
             catch (error) {
-                if (serial !== this.serial || !this.wantsPlay) return;
-                this.wantsPlay = false;
+                if (serial !== this.serial || !this.wantsPlay || !ticket.current()) return;
+                this.finish();
                 this.message = error.name === 'NotAllowedError' ? 'Pro pokračování stiskni Play.' : 'Přehrávání se nezdařilo. Zkus Play znovu.';
                 this.notify();
             }
         }
-        pause() { this.wantsPlay = false; this.audio?.pause(); this.notify(); }
+        pause() { this.transport?.pause(); }
         toggle() { if (this.wantsPlay || this.state().playing) this.pause(); else void this.play(); }
         next() { if (this.index + 1 < this.items.length) return this.select(this.index + 1, this.wantsPlay || this.state().playing); }
         previous() { if (this.index > 0) return this.select(this.index - 1, this.wantsPlay || this.state().playing, -1); }
@@ -126,7 +155,7 @@
                 this.notify();
             }
         }
-        destroy() { this.release(); this.items = []; this.index = -1; this.phase = 'empty'; }
+        destroy() { this.finish(); this.transport?.dispose(); this.transport = null; this.release(); this.items = []; this.index = -1; this.phase = 'empty'; }
     }
     root.Vz2PlaylistQueue = PlaylistQueue;
 })(window);

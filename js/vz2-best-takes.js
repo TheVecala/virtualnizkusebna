@@ -100,13 +100,13 @@
             link.href = audio.mixer_url;
             note.append('Mix nelze přehrát. ', link);
         }
-        async function play() {
+        let previewTicket;
+        async function play(ticket) {
             loading = true;
-            try { await mixer.play(); }
+            try { if (ticket) await mixer.continuePreview(ticket); else await mixer.play(); }
             catch { if (activeMix === player) fail(); return; }
             if (activeMix !== player) return;
             loading = false;
-            if (!mixer.getState()?.playing) { fail(); return; }
             note.textContent = '';
             sync();
         }
@@ -116,7 +116,8 @@
             window.Vz2Downloads.playSource(button, state?.source);
             if (!state || ['error', 'archived'].includes(state.phase)) { fail(); return; }
             if (state.phase !== 'ready') { frame = requestAnimationFrame(sync); return; }
-            if (loading) { void play(); return; }
+            if (loading && previewTicket?.current()) { void play(previewTicket); return; }
+            if (loading) { loading = false; note.textContent = ''; }
             const position = Math.max(0, state.position - start);
             const duration = state.duration - start;
             seek.disabled = false;
@@ -144,7 +145,7 @@
             loading = true;
             setButton(false, true);
             note.textContent = 'Načítám stopy…';
-            try { mixer.loadPreview(audio.mix, start, end); sync(); }
+            try { mixer.loadPreview(audio.mix, start, end); previewTicket = mixer.reservePreview(); sync(); }
             catch { fail(); }
         }
         setButton(false);
@@ -166,7 +167,7 @@
         expanded.close();
         expanded = null;
     }
-    window.addEventListener('pagehide', closePreview);
+    window.addEventListener('pagehide', event => { if (!event.persisted) closePreview(); });
 
     function playback(audio) {
         const button = node('button', 'best-play-toggle');

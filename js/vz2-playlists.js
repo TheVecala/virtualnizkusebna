@@ -55,7 +55,6 @@
     function sourceAction(payload) {
         if (!draft || saving || !$('editor').open) return;
         if (payload.name === 'play') {
-            player.pause();
             previewOrigin = document.activeElement;
             preview.replace([playPreview.queueItem(payload)]);
             void preview.select(0, true);
@@ -299,7 +298,7 @@
     $('name').oninput = $('desc').oninput = () => { dirty = true; };
     $('new').onclick = () => void edit(true);
     $('queue-toggle').onclick = () => { const open = $('queue-panel').hidden; $('queue-panel').hidden = !open; $('queue-toggle').setAttribute('aria-expanded',String(open)); $('queue-arrow').textContent = open ? '⌄' : '›'; };
-    $('preview-play').onclick = () => { if (!saving) { player.pause(); preview.toggle(); } };
+    $('preview-play').onclick = () => { if (!saving) preview.toggle(); };
     $('preview-close').onclick = () => stopPreview(true);
     $('preview-seek').oninput = () => preview.seek(Number($('preview-seek').value));
     $('play').onclick = () => usePlaylistAudio(() => player.toggle());
@@ -320,8 +319,6 @@
         catch { $('share-url').select(); $('share-status').textContent = 'Zkopíruj označený odkaz ručně.'; }
     };
     window.addEventListener('pagehide', event => {
-        stopPreview();
-        player.pause();
         if (!event.persisted) {
             releaseEditor();
             player.destroy();
