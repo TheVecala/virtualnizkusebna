@@ -29,7 +29,10 @@ const root = path.resolve(__dirname, '../..');
                 revision++;
             }
             return route.fulfill({ json: { ok: true, recording_id: 1, timestamps_revision: fields ? revision : captured, can_create: true,
-                entries: [{ id: 1, recording_id: 1, kind: 'passage', time_ms: 1000, end_time_ms: 2000, body: 'Refrén', revision: fields ? revision : captured, can_edit: true, can_delete: true }], songs: [] } });
+                entries: [
+                    { id: 2, recording_id: 1, kind: 'song_start', time_ms: 0, body: 'Pokus', revision: 1 },
+                    { id: 3, recording_id: 1, kind: 'song_end', time_ms: 3000, paired_timestamp_id: 2, revision: 1 },
+                    { id: 1, recording_id: 1, kind: 'passage', parent_timestamp_id: 2, passage_type: 'chorus', time_ms: 1000, end_time_ms: 2000, body: 'Refrén', revision: fields ? revision : captured, can_edit: true, can_delete: true }], songs: [] } });
         }
         return route.abort();
     });
@@ -54,7 +57,11 @@ const root = path.resolve(__dirname, '../..');
         await page.getByRole('button', { name: 'Zařadit vybrané do fronty' }).click();
         await page.waitForFunction(() => Vz2Downloads.snapshot().some(t => t.file.id === 3 && t.state === 'failed'));
         assert.equal(await page.evaluate(async () => (await Vz2Downloads.inventory()).length), 2, 'failure preserves completed tracks');
-        assert.match(await page.locator('#manager').textContent(), /2\/3 · neúplná/);
+        // markLocal exposes partial availability via the accessible status dot.
+        const partial = page.locator('#manager .device-audio-dot[data-partial="true"]');
+        await partial.waitFor({ state: 'attached' });
+        assert.equal(await partial.getAttribute('aria-label'), '2 z 3 stop v zařízení');
+        assert.equal(await partial.getAttribute('title'), '2 z 3 stop v zařízení');
         fail = false;
         await page.getByRole('button', { name: 'Opakovat', exact: true }).click();
         await page.waitForFunction(() => Vz2Downloads.snapshot().find(t => t.file.id === 3)?.state === 'complete');

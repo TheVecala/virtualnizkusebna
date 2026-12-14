@@ -6,8 +6,11 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const theme = process.env.VZ2_TEST_THEME === 'light' ? 'light' : 'dark';
 const source = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
-const markup = source.slice(source.indexOf('<section id="player-shell"'), source.indexOf('<div id="content-area">'))
-    .replace('data-mode="empty"', 'data-mode="looper"').replaceAll(' hidden', '');
+const markup = source.slice(source.indexOf('<section id="player-shell"'), source.indexOf('<div id="workspace-frame">'))
+    .replace('data-mode="empty"', 'data-mode="looper"')
+    .replace('id="player-body" hidden', 'id="player-body"')
+    .replace('id="looper-panel" hidden', 'id="looper-panel"')
+    .replace('id="looper-wave-scroll" hidden', 'id="looper-wave-scroll"');
 const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, timestamps_revision: 1, duration_ms: 100000,
     entries: Array.from({ length: 80 }, (_, i) => ({ id: i + 1, time_ms: i * 1000, kind: 'note', body: 'Značka ' + i,
         author: 'Tester', editor: 'Tester', created_by: 1, updated_by: 1, revision: 1,
@@ -43,6 +46,8 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-store.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-playback.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-note-editor.js') });
+            await page.addStyleTag({ path: path.join(root, 'css/vz2-timestamp-editor.css') });
+            await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-controls.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-editor.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamps.js') });
             await page.evaluate(() => {
@@ -56,11 +61,17 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
                 assert(await actions.isVisible()); assert.equal(await notes.isVisible(), false);
                 assert(await actions.getByRole('button', { name: 'Přidat poznámku: palec nahoru' }).isVisible());
                 assert(await actions.getByRole('button', { name: 'Přidat poznámku: palec dolů' }).isVisible());
+                // The single-row toolbar scrolls horizontally on narrow screens.
                 for (const button of await actions.locator('button').all()) {
+                    await button.scrollIntoViewIfNeeded();
                     const box = await button.boundingBox(); assert(box.x >= 0 && box.x + box.width <= width && box.y + box.height < 844);
                 }
-                await actions.getByRole('button', { name: 'Přidat značku', exact: true }).click();
-                assert(await page.locator('.vz2-timestamp-editor').isVisible());
+                await actions.getByRole('button', { name: 'poznámka', exact: true }).click();
+                const inlineNote = notes.locator('.annotation-inline[data-kind="note"]');
+                await inlineNote.waitFor({ state: 'visible', timeout: 5000 });
+                assert(await inlineNote.getByRole('button', { name: 'Uložit poznámku' }).isVisible());
+                // Keep the older editor checks explicit until their coverage is mapped.
+                assert(await page.locator('.vz2-timestamp-editor').isVisible(), 'Legacy simple/advanced editor contract');
                 const editor = page.locator('.vz2-timestamp-editor');
                 assert(await editor.getByRole('button', { name: 'Otevřít pokročilé možnosti' }).isVisible());
                 assert(await editor.getByRole('button', { name: 'Uložit poznámku' }).isVisible());
@@ -302,6 +313,8 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-store.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-playback.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-note-editor.js') });
+            await page.addStyleTag({ path: path.join(root, 'css/vz2-timestamp-editor.css') });
+            await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-controls.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-editor.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamps.js') });
         await page.evaluate(() => {

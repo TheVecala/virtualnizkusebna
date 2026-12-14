@@ -8,12 +8,7 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const TimestampModel = require('../../js/vz2-timestamp-model.js');
 const config = { csrf: 'test', write: true, admin: false, cachePrefix: 'playback-variant:' };
-const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
-const html = php.slice(php.indexOf('<!doctype html>'))
-    .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
-    .replace(/<\?php require __DIR__ \. '(\/php\/inc\/vz2_(?:segments|overview)_view\.php)'; \?>/g,
-        (_, view) => fs.readFileSync(path.join(root, view), 'utf8'))
-    .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
+const html = require('./vz2_index_fixture')(config);
 const wav = Buffer.alloc(44 + 8000 * 40 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
 wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
@@ -283,7 +278,12 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
                 assert(visualBox.y >= controlsBox.y + controlsBox.height && visualBox.y + visualBox.height <= bar.y + 1,
                     'position views stay between transport and timestamp actions at ' + width);
                 const bounds = await drawer.boundingBox();
-                assert(bounds.y >= bar.y + bar.height - 1 && bounds.height > 100, 'drawer stays below transport at ' + width);
+                // The workspace drawer occupies the free side of the docked player.
+                const shell = await page.locator('#player-shell').boundingBox();
+                const bottom = await page.locator('#workspace').getAttribute('data-player-position') === 'bottom';
+                assert(bounds.height > 100 && bounds.y >= -1 && bounds.y + bounds.height <= page.viewportSize().height + 1);
+                assert(bottom ? bounds.y + bounds.height <= shell.y + 1 : bounds.y >= shell.y + shell.height - 1,
+                    'drawer must not overlap the docked player at ' + width + JSON.stringify({ bounds, shell, bottom }));
                 assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no horizontal overflow at ' + width);
                 assert(await drawer.evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'drawer fits at ' + width);
                 if (process.env.PLAYBACK_SCREENSHOT_DIR && [390, 1440].includes(width)) {

@@ -7,13 +7,7 @@ const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const config = { csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'offline-test:' };
-const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
-const html = php.slice(php.indexOf('<!doctype html>'))
-    .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
-    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:overview|segments)_view\.php)'; \?>/g,
-        (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
-    .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
-    .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
+const html = require('./vz2_index_fixture')(config);
 const wav = Buffer.alloc(44 + 8000 * 40 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
 wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
@@ -29,6 +23,18 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
     const context = await browser.newContext();
     const page = await context.newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
+    // Poll the completed IDB transaction, not the truthiness of its Promise.
+    async function waitForPeaks(file) {
+        const deadline = Date.now() + 10000;
+        do {
+            if (await page.evaluate(async file => {
+                const key = VZ2.cachePrefix + 'peaks:' + file.id + ':' + file.sha256;
+                return !!(await idbKeyval.get(key, peakStore))?.peaks;
+            }, file)) return;
+            await new Promise(resolve => setTimeout(resolve, 50));
+        } while (Date.now() < deadline);
+        assert.fail('No stored waveform for file ' + file.id);
+    }
     let responseMode = 'ok', audioRequests = 0, peakRequests = 0, catalogRequests = 0, releaseDownload, downloadStarted = false;
     const downloadGate = new Promise(resolve => { releaseDownload = resolve; });
     let holdDownload = false;
@@ -145,10 +151,13 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         const cachedAudioRequests = audioRequests, firstPeakRequests = peakRequests;
         await page.evaluate(() => Vz2Player.openLooper(peakRecording, peakRecording.files[0]));
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
+        // Media readiness precedes the independent waveform request and IDB write.
+        await waitForPeaks(recordings[0].files[0]);
         assert.equal(peakRequests, firstPeakRequests + 1, 'Saved audio still reads existing server peaks');
         assert.equal(audioRequests, cachedAudioRequests, 'Reading peaks never downloads saved audio again');
         assert.deepEqual(await page.evaluate(async () => (await idbKeyval.get(peakKey, peakStore))?.peaks), [0.1, 0.6, 0.3]);
         assert.equal(await page.evaluate(() => decodeCalls), 0);
+        await page.waitForFunction(() => document.querySelector('#looper-status').textContent !== 'Načítám křivku…');
         assert.equal(await page.locator('#looper-status').textContent(), '');
         await page.locator('#looper-view-wave').click();
         assert(await page.locator('#looper-wave').evaluate(canvas => {
@@ -158,6 +167,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await context.setOffline(true);
         await page.evaluate(() => Vz2Player.openLooper(peakRecording, peakRecording.files[0]));
         assert.equal(peakRequests, firstPeakRequests + 1, 'Reopening offline uses persisted peaks');
+        await page.waitForFunction(() => document.querySelector('#looper-status').textContent !== 'Načítám křivku…');
         assert.equal(await page.locator('#looper-status').textContent(), '');
         await context.setOffline(false);
         await page.evaluate(async () => {
@@ -169,6 +179,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
             await Vz2Player.openLooper(peakRecording, peakRecording.files[0]);
         });
         assert.equal(await page.evaluate(() => decodeCalls), 0, 'Removing and saving audio again preserves usable peaks');
+        await page.waitForFunction(() => document.querySelector('#looper-status').textContent !== 'Načítám křivku…');
         assert.equal(await page.locator('#looper-status').textContent(), '');
         console.log('PASS: saved audio reads and draws server peaks, persists them offline and keeps them across removal/redownload without decoding');
 
@@ -177,6 +188,14 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
             Vz2Player.closeLooper(); AudioContext.prototype.decodeAudioData = originalDecode;
             await idbKeyval.del(peakKey, peakStore);
         });
+        // Deleting an IDB entry does not invalidate the document's waveCache.
+        await page.reload();
+        await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
+        await page.evaluate(r => {
+            window.peakRecording = r;
+            window.peakStore = idbKeyval.createStore('zkusebna-vz2-cache', 'audio');
+            window.peakKey = VZ2.cachePrefix + 'peaks:' + r.files[0].id + ':' + r.files[0].sha256;
+        }, recordings[0]);
         const beforeStalledPeaksAudio = audioRequests;
         let releasePeaks;
         const heldPeaks = new Promise(resolve => { releasePeaks = resolve; });
@@ -187,7 +206,9 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready', null, { timeout: 2000 });
         await page.locator('#looper-audio').evaluate(async audio => { audio.currentTime = 7; await audio.play(); });
         await page.evaluate(() => pendingPeaks);
+        await waitForPeaks(recordings[0].files[0]);
         releasePeaks(); await page.unroute('**/vz2_peaks.php?*');
+        await page.waitForFunction(() => document.querySelector('#looper-status').textContent !== 'Načítám křivku…');
         assert.equal(await page.locator('#looper-status').textContent(), '');
         assert.equal(await page.evaluate(async () => (await idbKeyval.get(peakKey, peakStore)).peaks.length), 4096);
         assert(await page.locator('#looper-audio').evaluate(audio => !audio.paused && audio.currentTime >= 7), 'Finishing peaks does not reset ongoing local playback');
@@ -233,6 +254,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         console.log('PASS: timestamp loop survives saving during playback');
 
         await page.evaluate(r => { Vz2Timestamps.stopLoop(); return Vz2Player.openLooper(r, r.files[0]); }, recordings[2]);
+        await waitForPeaks(recordings[2].files[0]);
         assert.deepEqual(await page.evaluate(async file => {
             const db = idbKeyval.createStore('zkusebna-vz2-cache', 'audio');
             return (await idbKeyval.get(VZ2.cachePrefix + 'peaks:' + file.id + ':' + file.sha256, db))?.peaks;
@@ -305,7 +327,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         assert.equal(await page.evaluate(() => MultitrackApp.getState()), null);
         console.log('PASS: mixer prefers saved complete tracks, rejects incomplete copies and cancels playback downloads');
 
-        // Missing peaks require full audio in memory, but opening a Looper does not save it.
+        // Missing JSON leaves web playback streaming. A transferred blob can supply the decoder.
         await page.evaluate(async file => {
             await Vz2Downloads.removeKey(Vz2Downloads.key(file));
             const db = idbKeyval.createStore('zkusebna-vz2-cache', 'audio');
@@ -314,6 +336,16 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.route('**/vz2_peaks.php?*', route => route.fulfill({ status: 404, json: { ok: false } }));
         await page.evaluate(r => Vz2Player.openLooper(r, r.files[0]), recordings[1]);
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready' && !Vz2Player.getState().loading);
+        await page.waitForFunction(() => document.querySelector('#looper-status').textContent.includes('JSON chybí'));
+        assert.equal(await page.locator('#looper-audio').getAttribute('src'), recordings[1].files[0].url);
+        await page.evaluate(async r => {
+            Vz2Player.closeLooper();
+            const source = await Vz2Downloads.source(r.files[0], { download: true });
+            const audio = new Audio(source.url);
+            document.body.append(audio);
+            await Vz2Player.openLooper(r, r.files[0], 0, false, () => ({ source, audio }));
+        }, recordings[1]);
+        await waitForPeaks(recordings[1].files[0]);
         const memoryUrl = await page.locator('#looper-audio').getAttribute('src');
         assert.match(memoryUrl, /^blob:/);
         assert.equal(await page.locator('#player-shell').getAttribute('data-source'), 'memory');
@@ -323,19 +355,24 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.unroute('**/vz2_peaks.php?*');
         console.log('PASS: Looper builds missing peaks from the shared memory source, does not save implicitly and releases its URL');
 
+        // Reset both waveform caches so the next scenario exercises a pending IDB read.
+        await page.evaluate(file => idbKeyval.del(VZ2.cachePrefix + 'peaks:' + file.id + ':' + file.sha256, peakStore), recordings[1].files[0]);
+        await page.reload();
+        await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
         // A source may arrive before its accompanying peaks read. Closing must still release it.
         await page.evaluate(async r => {
             await Vz2Downloads.enqueue(r.files[0]);
-            window.originalGet = idbKeyval.get; window.originalCreateUrl = URL.createObjectURL; window.createdAudioUrls = [];
+            window.originalGet = idbKeyval.get;
             idbKeyval.get = (key, db) => key.includes('peaks:2:') ? new Promise(resolve => { window.finishPeaksRead = resolve; }) : originalGet(key, db);
-            URL.createObjectURL = blob => { const url = originalCreateUrl(blob); createdAudioUrls.push(url); return url; };
             window.pendingLooper = Vz2Player.openLooper(r, r.files[0]);
         }, recordings[1]);
-        await page.waitForFunction(() => createdAudioUrls.length > 0);
+        await page.waitForFunction(() => document.querySelector('#looper-audio')?.src.startsWith('blob:') && !!window.finishPeaksRead);
         const lateSource = await page.evaluate(async () => {
+            // Other mounted cards may create their own URLs for the same file.
+            const looperUrl = document.querySelector('#looper-audio').src;
             Vz2Player.closeLooper(); finishPeaksRead(null); await pendingLooper;
-            idbKeyval.get = originalGet; URL.createObjectURL = originalCreateUrl;
-            return { state: Vz2Player.getState(), alive: await fetch(createdAudioUrls[0]).then(() => true, () => false) };
+            idbKeyval.get = originalGet;
+            return { state: Vz2Player.getState(), alive: await fetch(looperUrl).then(() => true, () => false) };
         });
         assert.deepEqual(lateSource, { state: null, alive: false });
         console.log('PASS: closing during a delayed peaks read releases the already acquired local source');
