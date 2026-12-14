@@ -476,6 +476,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         const peaksBeforeNextRecording = peakRequests;
         await page.locator('#player-close').evaluate(e => e.click());
         await page.locator('.draft-guard [value=discard]').click();
+        await page.waitForFunction(() => Vz2Player.getState() === null);
         assert.equal(await state(), null);
         const audioDownloadsBeforeMissingWave = scriptAudioRequests;
         await page.locator('#recording-12 .recording-toggle').click();

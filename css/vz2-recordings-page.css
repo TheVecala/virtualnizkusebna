@@ -15,23 +15,10 @@
 .recordings-nav > a { color: var(--color-link); font-weight: 700; text-decoration: none; }
 .recordings-main { width: min(65rem, calc(100% - 2rem)); margin: 1rem auto 2rem; }
 .recordings-main h1 { margin: 0 0 .65rem; font-size: 1.4rem; }
-.recordings-player {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    margin-bottom: .65rem;
-    padding: .5rem .65rem;
-    background: var(--color-shell);
-    border: 1px solid var(--color-border);
-    border-radius: .35rem;
-}
-.recordings-now, .recordings-transport, .recordings-dialog-actions { display: flex; align-items: center; gap: .55rem; }
-.recordings-now > div { min-width: 0; overflow-wrap: anywhere; }
-.recordings-now small { display: block; color: var(--color-text-muted); }
-.recordings-transport { margin-top: .35rem; font-size: .82em; }
-.recordings-transport input { flex: 1; min-width: 0; accent-color: var(--color-primary); }
+#recordings-header { position: sticky; top: 0; z-index: 4; }
+.recordings-dialog-actions { display: flex; align-items: center; gap: .55rem; }
 .recordings-page button:focus-visible, .recordings-page select:focus-visible { outline: 2px solid var(--color-focus); }
-.recordings-player button, .recordings-dialog-actions button, #recordings-playlist select {
+.recordings-dialog-actions button, #recordings-playlist select {
     background: var(--color-control-bg);
     color: var(--color-text);
     border: 1px solid var(--color-border);

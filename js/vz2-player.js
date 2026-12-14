@@ -30,7 +30,7 @@
         $('looper-offline-icon').className = cached ? 'ti ti-trash' : 'ti ti-wifi-off';
     }
     function getState() {
-        if (mode === 'looper' && looper) return { mode, id, source: looper.source, phase: looper.phase, loading: looper.phase === 'loading', playing: !looper.audio.paused, position: looper.audio.currentTime, duration: looper.audio.duration, collapsed, fullscreen: !!fullscreen };
+        if (mode === 'looper' && looper) return { mode, id, range:looper.transferRange, source: looper.source, phase: looper.phase, loading: looper.phase === 'loading', playing: !looper.audio.paused, position: looper.audio.currentTime, duration: looper.audio.duration, collapsed, fullscreen: !!fullscreen };
         return null;
     }
     function clock(value) { return window.Vz2Timestamps.format(Number.isFinite(value) ? value * 1000 : 0); }
@@ -130,6 +130,7 @@
             old.peaks = null;
         }
         $('looper-wave-markers').replaceChildren();
+        $('looper-transfer-status').hidden = true;
         if (mode === 'looper') resetShell();
     }
     function select(nextMode, recording) {
@@ -149,11 +150,63 @@
         return !file && !old || !!file?.sha256 && file.sha256 === old?.sha256 &&
             String(file.id) === String(old.id) && Number(file.byte_size) === Number(old.byte_size);
     }
-    async function openLooper(recording, file, seconds = 0, seekRequested = false, takeAudio) {
+    // Wait for this particular medium. Neither metadata nor a seek requests Play.
+    function prepareAudio(audio, url, target, signal) {
+        return new Promise((resolve, reject) => {
+            const events = new AbortController();
+            const options = { signal:events.signal };
+            let wanted;
+            const finish = error => {
+                events.abort();
+                signal.removeEventListener('abort', fail);
+                clearTimeout(timer);
+                if (error) reject(error); else resolve();
+            };
+            const fail = () => finish(Error('Nelze načíst nahrávku nebo nastavit její pozici.'));
+            const timer = setTimeout(fail, 30000);
+            if (signal.aborted) return fail();
+            signal.addEventListener('abort', fail, { once:true });
+            audio.addEventListener('error', fail, options);
+            function ready() {
+                try {
+                    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return fail();
+                    wanted = target(audio.duration);
+                    if (wanted == null || audio.currentTime === wanted) return finish();
+                    if (!Number.isFinite(wanted) || wanted < 0 || wanted > audio.duration + .001) return fail();
+                    audio.addEventListener('seeked', () => {
+                        if (Math.abs(audio.currentTime - wanted) > .05) fail(); else finish();
+                    }, options);
+                    audio.currentTime = wanted;
+                } catch (e) { finish(e); }
+            }
+            if (!url) ready();
+            else {
+                audio.addEventListener('loadedmetadata', ready, { ...options, once:true });
+                audio.preload = 'metadata';
+                audio.src = url;
+            }
+        });
+    }
+    function applyTransfer(current, selection) {
+        window.Vz2Playback.pause(current.audio);
+        current.audio.loop = false;
+        window.Vz2TimestampPlayback.clear(current.notes);
+        current.transferRange = selection.range;
+        current.segments?.setDraftRange(current.annotationRange || selection.range);
+        current.markersDirty = true;
+        if (collapsed) { collapsed = false; layout(); }
+        update();
+        const info = $('looper-transfer-status');
+        info.textContent = selection.warning || '';
+        info.hidden = !selection.warning;
+    }
+    async function openLooper(recording, file, seconds = 0, seekRequested = false, takeAudio, transfer) {
         pending?.abort();
         const controller = pending = new AbortController();
-        const signal = controller.signal;
-        if (looper && id === String(recording.id) && looper.phase !== 'error' && sameFile(file)) {
+        const signal = transfer?.signal && AbortSignal.any
+            ? AbortSignal.any([controller.signal, transfer.signal]) : controller.signal;
+        const same = looper && id === String(recording.id) && looper.phase !== 'error' && sameFile(file);
+        if (same && !transfer) {
             pending = null;
             if (seekRequested && Number.isFinite(seconds)) {
                 if (looper.phase === 'ready') seek(seconds);
@@ -161,43 +214,47 @@
             }
             return true;
         }
-        const permit = await window.Vz2TimestampEditor.permit(looper?.notes);
-        if (!permit || signal.aborted) { if (pending === controller) pending = null; return false; }
-        let transferred = file && takeAudio?.(file);
-        if (looper && file && !transferred) {
-            const audio = document.createElement('audio');
-            let source;
+        const permit = same ? () => true : await window.Vz2TimestampEditor.permit(looper?.notes);
+        const valid = () => !signal.aborted && permit?.() && (!transfer || transfer.valid());
+        if (!valid()) { if (pending === controller) pending = null; return false; }
+        let transferred = file && takeAudio?.(file), selection;
+        if (file && !transferred && (looper || transfer)) {
+            const audio = same ? looper.audio : document.createElement('audio');
+            const previous = audio.currentTime;
+            let source, sought = false;
             try {
-                source = await window.Vz2Downloads.source(file, { signal });
-                await new Promise((resolve, reject) => {
-                    const done = () => { clearTimeout(timer); resolve(); };
-                    const fail = () => { clearTimeout(timer); reject(Error('Novou nahrávku nelze přehrát.')); };
-                    const timer = setTimeout(fail, 30000);
-                    if (signal.aborted) return fail();
-                    signal.addEventListener('abort', fail, { once:true });
-                    audio.onerror = fail;
-                    audio.onloadedmetadata = () => {
-                        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return fail();
-                        const target = Math.max(0, Math.min(seconds, audio.duration));
-                        if (!target) return done();
-                        audio.onseeked = done;
-                        audio.currentTime = target;
-                    };
-                    audio.preload = 'metadata';
-                    audio.src = source.url;
-                });
-                audio.onerror = audio.onloadedmetadata = audio.onseeked = null;
+                if (!valid()) return false;
+                if (same && looper.phase !== 'ready') throw Error('Počkejte na načtení Looperu.');
+                const checked = await transfer?.prepare(signal);
+                if (!valid()) return false;
+                if (!same) source = checked ? await window.Vz2PlaySource.acquire(checked, signal)
+                    : await window.Vz2Downloads.source(file, { signal });
+                await prepareAudio(audio, source?.url, duration => {
+                    if (!valid()) throw Error('Požadavek na předání již není aktuální.');
+                    if (!transfer) return Math.max(0, Math.min(seconds, duration));
+                    selection = transfer.selection(Math.round(duration * 1000), checked);
+                    sought = selection.position_ms != null;
+                    return sought ? selection.position_ms / 1000 : null;
+                }, signal);
+                if (!valid()) throw Error('Předání bylo zrušeno.');
+                if (checked) window.Vz2PlaySource.verify(checked);
+                if (same) {
+                    applyTransfer(looper, selection);
+                    return true;
+                }
                 transferred = { audio, source };
             } catch (e) {
-                audio.removeAttribute('src'); audio.load(); source?.release();
-                if (!signal.aborted) { pending = null; error(e.message); }
+                if (same && sought && looper?.audio === audio && Math.abs(audio.currentTime - selection.position_ms / 1000) < .05)
+                    audio.currentTime = previous;
+                if (!signal.aborted) {
+                    if (transfer) throw e;
+                    error(e.message);
+                }
                 return false;
+            } finally {
+                if (!same && !transferred) { audio.removeAttribute('src'); audio.load(); source?.release(); }
+                if (!transferred && pending === controller) pending = null;
             }
-        }
-        if (!permit() || signal.aborted) {
-            if (pending === controller) pending = null;
-            if (transferred) { transferred.audio.removeAttribute('src'); transferred.audio.load(); transferred.source.release(); }
-            return false;
         }
         pending = null;
         closeLooper();
@@ -229,7 +286,7 @@
             },
             setAnnotationRange: range => {
                 if (!live() || JSON.stringify(current.annotationRange) === JSON.stringify(range)) return;
-                current.annotationRange = range; current.markersDirty = true; current.segments?.setDraftRange(range); draw();
+                current.annotationRange = range; current.markersDirty = true; current.segments?.setDraftRange(range || current.transferRange); draw();
             },
             waveform: () => current.peaks ? { peaks: current.peaks, duration_ms: file.duration_ms || Math.round(audio.duration * 1000) } : null,
             isLoading: () => audio.dataset.sourceSwitching === 'true',
@@ -281,8 +338,10 @@
             if (!transferred) audio.src = source.url;
             offlineLabel(current.cached); offline.disabled = false; $('looper-status').textContent = '';
             ensureWaveform(current);
-            update();
-        } catch (e) { if (live()) { current.phase = 'error'; error(e.message); update(); } }
+            if (selection) applyTransfer(current, selection);
+            else update();
+            return true;
+        } catch (e) { if (live()) { current.phase = 'error'; error(e.message); update(); } return false; }
     }
     function updateWaveActions() {
         const visible = looper?.file && looperView !== 'slider' && !looper.peaks;
@@ -368,7 +427,7 @@
             marker.onclick = event => { event.stopPropagation(); window.Vz2TimestampStore.select({ recording_id: current.recording.id, item_id: entry.annotationId }); seek(ms / 1000); };
             markers.append(marker);
         });
-        for (const [edge, ms] of Object.entries(current.annotationRange || {})) {
+        for (const [edge, ms] of Object.entries(current.annotationRange || current.transferRange || {})) {
             if (ms == null || ms < view.start || ms > view.end) continue;
             const marker = document.createElement('span'); marker.className = 'looper-draft-edge';
             marker.style.left = Math.min(width - 2, (ms - view.start) / (view.end - view.start) * width) + 'px';
@@ -467,6 +526,7 @@
     $('looper-play').onclick = () => $('player-play').click();
     const seek = seconds => {
         if (!looper || looper.phase !== 'ready') return;
+        pending?.abort();
         if (looper.notes.loop) window.Vz2TimestampPlayback.clear(looper.notes);
         looper.audio.currentTime = Math.max(0, Math.min(looper.audio.duration || 0, seconds));
         update();

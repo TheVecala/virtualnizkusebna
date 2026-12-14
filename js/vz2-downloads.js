@@ -22,9 +22,15 @@
         try { sessionStorage.setItem(prefix() + 'downloads:pending', JSON.stringify(snapshot().filter(t => !['complete', 'cancelled'].includes(t.state)).map(t => t.file))); } catch (_) { /* Queue can still run when session storage is full. */ }
         listeners.forEach(fn => fn()); document.dispatchEvent(new Event('vz2:downloads-updated'));
     };
+    const reads = new Map();
     async function local(file) {
         checkAccess(file);
-        const blob = await root.idbKeyval.get(key(file), db);
+        const id = key(file);
+        if (!reads.has(id)) {
+            const read = root.idbKeyval.get(id, db).finally(() => reads.delete(id));
+            reads.set(id, read);
+        }
+        const blob = await reads.get(id);
         checkAccess(file);
         return valid(blob, file) ? blob : null;
     }
@@ -112,15 +118,21 @@
         if (!id.startsWith(prefix())) throw Error('Neplatný místní soubor.');
         await cancel(id); await root.idbKeyval.del(id, db); tasks.delete(id); cacheChanged(); notify();
     }
+    async function storedBlob(id) {
+        const permitted = () => !denied && !blocked.has(id) && typeof id === 'string' && id.startsWith(prefix() + 'audio:');
+        if (!permitted()) return null;
+        const blob = await root.idbKeyval.get(id, db);
+        return permitted() && blob instanceof Blob ? blob : null;
+    }
     async function inventory() {
         if (denied) return [];
         const rows = [];
         for (const id of await root.idbKeyval.keys(db)) {
-            if (blocked.has(id) || typeof id !== 'string' || !id.startsWith(prefix() + 'audio:')) continue;
-            const blob = await root.idbKeyval.get(id, db);
+            if (denied) return [];
+            const blob = await storedBlob(id);
             if (blob instanceof Blob) rows.push({ key: id, name: blob.name || 'Audio ' + id.slice((prefix() + 'audio:').length).split(':')[0], size: blob.size });
         }
-        return rows;
+        return denied ? [] : rows.filter(row => !blocked.has(row.key));
     }
     const api = root.Vz2Downloads = {
         revoke(file) {
@@ -128,7 +140,7 @@
             for (const id of tasks.keys()) if (denied || blocked.has(id)) void cancel(id);
         },
         allow(file) { blocked.delete(key(file)); },
-        key, local, read, enqueue, cancel, removeKey, snapshot, inventory,
+        key, local, read, enqueue, cancel, removeKey, snapshot, inventory, storedBlob,
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
         watch(file, element, fn) {
             let previous, active = true;

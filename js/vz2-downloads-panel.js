@@ -77,7 +77,7 @@
                             if (!confirm('Odebrat pouze místní kopii „' + r.name + '“?')) return;
                             await D.removeKey(r.key); await showStored(); await showEstimate();
                         }), button('Uložit soubor do počítače', async () => {
-                            const db = root.idbKeyval.createStore('zkusebna-vz2-cache', 'audio'), blob = await root.idbKeyval.get(r.key, db);
+                            const blob = await D.storedBlob(r.key);
                             if (!(blob instanceof Blob)) throw Error('Místní kopie již není dostupná.');
                             const url = URL.createObjectURL(blob), a = el('a'); a.href = url; a.download = r.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
                         }));

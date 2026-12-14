@@ -16,7 +16,7 @@ catch (Vz2Error $e) {
     echo '<p>'.auth_h($e->getMessage()).'</p><a href="index.php?v=2">Zpět do zkušebny</a>';
     exit;
 }
-$config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONMENT.':'];
+$config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONMENT.':'];
 ?>
 <!doctype html>
 <html lang="cs" data-theme="<?=site_theme()?>">
@@ -30,7 +30,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <link rel="stylesheet" href="css/<?=$name?>.css?v=<?=filemtime(__DIR__.'/css/'.$name.'.css')?>">
 <?php endforeach; ?>
 <script>window.VZ2=<?=json_encode($config, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_APOS)?>;</script>
-<?php foreach (['vz2-playback','vz2-cache','vz2-downloads','vz2-song-colors','vz2-plays-model','vz2-plays-list','vz2-playlist-store','vz2-playlist-queue','vz2-play-preview','vz2-recordings-page'] as $name): ?>
+<?php foreach (['vz2-playback','vz2-cache','vz2-downloads','vz2-song-colors','vz2-plays-model','vz2-plays-list','vz2-playlist-store','vz2-play-preview','vz2-play-source','vz2-local-player','vz2-recordings-page'] as $name): ?>
 <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
 <?php endforeach; ?>
 </head>
@@ -41,19 +41,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 </header>
 <main class="recordings-main">
     <h1>Nahrávky</h1>
-    <section class="recordings-player" aria-label="Přehrávač nahrávek" hidden>
-        <div class="recordings-now">
-            <button type="button" id="recordings-play" aria-label="Přehrát">▶︎</button>
-            <div><strong id="recordings-title"></strong><small id="recordings-source"></small></div>
-        </div>
-        <div class="recordings-transport">
-            <output id="recordings-time">0:00</output>
-            <input id="recordings-position" type="range" min="0" max="0" step="0.1" value="0" aria-label="Pozice v nahrávce">
-            <output id="recordings-duration">0:00</output>
-        </div>
-        <small id="recordings-player-status" role="status" hidden></small>
-        <div id="recordings-audio" hidden></div>
-    </section>
+    <div id="recordings-header"></div>
     <p id="recordings-status" role="status" hidden></p>
     <div id="recordings-list"></div>
     <noscript>Pro zobrazení a přehrávání nahrávek povol JavaScript.</noscript>

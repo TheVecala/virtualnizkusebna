@@ -124,7 +124,7 @@
     }, true);
     root.addEventListener('pagehide', () => active?.pause('pagehide'));
     root.Vz2Playback = {
-        register, forMedia, startMedia,
+        register, forMedia, startMedia, sequence: () => sequence,
         revoke() { revoked = true; active?.pause('revoked'); },
         pauseActive: () => active?.pause('workspace'),
         detach: audio => outputs.delete(audio),

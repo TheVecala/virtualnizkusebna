@@ -1,16 +1,12 @@
 (function () {
     'use strict';
     const $ = id => document.getElementById('recordings-' + id);
-    const player = document.querySelector('.recordings-player');
-    const transport = $('play');
-    const position = $('position');
     const dialog = $('playlist');
     const form = dialog.querySelector('form');
     const choice = $('playlist-choice');
     const save = $('playlist-save');
     const store = window.Vz2PlaylistStore;
     const downloads = window.Vz2Downloads;
-    const model = window.Vz2PlaysModel;
     let pendingPlaylist = null, pickerRequest, saving = false;
 
     function status(element, message = '') {
@@ -18,30 +14,39 @@
         element.hidden = !message;
     }
 
-    const { queueItem, resolve } = window.Vz2PlayPreview;
-
-    const queue = new window.Vz2PlaylistQueue({
-        host:$('audio'), resolve:(item, signal) => resolve(item, signal, 'recordings'), source:downloads.source,
-        endMessage:'Nahrávka dohrála.',
-        onChange(state) {
-            if (!state.item) return;
-            player.hidden = false;
-            $('title').textContent = state.item.title;
-            $('source').textContent = state.item.technical;
-            const active = state.wantsPlay || state.playing;
-            transport.textContent = active ? 'Ⅱ' : '▶︎';
-            transport.setAttribute('aria-label', active ? 'Pozastavit' : 'Přehrát');
-            downloads.playSource(transport, state.source);
-            position.disabled = state.phase !== 'ready';
-            position.max = state.duration;
-            position.value = state.position;
-            $('time').textContent = model.time(state.position * 1000);
-            $('duration').textContent = model.time(state.duration * 1000);
-            status($('player-status'), state.phase === 'loading' ? 'Načítám audio…' : state.message);
+    // Keep this document alive until the same-origin editor confirms adoption.
+    // No position, file URL or permission is transported in a public link.
+    let editor, opening = 0;
+    async function openLooper(job) {
+        const attempt = ++opening;
+        try { if (editor?.closed || editor && !editor.Vz2App) editor = null; }
+        catch { editor = null; } // The tab may have navigated to a different origin.
+        if (!editor) editor = window.open('index.php?v=2', '_blank');
+        if (!editor) throw Error('Povolte otevření karty s Looperem a zkuste to znovu.');
+        const tab = editor;
+        tab.focus();
+        status($('status'), 'Otevírám v Looperu…');
+        const deadline = Date.now() + 30000;
+        while (!tab.closed && !tab.Vz2App?.canReceivePlay() && Date.now() < deadline && job.valid()) {
+            await new Promise(resolve => setTimeout(resolve, 100));
         }
+        if (!job.valid()) { if (opening === attempt) status($('status')); return false; }
+        if (tab.closed || !tab.Vz2App?.canReceivePlay()) throw Error('Karta s Looperem není připravena.');
+        const receiver = tab.Vz2App;
+        try {
+            const ok = await receiver.receivePlay({ ...job,
+                valid:() => job.valid() && !tab.closed && tab.Vz2App === receiver });
+            if (opening === attempt) status($('status'), ok || !job.valid() ? '' : 'Předání do Looperu nebylo dokončeno.');
+            return ok;
+        } catch (error) {
+            if (opening === attempt) status($('status'));
+            throw error;
+        }
+    }
+
+    const player = window.Vz2LocalPlayer.create({
+        header:$('header'), onOpenLooper:openLooper, onError:text => status($('status'), text)
     });
-    transport.onclick = () => queue.toggle();
-    position.oninput = () => queue.seek(Number(position.value));
 
     async function pickPlaylist(payload) {
         pickerRequest?.abort();
@@ -87,18 +92,15 @@
     dialog.addEventListener('close', () => { pickerRequest?.abort(); pendingPlaylist = null; });
 
     const list = window.Vz2PlaysList.create($('list'), {
-        inspectUnavailable:true,
+        localPlayer:player, inspectUnavailable:true,
         menuActions:[
-            { name:'play' }, { name:'add_to_playlist' },
+            { name:'add_to_playlist' },
             { name:'open_original', label:'Otevřít v Úsecích' }, { name:'download' }, { name:'keep_offline' }
         ],
         async onAction(payload) {
             const { name, source, file } = payload;
             status($('status'));
-            if (name === 'play') {
-                queue.replace([queueItem(payload)]);
-                void queue.select(0, true);
-            } else if (name === 'open_original') {
+            if (name === 'open_original') {
                 const params = new URLSearchParams({ recording_id:source.recording_id, segment_id:'recording', time_ms:source.start_ms });
                 location.href = 'useky.php?' + params;
             } else if (name === 'download') {
@@ -117,8 +119,13 @@
             }
         }
     });
-    addEventListener('pagehide', event => {
-        queue.pause();
-        if (!event.persisted) { queue.destroy(); list.destroy(); }
+    document.addEventListener('vz2:session-revoked', () => {
+        window.Vz2Playback.revoke();
+        downloads.revoke();
+        pickerRequest?.abort();
+        dialog.close();
+        list.destroy();
+        status($('status'), 'Přihlášení vypršelo nebo se změnil účet. Obnovte stránku.');
     });
+    addEventListener('pagehide', event => { if (!event.persisted) list.destroy(); });
 })();

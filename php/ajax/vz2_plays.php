@@ -31,7 +31,7 @@ try {
     }
     $canEditPlaylist = vz2_playlists_can_edit();
     session_write_close();
-    echo json_encode(['ok'=>true] + vz2_plays_read(vz2_db(), $context, $identity, $canEditPlaylist),
+    echo json_encode(['ok'=>true, 'userId'=>(int)($_SESSION['user_id'] ?? 0)] + vz2_plays_read(vz2_db(), $context, $identity, $canEditPlaylist),
         JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 } catch (Vz2Error $e) {
     http_response_code($e->status);

@@ -4,11 +4,15 @@
     const refused = new Set();
     const version = file => JSON.stringify([file.id, file.sha256, file.byte_size, file.url]);
 
+    function detail(context, id, signal) {
+        const url = 'php/ajax/vz2_plays.php?' + new URLSearchParams({ context, id });
+        return fetch(url, { signal, cache:'no-store', credentials:'same-origin' });
+    }
+
     async function resolve(item, signal, context, { accept = () => true } = {}) {
         const key = context + ':' + item.id + ':' + version(item.file);
-        const url = 'php/ajax/vz2_plays.php?' + new URLSearchParams({ context, id:item.id });
         let response;
-        try { response = await fetch(url, { signal }); }
+        try { response = await detail(context, item.id, signal); }
         catch (error) {
             if (!signal.aborted && error instanceof TypeError && !refused.has(key)
                 && await root.Vz2Downloads.local(item.file).catch(() => null)
@@ -43,5 +47,5 @@
             technical:root.Vz2PlaysModel.technical(item) };
     }
 
-    root.Vz2PlayPreview = { queueItem, resolve };
+    root.Vz2PlayPreview = { queueItem, resolve, detail };
 })(window);

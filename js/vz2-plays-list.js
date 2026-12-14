@@ -42,8 +42,13 @@
         url.searchParams.set('context', context);
         if (id) url.searchParams.set('id', id);
         const response = await fetch(url, { signal, credentials: 'same-origin' });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
+        signal.throwIfAborted();
+        root.Vz2PlaySource?.checkSession(null, response.status);
+        if (!id && response.status === 403 && root.Vz2PlaySource) document.dispatchEvent(new Event('vz2:session-revoked'));
+        if (!response.ok) throw Object.assign(Error('HTTP ' + response.status), {status:response.status});
         const payload = await response.json();
+        signal.throwIfAborted();
+        root.Vz2PlaySource?.checkSession(payload);
         if (!payload.ok || payload.version !== 1 || payload.context !== context) throw new Error('Neplatná odpověď');
         return payload;
     }
@@ -182,7 +187,9 @@
         }
         let syncToolbar = () => {};
 
+        const bindings = new WeakMap();
         function dotText(dot, source) {
+            bindings.get(dot)?.available(source);
             dot.parentNode.dataset.deviceSource = source;
             dot.setAttribute('aria-label', sourceLabels[source]);
             dot.title = sourceLabels[source];
@@ -278,8 +285,12 @@
                     throw new Error('Neplatný detail');
                 }
                 details.set(id, { data: payload });
-            } catch (_) {
+            } catch (error) {
                 if (details.get(id) !== entry || destroyed) return;
+                if (config.localPlayer && [403,404].includes(error.status)) {
+                    const play = M.action(data, data.items[id], 'play');
+                    if (play) root.Vz2PlaySource.invalidate(root.Vz2PlaySource.snapshot(play, context));
+                }
                 details.set(id, { error: true });
             }
             updateDetail(id);
@@ -298,11 +309,13 @@
             row.append(line, panel);
 
             const primary = M.main(data, item, context, config.primaryAction);
-            const inspect = config.inspectUnavailable && !item.available && item.has_detail && item.actions.detail?.allowed;
+            const local = config.localPlayer;
+            const inspect = (local || config.inspectUnavailable && !item.available) && item.has_detail && item.actions.detail?.allowed;
             let toggle;
             const main = (config.onAction && primary) || inspect ? button('', event => {
-                if (event.target.closest('.vz2-plays-badge')) return;
-                if (inspect) toggle.click();
+                if (!local && event.target.closest('.vz2-plays-badge')) return;
+                if (local) toggle?.click();
+                else if (inspect) toggle.click();
                 else if (primary.name !== 'add_to_playlist' || !addedItems.has(item.id)) config.onAction(primary);
             }, 'vz2-plays-main') : node('div', 'vz2-plays-main');
             const dotHost = node('span', 'vz2-plays-dot-host');
@@ -346,6 +359,16 @@
             }
             line.append(main);
             const preview = M.action(data, item, 'play');
+            let binding;
+            if (local && preview) {
+                const play = button('Přehrát · ' + title, () => {}, 'vz2-plays-icon vz2-local-play', '▶');
+                line.prepend(play);
+                binding = local.bindRow(preview, row, play, title);
+                bindings.set(dot, binding);
+                const open = button('Otevřít v editoru', () => local.transfer(preview), 'vz2-plays-icon vz2-local-open', '↗');
+                line.append(open);
+            }
+            if (local) line.onclick = event => { if (event.target === line) toggle?.click(); };
             const unwatch = watchFile(primary?.file?.url ? primary.file : preview?.file, dot);
 
             if ((!full || inspect) && item.has_detail && item.actions.detail?.allowed) {
@@ -371,7 +394,11 @@
                 toggle.textContent = panel.hidden ? '⌄' : '⌃';
                 if (!panel.hidden) showDetail(item.id, panel);
             }
-            const actions = (config.menuActions || []).map(spec => {
+            const menuActions = [...(config.menuActions || [])];
+            if (local && preview?.rule.source === 'clip') menuActions.unshift({
+                name:'open_original', label:'Otevřít originál v editoru', onAction:p => local.transfer(p)
+            });
+            const actions = menuActions.map(spec => {
                 const payload = M.action(data, item, spec.name);
                 if (!payload || (!spec.onAction && !config.onAction) || spec.visible?.(payload) === false) return null;
                 return { spec, payload };
@@ -405,7 +432,7 @@
                 attr(trigger, 'aria-controls', pop.id);
                 line.append(trigger, pop);
             }
-            return { row, panel, unwatch, updateAdded };
+            return { row, panel, unwatch, binding, updateAdded };
         }
 
         function orderChildren(parent, children) {
@@ -424,6 +451,7 @@
         function removeRow(group, id) {
             const row = group.rows.get(id);
             if (row.row.contains(menu?.trigger)) closeMenu();
+            row.binding?.remove();
             row.unwatch();
             row.row.remove();
             group.rows.delete(id);
@@ -515,6 +543,7 @@
             delete notice.dataset.error;
             clearDetails();
             clearGroups();
+            config.localPlayer?.reconcile(payload);
             data = payload;
             index = M.searchIndex(data);
             const selectedCount = pref.songs.length;
@@ -561,6 +590,7 @@
             const oldKey = previous && getKey();
             // Keep explicit host overrides separate from values derived from a context.
             const defaults = M.contexts[nextContext];
+            if (previous && (changedContext || previous.localPlayer !== next.localPlayer)) previous.localPlayer?.close();
             config = { ...next, context: nextContext, preferenceKey: next.preferenceKey ?? nextContext,
                 endpoint: next.endpoint ?? 'php/ajax/vz2_plays.php',
                 grouped: next.grouped ?? defaults.grouped, availableOnly: next.availableOnly ?? defaults.availableOnly,
@@ -595,6 +625,7 @@
         function destroy() {
             if (destroyed) return;
             destroyed = true;
+            config.localPlayer?.destroy();
             listRequest?.abort();
             clearDetails();
             clearGroups();

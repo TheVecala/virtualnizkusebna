@@ -165,3 +165,21 @@
     .vz2-plays-toolbar { gap: .25rem .4rem; }
     .vz2-plays .vz2-plays-main { font-size: .9em; gap: .3rem; }
 }
+
+/* The selected transport travels with its row, the media stays with the section. */
+.vz2-plays-row.is-playing-item, .vz2-local-summary { background: var(--color-shell, #243128); }
+.vz2-local-controls, .vz2-local-summary {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .25rem .55rem;
+    font-size: .85em;
+}
+.vz2-local-summary[hidden] { display: none; }
+.vz2-local-summary span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vz2-local-summary button { min-width: 36px; min-height: 36px; border: 0; border-radius: .3rem; cursor: pointer; }
+.vz2-local-controls { flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.vz2-local-controls input { flex: 1; min-width: 0; margin: 0; accent-color: var(--color-primary); }
+.vz2-local-controls small { flex: 0 0 100%; overflow-wrap: anywhere; }
+.vz2-local-controls small:empty { display: none; }
+.vz2-plays .vz2-local-open { font-size: 1.15em; }

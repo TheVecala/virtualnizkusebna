@@ -528,6 +528,87 @@
     function state(value) {
         return ({ available: 'Audio dostupné', deleted: 'Audio odstraněno', missing: 'Audio neočekávaně chybí', deleting: 'Probíhá odstranění', pending: 'Upload není dokončený', partial: 'Neúplná sada audia', uploading: 'Probíhá upload', failed: 'Operace vyžaduje dokončení' })[value] || value;
     }
+    // The host resolves the physical owner from its own authorised catalogue.
+    // Never use a URL supplied by another document as a playback capability.
+    async function receivePlay(job) {
+        const { target, from } = job, sources = window.Vz2PlaySource;
+        const recording = data?.recordings.find(r => String(r.id) === String(target.source.recording_id));
+        const file = recording?.files.find(f => f.id === target.file.id);
+        if (locked || recording?.kind !== 'single' || recording.lifecycle !== 'active' || !file?.url ||
+            file.sha256 !== target.file.sha256 || file.byte_size !== target.file.byte_size ||
+            target.userId !== cfg.userId || target.cachePrefix !== cfg.cachePrefix ||
+            from && (from.id !== target.id || from.context !== target.context))
+            throw Error('Nahrávka již není dostupná v této verzi. Obnovte seznam.');
+        const seq = window.Vz2Playback.sequence();
+        const valid = () => !locked && job.valid() && seq === window.Vz2Playback.sequence()
+            && data.recordings.some(r => r.id === recording.id && r.lifecycle === 'active' && signature(r) === signature(recording));
+        async function verify(source, signal) {
+            try { return await sources.resolve(source, signal, {offline:job.document === document}); }
+            catch (e) {
+                if (job.valid() && job.document !== document) {
+                    if (locked) job.document.dispatchEvent(new Event('vz2:session-revoked'));
+                    else {
+                        try { sources.verify(source); }
+                        catch { job.document.defaultView.Vz2PlaySource.invalidate(source); }
+                    }
+                }
+                throw e;
+            }
+        }
+        return window.Vz2Player.openLooper(withSource(recording), file, 0, true, null, {
+            valid, signal:job.signal,
+            async prepare(signal) {
+                if (from && sources.key(from) !== sources.key(target)) await verify(from, signal);
+                return verify(target, signal);
+            },
+            selection(duration, checked) {
+                const b = sources.bounds(checked, duration);
+                const converted = sources.convert(from, checked, job.position(), job.mapping);
+                const fallback = from && !converted.exact;
+                const range = checked.sourceKey === 'recording' ? null : {start:b.start, end:b.open ? null : b.end};
+                return { range, position_ms:!from && !range ? null : Math.min(b.end, converted.position_ms),
+                    warning:fallback ? 'Přesnou pozici nelze převést. Otevírám na začátku zahrání.' : '' };
+            }
+        }).catch(e => {
+            if (valid()) message(e.message, true);
+            throw e;
+        });
+    }
+
+    // Existing catalogue rows remain in place until the stage 6 list migration.
+    async function transferInline(recording, audio, range = null) {
+        const file = recording.files[0], seq = window.Vz2Playback.sequence();
+        const active = window.Vz2Playback.current();
+        const wasPlaying = !audio.paused;
+        const valid = () => !locked && audio.isConnected && seq === window.Vz2Playback.sequence()
+            && (!wasPlaying || active?.current() && !audio.paused)
+            && data.recordings.some(r => r.id === recording.id && r.lifecycle === 'active' && signature(r) === signature(recording));
+        try {
+            const ok = await window.Vz2Player.openLooper(withSource(recording), file, 0, true, null, {
+                valid,
+                async prepare(signal) {
+                    let latest;
+                    try { latest = await api(null, 'catalog', signal); }
+                    catch (e) {
+                        if (e instanceof TypeError && !signal.aborted && await window.Vz2Downloads.local(file)) return;
+                        throw e;
+                    }
+                    if (!latest.recordings.some(r => r.id === recording.id && r.lifecycle === 'active' && signature(r) === signature(recording))) {
+                        if (!signal.aborted && verifySources(latest)) { data = latest; render(); }
+                        throw Error('Zdroj se změnil. Obnovte seznam.');
+                    }
+                },
+                selection(duration) {
+                    const start = range?.start ?? 0, end = Math.min(duration, range?.end ?? duration);
+                    if (start < 0 || start >= end) throw Error('Neplatné hranice zahrání.');
+                    const p = wasPlaying || audio.played.length || audio.currentTime || range
+                        ? Math.min(end, Math.max(start, Math.round(audio.currentTime * 1000))) : null;
+                    return { position_ms:p, range:range && {start,end} };
+                }
+            });
+            if (ok && wasPlaying && valid()) window.Vz2Playback.pause(audio);
+        } catch (e) { message(e.message, true); }
+    }
     function singlePlayer(parent, file, recording, actions, menuActions) {
         if (!file?.url) return;
         const audio = node('audio'); audio.preload = 'none';
@@ -571,10 +652,15 @@
         cache.setAttribute('aria-pressed', 'false');
         actions.append(cache);
         const sourceReady = window.Vz2Downloads.source(file).then(next => {
-            if (!audio.isConnected) { next.release(); return; }
+            if (locked || !audio.isConnected) { next.release(); return; }
             source = next; audio.src = next.url; audio.dataset.source = next.local ? 'offline' : 'web'; updateSource();
             if (next.local) setCacheLabel('Odebrat ze zařízení', true);
             if (next.storageError) { setCacheLabel('Offline úložiště není dostupné'); cache.disabled = true; }
+        }).catch(e => {
+            // Access can be revoked while the passive catalogue read is in flight.
+            if (locked || !audio.isConnected) return;
+            sourceStatus.textContent = e.message;
+            cache.disabled = true;
         });
         const seek = () => {
             const seconds = Number(qs.get('time_ms') || 0) / 1000;
@@ -587,10 +673,10 @@
             source: () => audio.dataset.source,
             cache,
             file,
-            prepare: async () => { await sourceReady; if (audio.preload === 'none') { audio.preload = 'metadata'; audio.load(); } },
+            prepare: async () => { await sourceReady; if (!source || locked) throw Error('Nahrávka již není dostupná.'); if (audio.preload === 'none') { audio.preload = 'metadata'; audio.load(); } },
             isPlaying: () => !audio.paused && !audio.ended,
             pause: () => window.Vz2Playback.pause(audio),
-            play: () => window.Vz2Playback.play(audio, async () => { await sourceReady; return audio.isConnected; }),
+            play: () => window.Vz2Playback.play(audio, async () => { await sourceReady; return !!source && !locked && audio.isConnected; }),
             isLoading: () => audio.dataset.sourceSwitching === 'true',
             canPlay: () => audio.isConnected && audio.readyState >= 1 && !audio.error,
             currentTimeMs: () => Math.round(audio.currentTime * 1000),
@@ -685,9 +771,7 @@
         if (r.lifecycle === 'active' && r.kind === 'single') adapter = singlePlayer(body, r.files[0], r, actions, fileActions);
         const mixed = mixerId === String(r.id);
         if (r.lifecycle === 'active' && r.kind === 'single' && r.files[0]?.url) actions.insertBefore(button('Otevřít v editoru', async () => {
-            const seconds = adapter.audio.currentTime || 0;
-            await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'looper',
-                ...(seconds || adapter.audio.played.length ? { time_ms: String(Math.round(seconds * 1000)) } : {}) });
+            await transferInline(r, adapter.audio);
         }, 'recording-text-action recording-looper-entry'), adapter.cache);
         const inlinePlayer = adapter?.audio ? window.Vz2Audio.mount(adapter.audio, {
             file: adapter.file, prepare: async () => { await adapter.prepare(); return true; }, inlineControls: true, knownDurationMs: r.duration_ms, label: primaryName, minimal: true
@@ -1020,6 +1104,7 @@
             }
             const actions = node('div', undefined, 'action-list linked-recording-actions');
             const open = button(recording.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v editoru', async () => {
+                if (audio) return transferInline(recording, audio, hasRange ? {start:link.start_ms, end:link.end_ms} : null);
                 await navigate({
                     workspace: collection.kind === 'rehearsal' ? 'rehearsals' : 'songs', kind: collection.kind,
                     collection_id: String(collection.id), keep_collection: '1',
@@ -1381,6 +1466,7 @@
         }
     });
     window.Vz2App = {
+        canReceivePlay: () => !!data && !locked, receivePlay,
         openTimestampEditor(recordingId) {
             const recording = data?.recordings.find(r => String(r.id) === String(recordingId) && r.lifecycle === 'active');
             if (!recording) throw new Error('Nahrávka již není dostupná. Obnovte seznam.');

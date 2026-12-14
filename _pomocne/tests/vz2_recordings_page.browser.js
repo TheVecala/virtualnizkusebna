@@ -27,25 +27,25 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, prim
         }
         await open('alice');
         const row = id => page.locator('[data-item="' + id + '"]');
-        const audio = page.locator('#recordings-audio audio');
+        const audio = page.locator('#recordings-header audio');
         const menu = id => row(id).getByRole('button', { name:'Akce nahrávky' }).click();
         const media = () => requests.filter(url => url.includes('vz2_files.php'));
         await page.getByRole('button', { name:'Žádaná skladba', exact:true }).click();
         assert.equal(media().length, 0);
         assert.equal(await audio.count(), 0);
-        await row(ids.timed).locator('.vz2-plays-main .vz2-plays-label').click();
-        await page.waitForFunction(() => document.querySelector('#recordings-audio audio')?.readyState >= 2);
+        await row(ids.timed).locator('.vz2-local-play').click();
+        await page.waitForFunction(() => document.querySelector('#recordings-header audio')?.readyState >= 2);
         assert(media().some(url => new URL(url).searchParams.get('id') === String(primaryFile)));
         assert.equal(await audio.evaluate(a => a.loop), false);
         assert.equal(page.url(), base + 'nahravky.php');
-        await row(ids.plain).locator('.vz2-plays-main .vz2-plays-label').click();
-        await page.waitForFunction(() => document.querySelector('#recordings-audio audio')?.currentTime >= .5);
-        await page.waitForFunction(() => document.getElementById('recordings-player-status')?.textContent === 'Nahrávka dohrála.');
+        await row(ids.plain).locator('.vz2-local-play').click();
+        await page.waitForFunction(() => document.querySelector('#recordings-header audio')?.currentTime >= .5);
+        await page.waitForFunction(() => document.querySelector('.vz2-local-controls small')?.textContent === 'Nahrávka dohrála.');
         assert(await audio.evaluate(a => a.paused && a.currentTime < 1.8));
-        await row(ids.open).locator('.vz2-plays-main .vz2-plays-label').click();
-        await page.waitForFunction(() => document.querySelector('#recordings-audio audio')?.currentTime >= 3);
+        await row(ids.open).locator('.vz2-local-play').click();
+        await page.waitForFunction(() => document.querySelector('#recordings-header audio')?.currentTime >= 3);
         assert(await audio.evaluate(a => a.duration > 9));
-        await page.getByRole('button', { name:'Pozastavit' }).click();
+        await row(ids.open).getByRole('button', { name:/^Pozastavit/ }).click();
         await page.getByRole('button', { name:'Rozpracované odstranění', exact:true }).click();
         await row(ids.historic).locator('.vz2-plays-main .vz2-plays-label').click();
         await row(ids.historic).getByText('Soubor není zpřístupněn.').waitFor();
@@ -64,8 +64,10 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, prim
         await menu(ids.timed);
         await row(ids.timed).getByRole('button', { name:'Podržet v zařízení' }).click();
         await row(ids.timed).getByRole('img', { name:'V zařízení' }).waitFor();
-        await row(ids.timed).locator('.vz2-plays-main .vz2-plays-label').click();
-        await page.locator('#recordings-play[data-play-source=offline]').waitFor();
+        await row(ids.timed).locator('.vz2-local-play').click();
+        await row(ids.timed).locator('.vz2-local-play[data-play-source=offline]').waitFor();
+        await page.waitForFunction(() => document.querySelector('#recordings-header audio')?.paused === false);
+        await row(ids.timed).locator('.vz2-local-play').click();
         await menu(ids.timed);
         await row(ids.timed).getByRole('button', { name:'Přidat do playlistu' }).click();
         await page.locator('#recordings-playlist-choice').selectOption(String(playlist.id));
@@ -76,13 +78,13 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, prim
         assert.equal(saved[0].id, playlist.items[0].id);
         for (const file of sourcePaths) fs.renameSync(file, file + '.held');
         try {
-            await row(ids.timed).locator('.vz2-plays-main .vz2-plays-label').click();
-            const status = page.locator('#recordings-player-status');
+            await row(ids.timed).locator('.vz2-local-play').click();
+            const status = row(ids.timed).locator('.vz2-local-controls');
             await status.getByText('Audio už není dostupné.', { exact:false }).waitFor();
             assert.equal(await audio.count(), 0);
             await page.route(url => url.searchParams.get('id') === ids.timed, route => route.abort(), { times:1 });
-            await page.getByRole('button', { name:'Přehrát', exact:true }).click();
-            await status.getByText(/Failed to fetch/).waitFor({ timeout:1500 });
+            await row(ids.timed).locator('.vz2-local-play').click();
+            await status.getByText(/Neplatný zdroj|není dostupné/).waitFor({ timeout:1500 });
             assert.equal(await audio.count(), 0);
         } finally {
             for (const file of sourcePaths) fs.renameSync(file + '.held', file);

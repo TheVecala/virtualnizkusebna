@@ -4,7 +4,7 @@
 
 ## Výsledky navazujících etap
 
-[Etapa 3](vz2.7-etapa-3-zprava.md) přidala test výhradního přehrávání. [Etapa 4](vz2.7-etapa-4-zprava.md) uvádí příkazy, výsledky a mapování historických kontrol zásuvky. V aktuálním indexu platí A07–07b, A40 a A42. Níže uvedené výsledky etapy 2 dokumentují tehdejší stav.
+[Etapa 3](vz2.7-etapa-3-zprava.md) přidala test výhradního přehrávání. [Etapa 4](vz2.7-etapa-4-zprava.md) uvádí příkazy, výsledky a mapování historických kontrol zásuvky. [Etapa 5](vz2.7-etapa-5-zprava.md) přidala `vz2_local_player.browser.test.js` pro T5a–c a související kontroly dostupnosti. V aktuálním indexu platí A07–07b, A40 a A42. Níže uvedené výsledky etapy 2 dokumentují tehdejší stav.
 
 ## Opakovatelný základ etapy 2
 
