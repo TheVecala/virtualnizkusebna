@@ -179,7 +179,7 @@ $('history-unassigned-open').onclick=()=>{
  dialog.showModal();
  if(!data)void loadHistory();
 };
-function returnToList(){if(listCell && !$('history-workspace').hidden)openList(listCell.song,listCell.rehearsal);}
+function returnToList(){if(!document.body.classList.contains('mix-workspace') && listCell && !$('history-workspace').hidden)openList(listCell.song,listCell.rehearsal);}
 $('history-list-add').onclick=()=>{const {song,rehearsal}=listCell;$('history-list').close();openAdd(song,rehearsal);};
 $('history-detail').addEventListener('close',()=>{if($('history-detail').open)return;releaseDetailPlayers();returnToList();});
 if(host.renderCell){

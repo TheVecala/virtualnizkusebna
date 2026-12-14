@@ -2,20 +2,20 @@
 
 [Plán](vz2.7-plan.md) · [Akce](vz2.7-akce-prehravacu.md) · [Testy](vz2.7-testovaci-plan.md) · [Výchozí revize](vz2.7-etapa-1-revize-prehravacu.md)
 
-**Z** označuje schválené chování, **N** technický návrh k realizaci, **K** dnešní stav, **?** rozhodnutí v [závěrečné zprávě](vz2.7-etapa-2-zprava.md). Z a tabulka akcí nahrazují předběžná doporučení revize, zejména jednu lištu a původní pořadí etap. Návrh API není existující kód. Při změně návrhu zachovat všechny invarianty Z a testy. Cesty JS jsou vůči `js/`.
+**Z** označuje schválené chování, **N** technický návrh k realizaci, **K** dnešní stav, **?** rozhodnutí v [závěrečné zprávě](vz2.7-etapa-2-zprava.md). Z a tabulka akcí nahrazují předběžná doporučení revize, zejména jednu lištu a původní pořadí etap. Změna koncepce etapy 4 v oddílu 5 má přednost před historickými zprávami. Skutečné rozhraní popisují [etapa 3](vz2.7-etapa-3-zprava.md) a [etapa 4](vz2.7-etapa-4-zprava.md). Při změně návrhu zachovat všechny invarianty Z a testy. Cesty JS jsou vůči `js/`.
 
 ## 1. Rozsah a vlastníci
 
 **Z** Index zachová rozměry a polohu sekcí, navigaci, postavičky, styl, barvy a kompaktní ovládání na mobilu, tabletu i desktopu. Jen nezbytné úpravy pro schválené funkce. Samostatné stránky zůstávají trvale dostupné. Zachovat odkazy, práva včetně hosta a rozsah offline. Bez nového frameworku, změny rychlosti a předpokládané migrace. Případnou potřebu změny schématu nejdřív doložit. U změn funkcí aktualizovat kartičky podle `_pomocne/docs/HELP.md`.
 
-**N** Na každé stránce zavést služby jednou ve stylu stávajících skriptů na window. PHP předá konfiguraci a oprávnění. Hostitel sestaví UI a předá záměr, resolver ověří akci, adaptér připraví médium, pouze požadavek Play jde přes koordinátor. Stav patří instanci prostoru po dobu dokumentu. Obnovení stránky neobnoví koncepty ani přehrávání.
+**N** Na každé stránce zavést služby jednou ve stylu stávajících skriptů na window. PHP předá konfiguraci a oprávnění. Hostitel sestaví UI a předá záměr, resolver ověří akci, adaptér připraví médium, pouze požadavek Play jde přes koordinátor. Stav patří instanci prostoru po dobu dokumentu s výjimkou automaticky ukládaných nastavení Mixéru podle oddílu 5. Obnovení stránky neobnoví koncepty ani přehrávání.
 
 | Vlastník | Rozhraní a hranice |
 |---|---|
 | Nový `vz2-playback.js` / Vz2Playback | Registr a oprávnění spustit zvuk v dokumentu. Nečte DOM seznamů, frontu, smyčky ani soubory. |
 | Nový `vz2-play-source.js` / Vz2PlaySource | resolve, acquire, convert a invalidate podle oddílů 3 a 4. Opře se o Vz2PlaysModel, Vz2PlayPreview, Vz2Downloads, Vz2PlaylistStore a Vz2SegmentsSource. |
-| Nový `vz2-work-guard.js` / Vz2WorkGuard | Registr konceptů a čekajících zápisů podle vlastníka. Zajišťuje ochranu při destruktivní změně. |
-| `vz2.js`, `vz2-layout.js`, `vz2-player.js` a `multitrack.js` | Navigace, viditelný rám, relace Looperu a jedna relace Mixéru v indexu. Adaptéry uvnitř modulů využijí stávající play/pause/seek/getState. |
+| Ochrana práce (v etapě 4 `Vz2TimestampEditor.permit`, pro další adaptéry navržený `Vz2WorkGuard`) | Registr konceptů a čekajících zápisů podle vlastníka. Zajišťuje ochranu při destruktivní změně. |
+| `vz2.js`, `vz2-layout.js`, `vz2-player.js` a `multitrack.js` | Navigace, oddělené plochy, relace Looperu a jedna relace Mixéru v indexu. Adaptéry uvnitř modulů využijí stávající play/pause/seek/getState. |
 | Nový `vz2-local-player.js` / Vz2LocalPlayer | Jeden lokální transport a ovládání pro každou otevřenou sekci s vlastním seznamem. Žádná globální lišta. |
 | `vz2-playlist-queue.js` a `vz2-playlists.js` | Pořadí, stav a automatický přechod vlastní fronta. Editor spravuje uloženou verzi. Náhled zdrojů má vlastní lokální instanci. |
 | `vz2-segments.js`, `vz2-car-mode.js` | Úseky a Poslech mají vlastní média, stav a adaptéry. |
@@ -79,11 +79,13 @@ ticket = {instance, sequence, signal, current() -> boolean}
 
 Sdílet probíhající čtení podle relace a verze, nikoli jeden přehrávající element. Každý odběratel vlastní release, vlastní objektovou URL nad sdíleným Blobem odvolá právě jednou po odpojení src i při abortu. Poslední odchod ukončí nepotřebné čtení, ne úmyslné uložení. `Vz2TimestampControls.fileWaveform` sdílí GET, IDB a decode, klíč peaks podle id a hash, selhání nezničí funkční zvuk. Omezit nepotřebné reference v paměti. Běžný stream neproměnit v plný download. Zachovat „Podržet v zařízení“, `css/themes.css` a watchFiles/markLocal/playSource, zelenou místní, červenou webovou, dutou červenou částečnou sadu, popis pro čtečku. Před startem ukázat dostupnost, poté skutečný zdroj. Jakákoli webová stopa znamená červené Play.
 
-## 5. Rám Looperu a Mixéru a bezpečný přenos
+## 5. Samostatný režim Mixéru, Looper a bezpečný přenos
 
-**Z/N** `index.php#player-shell` hostí jeden viditelný panel. `vz2-player.js:153–268` oddělí show/hide od close a destroy. `vz2.js:154–301,336–351,462–487` oddělí selected collection, navigaci, zvýraznění a příkaz otevřít. Refresh, úprava přílohy ani přechod do Poslechu nesmí zavřít relaci. Přepnutí pozastaví opouštěný prostor, příchozí zůstane stát. Sbalení pouze skryje tělo. Otevření bez Play nikoho dalšího nezastaví. Pokud hraje Mixér a požadavek je jen připravit Looper, připravit jej na pozadí s indikací možnosti přepnout. Teprve výslovné přepnutí rámu pozastaví Mixér. Totéž symetricky.
+**Z** Etapa 4. #player-shell patří Looperu. Mixér je vlastní rozšířený režim indexu pod zachovaným záhlavím a menu, bez fullscreen API. Po vzoru Matice využije dostupnou plochu. Skryje výběr, Looper i ostatní obsah bez zničení. Vstup z menu nebo přímo ze sady pozastaví běžný prostor včetně čekání přes koordinátor. Odchod pozastaví Mixér. Návrat obnoví původní výběr a rozložení, nikdy Play. Refresh, skrytí, přílohy a Poslech nesmějí nahradit Looper ani mix. Pouhá příprava média bez přechodu nezastaví jiný prostor.
 
-- Looper vlastní audio, pozici, rozsah, smyčku a aktivaci, zobrazení slider/wave/segments, zoom, posun, volbu značky, hlasitost, mute, rozpracovaný editor a fokus. Mixér vlastní sadu, polohu, master a nastavení jednotlivých stop včetně solo/mute, značky a editor. Oddělit výběr `vz2-timestamp-store.js` a časovače `vz2-timestamp-playback.js` podle adaptéru. Sdílet potvrzené revize značek. Při jediném DOM editoru uchovat koncept s vlastníkem a obnovit ho, bez druhého otevření přes špinavý formulář.
+**Z** Kompaktní výběr dostupných vícestop v Mixéru. Menu jen předvybere poslední dostupnou sadu, data až na pokyn. Přímé otevření je pokyn. Každá sada automaticky obnovuje pozici, master a nastavení stop po zavření prohlížeče podle prostředí, účtu, id nahrávky a ověřené verze všech souborů. Výslovný čas má přednost. Lokálně pouze nastavení, při selhání úložiště zachovat práci v relaci. Uvolnit předchozí PCM po úspěšné výměně. Bez změny DB, pojmenovaných či sdílených mixů a redesignu.
+
+- Looper vlastní audio, pozici, rozsah, smyčku a aktivaci, zobrazení slider/wave/segments, zoom, posun, volbu značky, hlasitost, mute, rozpracovaný editor a fokus. Mixér vlastní sadu, polohu, master a nastavení jednotlivých stop včetně solo/mute, značky a editor. Oddělit výběr `vz2-timestamp-store.js` a časovače `vz2-timestamp-playback.js` podle adaptéru. Sdílet potvrzené revize značek. Každý panel drží svůj formulář. Před nahrazením zkontrolovat jen koncept dotčeného vlastníka.
 - `multitrack.js:1183–1253,1608–1647` zachová Web Audio. Zmrazit společný čas, zastavit naplánované uzly všech stop a odpojit je. Při ručním pokračování vytvořit nové uzly se stejným počátkem a offsetem, respektovat kratší stopy. Pauza během resume zruší i plánovaný start. Náhled `loadPreview` Srovnávače zůstává samostatný ve svém dokumentu.
 - Skrytí zastaví zbytečné kreslení, po návratu přeměřit layout. Dekódované PCM přibližně sekundy × vzorky/s × kanály × 4 B na stopu, deset minut 48 kHz stereo asi 220 MiB na stopu před režií. Líná inicializace, omezit souběžná dekódování, nejdřív uvolňovat nepoužité deriváty. Uvolnit pozastavené buffery pouze při bezpečném obnovení stejné verze ze zachovaného snímku. Při riziku nedostupnosti nebo nedostatku paměti vysvětlit a odmítnout novou operaci, neodhodit rozpracovanou relaci.
 

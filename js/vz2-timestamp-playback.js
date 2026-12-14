@@ -10,17 +10,31 @@
     }
     const api = root.Vz2TimestampPlayback = {
         state: () => active,
+        clear(owner) {
+            if (owner) owner.loop = null;
+            if (owner && active?.owner === owner) api.stop();
+            else notify();
+        },
+        resume(owner) {
+            const item = owner?.loop;
+            if (!item || owner.dead) return false;
+            const adapter = owner.adapter, at = adapter.currentTimeMs();
+            void api.play(adapter, item, { owner, repeat:true, onError:owner.error,
+                position: at >= item.start_ms && at < item.end_ms ? at : item.start_ms }).catch(e => owner.error(e.message));
+            return true;
+        },
         stop() { serial++; active = null; notify(); },
-        async play(adapter, item, { repeat = false, owner = null, onError = () => {}, ticket = null } = {}) {
+        async play(adapter, item, { repeat = false, owner = null, onError = () => {}, ticket = null, position = item.start_ms } = {}) {
             if (repeat && item.end_ms === null) throw Error('Nejprve doplňte konec úseku.');
             api.stop(); const token = serial;
             root.Vz2TimestampStore.select({ recording_id: item.recording_id, item_id: item.id });
             const end = bounds(adapter, item);
-            const start = adapter.playRange(item.start_ms, end, ticket);
+            const start = adapter.playRange(position, end, ticket);
             ticket = ticket || root.Vz2Playback?.current();
             await start;
             if (ticket && !ticket.current()) return;
             if (token !== serial || owner?.dead) return;
+            if (owner?.editorHost) owner.loop = repeat ? item : null;
             const state = active = { adapter, item, owner, repeat, onError, ticket };
             // EOF can arrive before the next range timer tick.
             if (ticket) root.Vz2Playback.continueAtEnd(ticket, () => {

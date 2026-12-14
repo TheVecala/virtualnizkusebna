@@ -221,7 +221,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         });
         await page.locator('.recording-toggle[aria-expanded=false]').evaluateAll(buttons => buttons.forEach(button => button.click()));
         await start(single(1));
-        for (const mode of ['ok', 'network', '401', '503']) await reconnect(single(1), mode);
+        for (const mode of ['ok', 'network', '503', 'ok']) await reconnect(single(1), mode);
         assert(catalogRequests >= 5);
         responseMode = 'ok';
         await page.locator(single(1)).evaluate(a => { a.currentTime = 12; });
@@ -238,7 +238,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await start(single(2), false);
         await page.locator('#recording-2 [aria-label="Podržet v zařízení"]').evaluate(b => b.click());
         await saved(single(2), false);
-        console.log('PASS: reconnect success/network/401/503 preserves playback; saving preserves playing and paused media state');
+        console.log('PASS: reconnect success/network/503 preserves playback; saving preserves playing and paused media state');
 
         // Timestamp loops now live only in the Looper and survive source replacement.
         await page.evaluate(r => Vz2Player.openLooper(r, r.files[0]), recordings.find(r => r.id === 4));
@@ -263,7 +263,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.locator('#looper-offline').evaluate(b => b.click());
         await saved('#looper-audio', true);
         assert.match(await page.locator('#looper-offline-status').textContent(), /přehrávání ze zařízení/);
-        for (const mode of ['ok', '401', 'network']) await reconnect('#looper-audio', mode);
+        for (const mode of ['ok', '503', 'network']) await reconnect('#looper-audio', mode);
         const peaksBefore = peakRequests, audioBefore = audioRequests;
         await page.evaluate(() => Vz2Player.closeLooper());
         await context.setOffline(true);
@@ -279,7 +279,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.evaluate(async () => { await MultitrackApp.refreshList(); MultitrackApp.load(9); });
         await page.waitForFunction(() => MultitrackApp.getState()?.phase === 'ready');
         await page.evaluate(async () => { MultitrackApp.seek(10); await MultitrackApp.play(); document.querySelector('#mt-master-volume').value = 37; document.querySelector('#mt-master-volume').dispatchEvent(new Event('input')); });
-        for (const mode of ['ok', 'network', '401']) {
+        for (const mode of ['ok', 'network', '503']) {
             responseMode = mode;
             await page.evaluate(() => { window.mixerPosition = MultitrackApp.getState().position; window.mixerTrack = document.querySelector('#mt-tracks').firstChild; window.dispatchEvent(new Event('online')); });
             await page.waitForFunction(() => !document.querySelector('#connection-status').textContent.startsWith('Ověřuji'));
@@ -463,6 +463,18 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         assert.match(await page.locator('#looper-audio').getAttribute('src'), /sample3\.wav$/);
         assert.deepEqual(errors, []);
         console.log('PASS: card, car mode and Looper consistently ignore an incomplete local copy');
+        await page.evaluate(async () => { await Vz2Player.play(); await MultitrackApp.refreshList(); MultitrackApp.load(9); });
+        await page.waitForFunction(() => MultitrackApp.getState()?.phase === 'ready');
+        responseMode = '401';
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        await page.waitForFunction(() => !Vz2Player.getState() && !MultitrackApp.getState());
+        await context.setOffline(true);
+        assert(await page.evaluate(async file => {
+            try { await Vz2Downloads.source(file); return false; }
+            catch { return !Vz2Playback.current() && [...document.querySelectorAll('audio')].every(a => a.paused && !a.hasAttribute('src')); }
+        }, recordings[4].files[0]));
+        assert.deepEqual(errors, []);
+        console.log('PASS: 401 revokes open Looper, Mixer and inline sources, including subsequent offline reads');
 
     } catch (error) {
         console.error('Browser errors:', errors);

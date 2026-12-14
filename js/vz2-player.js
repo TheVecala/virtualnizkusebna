@@ -1,7 +1,7 @@
 (function () {
     'use strict';
     const $ = id => document.getElementById(id), shell = $('player-shell'), body = $('player-body');
-    let mode = 'empty', id = null, looper = null, collapsed = false, fullscreen = null, mixerPending = false, mixerVolumeBeforeMute = 1;
+    let mode = 'empty', id = null, looper = null, collapsed = false, fullscreen = null;
     let waveColors;
     let looperView = 'slider';
     const showWave = { wave: true, segments: false };
@@ -15,27 +15,14 @@
         };
         return waveColors;
     }
-    const mixer = $('mixer-panel'); body.append(mixer);
+    const mixer = $('mixer-panel');
     function fileName(file) {
         const name = file?.title || file?.display_name || file?.original_name || '';
         const extension = file?.format || /\.([^.]+)$/.exec(file?.original_name || file?.display_name || '')?.[1];
         return name && extension && !name.toLowerCase().endsWith('.' + extension.toLowerCase()) ? name + '.' + extension : name;
     }
-    // Retain Mixer handlers while showing secondary actions in the shared menu.
-    $('mixer-menu-actions').prepend($('mt-offline'), $('mixer-copy-link'));
     const copy = $('looper-copy-link'), offline = $('looper-offline'), download = $('looper-export');
     const looperMenu = $('looper-options');
-    const mixerMedia = matchMedia('(max-width: 767px)'), mixToggle = $('mt-mixer-toggle');
-    const isMixExpanded = () => mixToggle.getAttribute('aria-expanded') === 'true';
-    function setMixExpanded(expanded) {
-        if (!mixToggle.hidden && isMixExpanded() !== expanded) mixToggle.click();
-    }
-    function positionMixerDrawer() {
-        if (mode !== 'mixer' || !mixerMedia.matches || $('mt-mixer').hidden) return;
-        const notesActions = mixer.querySelector('.looper-timestamp-actions');
-        const anchor = notesActions?.getBoundingClientRect().height ? notesActions : mixToggle;
-        mixer.style.setProperty('--mt-drawer-top', Math.max(0, anchor.getBoundingClientRect().bottom + 8) + 'px');
-    }
     function offlineLabel(cached) {
         $('looper-offline-label').textContent = cached ? 'Odebrat ze zařízení' : 'Podržet v zařízení';
         $('looper-offline-status').textContent = cached ? 'uloženo v zařízení · ' + (looper?.source === 'offline' ? 'přehrávání ze zařízení' : 'přehrávání z původního zdroje')
@@ -44,7 +31,6 @@
     }
     function getState() {
         if (mode === 'looper' && looper) return { mode, id, source: looper.source, phase: looper.phase, loading: looper.phase === 'loading', playing: !looper.audio.paused, position: looper.audio.currentTime, duration: looper.audio.duration, collapsed, fullscreen: !!fullscreen };
-        if (mode === 'mixer') { const s = window.MultitrackApp.getState(); return { ...s, mode, id, loading: mixerPending || ['metadata', 'loading', 'awaiting-confirmation'].includes(s?.phase), collapsed, fullscreen: !!fullscreen }; }
         return null;
     }
     function clock(value) { return window.Vz2Timestamps.format(Number.isFinite(value) ? value * 1000 : 0); }
@@ -56,20 +42,6 @@
         $('player-play').disabled = !s || s.phase !== 'ready';
         $('player-play').textContent = s?.playing ? '❚❚' : '▶';
         $('player-play').setAttribute('aria-label', s?.playing ? 'Pozastavit' : 'Přehrát');
-        if (mode === 'mixer') {
-            const ready = s?.phase === 'ready', volume = Number($('mt-master-volume').value) / 100;
-            for (const name of ['looper-restart', 'looper-back', 'looper-play', 'looper-forward', 'looper-volume', 'looper-mute']) $(name).disabled = !ready;
-            $('looper-play').firstElementChild.className = s?.playing ? 'ti ti-player-pause-filled' : 'ti ti-player-play-filled';
-            $('looper-play').setAttribute('aria-label', s?.playing ? 'Pozastavit' : 'Přehrát');
-            $('looper-play').title = s?.playing ? 'Pozastavit' : 'Přehrát';
-            if (document.activeElement !== $('looper-volume')) $('looper-volume').value = volume;
-            $('looper-volume-value').textContent = Math.round(volume * 100) + '%';
-            $('looper-mute').setAttribute('aria-pressed', String(volume === 0));
-            $('looper-mute').firstElementChild.className = volume === 0 ? 'ti ti-volume-off' : 'ti ti-volume';
-            $('looper-mute').setAttribute('aria-label', volume === 0 ? 'Zapnout zvuk' : 'Ztlumit zvuk');
-            $('looper-mute').title = volume === 0 ? 'Zapnout zvuk' : 'Ztlumit zvuk';
-            return;
-        }
         if (mode !== 'looper' || !looper) return;
         updateWaveActions();
         const a = looper.audio, ready = looper.phase === 'ready';
@@ -86,7 +58,7 @@
         $('looper-mute').setAttribute('aria-label', a.muted ? 'Zapnout zvuk' : 'Ztlumit zvuk');
         $('looper-mute').title = a.muted ? 'Zapnout zvuk' : 'Ztlumit zvuk';
         $('looper-volume-value').textContent = Math.round(a.volume * 100) + '%';
-        if (!collapsed) {
+        if (!collapsed && mixer.hidden) {
             draw();
             if (looperView === 'segments') looper.segments?.setPlayhead(id, a.currentTime * 1000);
         }
@@ -118,9 +90,8 @@
             $('looper-loop').setAttribute('aria-pressed', 'false');
         }
         body.hidden = mode === 'empty' || collapsed;
-        $('looper-panel').hidden = mode !== 'looper'; mixer.hidden = mode !== 'mixer';
-        $('player-mode').textContent = mode === 'mixer' ? 'Mixér' : mode === 'looper' ? 'Editor' : 'Přehrávač';
-        $('mixer-beta').hidden = mode !== 'mixer';
+        $('looper-panel').hidden = mode !== 'looper';
+        $('player-mode').textContent = mode === 'looper' ? 'Editor' : 'Přehrávač';
         window.Vz2CardHelp?.labelContext($('player-help'), mode === 'empty' ? 'recordings' : mode);
         window.Vz2Layout.updatePlayerPosition();
         for (const name of ['player-collapse', 'player-fullscreen', 'player-close']) $(name).disabled = mode === 'empty';
@@ -129,12 +100,9 @@
         $('player-collapse').setAttribute('aria-label', collapsed ? 'Rozbalit přehrávač' : 'Sbalit přehrávač');
         $('player-collapse').firstElementChild.className = collapsed ? 'ti ti-chevron-down' : 'ti ti-chevron-up';
         $('looper-menu-actions').hidden = mode !== 'looper';
-        $('mixer-menu-actions').hidden = mode !== 'mixer';
-        looperMenu.querySelector('summary').setAttribute('aria-label', mode === 'mixer' ? 'Otevřít menu Mixéru' : 'Otevřít nabídku editoru');
-        $('looper-close').querySelector('span').textContent = mode === 'mixer' ? 'Zavřít mixér' : 'Zavřít editor';
-        $('mixer-copy-link').hidden = $('mt-offline').hidden = mode !== 'mixer';
+        looperMenu.querySelector('summary').setAttribute('aria-label', 'Otevřít nabídku editoru');
+        $('looper-close').querySelector('span').textContent = 'Zavřít editor';
         if (mode === 'empty') looperMenu.open = false;
-        positionMixerDrawer();
         update();
     }
     function exitFullscreen() { window.Vz2Layout.exitFullscreen(shell); }
@@ -143,14 +111,16 @@
         const previous = fullscreen; fullscreen = null;
         shell.classList.remove('player-fullscreen'); collapsed = previous.collapsed;
         layout(); body.scrollTop = previous.scroll; $('looper-wave-scroll').scrollLeft = previous.waveScroll;
-        if (mode === 'mixer') setMixExpanded(previous.mixExpanded);
     }
     function resetShell() {
-        exitFullscreen(); mode = 'empty'; id = null; collapsed = false; mixerPending = false;
+        exitFullscreen(); mode = 'empty'; id = null; collapsed = false;
         $('player-title').disabled = true; $('player-title-full').textContent = ''; $('player-title-mobile').textContent = ''; $('player-title').title = ''; $('looper-wave-name').textContent = '';
         looperMenu.open = false; layout();
     }
+    let pending;
     function closeLooper() {
+        pending?.abort();
+        pending = null;
         const old = looper; looper = null;
         if (old) {
             old.segments?.destroy();
@@ -169,37 +139,80 @@
         const title = (nextMode === 'looper' && fileName(looper?.file)) || names.join(', ') || recording.title || 'Nahrávka';
         const sourceTitle = recording.collection_title ? recording.collection_title + ' · ' + title : title;
         $('player-title-full').textContent = sourceTitle;
-        const firstFile = recording.files?.[0];
-        $('player-title-mobile').textContent = nextMode === 'mixer'
-            ? (fileName(firstFile) || recording.title)
-            : sourceTitle;
+        $('player-title-mobile').textContent = sourceTitle;
         $('player-title').title = 'Přejít k nahrávce: ' + sourceTitle; $('player-title').disabled = false;
         $('looper-wave-name').textContent = nextMode === 'looper' ? title : '';
         layout();
     }
+    function sameFile(file) {
+        const old = looper?.file;
+        return !file && !old || !!file?.sha256 && file.sha256 === old?.sha256 &&
+            String(file.id) === String(old.id) && Number(file.byte_size) === Number(old.byte_size);
+    }
     async function openLooper(recording, file, seconds = 0, seekRequested = false, takeAudio) {
-        const transferred = file && takeAudio?.(file);
-        if (!transferred && mode === 'looper' && id === String(recording.id) && looper && !!looper.file === !!file) {
-            select('looper', recording);
-            if (seekRequested) {
+        pending?.abort();
+        const controller = pending = new AbortController();
+        const signal = controller.signal;
+        if (looper && id === String(recording.id) && looper.phase !== 'error' && sameFile(file)) {
+            pending = null;
+            if (seekRequested && Number.isFinite(seconds)) {
                 if (looper.phase === 'ready') seek(seconds);
                 else looper.startAt = seconds;
             }
-            return;
+            return true;
         }
+        const permit = await window.Vz2TimestampEditor.permit(looper?.notes);
+        if (!permit || signal.aborted) { if (pending === controller) pending = null; return false; }
+        let transferred = file && takeAudio?.(file);
+        if (looper && file && !transferred) {
+            const audio = document.createElement('audio');
+            let source;
+            try {
+                source = await window.Vz2Downloads.source(file, { signal });
+                await new Promise((resolve, reject) => {
+                    const done = () => { clearTimeout(timer); resolve(); };
+                    const fail = () => { clearTimeout(timer); reject(Error('Novou nahrávku nelze přehrát.')); };
+                    const timer = setTimeout(fail, 30000);
+                    if (signal.aborted) return fail();
+                    signal.addEventListener('abort', fail, { once:true });
+                    audio.onerror = fail;
+                    audio.onloadedmetadata = () => {
+                        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return fail();
+                        const target = Math.max(0, Math.min(seconds, audio.duration));
+                        if (!target) return done();
+                        audio.onseeked = done;
+                        audio.currentTime = target;
+                    };
+                    audio.preload = 'metadata';
+                    audio.src = source.url;
+                });
+                audio.onerror = audio.onloadedmetadata = audio.onseeked = null;
+                transferred = { audio, source };
+            } catch (e) {
+                audio.removeAttribute('src'); audio.load(); source?.release();
+                if (!signal.aborted) { pending = null; error(e.message); }
+                return false;
+            }
+        }
+        if (!permit() || signal.aborted) {
+            if (pending === controller) pending = null;
+            if (transferred) { transferred.audio.removeAttribute('src'); transferred.audio.load(); transferred.source.release(); }
+            return false;
+        }
+        pending = null;
         closeLooper();
         const audio = transferred?.audio || document.createElement('audio'); audio.id = 'looper-audio'; audio.preload = 'auto'; audio.setAttribute('playsinline', ''); audio.hidden = true;
         const phase = transferred ? 'ready' : file ? 'loading' : 'archived';
         const current = { audio, abort: new AbortController(), phase, startAt: seconds, file, recording, peaks: null, url: null, blob: null, timestamps: [], markersDirty: true };
         looper = current;
         const panel = $('looper-panel');
-        if (transferred && panel.moveBefore) panel.moveBefore(audio, null);
+        if (audio.isConnected && panel.moveBefore) panel.moveBefore(audio, null);
         else if (file) panel.append(audio);
         select('looper', recording);
         $('looper-status').textContent = file ? 'Načítám audio…' : 'Ruční úprava časových značek';
         $('looper-wave-scroll').scrollLeft = 0; offlineLabel(false);
         audio.volume = Number($('looper-volume').value);
-        const live = () => looper === current;
+        const live = () => looper === current && !current.abort.signal.aborted;
         const adapter = {
             file,
             source: () => current.source,
@@ -334,7 +347,7 @@
             marker.className = 'looper-wave-marker' + (labelOnLeft ? ' is-label-left' : '');
             marker.dataset.timestampId = entry.id;
             marker.dataset.annotationId = entry.annotationId;
-            const selected = window.Vz2TimestampStore.selection();
+            const selected = window.Vz2TimestampStore.selection(current.recording.id);
             marker.setAttribute('aria-pressed', String(selected?.recording_id === Number(current.recording.id) && selected?.item_id === entry.annotationId));
             marker.dataset.kind = entry.kind;
             marker.style.left = x + 'px';
@@ -431,38 +444,22 @@
     $('player-collapse').onclick = () => { collapsed = !collapsed; layout(); };
     window.Vz2Layout.registerFullscreen(shell, {
         enter() {
-            fullscreen = { collapsed, scroll: body.scrollTop, waveScroll: $('looper-wave-scroll').scrollLeft, mixExpanded: isMixExpanded() };
+            fullscreen = { collapsed, scroll: body.scrollTop, waveScroll: $('looper-wave-scroll').scrollLeft };
             collapsed = false; shell.classList.add('player-fullscreen');
             layout();
-            if (mode === 'mixer') setMixExpanded(true);
         },
         exit: restoreFullscreen
     });
     $('looper-close').onclick = () => { looperMenu.open = false; $('player-close').click(); };
     $('player-close').onclick = () => document.dispatchEvent(new Event('vz2:player-close'));
-    mixToggle.addEventListener('click', () => queueMicrotask(() => {
-        if (!isMixExpanded()) return;
-        if (!fullscreen || mixerMedia.matches) {
-            const notesToggle = mixer.querySelector('.looper-timestamp-actions > button:first-child');
-            if (notesToggle?.getAttribute('aria-expanded') === 'true') notesToggle.click();
-        }
-        positionMixerDrawer();
-    }));
-    document.addEventListener('vz2:timestamp-actions-changed', positionMixerDrawer);
-    window.addEventListener('resize', positionMixerDrawer);
-    new ResizeObserver(positionMixerDrawer).observe(mixer);
-    document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape' || mode !== 'mixer' || !mixerMedia.matches || $('mt-mixer').hidden || document.querySelector('dialog[open]')) return;
-        mixToggle.click(); mixToggle.focus(); e.preventDefault(); e.stopPropagation();
-    }, true);
     $('player-title').onclick = () => document.dispatchEvent(new Event('vz2:player-source'));
     $('player-play').onclick = async () => {
         try {
             if (mode === 'looper') {
                 const transport = window.Vz2Playback.forMedia(looper.audio);
                 if (transport.current()) transport.pause();
-                else await transport.play();
-            } else if (mode === 'mixer') await window.MultitrackApp.toggle();
+                else if (!window.Vz2TimestampPlayback.resume(looper.notes)) await transport.play();
+            }
             update();
         }
         catch (e) { error(e.message); }
@@ -470,13 +467,13 @@
     $('looper-play').onclick = () => $('player-play').click();
     const seek = seconds => {
         if (!looper || looper.phase !== 'ready') return;
-        if (window.Vz2Playback.forMedia(looper.audio).current()) window.Vz2Timestamps.stopLoop();
+        if (looper.notes.loop) window.Vz2TimestampPlayback.clear(looper.notes);
         looper.audio.currentTime = Math.max(0, Math.min(looper.audio.duration || 0, seconds));
         update();
     };
-    $('looper-restart').onclick = () => mode === 'mixer' ? $('mt-restart').click() : seek(0);
-    $('looper-back').onclick = () => mode === 'mixer' ? $('mt-backward').click() : seek((looper?.audio.currentTime || 0) - 5);
-    $('looper-forward').onclick = () => mode === 'mixer' ? $('mt-forward').click() : seek((looper?.audio.currentTime || 0) + 5);
+    $('looper-restart').onclick = () => seek(0);
+    $('looper-back').onclick = () => seek((looper?.audio.currentTime || 0) - 5);
+    $('looper-forward').onclick = () => seek((looper?.audio.currentTime || 0) + 5);
     $('looper-seek').oninput = e => seek(Number(e.target.value));
     function setLooperViewport(range) {
         if (!looper) return;
@@ -497,23 +494,12 @@
     $('looper-zoom-reset').onclick = () => timeline.reset();
     $('looper-wave').onclick = e => { if (looper) { const range = waveRange(); seek((range.start + e.offsetX / $('looper-wave').clientWidth * (range.end - range.start)) / 1000); } };
     $('looper-volume').oninput = e => {
-        if (mode === 'mixer') {
-            $('mt-master-volume').value = Math.round(Number(e.target.value) * 100);
-            $('mt-master-volume').dispatchEvent(new Event('input', { bubbles: true }));
-            if (Number(e.target.value) > 0) mixerVolumeBeforeMute = Number(e.target.value);
-            update();
-        } else if (looper) { looper.audio.volume = Number(e.target.value); looper.audio.muted = false; update(); }
+        if (looper) { looper.audio.volume = Number(e.target.value); looper.audio.muted = false; update(); }
     };
     $('looper-mute').onclick = () => {
-        if (mode === 'mixer') {
-            const current = Number($('mt-master-volume').value) / 100;
-            if (current > 0) mixerVolumeBeforeMute = current;
-            $('mt-master-volume').value = Math.round((current === 0 ? mixerVolumeBeforeMute : 0) * 100);
-            $('mt-master-volume').dispatchEvent(new Event('input', { bubbles: true }));
-            update();
-        } else if (looper) { looper.audio.muted = !looper.audio.muted; update(); }
+        if (looper) { looper.audio.muted = !looper.audio.muted; update(); }
     };
-    $('looper-loop').onclick = () => { if (looper) { if (window.Vz2Playback.forMedia(looper.audio).current()) window.Vz2Timestamps.stopLoop(); looper.audio.loop = !looper.audio.loop; update(); } };
+    $('looper-loop').onclick = () => { if (looper) { if (looper.notes.loop) window.Vz2TimestampPlayback.clear(looper.notes); looper.audio.loop = !looper.audio.loop; update(); } };
     copy.onclick = () => { if (!looper) return; looperMenu.open = false; window.Vz2CarMode.openShare(id, 'looper', Math.round(looper.audio.currentTime * 1000)); };
     download.onclick = () => { looperMenu.open = false; };
     offline.onclick = async () => {
@@ -526,7 +512,7 @@
             else {
                 $('looper-offline-status').textContent = 'ukládám do zařízení…';
                 current.blob = await window.Vz2Downloads.enqueue(current.file, { blob: current.blob, decode: !!current.blob });
-                if (looper !== current) return;
+                if (looper !== current || current.abort.signal.aborted) return;
                 if (!current.audioSource?.blob && !current.url) {
                     current.url = window.Vz2Offline.useBlob(current.audio, current.blob, error);
                     current.audioSource?.release();
@@ -541,12 +527,10 @@
     };
     document.addEventListener('vz2:timestamp-selected', e => {
         if (e.detail?.recording_id === Number(looper?.recording.id)) looper.segments?.select(e.detail.recording_id, e.detail.item_id, false);
-        else looper?.segments?.clearSelection();
+        else return;
         $('looper-wave-markers').querySelectorAll('[data-annotation-id]').forEach(marker => marker.setAttribute('aria-pressed',
             String(e.detail?.recording_id === Number(looper?.recording.id) && e.detail?.item_id === marker.dataset.annotationId)));
     });
-    document.addEventListener('multitrack:selected', () => { mixerPending = false; });
-    document.addEventListener('multitrack:ready', () => { if (mode === 'mixer' && fullscreen) setMixExpanded(true); });
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && looperMenu.open) { looperMenu.open = false; e.preventDefault(); return; }
     });
@@ -561,7 +545,24 @@
     }).observe($('looper-segments'));
     setInterval(update, 100);
     window.Vz2Player = {
-        getState, openLooper, closeLooper,
+        getState, openLooper, closeLooper, sameFile,
+        revokeSource() {
+            pending?.abort();
+            if (!looper) return;
+            const old = looper;
+            old.abort.abort(); old.unwatch?.();
+            window.Vz2Playback.release(old.audio);
+            old.audio.removeAttribute('src'); old.audio.load();
+            old.audioSource?.release();
+            if (old.url) URL.revokeObjectURL(old.url);
+            old.peaks = old.blob = old.url = old.audioSource = old.file = null;
+            old.phase = 'archived';
+            old.segments?.setWaveform(old.recording.id, null);
+            layout();
+            error('Audio se změnilo. Otevřete nahrávku znovu.');
+        },
+        cancelPending: () => pending?.abort(),
+        permit: () => window.Vz2TimestampEditor.permit(looper?.notes),
         collapse() {
             if (mode === 'empty') return;
             exitFullscreen();
@@ -576,19 +577,13 @@
         },
         seek(seconds) {
             if (mode === 'looper') seek(seconds);
-            else if (mode === 'mixer') window.MultitrackApp.seek(seconds);
         },
         async play() {
-            window.Vz2Timestamps.stopLoop();
-            if (mode === 'looper' && looper?.phase === 'ready') await window.Vz2Playback.play(looper.audio);
-            else if (mode === 'mixer' && getState()?.phase === 'ready') await window.MultitrackApp.play();
+            if (looper?.phase === 'ready' && !window.Vz2TimestampPlayback.resume(looper.notes)) await window.Vz2Playback.play(looper.audio);
             update();
         },
-        pause() { if (mode === 'looper') looper && window.Vz2Playback.pause(looper.audio); else if (mode === 'mixer') window.MultitrackApp.pause(); update(); },
-        showMixer(recording) { closeLooper(); if (mode !== 'mixer' || id !== String(recording.id)) mixerPending = true; select('mixer', recording); },
-        hideMixer() { if (mode === 'mixer') resetShell(); },
-        mixerFailed() { mixerPending = false; },
-        canLeave(nextId, nextMode) { const current = getState(); if (!current || (String(nextId) === id && nextMode === mode)) return true; return window.Vz2TimestampEditor.canLeave() && ((!current.playing && !current.loading) || confirm('Přehrávač hraje nebo načítá audio. Zastavit jej a přejít jinam?')); }
+        pause() { if (mode === 'looper') looper && window.Vz2Playback.pause(looper.audio); update(); },
+
     };
     layout();
 }());

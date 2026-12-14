@@ -1,10 +1,10 @@
 # VZ2.7 · Plán a závislosti
 
-Výchozí verze VZ2.6 `d5b79dce`. Etapa 1 [Technická revize](vz2.7-etapa-1-revize-prehravacu.md) dokončena v `e6193f6`. Etapa 2 [Technická příprava a závazná specifikace](vz2.7-etapa-2-zprava.md) je hranicí této dodávky. Další práce vyžaduje schválení. Pořadí 1–12 je závazné, technická potřeba změny pořadí nebyla zjištěna.
+Výchozí verze VZ2.6 `d5b79dce`. Etapa 1 [Technická revize](vz2.7-etapa-1-revize-prehravacu.md) dokončena v `e6193f6`. Etapa 2 [Technická příprava a závazná specifikace](vz2.7-etapa-2-zprava.md) byla schválena. [Koordinátor etapy 3](vz2.7-etapa-3-zprava.md) je v `5d31665`. [Etapa 4](vz2.7-etapa-4-zprava.md) zavádí samostatný režim Mixéru. Etapa 5 vyžaduje další schválení. Pořadí 1–12 je závazné, technická potřeba změny pořadí nebyla zjištěna.
 
 ## Před pokračováním v novém vlákně
 
-Číst `_pomocne/AGENTS.md`, ověřit větev, upstream, stav a aktuální cíl přes fetch. Zkontrolovat změny od etapy 2. Číst [specifikaci](vz2.7-specifikace.md), [akce](vz2.7-akce-prehravacu.md) a [testy](vz2.7-testovaci-plan.md). Revize popisuje starší kód a nezávazné varianty. Závazné jsou nové požadavky Z. Sporné podrobnosti N a otázky ve zprávě vyřešit před příslušnou změnou.
+Číst `_pomocne/AGENTS.md`, ověřit větev, upstream, stav a aktuální cíl přes fetch. Zkontrolovat změny od poslední dokončené etapy. Číst [specifikaci](vz2.7-specifikace.md), [akce](vz2.7-akce-prehravacu.md) a [testy](vz2.7-testovaci-plan.md). Revize popisuje starší kód a nezávazné varianty. Závazné jsou nové požadavky Z. Sporné podrobnosti N a otázky ve zprávě vyřešit před příslušnou změnou.
 
 ## Další etapy
 
@@ -13,7 +13,7 @@ Každá etapa navazuje na přijetí předchozí. Sloupec Vstupy zdůrazňuje kon
 | Etapa | Vstupy | Rozsah a dotčené komponenty | Hlavní riziko | Podmínka přijetí | Testy |
 |---|---|---|---|---|---|
 | 3 · Koordinátor přehrávání | Kontrakt 2, testy výchozího stavu | Vz2Playback, adaptéry současných HTML médií, multitrack.js, vz2-player, audio, car-mode, segments, playlist-queue, best-takes, hrani, vstupní PHP. Pokrýt i nepřímé starty při výměně Blobu a smyčce | Pozdní resume, dvojí capture, znovupřipojení | Všechny cesty startu mají platného vlastníka. Pauza zruší i čekání a pokračování, jediný výstup v dokumentu, žádný samovolný návrat | T3, T0, T12a |
-| 4 · Nezávislý Looper a Mixér | 3, oddíly 3–6 specifikace | Oddělit rám a relace indexu, vz2.js, layout, player, multitrack, timestamp-store/playback/editor, note-editor, car-mode. Zavést ochranu a minimální společnou identitu i dostupnost | Ztráta konceptu, společný kurzor, velké PCM | Přepnutí i skrytí zachová oba stavy. Stejná verze bez resetu, neúspěšná náhrada nic nezničí. Poslech nepřebírá L, Srovnávač neztrácí náhled | T4a–c, T0, T3, T12a |
+| 4 · Nezávislý Looper a Mixér | 3, oddíly 3–6 specifikace | Samostatný Mixér pod menu místo běžných sekcí, vlastní výběr a automatická paměť sad, nezávislé relace indexu, vz2.js, layout, player, multitrack, timestamp-store/playback/editor, note-editor, car-mode. Zavést ochranu a minimální společnou identitu i dostupnost | Ztráta konceptu, společný kurzor, velké PCM | Přepnutí i skrytí zachová oba stavy. Stejná verze bez resetu, neúspěšná náhrada nic nezničí. Poslech nepřebírá L, Srovnávač neztrácí náhled | T4a–d, T0, T3, T12a |
 | 5 · Společný lokální malý přehrávač | 3–4 | Vz2LocalPlayer, Vz2PlaySource, vz2-play-preview, plays-model/list, downloads, recordings-page a nahravky.php. Přenos do L a vazba řádku | Záměna os, předčasná pauza, vlastnictví DOM | Jedna vybraná položka na seznam, správný interval, souběžné nezávislé sekce, přenos až po úspěchu. Bez fronty v S | T5a–c, T0, T3–4 |
 | 6 · Seznam zahrání v indexu | 4–5 | index.php, vz2.js, layout, content, song-map, song-colors, katalog a API plays. Nahradit pouze běžný poslech a propojené řádky | Ztráta správy, starých odkazů, prázdných složek | Funkční parita podle oddílu 7, oprávnění a pořadí původního katalogu, žádné dvě audio cesty u téhož řádku | T6, T0, T5, T11a, T12a |
 | 7 · Matice | 5–6 | Vz2MatrixCell, vz2-history, matrix-page, history PHP a matice.php | Záměna buňky, vynechaný mix, pozdní callback | Stejná pravidla v obou hostitelích, zachované akce a informace, zavření ukončí jen S buňky | T7, T0, T3, T5 |

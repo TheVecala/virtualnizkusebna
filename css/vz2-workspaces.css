@@ -490,3 +490,23 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
 .recording-body > .recording-actions { flex-wrap: wrap; }
 .recording-actions > .recording-text-action { flex: 1 1 auto; max-width: none; height: auto; min-height: 40px; padding: 6px 9px; font-size: 12px; line-height: 1.3; }
 .recording-actions > .recording-offline[aria-pressed=true] { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-primary-bg); }
+
+/* The header and its menu stay mounted above the independent mixer. */
+body.mix-workspace #app-shell > .layout,
+body.mix-workspace #sidebar-open,
+body.mix-workspace #car-mode-menu-open { display: none !important; }
+#app-shell > #mixer-panel:not([hidden]) {
+    flex: 1 1 0; min-height: 0; overflow: auto; margin: 0;
+    background: var(--color-player-bg);
+}
+#mixer-panel .mixer-selection { align-items: center; flex-wrap: wrap; }
+#mixer-recording { min-width: 0; flex: 1 1 180px; max-width: 100%; }
+#mixer-panel .mt-internal-transport { display: flex; align-items: center; flex-wrap: wrap; }
+#mixer-panel .mt-internal-transport label { display: flex; align-items: center; gap: 4px; }
+#mixer-panel #mt-master-volume { width: min(120px, 30vw); }
+#mixer-options summary { cursor: pointer; }
+#mixer-panel #mt-mixer:not([hidden]), #mixer-panel #mixer-timestamps.ts-drawer-open {
+    position: static; max-height: none; width: auto; overflow: auto;
+}
+#mixer-panel #mt-play { min-width: 40px; }
+#mixer-panel .looper-timestamp-actions { overflow-x: auto; }

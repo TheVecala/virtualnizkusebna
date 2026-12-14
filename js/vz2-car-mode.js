@@ -32,7 +32,11 @@
     };
     const available = recording => recording?.lifecycle === 'active' && recording.files?.some(file => file.url);
     function playerState() {
-        if (!single) return window.Vz2Player.getState();
+        if (!single) {
+            const id = new URLSearchParams(location.search).get('recording_id');
+            const state = window.MultitrackApp.getState();
+            return state && String(state.id) === id ? { ...state, mode: 'mixer' } : null;
+        }
         const duration = Number.isFinite(audio.duration) ? audio.duration : Number(single.file.duration_ms || 0) / 1000;
         return { id: single.id, mode: 'audio', source: single.audioSource ? single.audioSource.local ? 'offline' : 'web' : null, phase: single.phase, loading: single.phase === 'loading',
             playing: single.phase === 'ready' && !audio.paused && !audio.ended,
@@ -116,7 +120,7 @@
         if (selected?.kind === 'single' && available(selected)) {
             if (!single || single.id !== String(selected.id)) {
                 const transfer = underlying?.mode === 'looper' && String(underlying.id) === String(selected.id) ? underlying : null;
-                if (underlying?.mode === 'looper') window.Vz2Player.closeLooper();
+
                 const requestedMs = Number(query.get('time_ms') || 0);
                 const seconds = transfer?.position ?? (Number.isFinite(requestedMs) ? Math.max(0, requestedMs) / 1000 : 0);
                 openSingle(selected, seconds);
@@ -124,7 +128,7 @@
         } else if (single && routeRecording?.kind === 'multitrack') releaseSingle();
     }
     function seek(seconds) {
-        if (!single) return window.Vz2Player.seek(seconds);
+        if (!single) return playerState() && window.MultitrackApp.seek(seconds);
         const duration = Number.isFinite(audio.duration) ? audio.duration : Number(single.file.duration_ms || 0) / 1000;
         const position = Math.max(0, Math.min(duration || 0, Number(seconds) || 0));
         single.seconds = position;
@@ -137,10 +141,10 @@
             if (single.phase === 'ready') { await window.Vz2Playback.play(audio); setStatus(''); }
             else if (single.phase === 'error') { single.autoRetried = true; retrySingle(single, true); }
         }
-        else await window.Vz2Player.play();
+        else if (playerState()) await window.MultitrackApp.play();
         tick();
     }
-    function pause() { if (single) window.Vz2Playback.pause(audio); else window.Vz2Player.pause(); tick(); }
+    function pause() { if (single) window.Vz2Playback.pause(audio); else if (playerState()) window.MultitrackApp.pause(); tick(); }
     function setStatus(value, error = false) {
         $('car-status').textContent = value;
         $('car-status').classList.toggle('is-error', error);
@@ -326,25 +330,13 @@
         refreshContext(); $('car-close').focus();
         if (!context?.player && manual) showPicker(initialLevel);
     }
-    function takeAudio(file) {
-        if (single?.phase !== 'ready' || !single.audioSource || audio.error ||
-            window.Vz2Downloads.key(file) !== window.Vz2Downloads.key(single.file)) return null;
-        const transferred = { audio, source: single.audioSource };
-        ++audioSerial;
-        single.abort.abort(); single = null;
-        // Keep the playing element connected until Looper takes ownership.
-        audio = audio.cloneNode(false);
-        audio.removeAttribute('src');
-        transferred.audio.removeAttribute('id');
-        audioHost.insertBefore(audio, transferred.audio);
-        return transferred;
-    }
     function close(manual = false) {
         if (mode.hidden) return;
         const current = playerState();
         picker.hidden = true; mode.hidden = true; pendingSelection = null;
         document.body.classList.remove('car-mode-open');
-        if (manual) window.Vz2App?.setCarRoute(false, current, takeAudio);
+        if (current) pause();
+        if (manual) window.Vz2App?.setCarRoute(false);
         if (single) releaseSingle();
         previousFocus?.focus?.();
     }

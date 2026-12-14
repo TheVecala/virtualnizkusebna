@@ -373,16 +373,20 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await page.waitForFunction(() => Number(document.getElementById('looper-wave').dataset.rangeEnd) > 12000);
         assert(Number(await canvas.getAttribute('data-range-end')) > 12000, 'zoom out expands a focused take');
         await actions.getByRole('button', { name: 'poznámka', exact: true }).click();
+        await page.locator('.draft-guard [value=discard]').click();
         await page.waitForFunction(() => document.querySelector('.annotation-inline[open]')?.dataset.kind === 'note');
         await editor.locator('[name=label]').fill('Nezahodit');
         acceptDialog = false;
         await actions.getByRole('button', { name: 'skladba', exact: true }).click();
+        await page.locator('.draft-guard [value=stay]').click();
         assert.equal(await editor.getAttribute('data-kind'), 'note');
         assert.equal(await editor.locator('[name=label]').inputValue(), 'Nezahodit');
         await page.locator('#player-close').evaluate(e => e.click());
+        await page.locator('.draft-guard [value=stay]').click();
         assert.equal((await state()).id, '11', 'closing the player can be cancelled without losing the draft');
         acceptDialog = true;
         await actions.getByRole('button', { name: 'skladba', exact: true }).click();
+        await page.locator('.draft-guard [value=discard]').click();
         await page.waitForFunction(() => document.querySelector('.annotation-inline[open]')?.dataset.kind === 'take');
         await editor.locator('.annotation-close').click();
         await drawer.locator('.ts-list [data-annotation-id="t' + takeId + '"]').getByRole('button', { name: 'Upravit', exact: true }).click();
@@ -398,6 +402,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
             await page.setViewportSize({ width, height: 844 });
             for (const [label, kind] of [['skladba', 'take'], ['pasáž', 'passage'], ['poznámka', 'note']]) {
                 await actions.getByRole('button', { name: label, exact: true }).click();
+                if (await page.locator('.draft-guard').isVisible()) await page.locator('.draft-guard [value=discard]').click();
                 await page.waitForFunction(kind => document.querySelector('.annotation-inline[open]')?.dataset.kind === kind, kind);
                 assert(await drawer.isVisible(), 'resizing keeps the active editor open');
                 const formBox = await editor.boundingBox(), listBox = await drawer.locator('.vz2-timestamps').boundingBox();
@@ -445,6 +450,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
             if (await page.locator('#player-fullscreen').getAttribute('aria-pressed') !== String(fullscreen)) await page.locator('#player-fullscreen').click();
             for (const [label, kind, choice] of [['skladba', 'take', 'song'], ['pasáž', 'passage', 'passage_type']]) {
                 await actions.getByRole('button', { name: label, exact: true }).click();
+                if (await page.locator('.draft-guard').isVisible()) await page.locator('.draft-guard [value=discard]').click();
                 await page.waitForFunction(kind => document.querySelector('.annotation-inline[open]')?.dataset.kind === kind, kind);
                 if (kind === 'passage') {
                     await editor.locator('[data-choice=parent] > button').click();
@@ -469,6 +475,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await page.locator('#looper-view-slider').click();
         const peaksBeforeNextRecording = peakRequests;
         await page.locator('#player-close').evaluate(e => e.click());
+        await page.locator('.draft-guard [value=discard]').click();
         assert.equal(await state(), null);
         const audioDownloadsBeforeMissingWave = scriptAudioRequests;
         await page.locator('#recording-12 .recording-toggle').click();

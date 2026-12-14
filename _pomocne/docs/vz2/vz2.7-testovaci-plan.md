@@ -2,6 +2,10 @@
 
 [Etapy](vz2.7-plan.md) · [Pravidla](vz2.7-specifikace.md) · [Akce A01–A48](vz2.7-akce-prehravacu.md)
 
+## Výsledky navazujících etap
+
+[Etapa 3](vz2.7-etapa-3-zprava.md) přidala test výhradního přehrávání. [Etapa 4](vz2.7-etapa-4-zprava.md) uvádí příkazy, výsledky a mapování historických kontrol zásuvky. V aktuálním indexu platí A07–07b, A40 a A42. Níže uvedené výsledky etapy 2 dokumentují tehdejší stav.
+
 ## Opakovatelný základ etapy 2
 
 Linux, Node 24.19.0, Playwright 1.62.1, Chromium 151.0.7922.173 headless. Z kořene repozitáře v Bash. Deset sad vybráno podle oddílu 12.3 [revize](vz2.7-etapa-1-revize-prehravacu.md). První běh na e6193f6, druhý po úpravách testů. Přesné příkazy (při prvním běhu místo `/tmp/check-` pouze `/tmp/`). Návratový kód číst pro každou sadu, ne za celý cyklus.
@@ -56,6 +60,7 @@ Použít izolovaný dataset, účty host, čtenář a oprávněný editor podle 
 | T0 P0 · A38–40,48 | Opakovat pro všechny adaptéry. Před načtením a během něj střídat online/offline, neúplný Blob, vyčerpanou kvótu, chybějící IDB, 401/403/404/503, změnu hashe, účtu a odhlášení. Po zamítnutí odpojit síť. Nesmí hrát zakázaná verze ani z otevřeného bufferu, inventář nepředá data cizímu účtu. Kontrolovat barvy i přístupné názvy, dvě nezávislé URL a zánik jedné bez poškození druhé. |
 | T3 P0 · A01–06,13–15,35,43 | Pro každou dvojici prostorů Play A → B → pauza B. Zadržet postupně resolver, IDB, loadedmetadata, play(), resume(), next a výměnu zdroje. Přidat okamžité Play/Pause Mixéru, dvojklik, zánik a novou registraci stejného id. Po uvolnění žádný starý start, nejvýše jeden slyšitelný prostor i při chybě, stopy mixu spolu. Zkusit systémové povely a dvě karty bez vzájemného řízení zvuku. |
 | T4a P0 · A07–12 | V L označit interval, aktivovat smyčku, změnit zoom, kurzor, hlasitost a začít psát. V M nastavit solo/mute, master a pozici. Opakovaně přepínat, sbalit, měnit skladbu, playlist a zkoušku, obnovit katalog, odebrat nesouvisející přílohu. Porovnat snímky obou stavů. Pouhé otevření L během hry M nezpůsobí pauzu M. Explicitní přepnutí ji způsobí. |
+| T4d P0 · A07–07b | Vstup z menu bez audia a ze sady, návrat z Matice i výběru. Změnit dvě sady a znovu načíst stránku, jiný účet, verzi stopy, odstraněnou sadu, chybná data a zakázaný zápis. Ověřit předvýběr bez načtení, pauzu, samostatné nastavení a uvolnění starého grafu. Desktop i mobil bez fullscreen, záhlaví a menu dostupné. V looper_drawer nahradit historický formulář kontrolami živého editoru včetně času, fokusu, ukládání a konceptu. |
 | T4b P0 · A16–17,46 | Zkusit clean, uložený otevřený interval, neplatný konec, neodsouhlasený text, palec během POST, pomalý zápis, konflikt, ztracenou odpověď, chybu nového média. Prověřit všechny tři volby včetně Escape, předčasné zahození a beforeunload. Žádná ztráta ani dvojí zápis, žádný dialog při bezpečném skrytí. |
 | T4c P0 · A09–11,39 | Tentýž soubor bez času, pak čas 0, změna na lokální, jiná verze pod stejným id, změna jedné stopy mixu. Bez resetu při shodě, náhrada jen při ověřené verzi a po ochraně. |
 | T5a P1 · A18–25 | Dva seznamy a detail. Ověřit název, klávesnici, volnou plochu, jednu sadu ovladačů, filtr skryje hráče a záhlaví jej pozastaví. Opakovat render, změnit popis a pracovat v Mapě. Jiný výběr resetuje pouze vlastní čas, skutečné zavření odstraní transport i čekání. |

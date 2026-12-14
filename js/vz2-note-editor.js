@@ -55,6 +55,14 @@
         editor.querySelector('form').elements.time.value = activeEditor.timeText;
         editor.querySelector('.ts-simple-time-value').textContent = activeEditor.timeText;
     }
+    function changed() {
+        if (!editor?.open || !activeEditor?.row) return !!editor?.open;
+        const row = activeEditor.row;
+        try {
+            return Number(row.time_ms) !== editorTimeMs() || (row.body || '') !== editor.querySelector('[name=body]').value ||
+                !!pairDialog?.open || !editor.querySelector('.ts-pair-inline').hidden;
+        } catch { return true; }
+    }
     function editorTimeMs() {
         const text = editor.querySelector('form').elements.time.value;
         return text === activeEditor.timeText ? activeEditor.timeMs : parse(text);
@@ -117,12 +125,16 @@
             try { setEditorTime(editorTimeMs()); }
             catch (e) { editor.querySelector('.error').textContent = e.message; }
         });
-        editor.addEventListener('cancel', e => { if (activeEditor?.busy) e.preventDefault(); });
+        const tryClose = () => {
+            if (activeEditor?.busy || activeEditor?.panel.quickBusy) return;
+            if (!changed() || confirm('Zahodit rozepsané změny konce skladby?')) editor.close();
+        };
+        editor.addEventListener('cancel', e => { e.preventDefault(); tryClose(); });
         editor.addEventListener('keydown', e => {
             if (e.key === 'Escape' && editor.querySelector('.ts-pair-inline:not([hidden])')) {
                 e.preventDefault(); closeInlinePair(); editor.querySelector('[name=body]').focus();
             } else if (e.key === 'Escape' && (editor.classList.contains('ts-inline') || editor.classList.contains('ts-docked')) && !activeEditor?.busy && !activeEditor?.panel.quickBusy && !pairDialog?.open) {
-                e.preventDefault(); editor.close();
+                e.preventDefault(); tryClose();
             }
         });
         editor.addEventListener('close', () => {
@@ -138,7 +150,7 @@
         window.visualViewport?.addEventListener('resize', positionInlineEditor);
         window.visualViewport?.addEventListener('scroll', positionInlineEditor);
         matchMedia('(max-width: 767px)').addEventListener('change', syncEditorPlacement);
-        editor.querySelectorAll('.ts-close').forEach(close => { close.onclick = () => editor.close(); });
+        editor.querySelectorAll('.ts-close').forEach(close => { close.onclick = tryClose; });
         editor.querySelector('.ts-pair-inline .ts-pair-back').onclick = () => { closeInlinePair(); editor.querySelector('[name=body]').focus(); };
         editor.querySelector('.ts-pair-save').onclick = () => {
             const choice = editor.querySelector('.ts-pair-inline select').value;
@@ -389,6 +401,7 @@
     }
 
     root.Vz2NoteEditor = {
+        owns: panel => !!editor?.open && activeEditor?.panel === panel,
         isOpen: () => !!editor?.open,
         openPanel: openEditor, quickNote,
         reposition(panel) { if (activeEditor?.panel === panel) positionInlineEditor(); },
@@ -413,5 +426,5 @@
         }
     };
     Store.subscribe(value => { if (activeEditor && Number(activeEditor.panel.id) === Number(value.recording_id)) activeEditor.panel.list = value; });
-    window.addEventListener('beforeunload', e => { if (editor?.open) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', e => { if (changed() || activeEditor?.busy) { e.preventDefault(); e.returnValue = ''; } });
 })(window);

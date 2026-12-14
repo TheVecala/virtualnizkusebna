@@ -319,9 +319,14 @@
             headers: { 'Accept': 'application/json' },
             signal: signal
         }).then(function(response) {
+            if (response.status === 401) document.dispatchEvent(new Event('vz2:session-revoked'));
             if (!response.ok) { var error = new Error('Server vrátil HTTP ' + response.status + '.'); error.status = response.status; throw error; }
             return response.json();
         }).then(function(payload) {
+            if (window.VZ2?.userId != null && payload?.userId != null && window.VZ2.userId !== payload.userId) {
+                document.dispatchEvent(new Event('vz2:session-revoked'));
+                throw Object.assign(Error('Změnil se účet.'), {status:401});
+            }
             if (payload && payload.ok === false) throw new Error(payload.error || payload.chyba || 'Požadavek se nezdařil.');
             return payload;
         });
@@ -388,6 +393,19 @@
             return { payload: metadata, url: url, offline: false };
         }).catch(function(networkError) {
             if (isCancelled(networkError) || (config.requireFreshMetadata && networkError.status)) throw networkError;
+            if (item.catalog) {
+                if (!(networkError instanceof TypeError)) throw networkError;
+                // Only a previously authorised catalogue can supply offline metadata.
+                const r = item.catalog;
+                return { offline:true, url:'', payload:{
+                    id:item.id, version:1, name:item.name, created:r.created_at || 'offline',
+                    tracks:r.files.map((file, index) => ({
+                        file:'a' + file.id + '.' + file.format, name:file.display_name || file.original_name,
+                        fileId:file.id, sha256:file.sha256, byteSize:file.byte_size, order:file.sort_order ?? index,
+                        url:file.url, unavailable:!file.url
+                    }))
+                } };
+            }
             return cachedMetadataForItem(item).then(function(cachedMetadata) {
                 if (!cachedMetadata) throw networkError;
                 return { payload: cachedMetadata, url: '', offline: true };
@@ -591,7 +609,7 @@
     }
 
     function updateLoadSummary(set, override) {
-        if (!dom.loadSummary || !set || set !== currentSet) return;
+        if (!dom.loadSummary || !set || set !== (candidate || currentSet)) return;
         if (override) {
             dom.loadSummary.textContent = override;
             return;
@@ -647,7 +665,71 @@
         if (!playback) playback = window.Vz2Playback.register('mixer', { pause: stopTransport });
         return playback;
     }
+    // Only the index persists a mix. Preview documents have their own transport.
+    var candidate = null;
+    const memory = new Map();
+    const prefix = window.VZ2 && config.listUrl && config.cachePrefix + 'mix:v1:' + (window.VZ2.userId ?? 'guest') + ':';
+    function storageWarning() {
+        const status = document.getElementById('mixer-storage');
+        if (status) status.textContent = 'Nastavení je dostupné jen do zavření stránky.';
+    }
+    function readMix(key) {
+        if (!prefix) return null;
+        if (memory.has(key)) return memory.get(key);
+        try { return JSON.parse(localStorage.getItem(prefix + key)); }
+        catch { storageWarning(); return null; }
+    }
+    function writeMix(key, value) {
+        memory.set(key, value);
+        try { localStorage.setItem(prefix + key, JSON.stringify(value)); }
+        catch { storageWarning(); }
+    }
+    function version(set) {
+        if (!set.tracks.every(t => t.fileId && t.sha256 && Number(t.byteSize) > 0)) return null;
+        return JSON.stringify(set.tracks.map(t => [t.fileId, t.sha256, t.byteSize]));
+    }
+    function remember() {
+        const set = currentSet;
+        if (!prefix || !set || set.preview || set.phase !== 'ready' || !version(set)) return;
+        writeMix(set.item.id, {
+            version: version(set), position: currentPosition(set), master: Number(dom.masterVolume.value),
+            tracks: set.tracks.map(t => ({ muted: t.muted, solo: t.solo, volume: t.volume }))
+        });
+    }
+    function restore(set) {
+        if (!prefix || set.preview) return;
+        const saved = readMix(set.item.id);
+        writeMix('last', set.item.id);
+        if (!version(set) || saved?.version !== version(set) || !Array.isArray(saved.tracks)
+            || saved.tracks.length !== set.tracks.length || !Number.isFinite(saved.position)
+            || !Number.isFinite(saved.master) || !saved.tracks.every(t => Number.isFinite(t?.volume)
+                && typeof t.solo === 'boolean' && typeof t.muted === 'boolean')) return;
+        updateMasterVolume(saved.master);
+        set.tracks.forEach((track, i) => {
+            const t = saved.tracks[i];
+            track.volume = clamp(t.volume, 0, 1);
+            track.solo = t.solo;
+            track.muted = t.muted;
+            if (track.channel) {
+                track.channel.fader.value = String(Math.round(track.volume * 100));
+                track.channel.value.textContent = track.channel.fader.value + ' %';
+            }
+        });
+        applyTrackGains(set);
+        seekTo(saved.position, false);
+    }
+    function cancelCandidate() {
+        if (!candidate) return;
+        candidate = null;
+        loadSerial++;
+        loadAbortController?.abort();
+        setLoadingPanelVisible(false);
+        if (dom.trackStatuses) dom.trackStatuses.textContent = '';
+        setLoadState(currentSet.phase);
+    }
     function cleanupCurrentSet() {
+        remember();
+        candidate = null;
         if (playback) { playback.dispose(); playback = null; }
         loadSerial += 1;
         offlineSerial += 1;
@@ -694,6 +776,7 @@
     }
 
     function cancelTrackLoading() {
+        if (candidate) { cancelCandidate(); return; }
         if (!currentSet || currentSet.phase === 'ready') return;
         cleanupCurrentSet();
         if (dom.playingName) dom.playingName.textContent = 'Vyberte nahrávku';
@@ -703,7 +786,7 @@
     function decodeTrack(set, track, blob, token) {
         updateTrackStatus(track, 'downloaded', 100, '');
         return blob.arrayBuffer().then(function(arrayBuffer) {
-            if (token !== loadSerial || set !== currentSet) throw cancelledError();
+            if (token !== loadSerial || set !== (candidate || currentSet)) throw cancelledError();
             track.sourceSampleRate = detectSourceSampleRate(arrayBuffer, track.file);
             if (!(track.sourceSampleRate > 0)) {
                 throw new Error('Nelze určit sample rate zdrojového ' + track.format.toUpperCase() + ' souboru.');
@@ -711,7 +794,7 @@
             updateTrackStatus(track, 'decoding', null, '');
             return decodeAudioData(getAudioContext(), arrayBuffer);
         }).then(function(buffer) {
-            if (token !== loadSerial || set !== currentSet) {
+            if (token !== loadSerial || set !== (candidate || currentSet)) {
                 track.buffer = null;
                 throw cancelledError();
             }
@@ -722,7 +805,7 @@
         }).catch(function(error) {
             track.blob = null;
             track.buffer = null;
-            if (!isCancelled(error) && token === loadSerial && set === currentSet) {
+            if (!isCancelled(error) && token === loadSerial && set === (candidate || currentSet)) {
                 updateTrackStatus(track, 'error', null, errorMessage(error));
             }
             return null;
@@ -743,30 +826,31 @@
         var signal = loadAbortController ? loadAbortController.signal : undefined;
         set.tracks.forEach(function(track) {
             sequence = sequence.then(function() {
-                if (token !== loadSerial || set !== currentSet) throw cancelledError();
+                if (token !== loadSerial || set !== (candidate || currentSet)) throw cancelledError();
                 if (track.unavailable) { updateTrackStatus(track, 'error', null, 'Audio na serveru chybí nebo bylo odstraněno.'); return; }
                 var progress = function(percent) {
-                    if (token === loadSerial && set === currentSet) updateTrackStatus(track, 'downloading', percent, '');
+                    if (token === loadSerial && set === (candidate || currentSet)) updateTrackStatus(track, 'downloading', percent, '');
                 };
                 var audio = config.cachePrefix && window.Vz2Downloads
                     ? window.Vz2Downloads.read(downloadFile(track), { download: true, signal: signal, onProgress: progress }).then(function(result) {
                         track.source = result.local ? 'offline' : 'web'; return result.blob;
                     })
                     : legacyCachedTrackBlob(track).then(function(cachedBlob) {
-                        if (token !== loadSerial || set !== currentSet) throw cancelledError();
+                        if (token !== loadSerial || set !== (candidate || currentSet)) throw cancelledError();
                         if (cachedBlob) { track.source = 'offline'; return cachedBlob; }
                         track.source = 'web';
                         updateTrackStatus(track, 'downloading', 0, '');
                         return downloadBlob(track.url, progress);
                     });
                 return audio.then(function(blob) {
-                    if (token !== loadSerial || set !== currentSet) throw cancelledError();
+                    if (token !== loadSerial || set !== (candidate || currentSet)) throw cancelledError();
                     track.blob = blob;
-                    // Dekódování se spustí hned; další síťové stahování už na něj nečeká.
-                    decodeJobs.push(decodeTrack(set, track, blob, token));
+                    const job = decodeTrack(set, track, blob, token);
+                    if (set.item.catalog) return job;
+                    decodeJobs.push(job);
                 }).catch(function(error) {
                     if (isCancelled(error)) throw error;
-                    if (token === loadSerial && set === currentSet) {
+                    if (token === loadSerial && set === (candidate || currentSet)) {
                         updateTrackStatus(track, 'error', null, errorMessage(error));
                     }
                 });
@@ -894,7 +978,7 @@
     }
 
     function activateSet(set, partial) {
-        if (set !== currentSet) return;
+        if (set !== (candidate || currentSet)) return;
         var context;
         try {
             context = getAudioContext();
@@ -919,6 +1003,17 @@
         set.playing = false;
         set.phase = 'ready';
 
+        if (set.permit && !set.permit.valid()) {
+            set.activeTracks.forEach(t => t.gainNode.disconnect());
+            failSet(set, 'Výběr nebo koncept se změnil. Zkuste načtení znovu.');
+            return;
+        }
+        set.permit = null;
+        if (candidate === set) {
+            cleanupCurrentSet();
+            currentSet = set;
+            if (dom.playingName) dom.playingName.textContent = set.item.name;
+        }
         renderMixer(set);
         updateMasterVolume(100);
         if (dom.seek) {
@@ -933,6 +1028,8 @@
         updatePlaybackUi(false);
         setHidden(dom.empty, true);
         setLoadState('ready');
+        restore(set);
+        if (!set.preview && typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('multitrack:selected', { detail: { id: set.item.id } }));
         if (typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('multitrack:ready'));
         setLoadingPanelVisible(false);
         updateLoadSummary(set, partial
@@ -962,7 +1059,12 @@
     }
 
     function failSet(set, message) {
-        if (set !== currentSet) return;
+        if (set !== (candidate || currentSet)) return;
+        if (candidate === set) {
+            cancelCandidate();
+            showNotice(message, 'error');
+            return;
+        }
         set.phase = 'error';
         playback?.pause('error');
         stopAllSources(set);
@@ -975,7 +1077,7 @@
     }
 
     function finishTrackLoading(set, token) {
-        if (token !== loadSerial || set !== currentSet) return;
+        if (token !== loadSerial || set !== (candidate || currentSet)) return;
         var readyTracks = set.tracks.filter(function(track) { return track.status === 'ready' && track.buffer; });
         var failedTracks = set.tracks.filter(function(track) { return track.status === 'error'; });
         var rateError = sampleRateValidationError(readyTracks);
@@ -988,7 +1090,7 @@
             return;
         }
         if (failedTracks.length) {
-            if (set.preview) {
+            if (set.preview || candidate === set) {
                 failSet(set, 'Některé stopy se nepodařilo načíst.');
                 return;
             }
@@ -1015,9 +1117,11 @@
         showNotice('Audio odstraněno. Obsah a poznámky zůstávají dostupné.', 'info');
     }
 
-    function beginLoad(item, preview) {
+    function beginLoad(item, preview, permit) {
         if (typeof CustomEvent === 'function' && !document.dispatchEvent(new CustomEvent('multitrack:beforeselect', { cancelable: true }))) return;
-        cleanupCurrentSet();
+        cancelCandidate();
+        const replacing = permit && !preview && currentSet?.phase === 'ready';
+        if (!replacing) cleanupCurrentSet();
         var token = ++loadSerial;
         loadAbortController = typeof AbortController === 'function' ? new AbortController() : null;
         var set = {
@@ -1035,21 +1139,26 @@
             phase: 'metadata',
             metadataFromCache: false
         };
-        currentSet = set;
-        if (dom.playingName) dom.playingName.textContent = item.name;
-        if (typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('multitrack:selected', { detail: { id: item.id } }));
-        setHidden(dom.empty, true);
+        set.permit = permit;
+        if (replacing) candidate = set;
+        else {
+            currentSet = set;
+            if (dom.playingName) dom.playingName.textContent = item.name;
+            setHidden(dom.empty, true);
+            setLoadState('loading');
+            setTransportEnabled(false);
+            setOfflineUi(false, 'kontroluji offline kopii…', true);
+        }
         setLoadingPanelVisible(true);
-        setLoadState('loading');
-        setTransportEnabled(false);
-        setOfflineUi(false, 'kontroluji offline kopii…', true);
         showNotice('', 'info');
         if (dom.loadSummary) dom.loadSummary.textContent = 'Načítám metadata…';
         if (item.raw.audioDeleted) {
+            if (candidate === set) return failSet(set, "Audio odstraněno.");
             showArchivedSet(set);
             return;
         }
         if (item.raw.audioUnavailable && !item.raw.audioPartial) {
+            if (candidate === set) return failSet(set, 'Audio není dostupné.');
             set.phase = 'error';
             setLoadingPanelVisible(false);
             setLoadState('error');
@@ -1058,10 +1167,12 @@
         }
 
         loadMetadata(item, loadAbortController ? loadAbortController.signal : undefined).then(function(result) {
-            if (token !== loadSerial || set !== currentSet) throw cancelledError();
+            if (token !== loadSerial || set !== (candidate || currentSet)) throw cancelledError();
+            if (item.catalog && String(result.payload.id) !== item.id) throw Error('Nesouhlasí identita nahrávky.');
             if (result.payload.audioDeleted) {
+                if (item.catalog) throw Object.assign(Error('Audio odstraněno.'), {status:404});
+                if (candidate === set) return failSet(set, 'Audio odstraněno.');
                 showArchivedSet(set);
-                renderSelector(set.item.id);
                 return;
             }
             if (result.payload.audioUnavailable && !result.payload.audioPartial) throw new Error('Audio chybí nebo sada stop není úplná. Obnovte seznam.');
@@ -1069,19 +1180,24 @@
             set.metadataFromCache = !!result.offline;
             set.metadata = normalizeMetadata(item, result.payload, result.url);
             set.tracks = set.metadata.tracks;
+            if (permit?.matches && !permit.matches(set.tracks)) {
+                if (!result.offline) document.dispatchEvent(new CustomEvent('vz2:mix-denied', {detail:item.id}));
+                throw Error('Verze stop se změnila. Obnovte seznam.');
+            }
             set.cacheId = cacheIdFor(set);
             set.tracks.forEach(function(track) { track.cacheKey = trackCacheKey(set, track); });
             set.phase = 'loading';
             renderTrackStatuses(set);
             updateLoadSummary(set);
-            setOfflineUi(false, 'kontroluji offline kopii…', !getCacheStore());
+            if (!candidate) setOfflineUi(false, 'kontroluji offline kopii…', !getCacheStore());
             refreshOfflineState(set);
             return loadTracksSequentially(set, token);
         }).then(function() {
             if (set.phase !== 'archived') finishTrackLoading(set, token);
         }).catch(function(error) {
-            if (isCancelled(error) || token !== loadSerial || set !== currentSet) return;
+            if (isCancelled(error) || token !== loadSerial || set !== (candidate || currentSet)) return;
             failSet(set, errorMessage(error));
+            if (item.catalog && [403,404].includes(error.status)) document.dispatchEvent(new CustomEvent('vz2:mix-denied', {detail:item.id}));
         });
     }
 
@@ -1139,6 +1255,7 @@
                 stopAllSources(set);
                 set.offset = set.duration;
                 set.playing = false;
+                remember();
                 updatePlaybackUi(false);
                 animationFrame = null;
                 playback?.finish(playback.current(), 'ended');
@@ -1229,6 +1346,7 @@
         var set = currentSet;
         if (!set || !set.playing) return;
         set.offset = currentPosition(set);
+        remember();
         set.playing = false;
         stopAllSources(set);
         stopAnimation();
@@ -1247,6 +1365,7 @@
             stopAnimation();
         }
         set.offset = target;
+        remember();
         updatePlaybackUi(false);
         renderClock(set, target);
         if (wasPlaying && resumeIfPlaying !== false && target < set.duration && playback?.current()) playTransport(playback.current());
@@ -1266,6 +1385,7 @@
             seekTo(0, true);
         } else {
             set.offset = 0;
+            remember();
             renderClock(set, 0);
             playTransport();
         }
@@ -1579,6 +1699,14 @@
     }
 
     function bindEvents() {
+        if (prefix) {
+            window.addEventListener('pagehide', remember);
+            window.setInterval(() => { if (currentSet?.playing) remember(); }, 2000);
+            document.addEventListener('visibilitychange', remember);
+            for (const control of [dom.masterVolume, dom.tracks, dom.seek]) {
+                for (const event of ['change', 'click', 'input']) control?.addEventListener(event, () => queueMicrotask(remember));
+            }
+        }
         function stopTimestampLoop() { if (playback?.current()) window.Vz2Timestamps?.stopLoop(); }
         if (dom.mixerToggle) dom.mixerToggle.addEventListener('click', function() {
             var open = dom.mixer.hidden;
@@ -1620,11 +1748,18 @@
     }
 
     window.MultitrackApp = {
+        lastId: () => readMix('last'),
+        cancelCandidate,
         refreshList: refreshList,
         loadPreview: function(item, start, end) {
             // Unlock audio in the click handler, before the tracks finish loading.
             getAudioContext().resume().catch(function() {});
             beginLoad(normalizeListItem(item, 0), { start: start, end: end });
+        },
+        openCatalog(recording, permit) {
+            const item = normalizeListItem(recording, 0);
+            item.catalog = recording;
+            beginLoad(item, null, permit);
         },
         load: function(id) {
             var item = items.get(String(id));
@@ -1632,6 +1767,7 @@
             requestSetSelection(item);
             return true;
         },
+        hasPlaybackRequest: () => !!playback?.current(),
         pause: pauseTransport,
         play: function() { return playTransport(); },
         toggle: togglePlayback,
@@ -1645,20 +1781,6 @@
         },
         seek: function(seconds) { seekTo(seconds, true); },
         destroy: cleanupCurrentSet,
-        restoreSettings: function(snapshot) {
-            if (!currentSet || currentSet.phase !== 'ready' || String(currentSet.item.id) !== String(snapshot.id)) return;
-            currentSet.tracks.forEach(function(track) {
-                var saved = snapshot.tracks.find(function(t) { return t.file === track.file; });
-                if (!saved) return;
-                track.muted = !!saved.muted; track.solo = !!saved.solo;
-                track.volume = clamp(finiteNumber(saved.volume, 1), 0, 1);
-                if (track.channel) {
-                    track.channel.fader.value = String(Math.round(track.volume * 100));
-                    track.channel.value.textContent = Math.round(track.volume * 100) + ' %';
-                }
-            });
-            applyTrackGains(currentSet);
-        },
         detectSourceSampleRate: detectSourceSampleRate,
         getWaveform: function() {
             if (!currentSet || currentSet.phase !== 'ready') return null;

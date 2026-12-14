@@ -344,7 +344,7 @@
       "paragraph_1_runs_5": " rozbalí ovládání jednotlivých stop.",
       "example_1_controls_1_label": "Otevřít v Mixéru",
       "example_1_controls_2_label": "Mix",
-      "paragraph_2_runs_1": "U běžné nahrávky nastavuješ hlasitost celého zvuku. V Mixéru si upravíš každý nástroj zvlášť."
+      "paragraph_2_runs_1": "Mixér otevřeš i z hlavního menu. Vyber sadu a stiskni Načíst. Zpět tě vrátí do Zkušebny. Přechod pozastaví zvuk a zachová Looper. Mixér si pro každou sadu v tomto prohlížeči pamatuje polohu, hlasitost a nastavení stop, pokud má povolené ukládání."
     },
     "mixer_tracks": {
       "title": "Jak upravit jednotlivé stopy?",

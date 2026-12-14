@@ -6,7 +6,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
-const config = { csrf: 'test', write: false, admin: false, cachePrefix: 'listening-test:' };
+const config = { userId: 17, csrf: 'test', write: false, admin: false, cachePrefix: 'listening-test:' };
 const html = require('./vz2_index_fixture')(config);
 const wav = Buffer.alloc(44 + 8000 * 40 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -34,12 +34,12 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
     const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || chromium.executablePath(), args: ['--autoplay-policy=no-user-gesture-required'] });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    let denySwitch = false, audioRequests = 0, blockAudio = false;
-    page.on('dialog', d => denySwitch ? d.dismiss() : d.accept());
+    let account = 17, failMix = false, audioRequests = 0, blockAudio = false;
+    page.on('dialog', d => d.accept());
     await page.route('**/*', async route => {
         const url = new URL(route.request().url());
         if (url.hostname !== 'listening.test') return route.abort();
-        if (url.pathname === '/index.php') return route.fulfill({ contentType: 'text/html', body: html });
+        if (url.pathname === '/index.php') return route.fulfill({ contentType: 'text/html', body: account === 17 ? html : require('./vz2_index_fixture')({...config,userId:account}) });
         if (/^\/(js|css|meat)\//.test(url.pathname)) return route.fulfill({ contentType: url.pathname.endsWith('.js') ? 'text/javascript' : url.pathname.endsWith('.css') ? 'text/css' : 'image/png', body: fs.readFileSync(path.join(root, url.pathname)) });
         if (/^\/sample\d+\.wav$/.test(url.pathname)) {
             audioRequests++; if (blockAudio) return route.abort();
@@ -51,11 +51,13 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         if (url.pathname === '/php/ajax/vz2.php') {
             if (url.searchParams.get('action') !== 'mixer') return route.fulfill({ json: catalog });
             const id = Number(url.searchParams.get('id')), r = recordings.find(r => r.id === id);
+            if (failMix === 'offline') return route.abort();
+            if (id && failMix) return route.fulfill({status:503, json:{error:'test failure'}});
             return route.fulfill({ json: id ? { ok: true, multitrack: { version: 1, id, name: r.title, created: '2026-11-01', tracks: r.files.map((f, i) => ({ file: f.original_name, name: 'Stopa ' + (i + 1), order: i, fileId: f.id, sha256: f.sha256, byteSize: f.byte_size, url: f.url })) } }
                 : { ok: true, multitracks: recordings.filter(r => r.kind === 'multitrack').map(r => ({ id: r.id, name: r.title })) } });
         }
         if (url.pathname === '/php/ajax/vz2_history.php') return route.fulfill({ json: matrix });
-        if (url.pathname === '/php/ajax/vz2_timestamps.php') return route.fulfill({ json: { ok: true, recording_id: Number(url.searchParams.get('recording_id')), timestamps_revision: 1, duration_ms: 40000, entries: [], can_create: false } });
+        if (url.pathname === '/php/ajax/vz2_timestamps.php') return route.fulfill({ json: { ok: true, recording_id: Number(url.searchParams.get('recording_id')), timestamps_revision: 1, duration_ms: 40000, entries: [], can_create: true } });
         if (url.pathname === '/php/ajax/vz2_content.php') return route.fulfill({ json: { ok: true, document: null, version: null, posts: [], thread: { id: 1 }, can_edit: false } });
         return route.fulfill({ status: 204, body: '' });
     });
@@ -74,27 +76,20 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
     try {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('http://listening.test/index.php?listen=1&recording_id=11&view=audio&time_ms=5000');
-        for (const playing of [true, false]) {
-            if (!playing) await page.locator('#car-mode-menu-open').click();
-            await page.waitForFunction(() => window.Vz2CarMode.getState()?.phase === 'ready');
-            await page.evaluate(() => { window.listeningAudio = document.getElementById('car-audio'); });
-            if (playing) {
-                await page.locator('#car-play').click();
-                await page.waitForFunction(() => window.Vz2CarMode.getState()?.position > 5.2);
-                await page.locator('#car-close').click();
-            } else await page.keyboard.press('Escape');
-            const player = await page.evaluate(() => window.Vz2Player.getState());
-            assert.equal(player.mode, 'looper');
-            assert.equal(player.id, '11');
-            assert.equal(player.playing, playing);
-            assert(player.position >= 5 && player.position < 7);
-            assert.equal(new URL(page.url()).searchParams.has('listen'), false);
-            assert.equal(new URL(page.url()).searchParams.get('view'), 'looper');
-            assert(await page.evaluate(() => document.getElementById('looper-audio') === window.listeningAudio));
-            assert(await page.locator('#looper-wave').isVisible());
-            if (playing) await page.waitForFunction(position => window.Vz2Player.getState()?.position > position, player.position);
-        }
-        console.log('PASS closing listening mode hands the same media element, position and play/pause state to Looper');
+        await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready');
+        await page.locator('#car-play').click();
+        await page.waitForFunction(() => Vz2CarMode.getState()?.position > 5.2);
+        await page.locator('#car-close').click();
+        assert.equal(await page.evaluate(() => Vz2Player.getState()), null);
+        assert.equal(new URL(page.url()).searchParams.has('listen'), false);
+        await page.evaluate(() => Vz2App.openRecording(11, 5000));
+        await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
+        await page.evaluate(() => { window.original = document.getElementById('looper-audio'); });
+        await page.locator('#car-mode-menu-open').click();
+        await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready');
+        await page.keyboard.press('Escape');
+        assert(await page.evaluate(() => original === document.getElementById('looper-audio') && original.paused && Math.abs(original.currentTime - 5) < .1));
+        console.log('PASS closing listening mode leaves empty and occupied Looper intact');
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('http://listening.test/index.php?collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
@@ -102,6 +97,31 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         await page.reload();
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
         const savedRequests = audioRequests; blockAudio = true;
+        await page.evaluate(() => Vz2App.openRecording(12, 4000));
+        await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
+        await page.evaluate(async () => {
+            window.kept = document.getElementById('looper-audio');
+            kept.loop = true; kept.volume = .35;
+            await Vz2Player.play();
+        });
+        const menuMix = async () => {
+            await page.locator('.shell-menu > summary').click();
+            await page.locator('#show-mixer').click();
+            await page.locator('#mixer-panel').waitFor();
+            assert(await page.locator('#topbar').isVisible());
+            assert(!await page.locator('#player-shell').isVisible());
+            assert(!await page.locator('#collections').isVisible());
+        };
+        await menuMix();
+        assert(await page.evaluate(() => !MultitrackApp.getState() && kept.paused && !document.fullscreenElement));
+        const retained = await page.evaluate(() => kept.currentTime);
+        await page.locator('#mixer-back').click();
+        assert(await page.evaluate(t => kept === document.getElementById('looper-audio') && kept.paused && kept.currentTime === t && kept.loop && kept.volume === .35, retained));
+        await page.evaluate(() => Vz2App.openRecording(12));
+        assert.equal(await page.evaluate(() => kept.currentTime), retained);
+        await page.evaluate(() => Vz2App.openRecording(12, 0));
+        assert.equal(await page.evaluate(() => kept.currentTime), 0);
+        console.log('PASS menu without audio, independent Looper identity, pause, implicit time and explicit zero');
         const linked = page.locator('#linked-recording-body-1-1-11');
         assert.equal(await linked.locator('audio').getAttribute('src'), null, 'collapsed linked cards do not acquire large audio blobs');
         await page.locator('[aria-controls="linked-recording-body-1-1-11"]').click();
@@ -158,6 +178,8 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             return !MultitrackApp.getState().playing && !Vz2Playback.current();
         }), true, 'Immediate pause cancels a real Web Audio start');
         await page.evaluate(async () => { document.querySelector('#mt-master-volume').value = 37; document.querySelector('#mt-master-volume').dispatchEvent(new Event('input')); await MultitrackApp.play(); });
+        await page.locator('#mixer-back').click();
+        assert.equal(await page.evaluate(() => MultitrackApp.getState().playing), false);
         await openAttempt(1); await mediaReady('#history-detail audio');
         await detail.locator('.history-detail-card').first().getByRole('button', { name: 'Přehrát', exact: true }).click();
         await page.waitForFunction(() => !MultitrackApp.getState().playing && !document.querySelector('#history-detail audio').paused);
@@ -169,24 +191,24 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         await detail.getByRole('button', { name: 'Přejít na začátek úseku 00:07', exact: true }).click();
         assert.equal(await detail.isVisible(), false);
         assert.equal(await page.locator('#mt-master-volume').inputValue(), '37');
-        assert.equal(await page.evaluate(() => MultitrackApp.getState().playing), true);
+        assert.equal(await page.evaluate(() => MultitrackApp.getState().playing), false);
+        await page.locator('#mixer-back').click();
         await openAttempt(3); assert.equal(await detail.locator('audio').count(), 0, 'even a one-track multitrack uses its explicit type');
         await detail.locator('.history-detail-card summary').click();
-        denySwitch = true;
+        failMix = true;
         await detail.getByRole('button', { name: 'Otevřít v mixéru: Výstřižek', exact: true }).click();
-        assert.equal(await detail.isVisible(), true);
+        await page.locator('#mt-notice').waitFor({state:'visible'});
         assert.equal(await page.evaluate(() => MultitrackApp.getState().id), '21');
-        assert.equal(await page.evaluate(() => MultitrackApp.getState().playing), true);
-        denySwitch = false;
-        await detail.getByRole('button', { name: 'Otevřít v mixéru: Výstřižek', exact: true }).click();
+        assert.equal(await page.locator('#mt-master-volume').inputValue(), '37');
+        failMix = false;
+        await page.locator('#mixer-load').click();
         await page.waitForFunction(() => MultitrackApp.getState()?.id === '22' && MultitrackApp.getState()?.phase === 'ready');
         state = await page.evaluate(() => MultitrackApp.getState());
         assert.equal(state.tracks.length, 1); assert.equal(state.source, 'offline'); assert.equal(state.position, 0);
         assert.equal(audioRequests, savedRequests);
-        console.log('PASS matrix multitrack: all source tracks, clip with one track, correct start and cancelled/accepted player switch');
+        console.log('PASS matrix multitrack: all source tracks, clip with one track, correct start and failed replacement and retry');
 
-        await page.locator('#looper-options > summary').click();
-        await page.locator('#looper-close').click(); blockAudio = false;
+        await page.locator('#mixer-back').click(); blockAudio = false;
         await page.evaluate(async f => { const db = idbKeyval.createStore('zkusebna-vz2-cache', 'audio'); await idbKeyval.set(Vz2Downloads.key(f), new Blob(['incomplete']), db); }, file(1));
         await openAttempt(1); await mediaReady('#history-detail audio');
         assert.match(await detail.locator('audio').first().getAttribute('src'), /sample1\.wav$/);
@@ -204,6 +226,126 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             assert(await detail.evaluate(d => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && d.scrollWidth <= d.clientWidth + 1; }));
             assert(await detail.locator('.history-open-mixer').isVisible());
         }
+        await page.reload();
+        await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
+        await menuMix();
+        assert.equal(await page.locator('#mixer-recording').inputValue(), '22');
+        assert.equal(await page.evaluate(() => MultitrackApp.getState()), null);
+        const loadSet = async id => {
+            await page.locator('#mixer-recording').selectOption(id);
+            await page.locator('#mixer-load').click();
+            await page.waitForFunction(id => MultitrackApp.getState()?.id === id && MultitrackApp.getState().phase === 'ready', id);
+        };
+        await loadSet('21');
+        assert.equal(await page.locator('#mt-master-volume').inputValue(), '37');
+        assert(Math.abs((await page.evaluate(() => MultitrackApp.getState())).position - 7) < .1);
+        await page.locator('#mt-mixer-toggle').click();
+        await page.locator('#mt-tracks .mt-channel-button').first().click();
+        const channel = await page.evaluate(() => MultitrackApp.getState().tracks[0]);
+        assert(channel.solo || channel.muted);
+        await page.evaluate(() => MultitrackApp.seek(15));
+        await loadSet('22');
+        assert.equal(await page.locator('#mt-master-volume').inputValue(), '100');
+        await loadSet('21');
+        assert.deepEqual(await page.evaluate(() => MultitrackApp.getState().tracks[0]), channel);
+        assert.equal(await page.evaluate(() => MultitrackApp.getState().position), 15);
+        assert(await page.locator('#mixer-panel').evaluate(p => p.clientWidth >= p.scrollWidth - 1 && p.clientHeight > 200));
+        console.log('PASS persistent selection, channel settings and independent master/position');
+        const reopen = async () => {
+            await page.reload();
+            await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
+            await menuMix();
+        };
+        account = 18;
+        await reopen();
+        await loadSet('21');
+        assert.equal(await page.locator('#mt-master-volume').inputValue(), '100');
+        assert.equal(await page.evaluate(() => MultitrackApp.getState().position), 0);
+        account = 17;
+        await reopen();
+        failMix = 'offline';
+        await loadSet('21');
+        assert.equal(await page.locator('#mt-master-volume').inputValue(), '37');
+        failMix = false;
+        recordings[2].files[0].sha256 = 'a'.repeat(64);
+        await reopen();
+        blockAudio = false;
+        await page.evaluate(f => Vz2Downloads.enqueue(f), recordings[2].files[0]);
+        await loadSet('21');
+        assert.equal(await page.locator('#mt-master-volume').inputValue(), '100');
+        assert.equal(await page.evaluate(() => MultitrackApp.getState().position), 0);
+        await page.evaluate(() => {
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(key, value) {
+                if (key.includes('mix:v1')) throw new DOMException('QuotaExceededError');
+                write.call(this, key, value);
+            };
+            MultitrackApp.seek(8);
+        });
+        await page.locator('#mixer-storage').waitFor();
+        await loadSet('22');
+        await loadSet('21');
+        assert.equal(await page.evaluate(() => MultitrackApp.getState().position), 8);
+        console.log('PASS account and manifest isolation, offline metadata and storage failure');
+        await page.setViewportSize({width:1440,height:900});
+        await page.locator('#mixer-back').click();
+        await page.evaluate(() => Vz2App.openRecording(12, 4000));
+        await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
+        await page.locator('#looper-action-row').getByRole('button', {name:'poznámka',exact:true}).click();
+        const draft = page.locator('#looper-timestamps [name=label]');
+        await draft.fill('Looper draft');
+        await menuMix();
+        await page.locator('#mixer-timestamps summary').click();
+        await page.locator('#mixer-timestamps').getByRole('button',{name:'poznámka',exact:true}).click();
+        const mixDraft = page.locator('#mixer-timestamps [name=label]');
+        await mixDraft.fill('Mixer draft');
+        await page.locator('#mixer-recording').selectOption('22');
+        await page.locator('#mixer-load').click();
+        await page.locator('.draft-guard [value=stay]').click();
+        assert.equal(await mixDraft.inputValue(), 'Mixer draft');
+        await page.locator('#mixer-back').click();
+        assert.equal(await draft.inputValue(), 'Looper draft');
+        await page.evaluate(() => {
+            const file = { id:999, sha256:'broken', url:'/missing.wav', byte_size:32 };
+            window.failedOpen = Vz2Player.openLooper({id:999,files:[file]},file);
+        });
+        await page.locator('.draft-guard [value=discard]').click();
+        assert.equal(await page.evaluate(() => failedOpen), false);
+        assert.equal(await draft.inputValue(), 'Looper draft');
+        assert.equal(await page.evaluate(() => Vz2Player.getState().id), '12');
+        await menuMix();
+        assert.equal(await mixDraft.inputValue(), 'Mixer draft');
+        console.log('PASS simultaneous drafts, cancelled mixer replacement, failed Looper candidate keeps discarded draft');
+        await page.locator('#mixer-back').click();
+        await page.evaluate(() => {
+            const original = window.fetch;
+            window.writes = 0;
+            window.fetch = (url, options) => {
+                if (!String(url).includes('vz2_timestamps.php') || options?.method !== 'POST') return original(url, options);
+                writes++;
+                return new Promise(resolve => {
+                    window.failSave = () => resolve(new Response(JSON.stringify({ok:false, error:'Zápis selhal'}), {status:409}));
+                });
+            };
+        });
+        await page.locator('#looper-timestamps .annotation-save').click();
+        await page.waitForFunction(() => window.writes === 1);
+        await page.locator('#player-close').evaluate(button => button.click());
+        await page.getByText('Čekám na dokončení ukládání…').waitFor();
+        await page.evaluate(() => failSave());
+        await page.getByText('Zápis selhal', {exact:true}).waitFor();
+        assert.equal(await draft.inputValue(), 'Looper draft');
+        assert.equal(await page.evaluate(() => writes), 1);
+        assert.equal(await page.evaluate(() => Vz2Player.getState().id), '12');
+        assert(await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', {cancelable:true}))));
+        console.log('PASS pending POST, 409, no duplicate write and beforeunload');
+        recordings[1].files[0].sha256 = 'f'.repeat(64);
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        await page.waitForFunction(() => Vz2Player.getState()?.phase === 'archived');
+        assert.equal(await draft.inputValue(), 'Looper draft');
+        assert.equal(await page.locator('#looper-audio').getAttribute('src'), null);
+        assert.equal(await page.evaluate(() => MultitrackApp.getState().position), 8);
+        console.log('PASS changed Looper version disconnects audio, keeps authorised draft and unrelated Mixer');
         assert.deepEqual(errors, []);
         console.log('PASS matrix mobile: multitrack action fits at 320/390 px; no JavaScript errors');
     } finally { await browser.close(); }

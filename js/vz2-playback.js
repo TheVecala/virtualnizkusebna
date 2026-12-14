@@ -3,7 +3,7 @@
     'use strict';
     if (root.Vz2Playback) return;
     const spaces = new Map(), elements = new WeakMap(), media = new WeakMap(), outputs = new WeakMap();
-    let active = null, sequence = 0;
+    let active = null, sequence = 0, revoked = false;
 
     function register(id, adapter) {
         const registry = typeof id === 'object' && id !== null ? elements : spaces;
@@ -26,7 +26,7 @@
             finally { previous?.controller.abort(); }
         }
         function request() {
-            if (disposed) return null;
+            if (disposed || revoked) return null;
             const previous = active, controller = new AbortController();
             const ticket = {
                 instance, sequence: ++sequence, signal: controller.signal,
@@ -125,6 +125,8 @@
     root.addEventListener('pagehide', () => active?.pause('pagehide'));
     root.Vz2Playback = {
         register, forMedia, startMedia,
+        revoke() { revoked = true; active?.pause('revoked'); },
+        pauseActive: () => active?.pause('workspace'),
         detach: audio => outputs.delete(audio),
         continueAtEnd(ticket, predicate) {
             if (ticket?.current()) active.continueAtEnd = predicate;

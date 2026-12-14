@@ -14,11 +14,13 @@ Cílové chování. **N** je návrh pro detail, kde zadání neurčuje jedinou m
 | A04 libovolný | Přirozený konec bez opakování | vlastní | konec | stojí | na konci | zachovat | ne | D | staré ended ignorovat |
 | A05 dva prostory | Play A, Play B, doběhne A | B | jen B | A umlčet | B od cíle | A bez ztráty | ne | B D | ani chyba B nevrací A |
 | A06 stejný hostitel | Zavřít, znovu připojit | nová instance | stará stojí | beze změny | podle cíle | ukončit starou | G | D | stará generace nesmí zasáhnout |
-| A07 L nebo M | Přepnout rám | M nebo L | pauza jen opouštěného | cizí hraje dál | obě držet | včetně editoru a stop | ne | zobrazit stav | F |
-| A08 L nebo M | Sbalit, rozbalit, fullscreen | týž | beze změny | beze změny | držet | jen layout | ne | — | neodpojovat |
-| A09 katalog | Otevřít jinou nahrávku bez Play | L nebo M | jen nahrazovaný po úspěchu stojí | beze změny | předaný čas nebo začátek | vyměnit jen cíl | G | D, starý zůstane | F |
+| A07 běžné prostředí ↔ M | Menu, přímé otevření nebo návrat | M nebo původní prostředí | pauza včetně čekání | bez startu | obě držet | skrýt včetně editoru, zachovat výběr a layout | ne | menu i bez sad | F |
+| A07a M | Vybrat v roletce | M | pokračuje | beze změny | držet | bez čtení audia | ne | jen dostupné | F |
+| A07b M | Načíst výběr nebo přímou sadu | M | při výměně pauza | A07 při vstupu | pokyn, jinak uložená či 0 | podle účtu, sady a verze včetně stop a masteru | G | ponechat oprávněný stav | F, při chybě úložiště paměť |
+| A08 L | Sbalit, rozbalit, fullscreen | týž | beze změny | beze změny | držet | jen layout | ne | — | neodpojovat |
+| A09 katalog mimo přechod A07 | Otevřít jinou nahrávku bez Play | L nebo M | jen nahrazovaný po úspěchu stojí | beze změny | předaný čas nebo začátek | vyměnit jen cíl | G | D, starý zůstane | F |
 | A10 M hraje | Pouze připravit L | L na pozadí (N) | M pokračuje | beze změny | dle požadavku | ukázat dostupnost L | G v L | D | F |
-| A11 seznam | Znovu otevřít stejnou verzi | L nebo M | bez nového startu | beze změny | ponechat, výslovný čas vítězí i 0 | zachovat | ne | D | F |
+| A11 seznam | Znovu otevřít stejnou verzi | L nebo M | bez nového startu, při přechodu A07 | beze změny | ponechat, výslovný čas vítězí i 0 | zachovat | ne | D | F |
 | A12 L | Zoom, A/B, přepnout aktivaci bez Play | L | beze změny | beze změny | bez nového seeku | změnit jen volbu | ne | — | chybějící vlna neblokuje audio |
 | A13 značka | Přehrát úsek nebo smyčku | vlastník značky | A01 | pauza | A až B | smyčka patří vlastníkovi | ne | D | zastavit opakování |
 | A14 M | Play všech stop | M | A01 | pauza | společný offset | zachovat mix | ne | D, žádná svévolná první stopa | zastavit i naplánované uzly |
@@ -38,7 +40,7 @@ Cílové chování. **N** je návrh pro detail, kde zadání neurčuje jedinou m
 | A28 řádek | Otevřít bez aktivního přenosu | L | cizí pokračuje | beze změny | známý začátek, jinak A11 | pozastavené načtení | G | D | F |
 | A29 Matice | Otevřít buňku, Play řádku | S buňky | otevření nic, Play A01 | dle A01 | A20–22 | jen data buňky | ne | D | F |
 | A30 Matice | Zavřít detail nebo změnit buňku | Matice | ukončit jen S buňky | L/M nedotčeny | čas S zaniká | zrušit i čekání | G jen editace vazby | — | pozdní zdroj uvolnit |
-| A31 Matice | Otevřít vícestopu | M | A09 | beze změny | známý počátek sady | všechny stopy | G | D | F |
+| A31 Matice | Otevřít vícestopu | M | A07 + A07b | beze změny | známý počátek sady | všechny stopy | G | D | F |
 | A32 výběr | Vstoupit do Playlistů nebo se vrátit | P | jiný pokračuje, pokud nezanikl dle A25 | L/M drží | uložená pozice | obnovit výběr, ne Play | ne při zachování | D | F |
 | A33 P | Vybrat jiný playlist (N) | P | původní P pauza při výměně | beze změny | první dostupná | nový snímek bez startu | G | nedostupné označit | F |
 | A34 P | Play nebo další/předchozí | P | Play A01, krok zachová záměr | jen Play převezme | kurzor nebo začátek nové položky | zvýraznit přes id | ne | dle fronty | zrušit zastaralé přechody |

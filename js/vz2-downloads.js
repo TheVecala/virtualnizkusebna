@@ -4,6 +4,11 @@
     const db = root.idbKeyval.createStore('zkusebna-vz2-cache', 'audio'), tasks = new Map(), listeners = new Set();
     const prefix = () => root.VZ2.cachePrefix;
     const key = f => prefix() + 'audio:' + f.id + ':' + f.sha256;
+    let denied = false;
+    const blocked = new Set();
+    function checkAccess(file) {
+        if (denied || blocked.has(key(file))) throw Error('Nahrávka již není dostupná.');
+    }
     const valid = (blob, f) => blob instanceof Blob && (f.byte_size == null || blob.size === Number(f.byte_size));
     const checkAbort = signal => { if (signal?.aborted) throw new DOMException('Načítání audia bylo zrušeno.', 'AbortError'); };
     let running = false, cacheRevision = 0;
@@ -17,7 +22,24 @@
         try { sessionStorage.setItem(prefix() + 'downloads:pending', JSON.stringify(snapshot().filter(t => !['complete', 'cancelled'].includes(t.state)).map(t => t.file))); } catch (_) { /* Queue can still run when session storage is full. */ }
         listeners.forEach(fn => fn()); document.dispatchEvent(new Event('vz2:downloads-updated'));
     };
-    async function local(file) { const blob = await root.idbKeyval.get(key(file), db); return valid(blob, file) ? blob : null; }
+    async function local(file) {
+        checkAccess(file);
+        const blob = await root.idbKeyval.get(key(file), db);
+        checkAccess(file);
+        return valid(blob, file) ? blob : null;
+    }
+    async function downloadFile(file, progress, signal) {
+        try {
+            return await root.Vz2Offline.download(file.url, file.byte_size, progress, signal);
+        } catch (error) {
+            if (error.status === 401) document.dispatchEvent(new Event('vz2:session-revoked'));
+            if ([403, 404].includes(error.status)) {
+                api.revoke(file);
+                document.dispatchEvent(new CustomEvent('vz2:audio-denied', {detail:file}));
+            }
+            throw error;
+        }
+    }
     // Playback never saves implicitly. Only decoders request a full download;
     // media elements can stream the URL when no complete local copy exists.
     async function read(file, { download = false, signal, onProgress = () => {} } = {}) {
@@ -25,12 +47,14 @@
         let blob = null, storageError = false;
         try { blob = await local(file); } catch (_) { storageError = true; }
         checkAbort(signal);
+        checkAccess(file);
         const saved = !!blob;
         if (!blob && download) {
             onProgress(0);
-            blob = await root.Vz2Offline.download(file.url, file.byte_size, onProgress, signal);
+            blob = await downloadFile(file, onProgress, signal);
             checkAbort(signal);
         }
+        checkAccess(file);
         return { blob, local: saved, storageError };
     }
     function snapshot() { return [...tasks.values()].map(t => ({ key: t.key, file: t.file, state: t.state, progress: t.progress, error: t.error })); }
@@ -46,7 +70,7 @@
                     if (task.cancelled) throw new DOMException('Stažení zrušeno.', 'AbortError');
                     if (!blob) {
                         task.state = 'downloading'; notify();
-                        blob = task.blob || await root.Vz2Offline.download(task.file.url, task.file.byte_size, value => {
+                        blob = task.blob || await downloadFile(task.file, value => {
                             task.progress = value; notify();
                         }, task.controller.signal);
                         if (!valid(blob, task.file)) throw Error('Audio se nestáhlo celé.');
@@ -68,6 +92,7 @@
         } finally { running = false; if ([...tasks.values()].some(t => t.state === 'queued')) void pump(); }
     }
     function enqueue(file, options = {}) {
+        if (denied || file && blocked.has(key(file))) return Promise.reject(Error('Soubor není dostupný.'));
         if (!file?.id || !file.sha256 || !file.url) return Promise.reject(Error('Soubor není dostupný.'));
         const id = key(file), old = tasks.get(id);
         if (old && ['queued', 'checking', 'downloading', 'saving'].includes(old.state)) return old.promise;
@@ -88,15 +113,21 @@
         await cancel(id); await root.idbKeyval.del(id, db); tasks.delete(id); cacheChanged(); notify();
     }
     async function inventory() {
+        if (denied) return [];
         const rows = [];
         for (const id of await root.idbKeyval.keys(db)) {
-            if (typeof id !== 'string' || !id.startsWith(prefix() + 'audio:')) continue;
+            if (blocked.has(id) || typeof id !== 'string' || !id.startsWith(prefix() + 'audio:')) continue;
             const blob = await root.idbKeyval.get(id, db);
             if (blob instanceof Blob) rows.push({ key: id, name: blob.name || 'Audio ' + id.slice((prefix() + 'audio:').length).split(':')[0], size: blob.size });
         }
         return rows;
     }
     const api = root.Vz2Downloads = {
+        revoke(file) {
+            if (file) blocked.add(key(file)); else denied = true;
+            for (const id of tasks.keys()) if (denied || blocked.has(id)) void cancel(id);
+        },
+        allow(file) { blocked.delete(key(file)); },
         key, local, read, enqueue, cancel, removeKey, snapshot, inventory,
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
         watch(file, element, fn) {
@@ -158,6 +189,7 @@
         async source(file, options) {
             const result = await read(file, options);
             checkAbort(options?.signal);
+            checkAccess(file);
             const url = result.blob ? URL.createObjectURL(result.blob) : file.url;
             let released = false;
             return { ...result, url, release() { if (!released && result.blob) URL.revokeObjectURL(url); released = true; } };
