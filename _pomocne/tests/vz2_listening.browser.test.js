@@ -48,6 +48,8 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             return route.fulfill({ status: range ? 206 : 200, contentType: 'audio/wav', body: wav.subarray(start, end + 1),
                 headers: { 'accept-ranges': 'bytes', ...(range ? { 'content-range': `bytes ${start}-${end}/${wav.length}` } : {}) } });
         }
+        if (url.pathname === '/php/ajax/vz2_plays.php')
+            return route.fulfill({ json:require('./vz2_index_plays_fixture')(url, { ...catalog, recording_links:[...links, {...links[0], id:4, clip_recording_id:null}] }, {...config,userId:account}) });
         if (url.pathname === '/php/ajax/vz2.php') {
             if (url.searchParams.get('action') !== 'mixer') return route.fulfill({ json: catalog });
             const id = Number(url.searchParams.get('id')), r = recordings.find(r => r.id === id);
@@ -122,16 +124,15 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         await page.evaluate(() => Vz2App.openRecording(12, 0));
         assert.equal(await page.evaluate(() => kept.currentTime), 0);
         console.log('PASS menu without audio, independent Looper identity, pause, implicit time and explicit zero');
-        const linked = page.locator('#linked-recording-body-1-1-11');
-        assert.equal(await linked.locator('audio').getAttribute('src'), null, 'collapsed linked cards do not acquire large audio blobs');
-        await page.locator('[aria-controls="linked-recording-body-1-1-11"]').click();
-        await mediaReady('#linked-recording-body-1-1-11 audio');
-        assert.match(await linked.locator('audio').getAttribute('src'), /^blob:/);
-        await linked.getByRole('button', { name: 'Přehrát', exact: true }).click();
-        await page.waitForFunction(() => !document.querySelector('#linked-recording-body-1-1-11 audio').paused);
-        await linked.locator('audio').evaluate(a => { a.currentTime = 5.2; a.dispatchEvent(new Event('timeupdate')); });
-        await page.waitForFunction(() => { const a = document.querySelector('#linked-recording-body-1-1-11 audio'); return a.paused && Math.abs(a.currentTime - 5) < 0.1; });
-        const linkedUrl = await linked.locator('audio').getAttribute('src');
+        const linked = page.locator('#index-recordings-now audio');
+        assert.equal(await linked.count(), 0, 'linked rows do not acquire large audio blobs before Play');
+        await page.locator('#index-plays [data-item="play:4"] .vz2-local-play').click();
+        await mediaReady('#index-recordings-now audio');
+        assert.match(await linked.getAttribute('src'), /^blob:/);
+        await page.waitForFunction(() => !document.querySelector('#index-recordings-now audio').paused);
+        await linked.evaluate(a => { a.currentTime = 5.2; a.dispatchEvent(new Event('timeupdate')); });
+        await page.waitForFunction(() => { const a = document.querySelector('#index-recordings-now audio'); return a.paused && Math.abs(a.currentTime - 5) < 0.1; });
+        const linkedUrl = await linked.getAttribute('src');
         await workspace('rehearsals');
         assert.equal(await page.evaluate(url => fetch(url).then(() => true, () => false), linkedUrl), false);
         console.log('PASS linked audio: saved source without HTTP, exact interval end and URL cleanup on navigation');

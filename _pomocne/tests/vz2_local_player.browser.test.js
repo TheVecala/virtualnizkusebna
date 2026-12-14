@@ -178,13 +178,11 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         broken = false;
         console.log('PASS T5c: real editor tab, running clip, original fallback, paused transfer, failed candidate keeps both');
 
-        // Existing physical catalogue entry point transfers to the same Looper.
-        const card = editor.locator('#recording-13');
-        await card.locator('.recording-toggle').click();
-        await card.locator('.vz2-audio-play-pause').click();
-        await editor.waitForFunction(() => document.querySelector('#recording-13 audio').currentTime > .1);
-        await card.locator('.recording-looper-entry').click();
-        await editor.waitForFunction(() => Vz2Player.getState()?.id === '13' && document.querySelector('#recording-13 audio').paused);
+        const card = editor.locator('#index-plays [data-item="recording:13"]');
+        await card.locator('.vz2-local-play').click();
+        await editor.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.currentTime > .1);
+        await card.locator('.vz2-local-open').click();
+        await editor.waitForFunction(() => Vz2Player.getState()?.id === '13' && document.querySelector('#index-recordings-now audio').paused);
         assert.equal((await state()).playing,false);
         assert((await state()).position > 0);
         await editor.evaluate(() => Vz2App.openRecording(11,127250));
@@ -192,8 +190,6 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         console.log('PASS existing index row transfers without navigation or autoplay');
 
         // Add two independent hosts to the actual index fixture, without changing its catalogue.
-        await editor.addScriptTag({path:path.join(__dirname,'../../js/vz2-plays-list.js')});
-        await editor.addScriptTag({path:path.join(__dirname,'../../js/vz2-local-player.js')});
         await editor.evaluate(data => {
             window.fixture = data;
             window.hosts = [0,1].map(() => {

@@ -12,13 +12,17 @@ module.exports = function indexFixture(config) {
             (_, file) => read(file))
         .replace(/<\?php if \(empty\(\$\w+Standalone\)\) require __DIR__\.'\/(vz2_(?:segments|overview)_controls\.php)'; \?>/g,
             (_, file) => read('php/inc/' + file))
+        .replace(/<\?php if \(!empty\(\$segmentsStandalone\)\): \?>[\s\S]*?<\?php else: \?>([\s\S]*?)<\?php endif; \?>/g, '$1')
         .replace(/<\?php if \(empty\(\$segmentsStandalone\)\): \?>([\s\S]*?)<\?php else: \?>[\s\S]*?<\?php endif; \?>/g, '$1')
         .replace(/<\?php if \(\$matrixStandalone\): \?>[\s\S]*?<\?php else: \?>([\s\S]*?)<\?php endif; \?>/g, '$1')
         .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
+        .replace(/<\?php if\(\$config\['(canUpload|canCreate)'\]\):\?>([\s\S]*?)<\?php endif;\?>/g,
+            (_, permission, body) => config[permission] ? body : '')
         .replaceAll('<?=$historyHeading?>', 'h2')
         .replaceAll("<?=$matrixStandalone ? '' : ' hidden'?>", ' hidden')
         .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, () => JSON.stringify(config))
         .replace(/<\?[\s\S]*?\?>/g, '');
+    if (html.includes('id="segments-plays"')) throw Error('Standalone picker leaked into index fixture');
     for (const id of ['history-matrix', 'history-list', 'history-detail', 'segments-controls', 'overview-controls']) {
         if (html.split('id="' + id + '"').length !== 2) throw Error('Missing or duplicate fixture id ' + id);
     }

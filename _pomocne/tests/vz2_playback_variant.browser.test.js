@@ -52,6 +52,8 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
             return route.fulfill({ status: range ? 206 : 200, contentType: 'audio/wav', body: wav.subarray(start, end + 1),
                 headers: { 'accept-ranges': 'bytes', ...(range ? { 'content-range': `bytes ${start}-${end}/${wav.length}` } : {}) } });
         }
+        if (url.pathname === '/php/ajax/vz2_plays.php')
+            return route.fulfill({ json:require('./vz2_index_plays_fixture')(url, catalog, config) });
         if (p === '/php/ajax/vz2.php') return route.fulfill({ json: url.searchParams.get('action') === 'mixer' ? { ok: true, multitracks: [] } : catalog });
         if (p === '/php/ajax/vz2_peaks.php') { if (route.request().method() === 'POST') { peakWrites++; return route.fulfill({ status: 201, json: { ok: true } }); } peakRequests++; if (url.searchParams.get('id') === '12') return route.fulfill({ status: missingWaveStatus, json: { ok: false } }); return route.fulfill({ json: { ok: true, duration_ms: 40000, peaks: Array.from({ length: 200 }, (_, i) => .2 + Math.abs(Math.sin(i)) * .5) } }); }
         if (p === '/php/ajax/vz2_timestamps.php') {
@@ -77,22 +79,24 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
     try {
         await page.goto('http://playback.test/index.php?collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
-        await page.locator('#recording-11 .recording-toggle').click();
-        const mini = page.locator('#recording-11');
-        await page.waitForFunction(() => document.querySelector('#recording-11 audio').readyState >= 1);
-        assert.equal(await mini.locator('.vz2-audio-transport button').count(), 1);
+        const mini = page.locator('#index-plays [data-item="recording:11"]');
+        await mini.waitFor();
+        assert.equal(await page.locator('#index-recordings-now audio').count(), 0);
+        assert.equal(await mini.locator('.vz2-local-play').count(), 1);
         assert.equal(await mini.locator('.recording-timestamps').count(), 0);
-        assert.equal(await mini.locator('.recording-looper-entry').textContent(), 'Otevřít v editoru');
-        assert.equal(await mini.locator('.recording-offline').textContent(), 'Podržet v zařízení');
-        await mini.getByRole('button', { name: 'Přehrát', exact: true }).click();
-        await page.waitForFunction(() => !document.querySelector('#recording-11 audio').paused);
+        assert.equal(await mini.locator('.vz2-local-open').getAttribute('aria-label'), 'Otevřít v editoru');
+        await mini.locator('.vz2-local-play').click();
+        await page.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.paused === false);
         assert.equal(await state(), null, 'quick listening does not open the Looper');
-        await mini.locator('input[type=range]').evaluate(e => { e.value = 5; e.dispatchEvent(new Event('input')); });
-        await mini.getByRole('button', { name: 'Pozastavit', exact: true }).click();
-        await mini.locator('.recording-offline').click();
-        await page.waitForFunction(() => document.querySelector('#recording-11 .recording-offline').textContent === 'Odebrat ze zařízení');
-        assert.match(await mini.locator('.recording-audio-source').textContent(), /Uloženo v zařízení/);
-        await mini.locator('.recording-looper-entry').click();
+        await mini.locator('input[type=range]').evaluate(e => { e.value = 5000; e.dispatchEvent(new Event('input')); });
+        await mini.locator('.vz2-local-play').click();
+        await mini.locator('[aria-label="Akce nahrávky"]').click();
+        await mini.getByText('Podržet v zařízení').click();
+        await mini.locator('[data-device-source=offline]').waitFor();
+        await mini.locator('[aria-label="Akce nahrávky"]').click();
+        assert(await mini.getByText('Odebrat ze zařízení').isVisible());
+        await page.keyboard.press('Escape');
+        await mini.locator('.vz2-local-open').click();
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
         assert(Math.abs((await state()).position - 5) < .2);
         assert.equal(await drawer.isVisible(), false);
@@ -479,8 +483,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await page.waitForFunction(() => Vz2Player.getState() === null);
         assert.equal(await state(), null);
         const audioDownloadsBeforeMissingWave = scriptAudioRequests;
-        await page.locator('#recording-12 .recording-toggle').click();
-        await page.locator('#recording-12 .recording-looper-entry').click();
+        await page.locator('#index-plays [data-item="recording:12"] .vz2-local-open').click();
         await page.waitForFunction(() => Vz2Player.getState()?.id === '12' && Vz2Player.getState().phase === 'ready');
         assert(await page.locator('#looper-wave').isVisible(), 'a new recording opens with the wave even after using the slider');
         await page.waitForFunction(() => document.getElementById('looper-status').textContent.includes('Načítání křivky selhalo'));

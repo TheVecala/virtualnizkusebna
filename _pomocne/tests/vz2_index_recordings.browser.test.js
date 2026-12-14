@@ -1,0 +1,222 @@
+'use strict';
+// Static index, synthetic catalogue, Playwright interception even for POST. No server.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname, '../..');
+const indexFixture = require('./vz2_index_fixture');
+const plays = require('./vz2_index_plays_fixture');
+const config = {userId:1, csrf:'fixture', write:true, admin:true, canCreate:true, canReorder:true, canUpload:true, cachePrefix:'t6:'};
+const wav = Buffer.alloc(44 + 8000 * 40 * 2);
+wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
+wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(wav.length - 44, 40);
+const hash = createHash('sha256').update(wav).digest('hex');
+const file = id => ({ id, url: '/sample' + id + '.wav', original_name: 'sample' + id + '.wav', format: 'wav', state: 'available', sha256: hash, byte_size: wav.length, duration_ms: 40000 });
+const recording = (id, collection_id, kind, ids) => ({ id, collection_id, kind, title: 'Nahrávka ' + id, lifecycle: 'active', audio_state: 'available', author: 'Tester', revision: 1, timestamps_revision: 1, duration_ms: 40000, summary: '', files: ids.map(file) });
+const editable = {can_edit:true, can_remove:true, can_move:true, can_replace:true};
+const collections = ['Kapela','Prázdná','Zkouška','Archiv'].map((title,i) =>
+    ({id:i+1, title, kind:i===2?'rehearsal':'song', lifecycle:'active', author:'Tester', recordings_revision:8}));
+const recordings = [recording(12,1,'single',[12]),recording(20,1,'multitrack',[20,21]),
+    recording(13,1,'single',[13]), recording(14,1,'single',[14]), recording(11,3,'single',[11])];
+for (const r of recordings) Object.assign(r,editable);
+recordings[2].files[0].url = null;
+recordings[2].files[0].state = recordings[2].audio_state = 'deleted';
+const catalog = {ok:true, userId:1, collections, recordings,
+    recording_links:[{id:7, source_recording_id:11, clip_recording_id:14, song_collection_id:1, rehearsal_collection_id:3,
+        start_ms:3000,end_ms:9000,start_body:'Zahrání'}],
+    attachments:[{id:8, collection_id:1, original_name:'text.png', mime_type:'image/png', url:'/file?id=8', state:'available', ...editable}],
+    orders:['song','rehearsal'].map(kind => ({kind,revision:1})), operations:[]};
+const url = 'http://index.test/index.php?v=2&collection_id=1';
+(async () => {
+    const browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium'});
+    try {
+        const page = await browser.newPage({viewport:{width:1440,height:950}});
+        page.setDefaultTimeout(9000);
+        const errors = [], writes = [];
+        page.on('pageerror', e => errors.push(e.message));
+        let lists = 0, downloads = 0, failList = false;
+        await page.route('**/*', route => {
+            const req = route.request(), u = new URL(req.url()), p = u.pathname;
+            if (u.hostname !== 'index.test') return route.abort();
+            if (req.method() !== 'GET') {
+                writes.push([p,req.headers()['x-csrf-token'],req.postDataJSON()]);
+                return route.fulfill({status:403,json:{ok:false,error:'Odmítnuto v testu'}});
+            }
+            if (p === '/index.php') return route.fulfill({contentType:'text/html',body:indexFixture(config)});
+            if (/^\/(js|css|meat)\//.test(p)) return route.fulfill({contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'image/png',
+                body:fs.readFileSync(path.join(root,p))});
+            if (p === '/php/ajax/vz2.php') return route.fulfill({json:u.searchParams.get('action')==='mixer'?{ok:true,multitracks:[]}:catalog});
+            if (p === '/file') return route.fulfill({contentType:'image/png',body:fs.readFileSync(path.join(root,'meat/ikona_text.png'))});
+            if (p === '/php/ajax/vz2_content.php') return route.fulfill({json:{ok:true,map:null,document:null,
+                version:{body:'Text ' + u.searchParams.get('collection_id')},posts:[],thread:{id:1},can_edit:false}});
+            if (p === '/php/ajax/vz2_timestamps.php') return route.fulfill({json:{ok:true,
+                recording_id:Number(u.searchParams.get('recording_id')),entries:[],timestamps_revision:1}});
+            if (p === '/php/ajax/vz2_plays.php') {
+                if (!u.searchParams.has('id')) {
+                    lists++;
+                    if (failList) return route.fulfill({status:503,body:''});
+                }
+                return route.fulfill({json:plays(u,catalog,config)});
+            }
+            if (p.endsWith('.wav')) {
+                downloads++;
+                return route.fulfill({contentType:'audio/wav',body:wav});
+            }
+            return route.fulfill({status:204,body:''});
+        });
+        const row = id => page.locator('#index-plays [data-item="' + id + '"]');
+        const single = row('recording:12'), media = '#index-recordings-now audio';
+        const search = page.locator('#index-plays input[type=search]');
+        const workspace = name => page.locator('[data-workspace-target="'+name+'"]:visible').click();
+        const active = () => page.evaluate(s => document.querySelector(s) === window.saved && !saved.paused,media);
+        await page.goto(url + '&recording_id=12&view=audio&time_ms=7250');
+        await single.locator('input[type=range]').waitFor();
+        assert.equal(await single.locator('input[type=range]').inputValue(),'7250');
+        assert.equal(downloads,0);
+        assert.equal(await page.locator('#content audio').count(),0);
+        assert.equal(await row('recording:13').locator('.vz2-local-play').count(),0);
+        assert.equal(await row('recording:14').count(),0);
+        assert.equal(await row('play:7').count(),1);
+        assert.equal(await page.locator('#recording-20').count(),1);
+        await page.waitForFunction(() => document.querySelector('#lyrics-content pre')?.textContent === 'Text 1');
+        assert.equal(await page.locator('#song-map-content').evaluate(el => el.hidden),false);
+        assert.match(await page.textContent('#discussion-content'),/Zatím žádné příspěvky/);
+        const image = page.locator('#attachment-body-8 img');
+        assert.equal(await image.getAttribute('src'),null);
+        await page.click('[aria-controls="attachment-body-8"]');
+        assert(await image.evaluate(async el=>{await el.decode();return el.naturalWidth>0;}));
+        await single.locator('.vz2-local-play').click();
+        await page.waitForFunction(s => document.querySelector(s)?.currentTime >= 7.25 && !document.querySelector(s).paused, media);
+        await page.evaluate(s => { window.saved = document.querySelector(s); },media);
+        await search.fill('nenalezeno');
+        await page.locator('.vz2-local-summary').waitFor();
+        assert(await active());
+        await page.click('#recordings-manage');
+        assert(await active());
+        assert.deepEqual(await page.locator('#content > article[id]').evaluateAll(nodes => nodes.map(n=>n.id)),
+            ['recording-12','recording-20','recording-13','recording-14']);
+        assert.equal(await page.locator('#recording-20 .recording-track-order').count(),2);
+        assert.equal(await page.locator('#recording-13 .recording-looper-entry').count(),0);
+        assert.match(await page.textContent('#recording-actions-13'),/Nahrát náhradu/);
+        for (const action of ['Přejmenovat soubor','Přesunout','Nahradit soubor','Odstranit audio','Úplně smazat'])
+            assert((await page.textContent('#recording-actions-12')).includes(action),action);
+        assert.match(await page.textContent('#attachment-body-8'),/Upravit.*Přesunout.*Odstranit přílohu/);
+        await page.click('#recording-12 [aria-label="Posunout níže"]');
+        await page.getByText('Odmítnuto v testu').waitFor();
+        assert.deepEqual(writes,[['/php/ajax/vz2.php','fixture',{action:'reorder',ids:[20,12,13,14],scope:'recordings',collection_id:1,revision:8}]]);
+        assert(await active());
+        await page.click('#recordings-browse');
+        assert.equal(await search.inputValue(),'nenalezeno');
+        await search.fill('');
+        await page.click('[data-desktop-panel=recordings]');
+        await page.locator('.vz2-local-summary').waitFor();
+        assert(await active());
+        await page.click('[data-desktop-panel=recordings]');
+        await single.locator('.vz2-local-controls').waitFor();
+        const reload = () => page.evaluate(() => document.getElementById('recordings-reload').click());
+        recordings[0].title = 'Nový popisek';
+        await reload();
+        await single.getByText('Nový popisek',{exact:false}).first().waitFor();
+        assert(await active());
+        failList = true;
+        await reload();
+        await page.getByText(/Aktualizace se nezdařila/).waitFor();
+        assert(await active());
+        failList = false;
+        await reload();
+        await page.getByText(/Aktualizace se nezdařila/).waitFor({state:'hidden'});
+        await row('play:7').locator('[aria-label="Akce nahrávky"]').click();
+        await page.getByText('Najít ve zkoušce',{exact:true}).click();
+        await page.locator('#recording-body-11').waitFor();
+        assert.equal(await page.locator(media).count(),0);
+        await page.click('#recordings-browse');
+        await row('recording:11').waitFor();
+        await row('play:7').waitFor();
+        assert.equal(await single.count(),0);
+        await page.waitForFunction(() => document.querySelector('#lyrics-content pre')?.textContent === 'Text 3');
+        assert.equal(await page.locator('#song-map-content').evaluate(el => el.hidden),true);
+        assert.equal(await page.locator('#rehearsal-timestamps').evaluate(el => el.hidden),false);
+        assert.equal(await page.locator('#index-plays [data-view=rehearsal]').getAttribute('aria-pressed'),'true');
+        await page.goBack();
+        await single.locator('input[type=range]').waitFor();
+        assert.equal(await single.locator('input[type=range]').inputValue(),'7250');
+        assert.equal(await page.locator(media).count(),0);
+        await page.goForward();
+        await row('recording:11').waitFor();
+        await workspace('songs');
+        await single.waitFor();
+        await page.locator('#collections button[title="Prázdná"]').click();
+        await page.getByText('Tento celek zatím nemá žádné nahrávky.').waitFor();
+        await page.click('#upload-open');
+        assert(await page.locator('#upload-dialog form').isVisible());
+        await page.keyboard.press('Escape');
+        console.log('PASS T6/T5/T11a: physical time link, clip identity, metadata refresh, filtered reorder + 403, attachments, panel, owner, empty upload');
+        for (const role of ['muzikant','host']) {
+            Object.assign(config,{write:role==='muzikant',admin:false,canReorder:false,canUpload:false,canCreate:false});
+            recordings[0].can_edit = recordings[0].can_remove = recordings[0].can_move = recordings[0].can_replace = false;
+            await page.goto(url);
+            await single.waitFor();
+            await page.click('#recordings-manage');
+            assert.equal(await page.locator('#upload-open, #create-collection-open').count(),0);
+            assert.equal(await page.locator('.recording-order-controls, #recording-12 .recording-caption-edit, #recording-actions-12 .danger').count(),0);
+            assert.equal(await page.locator('#recording-14 .recording-caption-edit').count(),role==='muzikant'?1:0);
+            await page.click('#recordings-browse');
+        }
+        console.log('PASS T6: synthetic writer and guest catalogue permissions');
+        const devTools = await page.context().newCDPSession(page);
+        async function metrics() {
+            await devTools.send('HeapProfiler.collectGarbage');
+            const { usedSize } = await devTools.send('Runtime.getHeapUsage');
+            const { nodes, jsEventListeners } = await devTools.send('Memory.getDOMCounters');
+            return { usedSize, nodes, jsEventListeners };
+        }
+        const baseline = await metrics();
+        const before = lists, audioBefore = downloads;
+        const t = Date.now();
+        await page.evaluate(async () => {
+            for (let i=0;i<100;i++) {
+                for (const title of ['Prázdná','Kapela']) {
+                    document.querySelector('#collections button[title="'+title+'"]').click();
+                    await new Promise(resolve=>requestAnimationFrame(resolve));
+                    if (document.getElementById('collection-title-name').textContent !== title) throw Error(title);
+                }
+                document.getElementById('recordings-manage').click();
+                document.getElementById('recordings-browse').click();
+            }
+        });
+        assert.equal(lists,before);
+        assert.equal(downloads,audioBefore);
+        assert.equal(await page.locator('.vz2-local-summary').count(),1);
+        assert.equal(await page.locator('#index-plays .vz2-plays').count(),1);
+        console.log('PASS T12a: 100 cycles, no additional plays or audio requests', Date.now()-t,'ms');
+        console.log('Chromium metrics before / after', baseline, await metrics());
+        for (let i=100;i<2601;i++) recordings.push(recording(i,4,'single',[i]));
+        await page.goto(url);
+        await single.waitFor();
+        assert.equal(await page.locator('#index-plays [data-item]').count(),3);
+        // A saved filter may hide full recordings in the default song grouping.
+        await page.goto(url + '&recording_id=11&view=audio&time_ms=3200');
+        await row('recording:11').waitFor();
+        await page.locator('#index-plays [data-view=song]').click();
+        assert.equal(await row('recording:11').count(),0);
+        await page.reload();
+        await row('recording:11').locator('input[type=range]').waitFor();
+        assert.equal(await row('recording:11').locator('input[type=range]').inputValue(),'3200');
+        assert.equal(await page.locator('#index-plays [data-view=song]').getAttribute('aria-pressed'),'true');
+        await page.goto(url);
+        await single.waitFor();
+        for (const width of [390,820,1440]) {
+            await page.setViewportSize({width,height:900});
+            await page.evaluate(() => Vz2Layout.revealRecording());
+            await single.waitFor();
+            assert(await page.locator('#index-plays').evaluate(el=>el.scrollWidth <= el.clientWidth+1), 'overflow '+width);
+        }
+        assert.equal(downloads,audioBefore);
+        assert.equal(writes.length,1);
+        assert.deepEqual(errors,[]);
+        console.log('PASS T12a: >2500 entries, scoped DOM and fit at 390 / 820 / 1440, no implicit audio');
+    } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

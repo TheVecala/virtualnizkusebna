@@ -32,7 +32,7 @@
             if (current.phase !== 'error' && current.phase !== 'ended') current.phase = 'paused';
             paint();
         } });
-        const position = s => s.ready ? Math.round(s.audio.currentTime * 1000) : s.start;
+        const position = s => s.ready ? Math.round(s.audio.currentTime * 1000) : s.initial ?? s.start;
         function snapshot() {
             const s = current;
             if (!s) return null;
@@ -114,7 +114,7 @@
             onError?.(message);
         }
         function update(s) {
-            if (s !== current || !s.ready) return;
+            if (s !== current || !s.ready || s.audio.dataset.sourceSwitching) return;
             clearTimeout(timer);
             const audio = s.audio, p = position(s);
             if (p < s.start) audio.currentTime = s.start / 1000;
@@ -137,6 +137,7 @@
             s.listeners = new AbortController();
             const signal = s.listeners.signal;
             audio.preload = 'metadata';
+            audio.dataset.source = s.media.local ? 'offline' : 'web';
             audio.hidden = true;
             audio.setAttribute('playsinline', '');
             header.append(audio);
@@ -182,6 +183,29 @@
             current = { source, ...sources.bounds(source), phase:'paused', title:payload.item.label || source.file.display_name };
             paint();
         }
+        function openAt(payload, positionMs) {
+            select(payload);
+            pause();
+            if (Number.isSafeInteger(positionMs) && positionMs >= 0) {
+                if (current.ready) seek(positionMs - current.start);
+                else current.initial = positionMs;
+            }
+            paint();
+        }
+        // Explicit saving may switch the live transport, preserving its own ticket.
+        function useLocal(file, blob) {
+            const s = current;
+            if (!s?.ready || s.phase === 'loading' || s.media.local || s.audio.dataset.sourceSwitching ||
+                root.Vz2Downloads.key(s.source.file) !== root.Vz2Downloads.key(file) ||
+                !(blob instanceof Blob) || blob.size !== s.source.file.byte_size) return;
+            sources.verify(s.source);
+            const url = root.Vz2Offline.useBlob(s.audio, blob, text => {
+                if (s === current) { pause(); onError?.(text); }
+            }, handle);
+            s.media.release();
+            s.media = { local:true, release:() => URL.revokeObjectURL(url) };
+            paint();
+        }
         async function play(payload) {
             if (destroyed) return;
             if (payload) select(payload);
@@ -198,7 +222,7 @@
             try {
                 const source = await sources.resolve(s.source, ticket.signal);
                 if (!ticket.current()) return;
-                const resumeAt = s.ready ? position(s) : s.start;
+                const resumeAt = position(s);
                 if (s.ready && source.localOnly && !s.media.local) release(s);
                 if (!s.ready) {
                     const media = await sources.acquire(source, ticket.signal);
@@ -207,6 +231,7 @@
                     await prepare(s, ticket);
                     if (!ticket.current()) return;
                     s.ready = true;
+                    s.initial = null;
                     if (resumeAt > s.start && resumeAt < s.end) s.audio.currentTime = resumeAt / 1000;
                 }
                 if (position(s) >= s.end || position(s) < s.start) s.audio.currentTime = s.start / 1000;
@@ -234,7 +259,7 @@
             const valid = () => !destroyed && !controller.signal.aborted && revision === serial && playback.sequence() === seq;
             try {
                 const target = sources.snapshot(payload, context);
-                const sender = current?.source.id === target.id && current.ready ? current : null;
+                const sender = current?.source.id === target.id && (current.ready || current.initial != null) ? current : null;
                 if (current?.phase === 'loading' && current.source.id === target.id) throw Error('Počkejte na načtení audia.');
                 const ok = await onOpenLooper({ document, target, from:sender?.source, valid, signal:controller.signal,
                     position:() => sender ? snapshot()?.position_ms : null });
@@ -285,7 +310,11 @@
             probe?.abort();
             const check = probe = new AbortController();
             try { await sources.resolve(s.source, check.signal, {offline:false}); }
-            catch (e) { if (!check.signal.aborted && current === s && s.phase !== 'error') fail(s, e.message); }
+            catch (e) {
+                // Only transient network failures may leave an authorised stream running.
+                if (check.signal.aborted || current !== s || s.phase === 'error' || e instanceof TypeError || e.status >= 500) return;
+                fail(s, e.message);
+            }
         }
         function destroy() {
             if (destroyed) return;
@@ -311,7 +340,7 @@
         root.addEventListener('pagehide', event => { if (!event.persisted) destroy(); else { pause(); handoff?.abort(); } }, options);
         pauseButton.onclick = pause;
         slider.oninput = () => seek(Number(slider.value));
-        return { select, play, pause, seek, bindRow, transfer, snapshot, reconcile, close, destroy,
+        return { select, openAt, useLocal, play, pause, seek, bindRow, transfer, snapshot, reconcile, close, destroy,
             setVisibility(value) { visible = value; paint(); } };
     }
     root.Vz2LocalPlayer = { create };

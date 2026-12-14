@@ -228,7 +228,7 @@
       "title": "Jak stáhnout nahrávku?",
       "link_1": "Co se stahuje?",
       "link_2": "Správa úložiště",
-      "paragraph_1_runs_1": "U nahrávky stiskni ",
+      "paragraph_1_runs_1": "V nabídce Akce nahrávky vyber ",
       "paragraph_1_runs_2_strong": "Podržet v zařízení",
       "paragraph_1_runs_3": ". V Editoru najdeš stejnou akci v nabídce se třemi tečkami.",
       "example_1_controls_1_label": "Další možnosti",
@@ -256,7 +256,7 @@
       "link_1": "Zdroj přehrávání",
       "link_2": "Nahrávky zkoušek",
       "link_3": "Looper",
-      "paragraph_1_runs_1": "V seznamu nahrávek stačí stisknout přehrávání. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
+      "paragraph_1_runs_1": "V panelu Nahrávky zvol Zahrání. Název rozbalí detail, trojúhelník spustí poslech. Při hledání nebo přepnutí na Soubory a správa můžeš skrytou přehrávanou položku pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": ".",
       "example_1_controls_1_label": "Otevřít v editoru",
@@ -400,7 +400,7 @@
       "paragraph_1_runs_2_strong": "Skladby",
       "paragraph_1_runs_3": ", vyber skladbu a zobraz ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": ". Rozbal vybranou položku a stiskni přehrávání.",
+      "paragraph_1_runs_5": ". V části Zahrání stiskni trojúhelník u vybrané položky. Pro práci s původními soubory a jejich pořadím zvol Soubory a správa.",
       "paragraph_2_runs_1": "U propojených úseků můžeš vybírat z více pokusů a přes ",
       "paragraph_2_runs_2_strong": "Najít ve zkoušce",
       "paragraph_2_runs_3": " přejít k původní nahrávce."
@@ -458,7 +458,7 @@
       "paragraph_1_runs_2_strong": "Zkoušky",
       "paragraph_1_runs_3": ", vyber zkoušku ze seznamu a v panelu ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": " rozbal položku, kterou chceš poslouchat.",
+      "paragraph_1_runs_5": " zvol Zahrání a seskupení Podle zkoušek. Bez filtru skladeb tu uvidíš i celé záznamy. Název otevře detail a trojúhelník spustí poslech.",
       "paragraph_2_runs_1": "Celý záznam můžeš stáhnout předem a poslouchat ho ze zařízení."
     },
     "rehearsals_assign": {
@@ -845,7 +845,7 @@
     },
     "management_operations": {
       "title": "Co můžeš s nahrávkou udělat?",
-      "block_1": "U původní nahrávky rozbal nabídku Další. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
+      "block_1": "V panelu Nahrávky vyber Soubory a správa. Rozbal původní nahrávku a otevři nabídku Další. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
       "block_2": "Pro přílohy jsou příslušné akce v rozbalené položce. Přehled Soubory slouží hlavně k procházení a stažení.",
       "link_1": "Přehled souborů",
       "link_2": "Odstraňování",

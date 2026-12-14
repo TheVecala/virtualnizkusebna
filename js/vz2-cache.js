@@ -30,11 +30,11 @@
         clear: s => run(s, 'readwrite', o => o.clear())
     };
     window.Vz2Offline = {
-        useBlob(audio, blob, onError = () => {}) {
+        useBlob(audio, blob, onError = () => {}, owner) {
             const url = URL.createObjectURL(blob);
             const restore = audio.readyState >= 1;
             const position = audio.currentTime, playing = !audio.paused && !audio.ended;
-            const ticket = window.Vz2Playback?.forMedia(audio).current();
+            const ticket = (owner || window.Vz2Playback?.forMedia(audio))?.current();
             const rate = audio.playbackRate, preload = audio.preload;
             const live = () => audio.isConnected && audio.getAttribute('src') === url;
             const cleanup = () => {
@@ -52,7 +52,7 @@
                 if (playing && ticket?.current()) {
                     window.Vz2Playback.startMedia(audio, ticket).catch(() => {
                         if (!live() || !ticket.current()) return;
-                        window.Vz2Playback.pause(audio);
+                        if (owner) owner.pause(); else window.Vz2Playback.pause(audio);
                         onError('Soubor je uložený. Pro pokračování stiskněte Přehrát.');
                     });
                 }

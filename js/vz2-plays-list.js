@@ -65,7 +65,7 @@
         host.append(shell);
 
         let config, context, pref, data, index, listRequest, menu, destroyed = false;
-        let query = '';
+        let query = '', revealed;
         let addedItems = new Set();
         const expanded = { song: new Set(), rehearsal: new Set() };
         const openDetails = new Set();
@@ -411,9 +411,10 @@
                     const reopen = menu?.trigger !== trigger;
                     closeMenu();
                     if (reopen) {
-                        if (!pop.firstElementChild) {
+                        if (!pop.firstElementChild || actions.some(({spec}) => typeof spec.label === 'function')) {
+                            pop.replaceChildren();
                             for (const { spec, payload } of actions) {
-                                const title = typeof spec.label === 'function' ? spec.label(payload) : spec.label;
+                                const title = typeof spec.label === 'function' ? spec.label(payload, dotHost.dataset.deviceSource) : spec.label;
                                 const download = payload.rule.scope === 'clip_file' ? 'Stáhnout výstřižek' : 'Stáhnout celý soubor';
                                 const label = title || (spec.name === 'download' ? download : actionLabels[spec.name] || spec.name);
                                 pop.append(button([spec.icon, label].filter(Boolean).join(' '), () => {
@@ -483,12 +484,17 @@
             section.append(ul);
             return { section, toggle, ul, rows: new Map() };
         }
-        function render() {
+        function render(linkId) {
+            revealed = linkId;
             if (!data) return;
             const flat = !config.grouped;
             const searching = Boolean(M.normalize(query));
             let model = M.groups(data, index, { ...pref, query }, config.restrict);
             if (flat && model.length) model = [{ id: 'flat', item_ids: model.flatMap(group => group.item_ids) }];
+            // A physical deep link must remain reachable even with saved filters.
+            if (revealed && data.items[revealed] && (!config.restrict || config.restrict(data.items[revealed]))
+                && !model.some(group => group.item_ids.includes(revealed)))
+                model.unshift({id:'target', title:'Nahrávka z odkazu', item_ids:[revealed]});
             const wanted = new Set(model.map(group => group.id));
             for (const id of groups.keys()) if (!wanted.has(id)) removeGroup(id);
             const sections = [];
@@ -499,7 +505,8 @@
                     groups.set(group.id, current);
                     list.append(current.section);
                 }
-                const open = flat || searching || expanded[pref.view].has(group.id);
+                const toggled = expanded[pref.view].has(group.id);
+                const open = flat || searching || (config.expandGroups ? !toggled : toggled);
                 if (current.toggle) {
                     attr(current.toggle, 'aria-expanded', open);
                     attr(current.toggle, 'aria-disabled', searching);
@@ -554,7 +561,8 @@
                 for (const id of expanded[mode]) if (!ids.has(id)) expanded[mode].delete(id);
             }
             buildToolbar();
-            render();
+            render(revealed);
+            config.onData?.(payload);
         }
         async function reload() {
             if (destroyed) return;
@@ -568,8 +576,9 @@
                 const load = config.loadList || ((args) => request(config.endpoint, args.context, null, args.signal));
                 const payload = await load({ context, signal: controller.signal });
                 if (listRequest === controller && !destroyed) setData(payload);
-            } catch (_) {
+            } catch (error) {
                 if (listRequest !== controller || destroyed) return;
+                config.onLoadError?.(error);
                 listRequest = null;
                 delete notice.dataset.loading;
                 notice.dataset.error = '';
@@ -613,7 +622,10 @@
             } else if (previous && config.loadDetail !== previous.loadDetail) {
                 clearDetails();
             }
-            if (changedContext || oldKey !== getKey()) pref = M.preferences(readPreferences(), config, data?.songs);
+            if (changedContext || oldKey !== getKey()) {
+                pref = M.preferences(readPreferences() ?? {view:config.initialView}, config, data?.songs);
+                query = '';
+            }
             clearGroups();
             if (Object.prototype.hasOwnProperty.call(changes, 'data') && changes.data) setData(changes.data);
             else {
@@ -634,7 +646,21 @@
             shell.remove();
         }
         configure(options);
-        return { reload, setData, configure, setRestriction: restrict => {
+        function reveal(id) {
+            if (!data?.items[id] || config.restrict && !config.restrict(data.items[id])) return;
+            const group = data.groups[pref.view].find(g => g.item_ids.includes(id));
+            if (group) {
+                if (config.expandGroups) expanded[pref.view].delete(group.id);
+                else expanded[pref.view].add(group.id);
+            }
+            expanded[pref.view].delete('target');
+            render(id);
+            for (const value of groups.values()) {
+                const row = value.rows.get(id);
+                if (row) return row.row;
+            }
+        }
+        return { reload, setData, configure, reveal, setRestriction: restrict => {
             if (destroyed) return;
             options.restrict = config.restrict = restrict;
             render();

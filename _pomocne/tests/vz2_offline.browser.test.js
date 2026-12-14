@@ -53,6 +53,11 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
             }
             return route.fulfill({ contentType: 'audio/wav', body: wav });
         }
+        if (url.pathname === '/php/ajax/vz2_plays.php') {
+            if (responseMode === 'network') return route.abort();
+            if (responseMode === '503') return route.fulfill({ status:503, body:'' });
+            return route.fulfill({ json:require('./vz2_index_plays_fixture')(url, catalog, config) });
+        }
         if (url.pathname === '/php/ajax/vz2.php') {
             if (url.searchParams.get('action') === 'mixer') return route.fulfill({ json: url.searchParams.has('id')
                 ? { ok: true, multitrack: { version: 1, id: 9, name: 'Mix', created: '2026-10-28', tracks: [{ file: 'sample9.wav', fileId: 9, sha256: hash, byteSize: wav.length, name: 'Stopa', order: 1, url: '/sample9.wav' }] } }
@@ -68,7 +73,23 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         if (url.pathname === '/php/ajax/vz2_content.php') return route.fulfill({ json: { ok: true, document: null, version: null, posts: [], thread: { id: 1 }, can_edit: false } });
         return route.fulfill({ status: 204, body: '' });
     });
-    const single = id => `#recording-${id} audio`;
+    const single = '#index-recordings-now audio';
+    const row = id => page.locator('#index-plays [data-item="recording:' + id + '"]');
+    async function startLocal(id, playing = true) {
+        await row(id).locator('.vz2-local-play').click();
+        await page.waitForFunction(([s,id]) => {
+            const audio = document.querySelector(s);
+            return audio && !audio.paused && audio.currentSrc.endsWith('/sample' + id + '.wav');
+        }, [single,id]);
+        if (!playing) await row(id).locator('.vz2-local-play').click();
+        await page.locator(single).evaluate(audio => {
+            audio.currentTime = 12; audio.volume = 0.35; audio.muted = true; audio.loop = true; audio.playbackRate = 1.25;
+        });
+    }
+    async function keep(id) {
+        await row(id).locator('[aria-label="Akce nahrávky"]').click();
+        await row(id).getByText('Podržet v zařízení').click();
+    }
     async function start(selector, playing = true) {
         await page.locator(selector).evaluate(audio => { audio.preload = 'auto'; audio.load(); });
         await page.waitForFunction(s => document.querySelector(s)?.readyState >= 2, selector);
@@ -97,9 +118,9 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
     try {
         await page.goto('http://offline.test/index.php?v=2&collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
-        const localDot = page.locator('#recording-2 .recording-title .device-audio-dot');
+        const localDot = page.locator('#index-plays [data-item="recording:2"] .vz2-plays-dot-host .device-audio-dot');
         const assertSource = async (source, color) => {
-            await page.waitForFunction(value => document.querySelector('#recording-2 .vz2-audio-play-pause')?.dataset.playSource === value, source);
+            await page.waitForFunction(value => document.querySelector('#index-plays [data-item="recording:2"] .vz2-local-play')?.dataset.playSource === value, source);
             assert(await localDot.isVisible());
             assert.equal(await localDot.evaluate(dot => getComputedStyle(dot).backgroundColor), color);
         };
@@ -107,28 +128,31 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         const sibling = process.argv.includes('--device-indicator') ? await context.newPage() : null;
         if (sibling) {
             await sibling.goto('http://offline.test/index.php?v=2&collection_id=1');
-            await sibling.locator('#recording-2 .recording-title[data-device-source=web]').waitFor();
+            await sibling.locator('#index-plays [data-item="recording:2"] .vz2-plays-dot-host[data-device-source=web]').waitFor();
         }
         await page.evaluate(file => Vz2Downloads.enqueue(file), recordings[1].files[0]);
         await assertSource('offline', 'rgb(18, 206, 76)');
         if (sibling) {
-            await sibling.locator('#recording-2 .recording-title[data-device-source=offline]').waitFor();
+            await sibling.locator('#index-plays [data-item="recording:2"] .vz2-plays-dot-host[data-device-source=offline]').waitFor();
             await sibling.close();
         }
         await page.reload();
         await assertSource('offline', 'rgb(18, 206, 76)');
         assert.equal(await localDot.getAttribute('aria-label'), 'V zařízení');
-        assert(await page.locator('#recording-2 audio').evaluate(audio => audio.paused));
+        assert.equal(await page.locator(single).count(), 0);
         if (process.argv.includes('--device-indicator')) {
-            await page.locator('#recording-2 .recording-toggle').click();
-            await page.locator('#recording-2 .recording-looper-entry').click();
+            await row(2).locator('.vz2-local-open').click();
             await page.waitForFunction(() => document.getElementById('looper-play').dataset.playSource === 'offline');
             await page.locator('#looper-compare-segments').click();
-            await page.waitForFunction(() => document.getElementById('segments-play').dataset.playSource === 'offline');
+            await page.waitForFunction(() => {
+                const status = document.getElementById('segments-status');
+                if (status.classList.contains('is-error')) throw Error(status.textContent);
+                return document.getElementById('segments-play').dataset.playSource === 'offline';
+            });
         }
         await page.evaluate(file => Vz2Downloads.removeKey(Vz2Downloads.key(file)), recordings[1].files[0]);
         // An already-loaded local blob can still be played after its saved copy is removed.
-        await page.waitForFunction(() => document.querySelector('#recording-2 .recording-title')?.dataset.deviceSource === 'web');
+        await page.waitForFunction(() => document.querySelector('#index-plays [data-item="recording:2"] .vz2-plays-dot-host')?.dataset.deviceSource === 'web');
         assert.equal(await localDot.getAttribute('aria-label'), 'Ze sítě');
         if (process.argv.includes('--device-indicator')) {
             await page.goto('http://offline.test/index.php?v=2&collection_id=1');
@@ -219,25 +243,24 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
             await Vz2Downloads.removeKey(Vz2Downloads.key(peakRecording.files[0]));
             await idbKeyval.del(peakKey, peakStore);
         });
-        await page.locator('.recording-toggle[aria-expanded=false]').evaluateAll(buttons => buttons.forEach(button => button.click()));
-        await start(single(1));
-        for (const mode of ['ok', 'network', '503', 'ok']) await reconnect(single(1), mode);
+        await startLocal(1);
+        for (const mode of ['ok', 'network', '503', 'ok']) await reconnect(single, mode);
         assert(catalogRequests >= 5);
         responseMode = 'ok';
-        await page.locator(single(1)).evaluate(a => { a.currentTime = 12; });
-        await page.locator('#recording-1 [aria-label="Podržet v zařízení"]').evaluate(b => b.click());
-        await saved(single(1), true);
+        await page.locator(single).evaluate(a => { a.currentTime = 12; });
+        await keep(1);
+        await saved(single, true);
         const requests = audioRequests;
         await context.setOffline(true);
-        await page.locator(single(1)).evaluate(a => { a.currentTime = 25; });
-        await page.waitForFunction(() => document.querySelector('#recording-1 audio').currentTime > 25.2);
+        await page.locator(single).evaluate(a => { a.currentTime = 25; });
+        await page.waitForFunction(() => document.querySelector('#index-recordings-now audio').currentTime > 25.2);
         assert.equal(audioRequests, requests, 'Seeking the saved file does not request server audio');
         await context.setOffline(false);
-        await reconnect(single(1), 'ok');
-        await page.locator(single(1)).evaluate(a => Vz2Playback.pause(a));
-        await start(single(2), false);
-        await page.locator('#recording-2 [aria-label="Podržet v zařízení"]').evaluate(b => b.click());
-        await saved(single(2), false);
+        await reconnect(single, 'ok');
+        await row(1).locator('.vz2-local-play').click();
+        await startLocal(2, false);
+        await keep(2);
+        await saved(single, false);
         console.log('PASS: reconnect success/network/503 preserves playback; saving preserves playing and paused media state');
 
         // Timestamp loops now live only in the Looper and survive source replacement.
@@ -456,8 +479,9 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.waitForFunction(() => !document.querySelector('#car-audio').paused);
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('http://offline.test/index.php?collection_id=1');
-        await page.waitForFunction(() => document.querySelector('#recording-3 audio')?.dataset.source === 'web');
-        assert.match(await page.locator(single(3)).getAttribute('src'), /sample3\.wav$/);
+        await startLocal(3, false);
+        await page.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.dataset.source === 'web');
+        assert.match(await page.locator(single).getAttribute('src'), /sample3\.wav$/);
         await page.evaluate(r => Vz2Player.openLooper(r, r.files[0]), recordings[2]);
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
         assert.match(await page.locator('#looper-audio').getAttribute('src'), /sample3\.wav$/);

@@ -67,7 +67,7 @@
         checkSession(null, response.status);
         if (!response.ok) {
             if ([403,404].includes(response.status)) invalidate(s);
-            throw Error('Nelze ověřit dostupnost nahrávky (HTTP ' + response.status + ').');
+            throw Object.assign(Error('Nelze ověřit dostupnost nahrávky (HTTP ' + response.status + ').'), {status:response.status});
         }
         const data = await response.json();
         signal.throwIfAborted();
