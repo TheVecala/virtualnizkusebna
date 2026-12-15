@@ -50,7 +50,7 @@
                 onAction:run(({item}) => showOwner(item.sources.clip.recording_id)) },
             { name:'play', label:'Kopírovat odkaz na čas',
                 onAction:({source,id}) => share(source.recording_id, source.start_ms || 0, id) },
-            { name:'play', label:'Poslech v autě', visible:({source,rule}) => rule.source !== 'original' && !!physical(source.recording_id),
+            { name:'play', label:'Poslech', visible:({source,rule}) => rule.source !== 'original' && !!physical(source.recording_id),
                 onAction:run(({source}) => root.Vz2CarMode.openRecording(physical(source.recording_id))) },
             { name:'keep_offline', label:(_, source) => source === 'offline' ? 'Odebrat ze zařízení' : 'Podržet v zařízení',
                 onAction:run(({file}) => toggleLocal(file)) },

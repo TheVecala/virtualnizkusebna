@@ -199,7 +199,7 @@
         previousFocus?.focus?.({preventScroll:true});
         window.dispatchEvent(new Event('resize'));
     }
-    async function openMix(recording, milliseconds, listen = false) {
+    async function openMix(recording, milliseconds) {
         if (locked || !availableMix(recording)) { message('Sada není dostupná.', true); return false; }
         const id = String(recording.id), version = signature(recording);
         const serial = ++mixRequest;
@@ -208,7 +208,7 @@
         const same = mixerId === id && version === mixVersion && mix.getState()?.phase === 'ready';
         const permit = same ? () => true : await window.Vz2TimestampEditor.permit(mixerNotes);
         if (!permit || serial !== mixRequest) return false;
-        if (!listen) enterMixer(id);
+        enterMixer(id);
         if (same) {
             if (Number.isFinite(seconds)) { window.Vz2TimestampPlayback.clear(mixerNotes); mix.seek(seconds); }
             return true;
@@ -323,7 +323,7 @@
             try { localStorage.setItem(cfg.cachePrefix + 'workspaces:collections', JSON.stringify(collectionMemory)); } catch (_) { /* Keep memory. */ }
         }
         const route = { workspace: next.workspace, kind };
-        if (params.listen === '1') route.listen = '1';
+        if (params.listen === '1' && target?.kind !== 'multitrack') route.listen = '1';
         if (selected != null) route.collection_id = String(selected);
         if (next.workspace === 'segments' && params.recording_id) {
             route.recording_id = params.recording_id;
@@ -344,11 +344,9 @@
         setRoute(route, true);
         openRecording = openRecording && canOpenPlayer;
         const nextMixer = !next.editTimestamps && openRecording && target?.kind === 'multitrack' && target.lifecycle === 'active' ? String(target.id) : null;
-        const nextCarAudio = openRecording && params.listen === '1' && matchMedia('(max-width: 767px)').matches
-            && target?.kind === 'single' && target.lifecycle === 'active' && target.files.some(file => file.url) ? String(target.id) : null;
         const looperFile = target?.kind === 'single' && target.files[0]?.url ? target.files[0] : null;
-        const nextLooper = !nextCarAudio && openRecording && target?.lifecycle === 'active'
-            && (next.editTimestamps || looperFile && params.view === 'looper') ? String(target.id) : null;
+        const nextLooper = openRecording && target?.lifecycle === 'active' &&
+            (next.editTimestamps || looperFile && (params.view === 'looper' || route.listen === '1'));
         const rebuild = renderedCollection !== selected || renderedData !== data;
         if (rebuild) render();
         window.Vz2Layout.showWorkspace(next.workspace);
@@ -358,11 +356,11 @@
             $('collections').scrollTop = catalogMemory[kind].scroll;
         }
         if (target && openRecording && !next.auxiliary && !next.editTimestamps) window.Vz2Layout.revealRecording();
-        if (openRecording && !next.auxiliary && target?.kind === 'single' && !nextCarAudio && !nextLooper)
+        if (openRecording && !next.auxiliary && target?.kind === 'single' && !nextLooper)
             indexRecordings.reveal(target.id, params.time_ms);
         if (params.recording_id && !target) message('Odkazovaná nahrávka již neexistuje.', true);
         window.Vz2Boot?.ready();
-        document.dispatchEvent(new Event('vz2:car-context'));
+
         if (next.workspace === 'ideas') window.Vz2Content.openDiscussion({ scope: 'ideas' });
         if (nextLooper) {
             if (next.looperInSegments) document.dispatchEvent(new Event('vz2:segments-open-looper'));
@@ -374,7 +372,8 @@
                 window.Vz2Player.openTimestamps();
             }
         }
-        if (nextMixer) await openMix(target, params.time_ms, params.listen === '1' && matchMedia('(max-width: 767px)').matches);
+        document.dispatchEvent(new Event('vz2:car-context'));
+        if (nextMixer) await openMix(target, params.time_ms);
     }
     function withSource(recording) {
         return { ...recording, collection_title: data.collections.find(c => String(c.id) === String(recording.collection_id))?.title || '' };
@@ -697,8 +696,8 @@
         if (r.lifecycle === 'active' && r.kind === 'multitrack') actions.append(recordingIconButton('Otevřít v Mixéru', 'adjustments-horizontal', async () => {
             await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'mixer' });
         }));
-        if (r.lifecycle === 'active' && r.files.some(file => file.url)) {
-            actions.append(recordingIconButton('Poslech v autě', 'car', () => window.Vz2CarMode.openRecording(r), 'recording-car-entry'));
+        if (r.lifecycle === 'active' && singleFile?.url) {
+            actions.append(recordingIconButton('Poslech', 'car', () => window.Vz2CarMode.openRecording(r), 'recording-car-entry'));
         }
         const files = node('ul', undefined, 'files');
         r.files.forEach(f => {
@@ -1395,17 +1394,24 @@
             return navigate({ collection_id: String(recording.collection_id), recording_id: String(recording.id),
                 view: recording.kind === 'multitrack' ? 'mixer' : 'looper', ...(timeMs == null ? {} : { time_ms: String(Math.max(0, Number(timeMs) || 0)) }) });
         },
-        getCarContext() { return { collections: data?.collections || [], recordings: data?.recordings || [], linkedRecordings: Object.fromEntries((data?.collections || []).map(c => [String(c.id), linkedRecordingRows(c).map(row => row.recording.id)])), selected, kind, player: window.Vz2Player.getState() }; },
-        openCarRecording(recording) { return navigate({ collection_id: String(recording.collection_id), recording_id: String(recording.id), view: recording.kind === 'multitrack' ? 'mixer' : 'audio', time_ms: '0', listen: '1' }); },
-        setCarRoute(enabled, player = null) {
+        getCarContext() { return data; },
+        openCarRecording(recording) {
+            const row = data?.recordings.find(r => r.id === recording.id);
+            if (locked || row?.kind !== 'single' || row.lifecycle !== 'active' || !row.files[0]?.url) return false;
+            return window.Vz2Player.openLooper(withSource(row), row.files[0]);
+        },
+        setCarRoute(enabled) {
             const params = Object.fromEntries(qs);
-            if (enabled) {
-                params.listen = '1';
-                if (player?.id) { params.recording_id = String(player.id); params.view = player.mode === 'mixer' ? 'mixer' : 'audio'; params.time_ms = String(Math.round((player.position || 0) * 1000)); }
-            } else {
-                delete params.listen;
-                ++navigationSerial;
-                delete params.recording_id; delete params.view; delete params.time_ms;
+            if (enabled) params.listen = '1';
+            else delete params.listen;
+            if (!window.Vz2Layout.isAuxiliaryWorkspace(params.workspace)) {
+                const state = window.Vz2Player.getState();
+                if (state && !params.segment_id) {
+                    params.recording_id = state.id;
+                    params.view = 'looper';
+                    delete params.time_ms;
+                    delete params.edit_timestamps;
+                }
             }
             setRoute(params, true);
         }

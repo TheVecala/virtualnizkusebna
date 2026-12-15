@@ -1,7 +1,7 @@
 /* A transport adapter supplies canPlay/currentTimeMs/playRange/pause. */
 (function (root) {
     'use strict';
-    let active = null, serial = 0;
+    let active = null, pendingOwner = null, serial = 0;
     const notify = () => document.dispatchEvent(new Event('vz2:timestamp-playback'));
     function bounds(adapter, item) {
         const duration = adapter.durationMs?.();
@@ -12,7 +12,7 @@
         state: () => active,
         clear(owner) {
             if (owner) owner.loop = null;
-            if (owner && active?.owner === owner) api.stop();
+            if (owner && (active?.owner === owner || pendingOwner === owner)) api.stop();
             else notify();
         },
         resume(owner) {
@@ -23,15 +23,20 @@
                 position: at >= item.start_ms && at < item.end_ms ? at : item.start_ms }).catch(e => owner.error(e.message));
             return true;
         },
-        stop() { serial++; active = null; notify(); },
+        stop() { serial++; active = null; pendingOwner = null; notify(); },
         async play(adapter, item, { repeat = false, owner = null, onError = () => {}, ticket = null, position = item.start_ms } = {}) {
             if (repeat && item.end_ms === null) throw Error('Nejprve doplňte konec úseku.');
             api.stop(); const token = serial;
             if (!adapter.privateSelection) root.Vz2TimestampStore.select({ recording_id: item.recording_id, item_id: item.id });
             const end = bounds(adapter, item);
-            const start = adapter.playRange(position, end, ticket);
-            ticket = ticket || root.Vz2Playback?.current();
-            await start;
+            pendingOwner = owner;
+            try {
+                const start = adapter.playRange(position, end, ticket);
+                ticket = ticket || root.Vz2Playback?.current();
+                await start;
+            } finally {
+                if (token === serial) pendingOwner = null;
+            }
             if (ticket && !ticket.current()) return;
             if (token !== serial || owner?.dead) return;
             if (owner?.editorHost) owner.loop = repeat ? item : null;

@@ -1,6 +1,8 @@
 # VZ2.7 · 10A – Revize mobilního Poslechu
 
-**Podklad k rozhodnutí o 10B.** TheVecala/virtualnizkusebna, vzdálená větev `beta` ověřena přes fetch, čistý samostatný pracovní strom na `339311c1c591de9b7f3b12a13b00f3a68217721f` ([zpráva 9B](vz2.7-etapa-9b-zprava.md), implementace `9528eaf`). Starší rozpracovaný strom zůstal stranou. Závazné jsou [specifikace](vz2.7-specifikace.md#playlisty-úseky-a-poslech), [A42](vz2.7-akce-prehravacu.md) a [plán](vz2.7-plan.md). Níže navržené volby čekají na schválení. Předmětem je dialog s ikonou auta. Přepínač Poslech v panelu Nahrávky patří lokálnímu přehrávači.
+**Historická revize.** Návrh samostatného přehrávače s playlisty nahradilo rozhodnutí 10B o [zobrazení Looperu](vz2.7-specifikace.md#poslech-jako-zobrazení-looperu).
+
+**Podklad k rozhodnutí o 10B.** TheVecala/virtualnizkusebna, vzdálená větev `beta` ověřena přes fetch, čistý samostatný pracovní strom na `339311c1c591de9b7f3b12a13b00f3a68217721f` ([zpráva 9B](vz2.7-etapa-9b-zprava.md), implementace `9528eaf`). Starší rozpracovaný strom zůstal stranou. Závazné jsou [specifikace](vz2.7-specifikace.md#playlisty-úseky-a-poslech), [A42](vz2.7-akce-prehravacu.md) a [plán](vz2.7-plan.md). Níže uvedené varianty zachycují původní návrh. Předmětem je dialog s ikonou auta. Přepínač Poslech v panelu Nahrávky patří lokálnímu přehrávači.
 
 ## Současný stav a priority
 

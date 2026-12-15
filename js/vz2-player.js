@@ -29,6 +29,118 @@
             : looper?.blob ? 'přehrávání z načteného souboru · kopie není uložená' : 'přehrávání ze sítě';
         $('looper-offline-icon').className = cached ? 'ti ti-trash' : 'ti ti-wifi-off';
     }
+    function positionKey(recording, file) {
+        const config = window.VZ2;
+        if (!config?.userId || !file?.id || !file.sha256 || !file.byte_size) return null;
+        return config.cachePrefix + 'looper:' + JSON.stringify([config.userId, recording.id, file.id, file.sha256, file.byte_size]);
+    }
+    function savedPosition(key) {
+        if (!key) return 0;
+        try {
+            const ms = Number(localStorage.getItem(key));
+            return Number.isSafeInteger(ms) && ms > 0 ? ms / 1000 : 0;
+        } catch { return 0; }
+    }
+    function remember(current, force = false) {
+        if (!current?.positionKey || current.phase !== 'ready' || current.audio.dataset.sourceSwitching || current.audio.error) return;
+        const now = Date.now();
+        if (!force && now - current.lastWrite < 5000) return;
+        const audio = current.audio;
+        const ms = audio.ended ? 0 : Math.round(audio.currentTime * 1000);
+        if (!Number.isSafeInteger(ms) || ms === current.savedMs) return;
+        current.lastWrite = now;
+        try {
+            localStorage.setItem(current.positionKey, String(ms));
+            current.savedMs = ms;
+        } catch { /* Playback is independent of persistent storage. */ }
+    }
+    window.addEventListener('pagehide', () => remember(looper, true));
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) remember(looper, true);
+        else update();
+    });
+
+    // An open take ends at the next start for display only.
+    function chapters() {
+        if (!looper?.file) return [];
+        const list = window.Vz2TimestampStore.peek(id);
+        const duration = Math.round(looper.audio.duration * 1000);
+        if (!list || !Number.isFinite(duration)) return [];
+        if (looper.chapterList !== list || looper.chapterDuration !== duration) {
+            looper.chapterList = list;
+            looper.chapterDuration = duration;
+            const takes = window.Vz2TimestampModel.items(list)
+                .filter(row => row.kind === 'take' && row.start_ms < duration)
+                .sort((a,b) => a.start_ms - b.start_ms);
+            looper.chapters = takes.map((row, i) => ({
+                row, until: Math.min(duration, row.end_ms ?? takes[i + 1]?.start_ms ?? duration)
+            }));
+        }
+        return looper.chapters;
+    }
+    function activeChapters() {
+        const time = Math.round(looper.audio.currentTime * 1000);
+        return chapters().filter(({row, until}) => row.start_ms <= time && time < until);
+    }
+    let systemOwner;
+    function clearSystem() {
+        if (!systemOwner) return;
+        const { session, actions } = systemOwner;
+        systemOwner = null;
+        for (const action of actions) {
+            try { session.setActionHandler(action, null); } catch { /* optional action */ }
+        }
+        try { session.metadata = null; session.playbackState = 'none'; } catch { /* optional metadata */ }
+        try { session.setPositionState?.(); } catch { /* unsupported */ }
+    }
+    function publishSystem() {
+        if (!systemOwner) return;
+        const { session, current, valid } = systemOwner;
+        if (!valid()) return clearSystem();
+        const audio = current.audio;
+        const take = activeChapters().at(-1)?.row;
+        const title = take?.song_title || take?.label || fileName(current.file) || current.recording.title;
+        if (title !== systemOwner.title) {
+            systemOwner.title = title;
+            try {
+                session.metadata = new MediaMetadata({ title, album: current.recording.collection_title || '',
+                    artist: current.recording.title || fileName(current.file) });
+            } catch { /* optional metadata */ }
+        }
+        const state = audio.paused ? 'paused' : 'playing';
+        const second = Math.floor(audio.currentTime);
+        if (systemOwner.state === state && systemOwner.second === second && !audio.seeking) return;
+        systemOwner.state = state;
+        systemOwner.second = second;
+        try { session.playbackState = state; } catch { /* unsupported */ }
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            try { session.setPositionState?.({duration:audio.duration, position:Math.min(audio.duration, audio.currentTime),
+                playbackRate:audio.playbackRate}); } catch { /* unsupported */ }
+        }
+    }
+    window.Vz2Playback.onOwnerChange((owner, ticket) => {
+        clearSystem();
+        const current = looper;
+        if (!current || owner !== current.audio || !navigator.mediaSession) return;
+        const session = navigator.mediaSession;
+        const valid = () => current === looper && current.phase === 'ready' && !current.abort.signal.aborted &&
+            ticket.sequence === window.Vz2Playback.sequence() && systemOwner?.ticket === ticket;
+        const actions = [];
+        systemOwner = { current, valid, ticket, session, actions };
+        const commands = {
+            play: () => { if (owner.paused && !ticket.current()) window.Vz2Player.play().catch(e => error(e.message)); },
+            pause: () => window.Vz2Player.pause(),
+            seekbackward: () => seek(owner.currentTime - 10),
+            seekforward: () => seek(owner.currentTime + 10)
+        };
+        for (const [action, command] of Object.entries(commands)) {
+            try {
+                session.setActionHandler(action, () => { if (valid()) command(); });
+                actions.push(action);
+            } catch { /* Some systems implement only play and pause. */ }
+        }
+        publishSystem();
+    });
     function getState() {
         if (mode === 'looper' && looper) return { mode, id, range:looper.transferRange, source: looper.source, phase: looper.phase, loading: looper.phase === 'loading', playing: !looper.audio.paused, position: looper.audio.currentTime, duration: looper.audio.duration, collapsed, fullscreen: !!fullscreen };
         return null;
@@ -37,6 +149,8 @@
     function error(text) { if (mode === 'looper') $('looper-status').textContent = text; else { $('mt-notice').hidden = false; $('mt-notice').textContent = text; } }
     function update() {
         const s = getState();
+        publishSystem();
+        window.Vz2CarMode?.render(s);
         shell.dataset.source = s?.source || '';
         for (const control of ['player-play', 'looper-play']) window.Vz2Downloads.playSource($(control), s?.source);
         $('player-play').disabled = !s || s.phase !== 'ready';
@@ -121,6 +235,8 @@
     function closeLooper() {
         pending?.abort();
         pending = null;
+        remember(looper, true);
+        clearSystem();
         const old = looper; looper = null;
         if (old) {
             old.segments?.destroy();
@@ -200,7 +316,7 @@
         info.textContent = selection.warning || '';
         info.hidden = !selection.warning;
     }
-    async function openLooper(recording, file, seconds = 0, seekRequested = false, takeAudio, transfer) {
+    async function openLooper(recording, file, seconds = null, seekRequested = seconds != null, takeAudio, transfer) {
         pending?.abort();
         const controller = pending = new AbortController();
         const signal = transfer?.signal && AbortSignal.any
@@ -210,10 +326,13 @@
             pending = null;
             if (seekRequested && Number.isFinite(seconds)) {
                 if (looper.phase === 'ready') seek(seconds);
-                else looper.startAt = seconds;
+                else { looper.startAt = seconds; looper.explicit = true; }
             }
             return true;
         }
+        const key = positionKey(recording, file);
+        const restore = !seekRequested && !transfer && !takeAudio;
+        if (restore) seconds = savedPosition(key);
         const permit = same ? () => true : await window.Vz2TimestampEditor.permit(looper?.notes);
         const valid = () => !signal.aborted && permit?.() && (!transfer || transfer.valid());
         if (!valid()) { if (pending === controller) pending = null; return false; }
@@ -231,6 +350,7 @@
                     : await window.Vz2Downloads.source(file, { signal });
                 await prepareAudio(audio, source?.url, duration => {
                     if (!valid()) throw Error('Požadavek na předání již není aktuální.');
+                    if (restore && seconds >= duration) return 0;
                     if (!transfer) return Math.max(0, Math.min(seconds, duration));
                     selection = transfer.selection(Math.round(duration * 1000), checked);
                     sought = selection.position_ms != null;
@@ -262,6 +382,16 @@
         const phase = transferred ? 'ready' : file ? 'loading' : 'archived';
         const current = { audio, abort: new AbortController(), phase, startAt: seconds, file, recording, peaks: null, url: null, blob: null, timestamps: [], markersDirty: true };
         looper = current;
+        current.positionKey = key;
+        current.lastWrite = 0;
+        audio.addEventListener('timeupdate', () => remember(current), {signal:current.abort.signal});
+        for (const name of ['pause', 'seeked', 'ended', 'playing']) {
+            audio.addEventListener(name, () => {
+                if (looper !== current) return;
+                remember(current, name === 'pause' || name === 'ended');
+                publishSystem();
+            }, {signal:current.abort.signal});
+        }
         const panel = $('looper-panel');
         if (audio.isConnected && panel.moveBefore) panel.moveBefore(audio, null);
         else if (file) panel.append(audio);
@@ -321,7 +451,11 @@
         });
         showWave.wave = true;
         refreshSegments(current); setLooperView('wave');
-        if (!transferred) audio.addEventListener('loadedmetadata', () => { if (live()) audio.currentTime = Math.max(0, Math.min(audio.duration || 0, current.startAt)); }, { once: true });
+        if (!transferred) audio.addEventListener('loadedmetadata', () => {
+            if (!live()) return;
+            audio.currentTime = restore && !current.explicit && current.startAt >= audio.duration
+                ? 0 : Math.max(0, Math.min(audio.duration || 0, current.startAt));
+        }, { once: true });
         audio.addEventListener('loadedmetadata', () => { if (live()) { current.phase = 'ready'; refreshSegments(current); update(); } });
         audio.addEventListener('error', () => { if (live()) { current.phase = 'error'; error('Audio nelze přehrát. Zavřete editor a obnovte seznam.'); update(); } });
         current.unwatch = window.Vz2Downloads.watch(file, audio, saved => {
@@ -512,17 +646,14 @@
     $('looper-close').onclick = () => { looperMenu.open = false; $('player-close').click(); };
     $('player-close').onclick = () => document.dispatchEvent(new Event('vz2:player-close'));
     $('player-title').onclick = () => document.dispatchEvent(new Event('vz2:player-source'));
-    $('player-play').onclick = async () => {
-        try {
-            if (mode === 'looper') {
-                const transport = window.Vz2Playback.forMedia(looper.audio);
-                if (transport.current()) transport.pause();
-                else if (!window.Vz2TimestampPlayback.resume(looper.notes)) await transport.play();
-            }
-            update();
-        }
-        catch (e) { error(e.message); }
-    };
+    async function toggle() {
+        if (looper?.phase !== 'ready') return;
+        const transport = window.Vz2Playback.forMedia(looper.audio);
+        if (transport.current()) transport.pause();
+        else if (!window.Vz2TimestampPlayback.resume(looper.notes)) await transport.play();
+        update();
+    }
+    $('player-play').onclick = () => toggle().catch(e => error(e.message));
     $('looper-play').onclick = () => $('player-play').click();
     const seek = seconds => {
         if (!looper || looper.phase !== 'ready') return;
@@ -605,10 +736,17 @@
     }).observe($('looper-segments'));
     setInterval(update, 100);
     window.Vz2Player = {
-        getState, openLooper, closeLooper, sameFile,
+        getState, openLooper, closeLooper, sameFile, toggle, chapters, activeChapters,
+        listenContinuously() {
+            if (!looper?.file) return;
+            looper.audio.loop = false;
+            window.Vz2TimestampPlayback.clear(looper.notes);
+            update();
+        },
         revokeSource() {
             pending?.abort();
             if (!looper) return;
+            clearSystem();
             const old = looper;
             old.abort.abort(); old.unwatch?.();
             window.Vz2Playback.release(old.audio);

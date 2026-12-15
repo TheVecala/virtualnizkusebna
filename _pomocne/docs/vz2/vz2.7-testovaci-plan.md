@@ -45,7 +45,7 @@ Mimo deset sad byl spuštěn `node _pomocne/tests/vz2_segments.browser.test.js`.
 
 ### Co výchozí zelené testy nezaručují
 
-Poslech nyní předává hrající element Looperu. Offline test očekává zachování běžícího média i při simulované 401 katalogu. To popisuje výchozí chování, které etapy 3–4 musí vědomě změnit podle A40 a A42, s novými regresními testy. Dosud potvrzené vady aplikace a rizika jsou v [závěrečné zprávě](vz2.7-etapa-2-zprava.md). Zelená kontrola geometrie nepotvrzuje použitelnost skutečné mobilní klávesnice.
+Historické výchozí chování z etapy 2 nahrazují A40 a nová A42 z etapy 10B. Dosud potvrzené vady aplikace a rizika jsou v [závěrečné zprávě](vz2.7-etapa-2-zprava.md). Zelená kontrola geometrie nepotvrzuje použitelnost skutečné mobilní klávesnice.
 
 ## Budoucí scénáře a důkaz přijetí
 
@@ -72,7 +72,13 @@ Použít izolovaný dataset, účty host, čtenář a oprávněný editor podle 
 | T8b P0 | Dvojí signál B a ended, smazaná položka, všechny nedostupné, zamítnutí během přechodu, odchod během next, návrat a ruční Play. Jediný přechod, konečný počet pokusů, obnovení přesného výskytu a času bez startu. |
 | T8c P0 · A37–37b | Během poslechu i pauzy přesunout výskyt mezi duplicitami, přidat a odebrat položku, ověřit identitu elementu a pozici. Odebíraná dohraje mimo seznam, následuje nové pořadí. Ověřit poslední i jedinou položku, další úpravu, výpadek zdroje, chybu zápisu, staré odpovědi, změnu při čekání a ruční volbu během auto-next. |
 | T9 P1 · A41 | Index i useky.php, srovnání řádků, seek a rozsah, editor, cache, přímý odkaz a konflikt s L. Bez přenosu výběru či smyčky mezi prostory. 9B dle revize 9A §6, U1–U7. Přidat prázdný vstup, 1/5/10 zkoušek bez klipů a duplicit, výměnu a obnovu stavu, obousměrné předání i odmítnutí, deset dlouhých os a opakování Wave. Skutečné obě stránky, 320, 390, 768, 820, 1050, 1199, 1200 a 1440 px. |
-| T10 P1 · A42 | Android a iOS, otočení, zamčení, přerušení zvuku, návrat ze systému, playlist a Media Session s podporou i bez. Velké dosažitelné ovládání, žádné předání přehrávání do L. Doplnit po schválení UI. |
+| T10 A · A42 | Při hře i pauze otevřít, otočit a zavřít. Stejný element, lístek, pozice a počet načtení. Smyčka vypnutá, hranice a editor zachované. |
+| T10 B · A42b | Prázdný Looper, pět zkoušek a starší, více originálů, vyloučení klipů a mixů. Úspěch otevře v pauze, chyba, pozdní odpověď nebo Zůstat zachová původní stav. |
+| T10 C · A42a | Bez kapitol, opakované pokusy ve více souborech, barvy a proporce, mezery, překryvy a otevřený konec. Po kliknutí, posunu i při hře souhlasí titulek, pásy a seznam. Kapitola zachová pauzu nebo hru i za B. Ruční rolování dočasně pozastaví sledování. |
+| T10 D | 320 × 568, 390 × 844, 740 × 390, 844 × 390, tablet a desktop. Otočit při hře a načítání. Oba motivy, dlouhé názvy, fokus, samostatné rolování, bezpečné okraje a Pokračovat v Looperu. |
+| T10 E | Zavřít a znovu spustit prohlížeč, ověřit obnovu v pauze, oddělení účtů a verzí, výslovný čas včetně nuly, sdílení, nedostupné úložiště. |
+| T10 F · A42c | Media Session úplná, částečná i chybějící. Play/Pause a oba skoky, metadata, pozice, převzetí jiným vlastníkem, zánik zdroje a starý povel. Fyzicky zvlášť Android a iOS, zámek, pozadí, přerušení, sluchátka, Bluetooth a autorádio při stání. Zapsat zařízení, verze a skutečně dostupné povely. |
+| T10 G | Regrese T0, T3–T9 podle dotčených cest včetně ochrany editoru, Mixéru, Playlistů, lokálních přehrávačů, Úseků, offline a historických odkazů. |
 | T11a P1 · A44 | Ověřit staré query a aliasy před integrací i po ní. Pro každý nový cíl vytvořit a otevřít odkaz ze všech použitelných hostitelů i po přihlášení a přes historii. Stejná sekce, ticho, správný výskyt po změně pořadí. |
 | T11b P0 · A45 | Porovnat range a loop, ztracený klip, nejistý čas, oprávnění, neplatná id, podvržený návrat mimo web, schránku a zrušení systémového sdílení. Automatická náhrada jen přesná s oznámením. |
 | T12a P1 | 100 cyklů otevření, přepnutí, skrytí a zavření, bfcache a opakovaný refresh, 2500+ položek, dlouhé audio a mix na mobilu s omezenou RAM. Měřit síť, heap i nativní paměť, čas odezvy a zdroje před a po úklidu. Bez násobení posluchačů, trvalého růstu živých relací, implicitních plných downloadů a ztráty konceptu. |

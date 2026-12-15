@@ -163,7 +163,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button type="button" id="show-ideas" data-workspace-target="ideas" aria-pressed="false">Nápady</button>
 </nav>
 <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>
-<button id="car-mode-menu-open" class="car-entry" type="button" title="Poslech v autě" aria-label="Poslech v autě"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11 7 5h10l2 6M4 11h16v8H4zM7 19v2m10-2v2M7 15h2m6 0h2"/></svg></button>
+<button id="car-mode-menu-open" class="car-entry" type="button" title="Poslech" aria-label="Poslech"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11 7 5h10l2 6M4 11h16v8H4zM7 19v2m10-2v2M7 15h2m6 0h2"/></svg></button>
 <details class="shell-menu"><summary aria-label="Další možnosti" title="Další možnosti"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></summary><nav aria-label="Další možnosti">
 <?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php endif;?>
 <?php require __DIR__ . '/php/inc/vz2_page_links.php'; ?>
@@ -305,14 +305,48 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <dialog id="editor"><form id="edit-form"><div class="dialog-header"><h2>Upravit</h2><button type="button" id="edit-cancel" class="modal-close" aria-label="Zavřít úpravu" title="Zavřít">×</button></div><label>Název<input name="title" maxlength="200" required></label><label id="summary-label">Popisek<textarea name="summary" maxlength="10000" rows="5"></textarea></label><p class="edit-error" role="alert"></p><div class="toolbar"><button>Uložit</button><button type="button" id="edit-reload" hidden>Načíst aktuální verzi</button></div></form></dialog>
 <dialog id="move-dialog" aria-labelledby="move-title"><form id="move-form"><div class="dialog-header"><h2 id="move-title">Přesunout <span id="move-item-title"></span></h2><button type="button" id="move-cancel" class="modal-close" aria-label="Zavřít přesun" title="Zavřít">×</button></div><p id="move-links-info" class="muted" hidden></p><label>Cílová skladba nebo zkouška<select name="collection_id" required></select></label><p class="edit-error" role="alert"></p><div class="toolbar"><button type="submit">Potvrdit přesun</button></div></form></dialog>
 <dialog id="logout-dialog" aria-labelledby="logout-title"><span class="logout-icon" aria-hidden="true">🎸</span><p id="logout-title">Opravdu chceš opustit zkušebnu?</p><p id="logout-error" class="edit-error" role="alert" hidden></p><button id="logout-confirm" type="button">zpět do reálného světa</button><button id="logout-cancel" type="button">zůstat ve zkušebně</button></dialog>
-<div id="car-mode" role="dialog" aria-modal="true" aria-label="Poslech v autě" hidden>
-<div class="car-screen"><audio id="car-audio" preload="metadata" playsinline hidden></audio><header class="car-header"><small class="car-mode-label"><span>REŽIM</span><span>POSLECHU</span></small><button id="car-folder" type="button">Vybrat složku</button><button id="car-close" type="button" aria-label="Zavřít režim poslechu"><span aria-hidden="true">×</span></button></header>
-<div class="car-recording-row"><strong id="car-recording-name">Vybrat nahrávku</strong><button id="car-recording" type="button">Změnit</button></div>
-<div class="car-transport"><div class="car-time"><output id="car-position">00:00</output><output id="car-duration">00:00</output></div><input id="car-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Pozice přehrávání"><div class="car-controls"><button id="car-back" type="button" aria-label="Zpět o 10 sekund">−10 s</button><button id="car-play" type="button" aria-label="Přehrát"><span class="car-play-icon" aria-hidden="true"></span></button><button id="car-forward" type="button" aria-label="Vpřed o 10 sekund">+10 s</button></div></div>
-<div class="car-rating"><span>Ohodnotit aktuální místo</span><button id="car-up" type="button" aria-label="Palec nahoru">👍</button><button id="car-down" type="button" aria-label="Palec dolů">👎</button></div><p id="car-status" role="status" aria-live="polite"></p><section class="car-chapters"><h2>Úseky</h2><div id="car-chapter-list"></div></section></div>
-<div id="car-picker" class="car-picker" role="dialog" aria-modal="true" aria-label="Výběr nahrávky" hidden><div class="car-picker-sheet"><div class="car-picker-handle" aria-hidden="true"></div><div class="car-picker-head"><button id="car-picker-folder" type="button"><small>AKTUÁLNÍ SLOŽKA · ZMĚNIT</small><strong>Vybrat složku</strong></button><button id="car-picker-close" type="button" aria-label="Zavřít výběr">×</button></div><p id="car-picker-hint">Vyber nahrávku. Přehrávání spustíš tlačítkem Play.</p><div id="car-picker-recordings" class="car-picker-list"></div><div id="car-picker-folders" hidden><div class="car-kind-tabs"><button type="button" data-car-kind="song">Skladby</button><button type="button" data-car-kind="rehearsal">Zkoušky</button></div><div id="car-picker-folder-list" class="car-picker-list"></div></div></div></div>
-</div>
-<dialog id="time-link-dialog" aria-labelledby="time-link-title"><form method="dialog"><div class="dialog-header"><h2 id="time-link-title">Odkaz na pozici</h2><button type="button" id="time-link-close" class="modal-close" aria-label="Zavřít">×</button></div><label class="time-link-option"><input id="time-link-car" type="checkbox"> Na mobilu otevřít v režimu poslechu</label><p>Odkaz otevře nahrávku na aktuálním čase. Přehrávání se spustí stiskem Play.</p><p id="time-link-status" role="status"></p><div class="toolbar"><button id="time-link-copy" type="button">Kopírovat odkaz</button></div></form></dialog>
+<dialog id="car-mode" aria-label="Poslech">
+  <header class="car-header">
+    <strong id="car-recording-name"></strong>
+    <button id="car-recording" type="button" aria-label="Vybrat zkoušku" title="Vybrat zkoušku"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5h6"/></svg></button>
+    <button id="car-share" type="button" aria-label="Sdílet" title="Sdílet"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 10.5l6-4m-6 7l6 4"/></svg></button>
+    <button id="car-close" type="button" aria-label="Zavřít Poslech">×</button>
+  </header>
+  <div class="car-screen">
+    <section class="car-transport" aria-label="Přehrávání">
+      <h2 id="car-title"></h2>
+      <div class="car-time"><output id="car-position"></output><output id="car-duration"></output></div>
+      <div class="car-bands">
+        <div id="car-map" aria-hidden="true"></div>
+        <div class="car-progress"><span></span></div>
+        <input id="car-seek" type="range" min="0" max="0" step="0.001" aria-label="Pozice přehrávání">
+      </div>
+      <div class="car-controls">
+        <button id="car-back" type="button" aria-label="Zpět o 10 sekund">−10 s</button>
+        <button id="car-play" type="button" aria-label="Přehrát"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z"/><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
+        <button id="car-forward" type="button" aria-label="Vpřed o 10 sekund">+10 s</button>
+      </div>
+      <div id="car-status" role="status"></div>
+    </section>
+    <section id="car-chapter-list" aria-label="Kapitoly" hidden></section>
+  </div>
+  <footer>Toto zobrazení je určeno především pro poslech na mobilních zařízeních.
+    <button id="car-continue" type="button">Pokračovat v Looperu</button>
+  </footer>
+</dialog>
+<dialog id="car-picker" aria-labelledby="car-picker-title">
+  <header><h2 id="car-picker-title">Vybrat zkoušku</h2><button class="modal-close" type="button" id="car-picker-close" aria-label="Zavřít výběr">×</button></header>
+  <div id="car-options"></div>
+</dialog>
+<dialog id="car-links" aria-label="Sdílet nahrávku">
+  <form method="dialog"><header><h2>Sdílet</h2><button class="modal-close" aria-label="Zavřít">×</button></header>
+    <button type="button" id="car-whole">Celá nahrávka</button>
+    <button type="button" id="car-at">Aktuální čas</button>
+    <input id="car-url" readonly hidden aria-label="Odkaz">
+    <p id="car-copy-status" role="status"></p>
+  </form>
+</dialog>
+<dialog id="time-link-dialog" aria-labelledby="time-link-title"><form method="dialog"><div class="dialog-header"><h2 id="time-link-title">Odkaz na pozici</h2><button type="button" id="time-link-close" class="modal-close" aria-label="Zavřít">×</button></div><label class="time-link-option"><input id="time-link-car" type="checkbox"> Otevřít v režimu Poslech</label><p>Odkaz otevře nahrávku na aktuálním čase. Přehrávání se spustí stiskem Play.</p><p id="time-link-status" role="status"></p><div class="toolbar"><button id="time-link-copy" type="button">Kopírovat odkaz</button></div></form></dialog>
 <script type="application/json" id="card-help-data"><?=card_help_json_for_page()?></script>
 <script defer src="js/card-help.js?v=<?=filemtime(__DIR__ . '/js/card-help.js')?>"></script>
 <script>window.VZ2=<?=json_encode($config,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_APOS)?>;

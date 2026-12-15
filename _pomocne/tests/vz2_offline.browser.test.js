@@ -421,46 +421,42 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.setViewportSize({ width: 320, height: 780 });
         await page.goto('http://offline.test/index.php?collection_id=1&recording_id=3&listen=1&view=audio&time_ms=2');
         await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready');
-        await page.locator('#car-audio').evaluate(audio => { audio.currentTime = 12; audio.dispatchEvent(new Event('timeupdate')); audio.dispatchEvent(new Event('error')); });
-        await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready' && document.querySelector('#car-status').textContent.includes('Stiskni Play'));
-        assert(Math.abs(await page.locator('#car-audio').evaluate(audio => audio.currentTime) - 12) < .2, 'Recovery preserves the last position');
-        assert(await page.locator('#car-audio').evaluate(audio => audio.paused), 'Recovery does not start playback on its own');
-        await page.locator('#car-audio').evaluate(audio => {
-            const source = audio.src;
-            Object.defineProperty(audio, 'src', { configurable: true, get: () => source, set: () => {} });
-            audio.load = () => {};
-            audio.dispatchEvent(new Event('error')); audio.dispatchEvent(new Event('error'));
-        });
-        assert.equal(await page.evaluate(() => Vz2CarMode.getState()?.phase), 'error');
-        assert(await page.locator('#car-play').isEnabled(), 'A failed recovery still offers a retry');
-        await page.locator('#car-audio').evaluate(audio => { delete audio.src; delete audio.load; });
-        await page.locator('#car-play').click();
-        await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready' && !document.querySelector('#car-audio').paused);
-        assert((await page.locator('#car-audio').evaluate(audio => audio.currentTime)) >= 11.8, 'Manual retry plays from the preserved position');
-        await page.locator('#car-audio').evaluate(audio => audio.pause());
-        console.log('PASS: car audio reloads after interruption and permits another retry after a repeated error');
+        assert.equal(await page.locator('#car-mode audio').count(), 0);
+        assert(await page.locator('#looper-audio').evaluate(a => a.paused && a.currentSrc.startsWith('blob:')));
         const carItems = [
-            { id: 't1', timestamp_id: 1, recording_id: 3, kind: 'take', status: 'complete', start_ms: 0, end_ms: 4000, label: 'Pokus A', song_title: 'Skladba A' },
-            { id: 't2', timestamp_id: 2, recording_id: 3, kind: 'take', status: 'complete', start_ms: 6000, end_ms: 9000, label: 'Pokus B' },
-            { id: 't3', timestamp_id: 3, recording_id: 3, kind: 'take', status: 'open', start_ms: 10000, end_ms: null, label: 'Otevřený' },
-            { id: 't4', timestamp_id: 4, recording_id: 3, kind: 'take', status: 'complete', start_ms: 3000, end_ms: 5000, label: 'Překryv' },
-            { id: 't5', kind: 'note', status: 'point', start_ms: 2000, end_ms: null, label: 'Bod' }
-        ];
-        await page.evaluate(items => Vz2TimestampStore.accept({ recording_id: 3, annotation_version: 1, annotations: items, timestamps_revision: 2, entries: [] }), carItems);
+            {id:1, kind:'song_start', time_ms:0, song_collection_id:7, song_title:'Skladba A', attempt_number:1},
+            {id:6, kind:'song_end', time_ms:4000, paired_timestamp_id:1},
+            {id:2, kind:'song_start', time_ms:6000, song_collection_id:7, song_title:'Skladba A', attempt_number:2},
+            {id:7, kind:'song_end', time_ms:9000, paired_timestamp_id:2},
+            {id:3, kind:'song_start', time_ms:10000, body:'Otevřený'},
+            {id:4, kind:'song_start', time_ms:3000, body:'Překryv'},
+            {id:8, kind:'song_end', time_ms:5000, paired_timestamp_id:4},
+            {id:5, kind:'note', time_ms:2000, body:'Bod'}
+        ].map(item => ({recording_id:3, author:'Tester', created_at:'2026-01-01 00:00:00', updated_at:'2026-01-01 00:00:00', body:'', ...item}));
+        await page.evaluate(entries => Vz2TimestampStore.accept({recording_id:3, timestamps_revision:2, entries}), carItems);
+        assert.match(await page.locator('[data-chapter-id="t2"]').textContent(), /Skladba A · Pokus 2/);
+        assert(await page.evaluate(() => {
+            const bands = document.querySelectorAll('#car-map span');
+            return bands.length === 4 && bands[0].style.backgroundColor === bands[2].style.backgroundColor &&
+                bands[0].style.width === '10%' && bands[2].style.left === '15%' && bands[3].style.width === '75%';
+        }));
         assert.equal(await page.locator('.car-chapter').count(), 4);
         assert.match(await page.locator('[data-chapter-id="t1"]').textContent(), /Skladba A/);
-        assert.match(await page.locator('[data-chapter-id="t3"]').textContent(), /bez konce/);
-        for (const [time, ids] of [[2, ['t1']], [3.5, ['t1', 't4']], [4, ['t4']], [5.5, []], [6, ['t2']], [9, []], [12, []]]) {
-            await page.locator('#car-audio').evaluate((a, time) => { Vz2Playback.pause(a); a.currentTime = time; }, time);
+        assert.match(await page.locator('[data-chapter-id="t3"]').textContent(), /Otevřený/);
+        for (const [time, ids] of [[2, ['t1']], [3.5, ['t1', 't4']], [4, ['t4']], [5.5, []], [6, ['t2']], [9, []], [12, ['t3']]]) {
+            await page.locator('#looper-audio').evaluate((a, time) => { Vz2Playback.pause(a); a.currentTime = time; }, time);
             await page.waitForFunction(ids => JSON.stringify([...document.querySelectorAll('.car-chapter.is-current')].map(b => b.dataset.chapterId)) === JSON.stringify(ids), ids);
         }
         await page.locator('[data-chapter-id="t2"]').click();
-        await page.waitForFunction(() => !document.querySelector('#car-audio').paused && document.querySelector('#car-audio').currentTime >= 6);
-        assert(await page.locator('#car-audio').evaluate(a => a.currentSrc.startsWith('blob:')));
+        assert(await page.locator('#looper-audio').evaluate(a => a.paused && a.currentTime === 6));
+        await page.locator('#car-play').click();
+        await page.waitForFunction(() => !document.querySelector('#looper-audio').paused && document.querySelector('#looper-audio').currentTime >= 6);
+        assert(await page.locator('#looper-audio').evaluate(a => a.currentSrc.startsWith('blob:')));
         assert(await page.evaluate(() => document.querySelector('#car-mode').scrollWidth <= innerWidth + 1));
-        await page.evaluate(items => Vz2TimestampStore.accept({ recording_id: 3, annotation_version: 1, annotations: items.map(i => i.id === 't2' ? { ...i, label: 'Nový název' } : i), timestamps_revision: 3, entries: [] }), carItems);
+        await page.evaluate(entries => Vz2TimestampStore.accept({recording_id:3, timestamps_revision:3,
+            entries:entries.map(i => i.id === 2 ? {...i, body:'Nový název'} : i)}), carItems);
         await page.waitForFunction(() => document.querySelector('[data-chapter-id="t2"]').classList.contains('is-current'));
-        assert.equal(await page.locator('#car-audio').evaluate(a => a.paused), false);
+        assert.equal(await page.locator('#looper-audio').evaluate(a => a.paused), false);
         assert.deepEqual(errors, []);
         console.log('PASS: car mode uses shared annotations, exact ends, gaps, overlaps, song names and local audio; refresh preserves playback');
 
@@ -470,13 +466,9 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         }, recordings[2].files[0]);
         await page.reload();
         await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready');
-        assert.match(await page.locator('#car-audio').getAttribute('src'), /sample3\.wav$/);
-        await page.locator('#car-audio').evaluate(audio => { audio.currentTime = 7; audio.dispatchEvent(new Event('timeupdate')); audio.dispatchEvent(new Event('error')); });
-        await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready' && document.querySelector('#car-status').textContent.includes('Stiskni Play'));
-        assert.match(await page.locator('#car-audio').getAttribute('src'), /sample3\.wav$/);
-        assert(Math.abs(await page.locator('#car-audio').evaluate(audio => audio.currentTime) - 7) < .2, 'Network recovery preserves position');
+        assert.match(await page.locator('#looper-audio').getAttribute('src'), /sample3\.wav$/);
         await page.locator('#car-play').click();
-        await page.waitForFunction(() => !document.querySelector('#car-audio').paused);
+        await page.waitForFunction(() => !document.querySelector('#looper-audio').paused);
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('http://offline.test/index.php?collection_id=1');
         await startLocal(3, false);

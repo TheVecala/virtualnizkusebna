@@ -3,6 +3,7 @@
     'use strict';
     if (root.Vz2Playback) return;
     const spaces = new Map(), elements = new WeakMap(), media = new WeakMap(), outputs = new WeakMap();
+    const ownerListeners = new Set();
     let active = null, sequence = 0, revoked = false;
 
     function register(id, adapter) {
@@ -40,6 +41,7 @@
                 finish(ticket);
                 throw error;
             } finally { previous?.controller.abort(); }
+            if (ticket.current()) ownerListeners.forEach(listener => listener(id, ticket));
             return ticket.current() ? ticket : null;
         }
         async function play(intent) {
@@ -124,6 +126,10 @@
     }, true);
     root.addEventListener('pagehide', () => active?.pause('pagehide'));
     root.Vz2Playback = {
+        onOwnerChange(listener) {
+            ownerListeners.add(listener);
+            return () => ownerListeners.delete(listener);
+        },
         register, forMedia, startMedia, sequence: () => sequence,
         revoke() { revoked = true; active?.pause('revoked'); },
         pauseActive: () => active?.pause('workspace'),
