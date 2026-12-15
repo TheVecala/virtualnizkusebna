@@ -417,6 +417,7 @@
         for (const r of changed) {
             indexRecordings.invalidate(r.id);
             const next = byId.get(String(r.id));
+            window.Vz2IndexPlaylists?.checkRecording(r, next);
             for (const f of r.files) if (!next?.files.some(n => n.url && n.id === f.id && n.sha256 === f.sha256)) window.Vz2Downloads.revoke(f);
 
             if (mixerId === String(r.id)) {

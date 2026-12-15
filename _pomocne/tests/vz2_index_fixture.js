@@ -8,7 +8,7 @@ module.exports = function indexFixture(config) {
     const php = read('index.php');
     const html = php.slice(php.indexOf('<!doctype html>'))
         .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", () => read('css/themes.css'))
-        .replace(/<\?php require __DIR__\s*\.\s*'\/(php\/inc\/vz2_(?:history_(?:icons|view|dialogs)|(?:segments|overview)_view)\.php)'; \?>/g,
+        .replace(/<\?php require __DIR__\s*\.\s*'\/(php\/inc\/vz2_(?:playlist_view|history_(?:icons|view|dialogs)|(?:segments|overview)_view)\.php)'; \?>/g,
             (_, file) => read(file))
         .replace(/<\?php if \(empty\(\$\w+Standalone\)\) require __DIR__\.'\/(vz2_(?:segments|overview)_controls\.php)'; \?>/g,
             (_, file) => read('php/inc/' + file))

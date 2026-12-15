@@ -19,6 +19,8 @@
                 && !signal.aborted && !refused.has(key)) return item;
             throw error;
         }
+        signal.throwIfAborted();
+        if (context === 'playlists') root.Vz2PlaySource?.checkSession(null, response.status);
         if (!response.ok) {
             const message = {
                 401:'Přihlášení vypršelo. Obnov stránku a přihlas se.',
@@ -30,6 +32,8 @@
                 { refused:!!message, status:response.status });
         }
         const data = await response.json();
+        signal.throwIfAborted();
+        if (context === 'playlists') root.Vz2PlaySource?.checkSession(data);
         const playback = data.version === 1 && data.context === context && data.item?.id === item.id && accept(data.item)
             ? root.Vz2PlaysModel.action(data, data.item, 'play') : null;
         if (!playback?.file?.url) {

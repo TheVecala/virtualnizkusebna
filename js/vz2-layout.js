@@ -260,6 +260,7 @@
         $('collection-header').hidden = !collection;
         $('desktop-panels').hidden = !desktop.matches;
         $('sidebar').hidden = !collection;
+        $('pl-sidebar').hidden = activeWorkspace !== 'playlists';
         $('song-workspace').setAttribute('aria-label', collectionKind === 'rehearsal' ? 'Pracovní plocha zkoušky' : 'Pracovní plocha skladby');
         document.querySelectorAll('[data-workspace-target]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.workspaceTarget === activeWorkspace)));
         const label = collectionKind === 'rehearsal' ? 'Zkoušky' : 'Skladby';

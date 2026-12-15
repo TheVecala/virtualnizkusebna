@@ -19,7 +19,7 @@ try {
         if (!is_array($input)) throw new Vz2Error('Neplatný požadavek.');
         $result = vz2_playlists_write($input);
     } else { header('Allow: GET, POST'); throw new Vz2Error('Nepodporovaná metoda.', 405); }
-    echo json_encode(['ok'=>true]+$result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    echo json_encode(['ok'=>true,'userId'=>(int)($_SESSION['user_id'] ?? 0)]+$result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 } catch (Vz2Error $e) {
     http_response_code($e->status); echo json_encode(['ok'=>false,'error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {

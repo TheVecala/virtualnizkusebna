@@ -114,13 +114,18 @@ const assert = require('node:assert/strict');
             check(queueTicket === P.current() && acquisitions === 2, 'one continuation on same ticket');
             await queue.select(0, true);
             await wait(() => queue.state().playing);
+            const interruptedTicket = P.current();
             resolver = gate();
             queue.seek(4);
             await wait(() => queue.index === 1);
             await P.play(b);
             resolver.open();
             await wait(() => queue.phase === 'ready');
-            check(queue.audio.paused && !queue.wantsPlay && !b.paused, 'interrupted auto-next');
+            check(queue.audio.paused && !queue.wantsPlay && !b.paused, 'interrupted auto-next ' + JSON.stringify({
+                index:queue.index, phase:queue.phase, wantsPlay:queue.wantsPlay, queuePaused:queue.audio.paused,
+                otherPaused:b.paused, otherEnded:b.ended, otherTime:b.currentTime, ticket:P.current()?.sequence,
+                interruptedTicket:interruptedTicket?.sequence, acquisitions
+            }));
             read = gate();
             const loading = queue.select(0, true);
             await wait(() => acquisitions === 5);

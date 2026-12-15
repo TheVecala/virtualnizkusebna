@@ -28,6 +28,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.locator('#pl-queue button').first().click();
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
         await page.click('#pl-play');
+        const originalId = await page.locator('#pl-queue button').first().getAttribute('data-item-id');
         const identity = await page.evaluate(()=>{window.retainedAudio=document.querySelector('#pl-audio-host audio');return window.retainedAudio.currentTime;});
         await page.getByRole('button',{name:'Upravit playlist: Cesta na zkoušku',exact:true}).click();
         await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
@@ -37,9 +38,10 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.waitForFunction(()=>!document.querySelector('#pl-editor').open);
         assert.equal(await page.evaluate(()=>document.querySelector('#pl-audio-host audio')===window.retainedAudio),true);
         assert.equal(await page.locator('#pl-now-title').textContent(),'Druhá nahrávka');
-        assert.equal(await page.locator('#pl-snapshot').isVisible(),true);
+        assert.equal(await page.locator('#pl-queue button').nth(1).getAttribute('aria-current'),'true');
+        assert.equal(await page.locator('#pl-queue button').nth(1).getAttribute('data-item-id'),originalId);
         assert(Math.abs(await page.evaluate(()=>document.querySelector('#pl-audio-host audio').currentTime)-identity)<.4);
-        check(true,'playlist browser: editing shared order preserves current audio, position and snapshot queue');
+        check(true,'playlist browser: editing shared order preserves current audio, position and active occurrence in the live queue');
         await page.getByRole('button',{name:/Sdílet playlist: Cesta na zkoušku/}).click();
         await page.waitForSelector('#pl-share-dialog[open]');
         assert.equal(await page.locator('#pl-share-url').inputValue(),base+'playlisty.php?playlist_id='+playlist.id);
@@ -73,7 +75,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         // Deleted sources are skipped rather than trapping the queue.
         await page.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent.includes('upraveno'));
-        await page.route('**/vz2_playlists.php?view=source*',async route=>route.fulfill({json:{ok:true,recording:null}}));
+        await page.route('**/vz2_playlists.php?view=source*',async route=>route.fulfill({json:{ok:true,userId:await page.evaluate(()=>VZ2.userId),recording:null}}));
         await page.locator('#pl-queue button').first().click();
         await page.waitForFunction(()=>document.querySelector('#pl-player-status').textContent==='Žádná další dostupná nahrávka.');
         assert.equal(await page.locator('#pl-audio-host audio').count(),0);

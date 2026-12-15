@@ -39,6 +39,7 @@
         const fileId = item => (item.sources[item.actions.play.source] || item.sources.recording ||
             item.sources.clip || item.sources.original)?.recording_id;
         const menuActions = [
+            { name:'add_to_playlist', label:'Přidat do playlistu', onAction:run(payload => root.Vz2IndexPlaylists.add(payload)) },
             { name:'detail', label:'Soubory a správa', visible:({item}) => !!physical(fileId(item)),
                 onAction:run(({item}) => showOwner(fileId(item))) },
             { name:'detail', label:'Najít ve zkoušce',

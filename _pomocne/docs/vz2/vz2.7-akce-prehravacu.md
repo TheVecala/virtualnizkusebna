@@ -46,7 +46,9 @@ Cílové chování. **N** je návrh pro detail, kde zadání neurčuje jedinou m
 | A34 P | Play nebo další/předchozí | P | Play A01, krok zachová záměr | jen Play převezme | kurzor nebo začátek nové položky | zvýraznit přes id | ne | dle fronty | zrušit zastaralé přechody |
 | A35 P | Konec položky | P | pokračuje jen s platným lístkem | stojí | další od začátku | konec fronty zastaví | ne | přeskočit dle pravidel, konečný počet | zrušit pokračování po pauze |
 | A36 P | Odejít z režimu | skrytý P | pauza P | jiné beze změny | držet | playlist, položka a fronta drží | ne při zachování | D | zrušit i pending next |
-| A37 skladba, zkouška, P | Přidat, uložit, řadit | uložený playlist | pokračuje | beze změny | držet | neměnit snímek ani režim | G při ztrátě konceptu | zakázat nepovolené | 409 ponechat práci |
+| A37 skladba, zkouška, P | Přidat, uložit, řadit | uložený playlist | pokračuje | beze změny | držet | potvrzený zápis ihned do aktivní fronty, režim drží | G při ztrátě konceptu | zakázat nepovolené | 409 ponechat práci i platnou frontu |
+| A37a P | Uložit přesun aktuální položky | P | dohraje | beze změny | držet | sledovat id výskytu, dál podle nového pořadí | ne | D | fronta drží |
+| A37b P | Uložit odebrání aktuální položky | P | dohraje mimo seznam | beze změny | držet | N pokračovat na uvolněném místě | ne | D má přednost | fronta drží |
 | A38 síť | Výpadek a reconnect | vlastní | platný zdroj pokračuje | beze změny | držet | kontrola verze | ne | jen povolená kopie | bez nového Play |
 | A39 server | Změna hashe, 403 nebo odebrání | dotčené prostory | neplatný zdroj zastavit | nedotčené drží | nepřevádět naslepo | izolovat povolenou práci | G pouze před pozdější náhradou | blokovat i cache | pozdní odpověď neobnoví |
 | A40 účet | 401, odhlášení, změna uživatele | celý dokument | zastavit | zneplatnit vše | nepřenášet | jen dovolený rozsah | neodkládat odpojení | zákaz lokálního návratu | ověřit novou relaci |
@@ -56,5 +58,5 @@ Cílové chování. **N** je návrh pro detail, kde zadání neurčuje jedinou m
 | A44 odkaz | Otevřít cíl i po přihlášení | původní hostitel | žádný start | dle navigace | dle cíle | vyřešit jednou | G | alternativu jen přesně a oznámit | F |
 | A45 odkaz | Rozsah nebo aktivní smyčka | určený prostor | cíl stojí | beze změny | na A | A–B, aktivní jen loop | G | ruční alternativa při nejistotě | F |
 | A46 stránka | Obnovit nebo odejít | nový dokument | ukončit při odchodu | zrušit čekání | dle odkazu | žádný trvalý koncept | standardní beforeunload při riziku | — | nelze slíbit dokončení POST |
-| A47 P | Náhled zdroje, jeho uzavření | S výběru | Play pozastaví P, zavření zastaví S | P se neobnoví | P drží | zachovat snímek | ne | D | F |
+| A47 P | Náhled zdroje, jeho uzavření | S výběru | Play pozastaví P, zavření zastaví S | P se neobnoví | P drží | zachovat živou frontu | ne | D | F |
 | A48 lokální kopie | Podržet nebo odebrat | stejná verze | zachovat záměr jen při platném lístku | beze změny | zachovat | nezávislá úloha | ne | D | ponechat platný zdroj, hlásit chybu |

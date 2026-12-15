@@ -4,7 +4,7 @@
 
 ## Výsledky navazujících etap
 
-[Etapa 3](vz2.7-etapa-3-zprava.md) přidala test výhradního přehrávání. [Etapa 4](vz2.7-etapa-4-zprava.md) uvádí příkazy, výsledky a mapování historických kontrol zásuvky. [Etapa 5](vz2.7-etapa-5-zprava.md) přidala `vz2_local_player.browser.test.js` pro T5a–c a související kontroly dostupnosti. [Etapa 6](vz2.7-etapa-6-zprava.md) přidala `vz2_index_recordings.browser.test.js` pro T6, T5, T11a a T12a a `vz2_index_readonly.test.js` pro kontrolu zákazu zápisu. [Etapa 7](vz2.7-etapa-7-zprava.md) přidala `vz2_matrix_cell.browser.test.js` pro T7 v obou hostitelích a ověření T0, T3 a T5 v buňce. V aktuálním indexu platí A07–07b, A40 a A42. Níže uvedené výsledky etapy 2 dokumentují tehdejší stav.
+[Etapa 3](vz2.7-etapa-3-zprava.md) přidala test výhradního přehrávání. [Etapa 4](vz2.7-etapa-4-zprava.md) uvádí příkazy, výsledky a mapování historických kontrol zásuvky. [Etapa 5](vz2.7-etapa-5-zprava.md) přidala `vz2_local_player.browser.test.js` pro T5a–c a související kontroly dostupnosti. [Etapa 6](vz2.7-etapa-6-zprava.md) přidala `vz2_index_recordings.browser.test.js` pro T6, T5, T11a a T12a a `vz2_index_readonly.test.js` pro kontrolu zákazu zápisu. [Etapa 7](vz2.7-etapa-7-zprava.md) přidala `vz2_matrix_cell.browser.test.js` pro T7 v obou hostitelích a ověření T0, T3 a T5 v buňce. [Etapa 8](vz2.7-etapa-8-zprava.md) přidává izolované testy `vz2_playlist_live.test.js` a `vz2_playlist_workspace.test.js`. V aktuálním indexu platí A07–07b, A40 a A42. Níže uvedené výsledky etapy 2 dokumentují tehdejší stav.
 
 ## Opakovatelný základ etapy 2
 
@@ -70,6 +70,7 @@ Použít izolovaný dataset, účty host, čtenář a oprávněný editor podle 
 | T7 P1 · A29–31 | Stejná buňka na obou stránkách, otočit osy, filtrovat, zkontrolovat počty a práva, přehrát klip i originál, smíšený mix, přenos do L a zavření během IDB. Žádné osiřelé audio, správný fokus. |
 | T8a P1 · A32–37,47 | Host a editor v obou hostitelích. CRUD, pořadí, duplikáty, 409, náhledy, přidání z obou režimů bez přerušení. Skrýt text a Mapu bez ztráty stavu. Způsobilost shodná s VZ2.6. |
 | T8b P0 | Dvojí signál B a ended, smazaná položka, všechny nedostupné, zamítnutí během přechodu, odchod během next, návrat a ruční Play. Jediný přechod, konečný počet pokusů, obnovení přesného výskytu a času bez startu. |
+| T8c P0 · A37–37b | Během poslechu i pauzy přesunout výskyt mezi duplicitami, přidat a odebrat položku, ověřit identitu elementu a pozici. Odebíraná dohraje mimo seznam, následuje nové pořadí. Ověřit poslední i jedinou položku, další úpravu, výpadek zdroje, chybu zápisu, staré odpovědi, změnu při čekání a ruční volbu během auto-next. |
 | T9 P1 · A41 | Index i useky.php, srovnání řádků, seek a rozsah, editor, cache, přímý odkaz a konflikt s L. Bez přenosu výběru či smyčky mezi prostory. Doplnit po revizi UI. |
 | T10 P1 · A42 | Android a iOS, otočení, zamčení, přerušení zvuku, návrat ze systému, playlist a Media Session s podporou i bez. Velké dosažitelné ovládání, žádné předání přehrávání do L. Doplnit po schválení UI. |
 | T11a P1 · A44 | Ověřit staré query a aliasy před integrací i po ní. Pro každý nový cíl vytvořit a otevřít odkaz ze všech použitelných hostitelů i po přihlášení a přes historii. Stejná sekce, ticho, správný výskyt po změně pořadí. |

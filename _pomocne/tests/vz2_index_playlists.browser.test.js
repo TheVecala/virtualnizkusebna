@@ -1,0 +1,116 @@
+'use strict';
+// Entirely intercepted requests. The mock server below owns all playlist writes.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const {createHash}=require('node:crypto');
+const root=path.resolve(__dirname,'../..');
+const config={userId:17,csrf:'test',write:true,admin:true,cachePrefix:'playlist-test:'};
+const index=require('./vz2_index_fixture')(config);
+function wav(seconds) {
+    const b = Buffer.alloc(44 + 16000 * seconds);
+    b.write('RIFF'); b.writeUInt32LE(b.length - 8, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
+    b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28);
+    b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(b.length - 44, 40);
+    return b;
+}
+
+const bytes=wav(60);
+const collections=['Kapela','Zkouška'].map((title,i)=>({id:i+1,title,kind:i?'rehearsal':'song',lifecycle:'active',author:'Tester',recordings_revision:1}));
+const recordings=[1,2].map(id=>({
+    id,collection_id:id,kind:'single',title:'Zvuk '+id,duration_ms:60000,revision:1,lifecycle:'active',
+    audio_state:'available',timestamps_revision:1,files:[{id,url:'/sound/'+id,display_name:id+'.wav',original_name:id+'.wav',
+        format:'wav',duration_ms:60000,state:'available',sha256:createHash('sha256').update(bytes).digest('hex'),byte_size:bytes.length}]
+}));
+const catalog={ok:true,userId:17,collections,recordings,recording_links:[],attachments:[],operations:[],
+    orders:['song','rehearsal'].map(kind=>({kind,revision:1}))};
+const item=(id,recording_id)=>({id,recording_id,item_kind:'recording',play_id:null,title:'Zvuk '+recording_id,
+    file:recordings[recording_id-1].files[0],file_name:recording_id+'.wav',playback_kind:'file',
+    available:true,status:'available',start_ms:0,end_ms:null,duration_ms:60000});
+const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:1,items:[item(10,1),item(11,2)]};
+(async()=>{
+    const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+    try {
+        const page=await browser.newPage({viewport:{width:1440,height:940}});
+        const errors=[];
+        page.on('pageerror',e=>errors.push(e.message));
+        let reject=false;
+        await page.route('**/*',async route=>{
+            const req=route.request(), url=new URL(req.url()), p=url.pathname;
+            if(url.hostname!=='playlist.test')return route.abort();
+            if(p==='/php/ajax/vz2_playlists.php') {
+                const data={ok:true,userId:17,can_edit:true};
+                if(req.method()==='POST') {
+                    const body=req.postDataJSON();
+                    assert.equal(req.headers()['x-csrf-token'],'test');
+                    assert.equal(body.revision,playlist.revision);
+                    if(reject)return route.fulfill({status:409,json:{error:'Konflikt'}});
+                    playlist.items=body.items.map(x=>x.id?playlist.items.find(y=>y.id===x.id):item(20+playlist.revision,x.recording_id));
+                    playlist.revision++;
+                    data.playlist=playlist;
+                } else if(url.searchParams.get('view')==='source') {
+                    const {id,...recording}=item(0,Number(url.searchParams.get('id')));
+                    data.recording=recording;
+                } else if(url.searchParams.has('id')) data.playlist=playlist;
+                else data.playlists=[{...playlist,item_count:playlist.items.length}];
+                return route.fulfill({json:data});
+            }
+            if(req.method()!=='GET')return route.abort();
+            if(p==='/index.php')return route.fulfill({contentType:'text/html',body:index});
+            if(/^\/(js|css|meat)\//.test(p))return route.fulfill({contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(path.join(root,p))});
+            if(p==='/php/ajax/vz2.php')return route.fulfill({json:catalog});
+            if(p==='/php/ajax/vz2_content.php')return route.fulfill({json:{ok:true,map:null,document:null,posts:[],thread:{id:1}}});
+            if(p==='/php/ajax/vz2_plays.php') {
+                const data=require('./vz2_index_plays_fixture')(url,catalog,config);
+                for(const it of Object.values(data.items||{}))it.actions.add_to_playlist=it.actions.play;
+                return route.fulfill({json:data});
+            }
+            if(p.startsWith('/sound/'))return route.fulfill({contentType:'audio/wav',body:bytes});
+            return route.fulfill({status:404,body:''});
+        });
+        await page.goto('http://playlist.test/index.php?v=2&workspace=playlists');
+        await page.click('#pl-playlists .pl-playlist-choice');
+        await page.click('#pl-play');
+        const playing=()=>page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.paused===false);
+        await playing();
+        assert(await page.locator('#song-workspace').isHidden());
+        await page.evaluate(()=>{window.original=document.querySelector('#pl-audio-host audio');original.currentTime=5;});
+        await page.click('[aria-label="Upravit playlist: Kapela"]');
+        await page.locator('#pl-draft li').first().getByRole('button',{name:/Posunout níže/}).click();
+        reject=true;
+        await page.click('#pl-save');
+        await page.locator('#pl-editor-status').filter({hasText:'Konflikt'}).waitFor();
+        assert.equal(await page.locator('#pl-queue button').first().getAttribute('data-item-id'),'10');
+        reject=false;
+        await page.click('#pl-save');
+        await page.locator('#pl-queue li:nth-child(2) [aria-current=true]').waitFor();
+        assert(await page.evaluate(()=>original===document.querySelector('#pl-audio-host audio')&&!original.paused&&original.currentTime>=5));
+        for(const [mode,id] of [['songs',1],['rehearsals',2]]) {
+            await page.click('[data-workspace-target="'+mode+'"]');
+            await page.waitForFunction(()=>original.paused);
+            const row=page.locator('#index-plays [data-item="recording:'+id+'"]').first();
+            await row.locator('.vz2-local-play').click();
+            await page.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused));
+            await row.getByRole('button',{name:'Akce nahrávky'}).click();
+            await row.getByText('Přidat do playlistu',{exact:true}).click();
+            await page.click('#pl-add-options button:first-child');
+            await page.locator('#pl-add').waitFor({state:'hidden'});
+            assert.equal(playlist.items.at(-1).recording_id,id);
+            assert.equal(await page.getAttribute('body','data-workspace'),mode);
+            assert(await page.evaluate(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused)));
+            await page.click('[data-workspace-target=playlists]');
+            assert(await page.evaluate(()=>original.paused && original.currentTime>=5));
+            await page.click('#pl-play'); await playing();
+        }
+        await page.evaluate(()=>{ original.currentTime=59.95; });
+        await page.locator('#pl-queue li:nth-child(3) [aria-current=true]').waitFor();
+        await playing();
+        for(const width of [1440,820,390,320]) {
+            await page.setViewportSize({width,height:820});
+            assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        }
+        assert.deepEqual(errors,[]);
+        console.log('PASS T8 index, live edit, 409, both contexts, automatic continuation and mobile fit');
+    } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
