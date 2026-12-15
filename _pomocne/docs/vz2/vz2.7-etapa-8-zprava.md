@@ -8,7 +8,7 @@ Větev `beta` byla před zahájením čistá. Po `git fetch origin beta` ukazova
 
 Během práce přestalo prostředí přijímat příkazy. Připojení k terminálu opakovaně hlásilo nedostupný executor. Výsledné soubory byly proto sestaveny přes rozhraní GitHubu z ověřeného výchozího commitu. Lokální pracovní kopie v odpojeném prostředí může obsahovat neúplné rozpracované úpravy. Pro pokračování vycházet z ověřeného vzdáleného commitu, případné místní rozdíly nejprve porovnat.
 
-Nedošlo k připojení k provozní databázi, změně schématu, zápisu do společného úložiště ani nasazení. Zápisové testy používaly pouze simulované odpovědi v paměti. Etapa 9 nebyla zahájena. **Ověření etapy 8 je částečné.**
+Nedošlo k připojení k provozní databázi, změně schématu, zápisu do společného úložiště ani nasazení. Před obnovením terminálu používaly zápisové testy pouze simulované odpovědi v paměti. **Po obnovení prostředí prošly všechny níže předepsané příkazy včetně doplněných testů.** Omezení a neúspěšné dodatečné sady jsou uvedeny na konci zprávy. Etapa 9 nebyla zahájena.
 
 ## Změny
 
@@ -24,7 +24,7 @@ Nedošlo k připojení k provozní databázi, změně schématu, zápisu do spol
 
 Po odebrání právě přehrávaného výskytu ukazuje záhlaví dohrávání mimo seznam. **Technická volba** pro neurčený případ po odebrání je pokračovat na uvolněném místě v novém seznamu. Pokud místo leží za koncem, fronta se zastaví. Při další změně během dohrávání se zachová mezera v mezích nového seznamu. Nové ověření původního zdroje má přednost před dohráním. Změnu verze nebo časových mezí nelze zaměnit za přesun. Neuložený koncept, 409 a jiné neúspěšné zápisy nemění platnou frontu.
 
-## Testy a evidence
+## Původní testy a evidence při výpadku
 
 | Oblast | Skutečně provedeno | Výsledek |
 |---|---|---|
@@ -47,9 +47,13 @@ node _pomocne/tests/vz2_playlist_live.test.js
 node _pomocne/tests/vz2_playlist_workspace.test.js
 ```
 
-### Zbývající ověření před schválením
+## Dokončení ověření po obnovení terminálu
 
-V prostředí s PHP a Chromiem spustit nad výsledným commitem
+Po načtení vzdálené větve zůstala původní lokální `beta` na `37661ea` s necommitnutými změnami z doby výpadku. Zůstala beze změn. Čistý samostatný pracovní strom vznikl přes `git worktree add --detach /workspace/vz27-test8 origin/beta`. Před testy se HEAD i origin/beta shodovaly na `75c7a5ba8bd4b2ca4053a7b1d903a34526cfde9e`. Dodatečný commit obsahuje pouze testy a tuto zprávu.
+
+Debian 13, Node 24.19.0, Playwright 1.62.1, Chromium 151.0.7922.173. Chybějící PHP 8.4.27 a MariaDB 11.8.9 byly rozbaleny do dočasného adresáře. Integrační skript používá vlastní dočasný web, přihlášení testovacích účtů, novou databázi a oddělená média. Před zápisy ověřeny `@@datadir=/tmp/vz8/db/` a `@@port=34387` na lokální instanci vázané na 127.0.0.1. Po testech na ní zbyly jen systémové databáze a instance byla zastavena.
+
+Oba výše uvedené příkazy Node prošly. Další provedené kontroly lze zopakovat z kořene s nastaveným `PHP_BIN`, odpovídajícím PHP v PATH a `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`.
 
 ```bash
 for f in index.php playlisty.php php/inc/vz2_playlist_view.php php/ajax/vz2_playlists.php; do php -l "$f" || exit; done
@@ -58,6 +62,34 @@ for t in index_playlists playback offline listening local_player index_recording
 node _pomocne/tests/vz2_index_readonly.test.js
 ```
 
-Nový `vz2_index_playlists.browser.test.js` zachytává HTTP včetně zápisů. `vz2_index_fixture.js` zahrnuje společnou šablonu. V `vz2_playback.browser.test.js` zůstala podmínka interrupted auto-next stejná, při selhání se nově vypíše stav obou přehrávačů, čas a čísla požadavků. Zopakovat i pod zátěží. V databázovém scénáři `vz2_playlists.browser.js` je historické očekávání snímku nahrazeno kontrolou přesunutého výskytu, identity audia a času.
+Další běhy vyžadují pro poslední tři příkazy vlastní izolovanou MariaDB na ověřeném testovacím portu v `VZ2_TEST_DB_PORT`. Použité názvy `api-only` a `full` propadají do výchozí větve integračního skriptu.
 
-Nebyly provedeny závěrečné testy skutečného HTMLAudioElement, IndexedDB a přenosu do Looperu, kompletní T0/T3/T6, mobilního vzhledu, Safari, Firefoxu ani testy s přihlášením a izolovanou databází. U databázových scénářů je třeba použít výhradně oddělené testovací prostředí. Ověřit i nerozehranou frontu, souběh dlouhého ukládání a automatického přechodu, povolení otevření karty a přístupnost ovládání na úzkých displejích.
+```bash
+seq 1 16 | xargs -P 4 -n1 bash -c 'timeout 115s node _pomocne/tests/vz2_playback.browser.test.js > /tmp/vz8/stress-$0.log 2>&1; echo "$0 $?"'
+node _pomocne/tests/vz2_offline.browser.test.js --device-indicator
+for t in audio_sources shared_services playback_variant looper_drawer workspaces boot; do node "_pomocne/tests/vz2_${t}.browser.test.js"; done
+for s in playlists playlist-plays playlist-picker; do VZ2_TEST_BROWSER=playlists VZ2_TEST_SUITE="$s" node _pomocne/tests/vz2_integration.test.js; done
+VZ2_TEST_BROWSER=0 VZ2_TEST_SUITE=api-only node _pomocne/tests/vz2_integration.test.js
+for s in recordings-page full; do VZ2_TEST_BROWSER=recordings VZ2_TEST_SUITE="$s" node _pomocne/tests/vz2_integration.test.js; done
+```
+
+### Výsledky
+
+| Oblast | Výsledek a meze důkazu |
+|---|---|
+| PHP a nápověda | 4/4 soubory bez syntaktických chyb. 91 kartiček ve 20 JSON souborech, žádná chyba ani upozornění. |
+| T8 v indexu | Po opravě testovacího WAV prošlo všech osm předepsaných prohlížečových sad. Rozšířený `index_playlists` prošel i třikrát za sebou. Skutečný HTMLAudioElement, zachycené HTTP. První výběr bez Play, 409, změna pořadí, přidání z obou režimů, odchod a návrat, automatický přechod při zadrženém zápisu. Až po odpovědi se přesune rozehraná položka se stejným elementem a časem. Přenos do Looperu zachová pozici bez přehrávání či zapnutí smyčky. Šířky 1440, 820, 390 a 320 px bez vodorovného přesahu, při 320 px kontrola fokusu a dostupnosti Play, posuvníku a editoru pro ukazatel. |
+| T8 s PHP, přihlášením a databází | `playlists` 35/35, `playlist-plays` 23/23, `playlist-picker` 29/29. Část kontrol se opakuje. Editor a host v reálném indexu i na samostatné stránce, oprávnění, konflikt revizí, výběr, průběh fronty, úseky, klipy a výpadky zdroje. V `vz2_playlists.browser.js` simulované odmítnutí window.open ponechalo přehrávání. Po povolení skutečné karty se přenesl čas a oba přehrávače zůstaly pozastavené. |
+| T3 | `playback` prošel samostatně i 16/16 pod zátěží ve čtyřech souběžných procesech nad výslednou frontou. Kontrola `interrupted auto-next` zůstala stejná. Dřívější selhání se nepodařilo reprodukovat, příčina zůstává otevřená. |
+| T0, T5–7 | Prošly `offline` včetně dalšího běhu s indikátorem zařízení, `listening`, `local_player`, `index_recordings`, `matrix_cell`, `plays_list`, `audio_sources`, `shared_services`, `playback_variant` a `looper_drawer`. Pokrytí zahrnuje IndexedDB, zamítnutí a změny zdrojů, skutečnou kartu editoru, mobilní rozměry a seznam s 2 500 položkami. `index_readonly` odmítl 27 zápisů a 3 neplatné tokeny v syntetické relaci. Integrační `recordings-page` 30/30, výchozí serverová sada bez doplňku prohlížeče 204/204. |
+| Firefox | Doplňková jednorázová zkouška ve Firefoxu ESR 153.5.1 na localhostu s přechodným profilem, povoleným přehráváním, virtuálním výstupem ALSA a daty z přípravku indexu. Prošel výběr v pauze, Play, posun, uložení pořadí za běhu, odchod a návrat, automatické pokračování i předání do Looperu. Rozsah byl menší než v Chromiu. |
+
+### Příčina prvního selhání T8
+
+Původní odpověď na WAV vracela celé tělo s HTTP 200 i při požadavku Range. Před kontrolou po uložení byl element stejný a hrál, ale `seekable.end(0)` bylo 0 a čas přibližně 0,25 s. Se stejným WAV a obsluhou rozsahů HTTP 206 byl konec 60 s a čas přibližně 5,19 s. Test `vz2_index_playlists.browser.test.js` proto obslouží bajtové rozsahy a před editací ověří dokončený posun na pátou sekundu. Původní kontrola identity, přehrávání a času po uložení zůstala zachována. Produkční přehrávač se neměnil.
+
+### Další neúspěšné běhy a neověřené oblasti
+
+- Nad rámec předepsané osmičky vypršelo čekání na start ve starších `vz2_boot.browser.test.js:77` a `vz2_workspaces.browser.test.js:255`. Oba vyřezávají HTML z PHP bez aktuální šablony Playlistů a dalších částí indexu. Hlášeny chybějící prvky a chyby inicializace. Spuštění indexu s PHP a přihlášením prošlo. Pokrytí těchto dvou historických sad zůstává neověřené.
+- Volitelný běh `full` s `VZ2_TEST_BROWSER=recordings` prošel 143 kontrolami a skončil na `vz2_recordings.browser.js:28`. Očekává `.recording-title` u jednostopé nahrávky ihned po otevření kolekce. Od etapy 6 se tato karta vykresluje ve Správě (`js/vz2.js:1030`). Další kroky tohoto historického scénáře neproběhly. Testy zůstaly zapnuté a beze změn.
+- Stažení sestavení Firefoxu a WebKitu pro Playwright odmítla síť s HTTP 403. Firefox ESR byl dostupný z balíčku Debianu. Safari, iOS, fyzické telefony, systémové ovládání médií, skutečná kvalita zvuku a úplná matice všech kombinací zařízení, přehrávačů a poruch nebyly ověřeny. Zkoušky proběhly mimo hosting.

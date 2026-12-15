@@ -35,7 +35,7 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         const page=await browser.newPage({viewport:{width:1440,height:940}});
         const errors=[];
         page.on('pageerror',e=>errors.push(e.message));
-        let reject=false;
+        let reject=false, pendingSave;
         await page.route('**/*',async route=>{
             const req=route.request(), url=new URL(req.url()), p=url.pathname;
             if(url.hostname!=='playlist.test')return route.abort();
@@ -46,6 +46,7 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
                     assert.equal(req.headers()['x-csrf-token'],'test');
                     assert.equal(body.revision,playlist.revision);
                     if(reject)return route.fulfill({status:409,json:{error:'Konflikt'}});
+                    if(pendingSave)await pendingSave;
                     playlist.items=body.items.map(x=>x.id?playlist.items.find(y=>y.id===x.id):item(20+playlist.revision,x.recording_id));
                     playlist.revision++;
                     data.playlist=playlist;
@@ -66,16 +67,30 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
                 for(const it of Object.values(data.items||{}))it.actions.add_to_playlist=it.actions.play;
                 return route.fulfill({json:data});
             }
-            if(p.startsWith('/sound/'))return route.fulfill({contentType:'audio/wav',body:bytes});
+            if(p.startsWith('/sound/')) {
+                // Chromium needs byte ranges for currentTime seeks on this intercepted WAV.
+                const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers().range||'');
+                const start=range?Number(range[1]):0;
+                const end=range?.[2]?Math.min(Number(range[2]),bytes.length-1):bytes.length-1;
+                if(start>end)return route.fulfill({status:416,headers:{'content-range':'bytes */'+bytes.length}});
+                return route.fulfill({status:range?206:200,contentType:'audio/wav',body:bytes.subarray(start,end+1),
+                    headers:{'accept-ranges':'bytes',...(range?{'content-range':'bytes '+start+'-'+end+'/'+bytes.length}:{})}});
+            }
             return route.fulfill({status:404,body:''});
         });
         await page.goto('http://playlist.test/index.php?v=2&workspace=playlists');
         await page.click('#pl-playlists .pl-playlist-choice');
+        await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
+        assert(await page.evaluate(()=>{
+            const a=document.querySelector('#pl-audio-host audio');
+            return a.paused && a.currentTime===0;
+        }));
         await page.click('#pl-play');
         const playing=()=>page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.paused===false);
         await playing();
         assert(await page.locator('#song-workspace').isHidden());
         await page.evaluate(()=>{window.original=document.querySelector('#pl-audio-host audio');original.currentTime=5;});
+        await page.waitForFunction(()=>!original.seeking && original.currentTime>=5);
         await page.click('[aria-label="Upravit playlist: Kapela"]');
         await page.locator('#pl-draft li').first().getByRole('button',{name:/Posunout níže/}).click();
         reject=true;
@@ -106,11 +121,46 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         await page.evaluate(()=>{ original.currentTime=59.95; });
         await page.locator('#pl-queue li:nth-child(3) [aria-current=true]').waitFor();
         await playing();
+        // Save is still pending when the third occurrence finishes. Use the old
+        // order until the response, then move the playing fourth occurrence.
+        const fourth=String(playlist.items[3].id);
+        await page.click('[aria-label="Upravit playlist: Kapela"]');
+        await page.locator('#pl-draft li').last().getByRole('button',{name:/Posunout výše/}).click();
+        let release;
+        pendingSave=new Promise(resolve=>{release=resolve;});
+        const posted=page.waitForRequest(r=>r.method()==='POST' && r.url().includes('vz2_playlists.php'));
+        await page.click('#pl-save');
+        await posted;
+        await page.evaluate(()=>{ document.querySelector('#pl-audio-host audio').currentTime=59.95; });
+        await page.locator('#pl-queue li:nth-child(4) [aria-current=true]').waitFor();
+        await playing();
+        await page.evaluate(()=>{window.nextAudio=document.querySelector('#pl-audio-host audio');nextAudio.currentTime=7;});
+        await page.waitForFunction(()=>!nextAudio.seeking && nextAudio.currentTime>=7);
+        release();
+        await page.locator('#pl-queue li:nth-child(3) [aria-current=true]').waitFor();
+        assert.equal(await page.locator('#pl-queue [aria-current=true]').getAttribute('data-item-id'),fourth);
+        assert(await page.evaluate(()=>nextAudio===document.querySelector('#pl-audio-host audio') &&
+            !nextAudio.paused && nextAudio.currentTime>=7));
         for(const width of [1440,820,390,320]) {
             await page.setViewportSize({width,height:820});
             assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
         }
+        // A narrow viewport must still expose the transport to keyboard and pointer.
+        for(const id of ['pl-play','pl-seek','pl-looper']) {
+            const control=page.locator('#'+id);
+            await control.focus();
+            assert(await control.evaluate(el=>document.activeElement===el && el.getBoundingClientRect().left>=0 &&
+                el.getBoundingClientRect().right<=innerWidth+1));
+            await control.click({trial:true});
+        }
+        await page.click('#pl-looper');
+        await page.waitForFunction(()=>nextAudio.paused && window.Vz2Player.getState()?.phase==='ready');
+        const state=await page.evaluate(()=>window.Vz2Player.getState());
+        assert.equal(state.id,'2');
+        assert.equal(state.playing,false);
+        assert.equal(await page.getAttribute('#looper-loop','aria-pressed'),'false');
+        assert(Math.abs(state.position-await page.evaluate(()=>nextAudio.currentTime))<0.5);
         assert.deepEqual(errors,[]);
-        console.log('PASS T8 index, live edit, 409, both contexts, automatic continuation and mobile fit');
+        console.log('PASS T8 index, live edit, 409, both contexts, auto-next during save, mobile controls and Looper transfer');
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

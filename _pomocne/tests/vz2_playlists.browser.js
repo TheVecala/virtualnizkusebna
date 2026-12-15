@@ -72,6 +72,26 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         assert.equal(await page.evaluate(()=>document.querySelector('#pl-audio-host audio').paused),true);
         await page.unroute('**/vz2_playlists.php?view=source*');
         check(true,'playlist browser: pause during loading prevents delayed autoplay');
+        // Simulate denied popups, then let Chromium open the authenticated editor.
+        await page.evaluate(()=>{window.realOpen=window.open;window.open=()=>null;});
+        await page.click('#pl-play');
+        await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio').currentTime>0);
+        await page.click('#pl-looper');
+        await page.locator('#pl-status').filter({hasText:'Povolte otevření karty'}).waitFor();
+        assert(await page.evaluate(()=>!document.querySelector('#pl-audio-host audio').paused));
+        await page.evaluate(()=>{window.open=window.realOpen;});
+        const popup=page.waitForEvent('popup');
+        await page.click('#pl-looper');
+        const editor=await popup;
+        await editor.waitForFunction(()=>window.Vz2Player?.getState()?.phase==='ready');
+        await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio').paused);
+        assert(await page.evaluate(()=>!document.querySelector('#pl-audio-host audio').ended));
+        const state=await editor.evaluate(()=>window.Vz2Player.getState());
+        assert.equal(state.playing,false);
+        assert.equal(await editor.getAttribute('#looper-loop','aria-pressed'),'false');
+        assert(Math.abs(state.position-await page.evaluate(()=>document.querySelector('#pl-audio-host audio').currentTime))<.5);
+        await editor.close();
+        check(true,'playlist browser: blocked editor keeps playing, successful popup receives position and pauses both');
         // Deleted sources are skipped rather than trapping the queue.
         await page.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent.includes('upraveno'));
@@ -86,6 +106,29 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await gp.waitForFunction(()=>document.querySelector('#pl-title').textContent.includes('upraveno'));
         assert.equal(await gp.locator('#pl-new').isVisible(),false);assert.equal(await gp.getByRole('button',{name:/Upravit playlist:/}).count(),0);
         check(true,'playlist browser: all-unavailable queue terminates and guests receive read-only UI');
+        for(const [session,canEdit] of [[context,true],[guest,false]]) {
+            const index=await session.newPage();
+            index.on('pageerror',e=>errors.push(e.message));
+            await index.goto(base+'index.php?v=2');
+            await index.click('[data-workspace-target=playlists]');
+            await index.click('.pl-playlist-choice[data-playlist-id="'+playlist.id+'"]');
+            await index.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
+            assert.equal(await index.locator('#pl-new').isVisible(),canEdit);
+            assert.equal(await index.locator('[aria-label^="Upravit playlist:"]').first().isVisible(),canEdit);
+            assert(await index.evaluate(()=>document.querySelector('#pl-audio-host audio').paused));
+            await index.click('#pl-play');
+            await index.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.currentTime>0);
+            await index.click('[data-workspace-target=songs]');
+            await index.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.paused);
+            await index.click('[data-workspace-target=playlists]');
+            assert(await index.evaluate(()=>{
+                const a=document.querySelector('#pl-audio-host audio');
+                return a.paused && a.currentTime>0;
+            }));
+            await index.close();
+        }
+        assert.deepEqual(errors,[]);
+        check(true,'playlist browser: authenticated index respects editor and guest roles and returns paused');
         await guest.close();await context.close();
     } finally { await browser.close(); }
 };
