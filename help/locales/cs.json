@@ -276,7 +276,7 @@
       "link_2": "Looper",
       "link_3": "Celá zkouška",
       "paragraph_1_runs_1": "Úsek je označený začátek a konec určité části nahrávky. Odkazuje na původní zvukový soubor.",
-      "paragraph_2_runs_1": "Na stránce Úseky vyber nahrávku podle skladby nebo zkoušky. Otevře se původní nahrávka pozastavená na začátku úseku. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
+      "paragraph_2_runs_1": "V Úsecích vyber poslední zkoušku, pět nebo deset zkoušek. Předvolba nahradí osy celými nahrávkami bez výstřižků. Jednotlivé nahrávky přidáš ze seznamu nebo hromadným výběrem. Kliknutím na název nad osou se vrátíš k poslední pozici. Při výběru úseku ze seznamu se zobrazí jeho začátek. Otevře se původní nahrávka pozastavená na začátku úseku. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
       "image_1_alt": "Olivově zvýrazněný úsek má svislé hranice Začátek a Konec. Křivka pokračuje po obou stranách."
     },
     "recordings_create_segment": {
@@ -421,7 +421,7 @@
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": " a potom ",
       "paragraph_1_runs_4_strong": "Porovnat úseky",
-      "paragraph_1_runs_5": ". Otevře se plocha Úseky s vybranou nahrávkou. Na samostatné stránce Úseky můžeš navíc vybrat další nahrávky ze seznamu a porovnávat jejich časové osy."
+      "paragraph_1_runs_5": ". Úseky převezmou aktuální čas a ostatní osy zůstanou otevřené. V obou zobrazeních můžeš přidat další nahrávky. Osy mají společné měřítko, v relativním zobrazení každá vyplní celou šířku. Křivky zapneš volbou Wave. Posun mimo úsek přepne poslech na celou nahrávku. Tlačítko Od začátku úseku spustí vybraný úsek znovu. Volba Otevřít v editoru předá aktuální místo do pozastaveného Looperu bez spuštění smyčky."
     },
     "lyrics_intro": {
       "title": "Kde najdu text a akordy?",

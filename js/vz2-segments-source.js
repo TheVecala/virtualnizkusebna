@@ -5,10 +5,17 @@
     const revoked = new Set(), revokedFiles = new Set();
     let sessionRefused = false;
     const fileVersion = file => file ? [file.id, file.sha256, file.byte_size, file.url].join(':') : '';
+    function session(data, status) {
+        if (status === 401 || data && data.userId !== root.VZ2.userId) {
+            sessionRefused = true;
+            document.dispatchEvent(new Event('vz2:session-revoked'));
+        }
+        if (sessionRefused) throw Error('Přihlášení vypršelo. Obnovte stránku.');
+    }
     async function read(id, signal) {
         const response = await fetch('php/ajax/vz2_plays.php?' + new URLSearchParams({ context, id }), { signal });
         if (!response.ok) {
-            if (response.status === 401) sessionRefused = true;
+            session(null, response.status);
             const message = {
                 401:'Přihlášení vypršelo. Obnovte stránku a přihlaste se.',
                 403:'K nahrávce nemáte přístup.',
@@ -19,7 +26,7 @@
         }
         const data = await response.json();
         if (data.version !== 1 || data.context !== context || data.item?.id !== id) throw Error('Server nevrátil platný zdroj.');
-        sessionRefused = false;
+        session(data);
         return data;
     }
 
@@ -32,6 +39,7 @@
             || !source.available && source.state !== 'out_of_range')) revokedFiles.add(fileVersion(payload.file));
     }
     function recordApproval(payload) {
+        root.Vz2Downloads.allow(payload.file);
         revoked.delete(key(payload));
         revokedFiles.delete(fileVersion(payload.file));
     }
@@ -71,8 +79,33 @@
         recordApproval(payload);
     }
 
+    async function checkPhysical(file, recordingId, signal) {
+        let response;
+        try { response = await fetch('php/ajax/vz2.php?action=catalog', {signal, cache:'no-store'}); }
+        catch (e) {
+            if (!signal.aborted && !sessionRefused && e instanceof TypeError && await root.Vz2Downloads.local(file)) return;
+            throw e;
+        }
+        session(null, response.status);
+        if (!response.ok && ![403,404].includes(response.status)) throw Error('Nelze ověřit dostupnost audia.');
+        const data = response.ok ? await response.json() : null;
+        session(data);
+        signal.throwIfAborted();
+        const row = data?.recordings.find(r => String(r.id) === String(recordingId) && r.lifecycle === 'active');
+        if (!row?.files.some(f => f.url && fileVersion(f) === fileVersion(file))) {
+            document.dispatchEvent(new CustomEvent('vz2:audio-denied', {detail:file}));
+            throw Error('Nahrávka již není dostupná.');
+        }
+        root.Vz2Downloads.allow(file);
+    }
+
     function mount(host, open) {
-        const picker = root.Vz2PlaysList.create(host, { context, onAction:open });
+        const picker = root.Vz2PlaysList.create(host, { context, initialView:'rehearsal', onAction:open,
+            onData(data) {
+                session(data);
+                for (const f of Object.values(data.files)) if (f.url && f.state === 'available') root.Vz2Downloads.allow(f);
+            }
+        });
         let timer;
         return {
             reload() { clearTimeout(timer); return picker.reload(); },
@@ -84,5 +117,5 @@
         };
     }
 
-    root.Vz2SegmentsSource = { mount, resolve, validate, fileVersion, isRevoked };
+    root.Vz2SegmentsSource = { mount, checkPhysical, session, resolve, validate, fileVersion, isRevoked };
 })(window);

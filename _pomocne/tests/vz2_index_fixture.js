@@ -22,7 +22,7 @@ module.exports = function indexFixture(config) {
         .replaceAll("<?=$matrixStandalone ? '' : ' hidden'?>", ' hidden')
         .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, () => JSON.stringify(config))
         .replace(/<\?[\s\S]*?\?>/g, '');
-    if (html.includes('id="segments-plays"')) throw Error('Standalone picker leaked into index fixture');
+    if (html.split('id="segments-plays"').length !== 2) throw Error('Shared picker missing or duplicated');
     for (const id of ['history-matrix', 'history-list', 'history-detail', 'segments-controls', 'overview-controls']) {
         if (html.split('id="' + id + '"').length !== 2) throw Error('Missing or duplicate fixture id ' + id);
     }

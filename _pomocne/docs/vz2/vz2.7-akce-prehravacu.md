@@ -53,6 +53,8 @@ Cílové chování. **N** je návrh pro detail, kde zadání neurčuje jedinou m
 | A39 server | Změna hashe, 403 nebo odebrání | dotčené prostory | neplatný zdroj zastavit | nedotčené drží | nepřevádět naslepo | izolovat povolenou práci | G pouze před pozdější náhradou | blokovat i cache | pozdní odpověď neobnoví |
 | A40 účet | 401, odhlášení, změna uživatele | celý dokument | zastavit | zneplatnit vše | nepřenášet | jen dovolený rozsah | neodkládat odpojení | zákaz lokálního návratu | ověřit novou relaci |
 | A41 U | Volba, Play a odchod | U | volba bez startu, Play A01, odchod pauza U | L nezměnit | vlastní osa | zachovat editor | G při zániku | D | F |
+| A41a U | Posun, pauza, pokračování | U | uvnitř [A,B) zachovat rozsah i opakování, mimo celý soubor | nezávislý výběr | skutečný kurzor, dvojklik či tlačítko od A | vlastní stav | bez dialogu | D | F |
+| A41b U ↔ L | Výslovné předání | L nebo U | pauza odesílatele až po převzetí | bez změny | aktuální čas stejného souboru, hranice do L, pouze doložený převod | zachovat ostatní řádky, bez startu a smyčky | G při ztrátě | D | ponechat práci |
 | A42 R | Vstup, systémový Play, odchod (N) | R | vstup bez startu, Play A01, odchod pauza R | bez předání L | vlastní čas | nezávislý | ne | D | bez samovolné obnovy |
 | A43 Live, Srovnávač | Play nebo zavření náhledu | vlastní single nebo mix | A01 nebo konec náhledu | dle dokumentu | vlastní rozsah | úklid při zavření | ne | D | F |
 | A44 odkaz | Otevřít cíl i po přihlášení | původní hostitel | žádný start | dle navigace | dle cíle | vyřešit jednou | G | alternativu jen přesně a oznámit | F |

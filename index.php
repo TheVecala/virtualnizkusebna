@@ -336,6 +336,7 @@ window.MULTITRACK_CONFIG={listUrl:'php/ajax/vz2.php?action=mixer',detailUrl:'php
 <script defer src="js/vz2-matrix-cell.js?v=<?=filemtime(__DIR__.'/js/vz2-matrix-cell.js')?>"></script>
 <script defer src="js/vz2-matrix-page.js?v=<?=filemtime(__DIR__.'/js/vz2-matrix-page.js')?>"></script>
 <script defer src="js/vz2-history.js?v=<?=filemtime(__DIR__.'/js/vz2-history.js')?>"></script>
+<script defer src="js/vz2-segments-source.js?v=<?=filemtime(__DIR__ . '/js/vz2-segments-source.js')?>"></script>
 <script defer src="js/vz2-segments.js?v=<?=filemtime(__DIR__.'/js/vz2-segments.js')?>"></script>
 <script defer src="js/vz2-overview-filter.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-filter.js')?>"></script>
 <script defer src="js/vz2-overview-render.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-render.js')?>"></script>

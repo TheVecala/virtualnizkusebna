@@ -109,7 +109,6 @@
 #segments-selected-time { font: 16px ui-monospace, monospace; white-space: nowrap; }
 #segments-selected-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 .segments-player-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; margin-top: 15px; }
-#segments-workspace :is(#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, label:has(#segments-loop)) { display: none; }
 #segments-play { background: var(--color-primary-bg); color: var(--color-primary-text); border-color: var(--color-primary); }
 .segments-player-actions a { font-size: 12px; margin-left: auto; }
 #segments-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -204,3 +203,28 @@ body.segments-page:has(.standalone-layout) .segments-collection-lists label {
 #segments-multitrack-choices button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 #segments-open-recordings { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .4rem; }
 #segments-open-recordings button { max-width: 100%; padding: .25rem .5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.segments-presets:not([hidden]) { display:flex; flex-wrap:wrap; gap:4px; margin-block:6px; }
+.segments-presets button { flex:auto; font-size:12px; }
+#segments-empty { justify-content:center; padding:clamp(8px,4vw,48px) 0; gap:10px; }
+#segments-empty button { min-height:52px; max-width:18rem; font-size:16px; font-weight:700; }
+#tool-sidebar-slot #segments-recordings-pane:not([hidden]) { overflow:auto; display:block; }
+#tool-sidebar-slot #segments-recordings { max-height:40vh; }
+#segments-mode { font-size:12px; color:var(--color-text-muted); }
+#segments-toggle-picker { display:none; }
+#segments-panel .segment-recording.is-current { outline:2px solid var(--color-primary); outline-offset:-2px; }
+#segments-panel .segment-recording-header button { color:var(--color-recording-title); font-size:13px; max-width:100%; overflow-wrap:anywhere; padding:3px 6px; }
+#segments-transport[hidden], #segments-empty[hidden] { display:none; }
+@media (768px <= width < 1200px) {
+    #segments-workspace #segments-toggle-picker { display:block; }
+    #segments-workspace #segments-plays { max-height:28vh; }
+}
+@media (max-width:767px) {
+    #segments-panel .segment-scroll { max-height:40dvh; overflow-y:auto; }
+    #segments-panel .segment-recording-header button { min-height:36px; }
+    #segments-selection { margin-top:6px; padding:8px; }
+    #segments-selection .segments-player-actions { gap:6px; margin-top:6px; }
+    #segments-play, #segments-restart { order:-1; min-height:42px; }
+    #segments-transport label { flex-wrap:wrap; max-width:100%; font-size:12px; }
+    #segments-position { font-weight:bold; font-variant-numeric:tabular-nums; }
+}

@@ -158,3 +158,11 @@ Například `index.php?v=2&share_v=1&target=cell&workspace=history&song_id=4&reh
 Povolit jen známé cesty a kombinace, kladná id, nezáporné bezpečné celé ms a A < B. Odmítnout konfliktní duplicity a neznámou verzi bez vedlejšího účinku. Nepřenášet URL audia, token, koncept ani názvy. Po přihlášení obnovit ověřený relativní cíl stejného webu jednou, včetně query, bez otevřeného přesměrování. Po načtení dat ověřit vztahy, práva a verze, rozbalit sekci, řešit filtr a fokus, aplikovat jednou pro daný vstup historie. Obnova dat nesmí odkaz zopakovat. Žádné automatické přehrání ani při návratu historií.
 
 Nedostupný zdroj automaticky nahradit jen pro jednoznačné zahrání s povolenou alternativou a prokazatelným převodem všech požadovaných časů. Změnu oznámit. Jinak nabídnout ruční otevření bez slibu přesné pozice. Chybějící či nepřístupný cíl vysvětlit bez úniku metadat. Sdílet jednotnou akcí s kopírováním a při podpoře navigator.share z gesta, po odmítnutí schránky umožnit ruční kopii. Zrušení systémové nabídky nic nemění.
+
+## Schválená etapa 9B · Úseky
+
+Tato pravidla nahrazují předběžné návrhy [revize 9A](vz2.7-etapa-9a-revize-useku.md). Samostatný specializovaný adaptér v indexu i useky.php, bez globální lišty. Zachovat vrstvy, barvy, popisky, kompaktnost, zoom a více os. Výchozí společný čas, alternativně označené relativní měřítko. Wave vypnutý, jen dostupné peaky, omezený souběh, lokální obnova řádku, opakování chyby a uvolnění referencí.
+
+První vstup bez odkazu je prázdný. Předvolby posledních 1/5/10 chronologických zkoušek v ploše i výběru nahrazují řádky celými originály bez klipů, bez Play. Společný seznam podle zkoušek, navigace přes značky, jediná osa fyzické nahrávky. Zachovat ruční i hromadný výběr, filtry, klipy, neoznačené i bez audia a vícestopy do Mixéru. Pozice, značka a výřez podle verze v paměti stránky, společný výřez při porovnání. Explicitní čas má přednost. Bez automatické smyčky či startu.
+
+U1–U6 dle A41. Ověřit účet, verzi a oprávnění před převzetím, zákaz odpojí i Blob. Při běžné chybě zachovat původní práci. Při hrozbě ztráty konceptu vyčkat na zápis a použít ochranu etapy 4 včetně konfliktů. Skrytí a změna měřítka práci neruší. Doplnění konce nabídne pozdější kurzor stejného souboru i ruční čas. Aktivní řádek a čas mají být dostupné dotykem i klávesnicí, na tabletu lze výběr skrýt.

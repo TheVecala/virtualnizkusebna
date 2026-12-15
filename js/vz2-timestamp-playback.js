@@ -27,7 +27,7 @@
         async play(adapter, item, { repeat = false, owner = null, onError = () => {}, ticket = null, position = item.start_ms } = {}) {
             if (repeat && item.end_ms === null) throw Error('Nejprve doplňte konec úseku.');
             api.stop(); const token = serial;
-            root.Vz2TimestampStore.select({ recording_id: item.recording_id, item_id: item.id });
+            if (!adapter.privateSelection) root.Vz2TimestampStore.select({ recording_id: item.recording_id, item_id: item.id });
             const end = bounds(adapter, item);
             const start = adapter.playRange(position, end, ticket);
             ticket = ticket || root.Vz2Playback?.current();

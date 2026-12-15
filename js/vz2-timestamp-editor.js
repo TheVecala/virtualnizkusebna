@@ -7,24 +7,26 @@
     const make = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
     let active = null, opening = false;
     const panels = new Set(), editors = new Map();
-    async function permit(panel) {
+    async function permit(panel, modal = null) {
         if (panel && root.Vz2NoteEditor?.owns?.(panel)) {
             panel.error('Nejprve dokončete opravu konce skladby.');
             return null;
         }
-        const editor = editors.get(panel);
-        const saving = () => panel && (panel.quickBusy || Store.saving?.(panel.id) || editor?.busy());
+        const current = () => modal ? active : editors.get(panel);
+        const editor = current();
+        const id = panel?.id ?? modal?.recording_id;
+        const saving = () => id != null && (panel?.quickBusy || Store.saving?.(id) || editor?.busy());
         if (saving()) {
             const wait = make('dialog');
             wait.innerHTML = '<form method="dialog"><p>Čekám na dokončení ukládání…</p><button autofocus>Zůstat</button></form>';
             document.body.append(wait);
             wait.showModal();
             const settled = await Promise.race([
-                Store.settle(panel.id).then(() => true, () => false),
+                Store.settle(id).then(() => true, () => false),
                 new Promise(resolve => wait.addEventListener('close', () => resolve(false), {once:true}))
             ]);
             wait.close(); wait.remove();
-            if (!settled || saving() || panel.dead || editors.get(panel) !== editor) return null;
+            if (!settled || saving() || panel?.dead || current() !== editor) return null;
         }
         if (editor?.dirty()) {
             const prompt = make('dialog');
@@ -34,14 +36,14 @@
             prompt.showModal();
             await new Promise(resolve => prompt.addEventListener('close', resolve, { once: true }));
             prompt.remove();
-            if (editor !== editors.get(panel) || saving()) return null;
+            if (editor !== current() || saving()) return null;
             if (prompt.returnValue === 'save') {
                 await editor.save();
                 if (editor.dirty()) return null;
             } else if (prompt.returnValue !== 'discard') return null;
         }
         const stamp = editor?.stamp();
-        return () => !panel?.dead && !saving() && !root.Vz2NoteEditor?.owns?.(panel) && editors.get(panel) === editor && editor?.stamp() === stamp;
+        return () => !panel?.dead && !saving() && !root.Vz2NoteEditor?.owns?.(panel) && current() === editor && editor?.stamp() === stamp;
     }
     function mount({ recording_id, list, adapter, kind, item, finish, draft, parent_id, panel, playback }) {
         const dialog = make('dialog', null, 'vz2-annotation-editor vz2-interval-editor');
@@ -237,7 +239,10 @@
         populate(item, true);
         dialog.querySelector('.interval-context').textContent = latestList.source_filename || latestList.title || 'Nahrávka';
         const player = !playback ? null : panel ? {
-            seek: ms => { root.Vz2TimestampPlayback?.stop(); adapter?.seek(ms); },
+            seek: ms => {
+                if (root.Vz2TimestampPlayback?.state?.()?.adapter === adapter) root.Vz2TimestampPlayback.stop();
+                adapter?.seek(ms);
+            },
             fitRange: (from, to) => adapter?.fitRange?.(from, to),
             destroy: () => adapter?.setAnnotationRange?.(null)
         } : controls.transport(dialog.querySelector('.annotation-player'), adapter, latestList, () => ({ start, end: kind === 'note' ? null : end }), report);
@@ -262,8 +267,14 @@
         label.oninput = update;
         choices.song.onChange(update);
         dialog.querySelector('.annotation-clear-end').onclick = () => { end = null; invalidTimes.delete('end'); timeError.textContent = ''; update(); };
-        choices.existing.onChange(value => {
-            if (dirty() && !confirm('Zahodit rozepsané změny a otevřít jiný úsek?')) { choices.existing.value = selected?.timestamp_id || ''; return; }
+        choices.existing.onChange(async value => {
+            if (adapter?.privateSelection && (dirty() || busy)) {
+                choices.existing.value = selected?.timestamp_id || '';
+                if (!(await permit(null, owner))?.()) return;
+            } else if (dirty() && !confirm('Zahodit rozepsané změny a otevřít jiný úsek?')) {
+                choices.existing.value = selected?.timestamp_id || '';
+                return;
+            }
             populate(items().find(i => String(i.timestamp_id) === value) || null, true);
         });
         const suggestLabel = () => {
@@ -296,7 +307,9 @@
         };
         const close = async () => {
             if (busy) return;
-            if (panel ? (await permit(panel))?.() : !dirty() || confirm('Zahodit rozepsané změny?')) dialog.close();
+            if (panel || adapter?.privateSelection) {
+                if ((await permit(panel, panel ? null : owner))?.()) dialog.close();
+            } else if (!dirty() || confirm('Zahodit rozepsané změny?')) dialog.close();
         };
         dialog.querySelector('.annotation-close').onclick = close;
         dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
@@ -426,7 +439,7 @@
             const editor = [...editors.values()].find(e => e.adapter === adapter) || active;
             if (opening) return false;
             if (!editor?.dialog.open || editor.adapter !== adapter) return true;
-            if (editor.panel ? !(await permit(editor.panel))?.() : editor.busy() || editor.dirty() && !confirm('Zahodit rozepsané změny?')) return false;
+            if (!(await permit(editor.panel, editor.panel ? null : editor))?.()) return false;
             await new Promise(resolve => {
                 editor.dialog.addEventListener('close', resolve, { once:true });
                 editor.dialog.close();

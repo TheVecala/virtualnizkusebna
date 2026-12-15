@@ -327,6 +327,7 @@
         if (selected != null) route.collection_id = String(selected);
         if (next.workspace === 'segments' && params.recording_id) {
             route.recording_id = params.recording_id;
+            if (params.time_ms !== undefined) route.time_ms = params.time_ms;
             if (params.segment_id) {
                 route.segment_id = params.segment_id;
                 if (params.keep_collection === '1') route.keep_collection = '1';
@@ -418,6 +419,7 @@
             indexRecordings.invalidate(r.id);
             const next = byId.get(String(r.id));
             window.Vz2IndexPlaylists?.checkRecording(r, next);
+            window.Vz2Segments?.checkRecording(r, next);
             for (const f of r.files) if (!next?.files.some(n => n.url && n.id === f.id && n.sha256 === f.sha256)) window.Vz2Downloads.revoke(f);
 
             if (mixerId === String(r.id)) {
@@ -535,7 +537,38 @@
     }
     // The host resolves the physical owner from its own authorised catalogue.
     // Never use a URL supplied by another document as a playback capability.
+    // Physical files (including unassigned clips) have no guaranteed plays-list entry.
+    // Always use the receiver's catalogue and authoritative timestamp boundaries.
+    async function receivePhysical(job) {
+        const {id, file:sent, userId, prefix, marker} = job.physical;
+        const row = data?.recordings.find(r => String(r.id) === id && r.kind === 'single' && r.lifecycle === 'active');
+        const file = row?.files[0];
+        if (locked || userId !== cfg.userId || prefix !== cfg.cachePrefix || !file?.url ||
+            file.id !== sent.id || file.sha256 !== sent.sha256 || file.byte_size !== sent.byte_size)
+            throw Error('Nahrávka již není dostupná v této verzi.');
+        const seq = window.Vz2Playback.sequence();
+        let range = null;
+        return window.Vz2Player.openLooper(withSource(row), file, 0, true, null, {
+            signal:job.signal,
+            valid:() => !locked && job.valid() && seq === window.Vz2Playback.sequence() &&
+                data.recordings.some(r => r.id === row.id && signature(r) === signature(row)),
+            async prepare(signal) {
+                await window.Vz2SegmentsSource.checkPhysical(file, id, signal);
+                if (!marker) return;
+                const list = await window.Vz2TimestampStore.load(id);
+                const item = window.Vz2TimestampModel.items(list).find(s => s.id === marker);
+                if (!item) throw Error('Značka již není dostupná.');
+                if (item.kind !== 'note') range = {start:item.start_ms, end:item.end_ms};
+            },
+            selection(duration) {
+                if (range && range.start >= duration) throw Error('Úsek je mimo délku audia.');
+                if (range?.end != null) range.end = Math.min(range.end,duration);
+                return {range, position_ms:Math.min(duration, job.position())};
+            }
+        });
+    }
     async function receivePlay(job) {
+        if (job.physical) return receivePhysical(job);
         const { target, from } = job, sources = window.Vz2PlaySource;
         const recording = data?.recordings.find(r => String(r.id) === String(target.source.recording_id));
         const file = recording?.files.find(f => f.id === target.file.id);
@@ -1154,13 +1187,20 @@
         e.preventDefault();
         navigate(Object.fromEntries(new URL(link.href).searchParams)).catch(error => message(error.message, true));
     });
-    $('looper-compare-segments').addEventListener('click', () => {
-        const recording = data?.recordings.find(r => String(r.id) === window.Vz2Player.getState()?.id);
-        if (!recording) return;
-        navigate({ workspace: 'segments', kind, collection_id: String(selected ?? recording.collection_id), keep_collection: '1',
-            recording_id: String(recording.id), segment_id: 'recording' })
-            .then(changed => { if (changed) window.Vz2Player.collapse(); })
-            .catch(error => message(error.message, true));
+    $('looper-compare-segments').addEventListener('click', async () => {
+        const player = window.Vz2Player, id = player.getState()?.id;
+        const file = data?.recordings.find(r => String(r.id) === id)?.files[0];
+        if (!id) return;
+        const seq = window.Vz2Playback.sequence(), nav = navigationSerial;
+        const valid = () => !locked && nav === navigationSerial && player.getState()?.id === id &&
+            window.Vz2Playback.sequence() === seq && player.sameFile(file);
+        try {
+            const ok = await window.Vz2Segments.receiveLooper({id, file, valid, matches:player.sameFile,
+                position:() => Math.round(player.getState().position * 1000)});
+            if (!ok || !valid()) return;
+            player.pause();
+            if (await navigate({workspace:'segments',kind,collection_id:String(selected ?? '')})) player.collapse();
+        } catch(e) { message(e.message,true); }
     });
     document.addEventListener('vz2:player-source', () => {
         const current = window.Vz2Player.getState();
