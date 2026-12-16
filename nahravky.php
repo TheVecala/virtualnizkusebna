@@ -6,12 +6,10 @@ header('Cache-Control: no-store');
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/php/inc/vz2_core.php';
 
+require_once __DIR__.'/php/inc/vz2_share.php';
 try { vz2_ready(); vz2_login(); }
 catch (Vz2Error $e) {
-    if ($e->status === 401) {
-        header('Location: index.php?v=2&continue=nahravky', true, 302);
-        exit;
-    }
+    if ($e->status === 401) vz2_share_login_redirect('nahravky');
     http_response_code($e->status);
     echo '<p>'.auth_h($e->getMessage()).'</p><a href="index.php?v=2">Zpět do zkušebny</a>';
     exit;
@@ -29,6 +27,7 @@ $config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token()
 <?php foreach (['themes', 'vz2-plays-list', 'vz2-recordings-page'] as $name): ?>
 <link rel="stylesheet" href="css/<?=$name?>.css?v=<?=filemtime(__DIR__.'/css/'.$name.'.css')?>">
 <?php endforeach; ?>
+<?php vz2_share_assets(); ?>
 <script>window.VZ2=<?=json_encode($config, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_APOS)?>;</script>
 <?php foreach (['vz2-playback','vz2-cache','vz2-downloads','vz2-song-colors','vz2-plays-model','vz2-plays-list','vz2-playlist-store','vz2-play-preview','vz2-play-source','vz2-local-player','vz2-recordings-page'] as $name): ?>
 <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>

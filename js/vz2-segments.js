@@ -8,7 +8,7 @@
     let openSerial = 0, openRequest, playRequest, sourcePicker;
     const Source = window.Vz2SegmentsSource, sourceHost = Source && $('segments-plays');
     const opened = new Map(), sourceActions = new Map(), waveVersions = new Map();
-    const store = window.Vz2TimestampStore;
+    const store = window.Vz2TimestampStore, share = window.Vz2Share;
     function updatePlaySource() {
         window.Vz2Downloads.playSource($('segments-play'), adapter.source());
     }
@@ -308,18 +308,20 @@
         }
     }
 
-    async function openRecording(recording, { serial, collection, list, start = 0, focused, choice, transfer } = {}) {
+    async function openRecording(recording, { serial, collection, list, start = 0, focused, choice, transfer, shared } = {}) {
         if (serial !== openSerial) return;
+        if (shared && !shared.live()) return false;
         const id = String(recording.id);
         const previous = opened.get(id);
         const versionChanged = !!previous && Source.fileVersion(previous.files[0]) !== Source.fileVersion(recording.files[0]);
         const file = recording.kind === 'single' && recording.files[0];
         let staged;
         try {
-            if (file?.url && !hasAudio(file)) staged = await stage(file, openRequest?.signal);
+            if (file?.url && !hasAudio(file)) staged = await stage(file, shared?.signal || openRequest?.signal);
             if (transfer && !transfer.valid()) return false;
             if (locked || serial !== openSerial || !await window.Vz2TimestampEditor.leaveSource(adapter) || serial !== openSerial) return false;
             if (transfer && !transfer.valid()) return false;
+            if (shared && !shared.live()) return false;
             remember();
             if (transfer) {
                 start = transfer.position();
@@ -536,6 +538,17 @@
         if (r.collection_id != null) params.set('collection_id', r.collection_id);
         if (workspace && r.kind === 'single') params.set('workspace', 'segments');
         $('segments-open').href = 'index.php?' + params;
+        if (share?.available && r.kind === 'single' && file?.url && file.sha256) {
+            $('segments-open').href = share.encode({...share.physical(r.id,file),
+                target:'time',page:'index.php',view:'looper',time_ms:Math.round(time)},true);
+        }
+        if (share?.available && r.kind === 'multitrack' && r.files.some(f => f.url)) {
+            share.manifest(r.files).then(manifest_sha256 => {
+                if (selection !== value) return;
+                $('segments-open').href = share.encode({target:'mixer',page:'index.php',view:'mixer',
+                    recording_id:r.id,manifest_sha256,time_ms:Math.round(time)},true);
+            }).catch(() => {});
+        }
         $('segments-open').textContent = r.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v editoru';
         $('segments-audio-status').textContent = r.kind === 'multitrack' ? 'Vícestopou nahrávku přehrajete v mixéru.' : file?.url ? loadedAudio ? 'Připraveno k přehrávání od vybrané značky.' : 'Audio se načte až po spuštění přehrávání.' : 'Audio není dostupné; značky zůstávají zobrazené.';
         $('segments-edit').textContent = s.kind === 'note' ? 'Upravit poznámku' : 'Upravit úsek';
@@ -972,7 +985,55 @@
         render();
         mountPicker();
         const params = new URLSearchParams(location.search);
-        if (params.get('recording_id')) void loadDirect(params);
+        if (!share?.hasVersion() && params.get('recording_id')) void loadDirect(params);
+    }
+    if (share?.available) {
+        $('segments-open').after(share.button(() => {
+            if (!selection) return;
+            const {recording,segment} = selection;
+            const file = selectedFile();
+            const medium = {target:'segments',recording_id:recording.id,workspace:workspace ? 'segments' : undefined,
+                file_id:file?.url && file.sha256 ? file.id : undefined,sha256:file?.url ? file.sha256 : undefined};
+            const marker = /^t[1-9]\d*$/.test(segment.id) ? segment.id : 'recording';
+            const choices = [{label:'Celá nahrávka',target:{...medium,segment_id:'recording',time_ms:medium.file_id ? 0 : undefined}}];
+            if (marker !== 'recording') choices.push({label:'Konkrétní úsek',target:{...medium,segment_id:marker}});
+            if (medium.file_id) choices.push({label:'Aktuální čas',target:{...medium,segment_id:marker,time_ms:Math.round(cursor())}});
+            share.present(choices);
+        }));
+        share.register(['segments'],{
+            async resolve(link, signal) {
+                const data = await share.read('php/ajax/vz2.php?action=catalog',signal);
+                const row = data.recordings.find(r => r.lifecycle === 'active' && r.id === link.recording_id);
+                const collection = row && data.collections.find(c => c.id === row.collection_id &&
+                    (c.lifecycle === 'active' || c.kind === 'song' && c.lifecycle === 'archived'));
+                if (!collection || !row || link.file_id && !share.matches(link,row.id,row.files[0])) throw share.unavailable();
+                const list = await store.load(row.id);
+                signal.throwIfAborted();
+                const marker = link.segment_id === 'recording' ? null :
+                    window.Vz2TimestampModel.items(list).find(item => item.id === link.segment_id);
+                if (link.segment_id !== 'recording' && !marker) throw Object.assign(share.unavailable(),{
+                    fallback:{target:'segments',workspace:link.workspace,recording_id:row.id,segment_id:'recording'},
+                    warning:'Značka už není dostupná. Můžete otevřít celou nahrávku.'
+                });
+                const at = link.time_ms ?? marker?.start_ms ?? 0;
+                if (list.duration_ms != null && at > list.duration_ms) throw share.unavailable();
+                return {data,row,collection,list,marker,at};
+            },
+            async apply(link,plan,job) {
+                if (workspace && !await window.Vz2App.activateShared({workspace:'segments'},job.live)) return false;
+                if (!job.live()) return false;
+                const {data,row,collection,list,marker,at} = plan;
+                if (!catalog?.recordings) { applyCatalog(data); mountPicker(); }
+                const serial = supersedeOpen();
+                const success = await openRecording(row,{serial,collection,list,start:at,
+                    focused:marker ? {id:marker.timestamp_id} : null,shared:job});
+                if (success && job.live()) {
+                    $('segments-selected-title').tabIndex = -1;
+                    $('segments-selected-title').focus();
+                }
+                return success;
+            }
+        });
     }
     const multi = $('segments-multitracks');
     multi.addEventListener('toggle', async () => {

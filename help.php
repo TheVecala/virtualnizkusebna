@@ -83,7 +83,7 @@
         <div class="feature-grid three">
           <article><h3>Výběr pasáže</h3><p>Tažením ve zvukové vlně označte úsek. Zapněte smyčku a vybraná část se bude opakovat.</p></article>
           <article><h3>Timestampy</h3><p>K přesnému času přidejte začátek válu, pasáž nebo poznámku. Záznam lze později upravit a exportovat.</p></article>
-          <article><h3>Sdílení místa</h3><p>V nabídce looperu zvolte <b>Kopírovat odkaz</b>. Odkaz otevře stejnou nahrávku na aktuální pozici.</p></article>
+          <article><h3>Sdílení místa</h3><p>V nabídce Looperu zvolte <b>Sdílet</b> a vyberte například aktuální čas nebo označený rozsah. Příjemce otevře dostupný cíl v pauze.</p></article>
           <article><h3>Přiblížení</h3><p>Tlačítky + a − zvětšete časovou osu a trefte přesný nástup nebo chybu.</p></article>
           <article><h3>Celá obrazovka</h3><p>V nabídce zapněte celou obrazovku pro více prostoru při práci se zvukovou vlnou.</p></article>
           <article><h3>Export</h3><p>Timestampy zkopírujte jako tabulku s vybranými typy, nebo stáhněte všechny do TXT.</p></article>

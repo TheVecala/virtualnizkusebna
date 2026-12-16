@@ -13,6 +13,14 @@
         }
         workspace?.setActive(active);
     });
+    root.Vz2Share?.register(['playlist','playlist_item'],{
+        resolve:root.Vz2PlaylistWorkspace.resolveShared,
+        async apply(link,plan,job) {
+            if (workspace?.editing()) throw Error('Nejdřív dokončete úpravu playlistu.');
+            if (!await root.Vz2App.activateShared({workspace:'playlists'},job.live)) return false;
+            return workspace?.applyShared(link,plan,job);
+        }
+    });
     dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
     dialog.addEventListener('close', () => { if (!dialog.open) request?.abort(); });
     $('add-close').onclick = () => { if (!saving) dialog.close(); };

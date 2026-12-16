@@ -4,6 +4,8 @@
         // The picker can move between the workspace, the sidebar and a modal.
         const controls = new Map(Array.from(host.querySelectorAll('[id^="pl-"]'), el => [el.id.slice(3), el]));
         const $ = id => controls.get(id), store = window.Vz2PlaylistStore;
+        const share = root.Vz2Share;
+        const sharePage = embedded ? {page:'index.php',workspace:'playlists'} : {page:'playlisty.php'};
         let active = !embedded, revoked = false, transfer;
         const queueWatches = [], draftWatches = [];
         const releaseWatches = watches => watches.splice(0).forEach(stop => stop());
@@ -153,7 +155,9 @@
                 state.items.forEach((item, index) => {
                     const li = node('li'), b = button('', () => void usePlaylistAudio(() => player.select(index, true))); b.className = 'pl-queue-row'; b.dataset.itemId = item.id;
                     b.append(node('span', String(index + 1)), rowCopy(item, queueWatches), node('span', item.duration_ms === null ? '—' : clock(item.duration_ms / 1000)));
-                    b.disabled = !item.available; li.append(b); $('queue').append(li); queueRows.push(b);
+                    b.disabled = !item.available; li.append(b);
+                    if (share?.available) li.append(share.button(() => sharePlaylist(selected,item)));
+                    $('queue').append(li); queueRows.push(b);
                     queueWatches.push(window.Vz2Downloads.watchFiles([item.file], b, source => {
                         b.dataset.audioSource = source;
                         colorTransport(player.state());
@@ -172,6 +176,7 @@
         }
         async function openPlaylist(id, route = true) {
             if (saving || draft || revoked) return;
+            share?.cancel();
             ++editorSerial;
             const serial = ++loadSerial;
             message('Načítám playlist…');
@@ -199,9 +204,12 @@
                 choose.setAttribute('aria-current', String(selected?.id === p.id));
                 choose.append(node('strong', p.title), node('small', `${countLabel(p.item_count)} · ${p.author}`)); row.append(choose);
                 if (canEdit) row.append(button('✎', () => void edit(false, p.id), 'Upravit playlist: ' + p.title));
-                const share = button('', () => void sharePlaylist(p), 'Sdílet playlist: ' + p.title);
-                share.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4m-6 8 6 4"/></svg>';
-                row.append(share);
+                if (share?.available) row.append(share.button(() => sharePlaylist(p)));
+                else {
+                    const legacyShare = button('', () => void sharePlaylist(p), 'Sdílet playlist: ' + p.title);
+                    legacyShare.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4m-6 8 6 4"/></svg>';
+                    row.append(legacyShare);
+                }
                 $('playlists').append(row);
             }
         }
@@ -334,7 +342,26 @@
         $('next').onclick = () => void usePlaylistAudio(() => player.next());
         $('back').onclick = () => player.seek(player.state().position-10); $('forward').onclick = () => player.seek(player.state().position+10);
         $('seek').oninput = () => player.seek(Number($('seek').value));
-        async function sharePlaylist(playlist) {
+        function sourceKind(item) {
+            return {segment:'original',clip:'clip',file:'recording'}[item.playback_kind];
+        }
+        async function sharePlaylist(playlist,item) {
+            if (share?.available) {
+                if (!playlist) return;
+                const base = {...sharePage,playlist_id:playlist.id};
+                const choices = [{label:'Celý playlist',target:{...base,target:'playlist'}}];
+                const current = player.state();
+                if (item) {
+                    const target = {...base,target:'playlist_item',playlist_item_id:item.id};
+                    choices.push({label:'Položka playlistu',target});
+                    if (current.item?.id === item.id && !current.removed && current.phase === 'ready') {
+                        choices.push({label:'Aktuální čas',target:{...target,
+                            ...share.physical(item.recording_id,item.file,sourceKind(item),item.play_id),
+                            item_time_ms:Math.round(current.position * 1000)}});
+                    }
+                }
+                return share.present(choices);
+            }
             const url = new URL('playlisty.php', location.href); url.searchParams.set('playlist_id',playlist.id);
             if (navigator.share) {
                 try { await navigator.share({ title:playlist.title, url:url.href }); return; }
@@ -354,6 +381,7 @@
         });
         window.addEventListener('beforeunload', event => { if (dirty && $('editor').open) { event.preventDefault(); event.returnValue = ''; } });
         if (!embedded) window.addEventListener('popstate', () => {
+            if (share?.hasVersion() || saving || draft) return;
             const id = new URLSearchParams(location.search).get('playlist_id');
             if (id) void openPlaylist(id,false);
             else { ++loadSerial; selected = null; player.replace([]); renderSelected(); message('Vyber playlist.'); }
@@ -460,7 +488,7 @@
         if (!embedded) {
             setActive(true);
             const id = new URLSearchParams(location.search).get('playlist_id');
-            if (id) void openPlaylist(id,false);
+            if (id && !share?.hasVersion()) void openPlaylist(id,false);
         }
         function checkRecording(before, after) {
             for (const queue of [player, preview]) {
@@ -470,7 +498,54 @@
                     f.sha256 === file.sha256 && f.byte_size === file.byte_size)) queue.invalidate();
             }
         }
-        return { setActive, saved, checkRecording, editing:() => !!draft || saving };
+        async function applyShared(link, plan, job) {
+            if (!active || revoked || !job.live()) return false;
+            if (saving || draft) throw Error('Nejdřív dokončete úpravu playlistu.');
+            ++loadSerial;
+            ++editorSerial;
+            stopPreview();
+            selected = plan.playlist;
+            canEdit = plan.can_edit;
+            player.replace(selected.items);
+            renderSelected();
+            if (plan.index != null) {
+                await player.select(plan.index,false,1,0,null,null,{signal:job.signal,at:(link.item_time_ms ?? 0)/1000});
+                if (!job.live()) return false;
+                const row = queueRows[plan.index];
+                $('queue-panel').hidden = false;
+                $('queue-toggle').setAttribute('aria-expanded','true');
+                row?.focus();
+                row?.scrollIntoView({block:'nearest'});
+            } else if (selected.items.length) {
+                await player.select(0);
+            }
+            return job.live();
+        }
+        if (share?.available) $('menu-open').after(share.button(() => sharePlaylist(selected,player.state().item)));
+        if (!embedded) share?.register(['playlist','playlist_item'],{resolve:root.Vz2PlaylistWorkspace.resolveShared,apply:applyShared});
+        return { setActive, saved, checkRecording, applyShared, editing:() => !!draft || saving };
     }
-    root.Vz2PlaylistWorkspace = {mount};
+    async function resolveShared(link, signal) {
+        const share = root.Vz2Share, store = root.Vz2PlaylistStore;
+        const result = await store.get(link.playlist_id,signal);
+        if (link.target === 'playlist') return result;
+        const index = result.playlist.items.findIndex(item => item.id === link.playlist_item_id);
+        const item = result.playlist.items[index];
+        const fallback = {page:link.page,target:'playlist',playlist_id:link.playlist_id,workspace:link.workspace};
+        const missing = () => Object.assign(share.unavailable(),{fallback,warning:'Můžete otevřít celý playlist.'});
+        if (!item?.available) throw missing();
+        const fresh = await store.resolve(item,signal);
+        if (!fresh?.available || fresh.file?.id !== item.file?.id || fresh.file?.sha256 !== item.file?.sha256 ||
+            fresh.start_ms !== item.start_ms || fresh.end_ms !== item.end_ms) throw missing();
+        if (link.item_time_ms !== undefined) {
+            const source = {segment:'original',clip:'clip',file:'recording'}[fresh.playback_kind];
+            if (!share.matches(link,fresh.recording_id,fresh.file,source,fresh.play_id) ||
+                fresh.duration_ms != null && link.item_time_ms > fresh.duration_ms) {
+                throw Object.assign(share.unavailable(),{fallback:{...fallback,target:'playlist_item',
+                    playlist_item_id:item.id},warning:'Původní čas nelze přesně obnovit. Můžete otevřít stejnou položku od začátku.'});
+            }
+        }
+        return {...result,index};
+    }
+    root.Vz2PlaylistWorkspace = {mount,resolveShared};
 })(window);

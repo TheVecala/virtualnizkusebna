@@ -364,7 +364,9 @@
             }
             line.append(main);
             const preferred = M.action(data, item, 'play');
-            const original = config.sourceChoice && preferred?.rule.source === 'clip' && M.action(data, item, 'open_original');
+            const selectedSource = local?.snapshot();
+            const selectedOriginal = selectedSource?.id === item.id && selectedSource.source.name === 'open_original';
+            const original = (config.sourceChoice || selectedOriginal) && preferred?.rule.source === 'clip' && M.action(data, item, 'open_original');
             let preview = preferred, binding, unwatch;
             const sourceActions = [];
             if (local && preview) {
@@ -407,6 +409,18 @@
                 }
                 const open = button('Otevřít v editoru', () => local.transfer(preview), 'vz2-plays-icon vz2-local-open', '↗');
                 line.append(open);
+                const share = root.Vz2Share;
+                if (share?.available && context === 'recordings') line.append(share.button(() => {
+                    const snapshot = local.snapshot();
+                    const fields = share.physical(preview.source.recording_id,preview.file,preview.rule.source,preview.item.play_id);
+                    const target = {...fields,view:'audio',...config.shareContext?.()};
+                    const at = snapshot?.id === item.id && snapshot.source.sourceKey === preview.rule.source
+                        ? snapshot.position_ms : preview.source.start_ms ?? 0;
+                    share.present([
+                        {label:item.play_id ? 'Zahrání' : 'Nahrávka',target:{...target,target:item.play_id ? 'play' : 'recording'}},
+                        {label:'Aktuální čas',target:{...target,target:'time',time_ms:at}}
+                    ]);
+                }));
             } else unwatch = watchFile(primary?.file?.url ? primary.file : preview?.file, dot);
             if (local) line.onclick = event => { if (event.target === line) toggle?.click(); };
 
@@ -545,7 +559,7 @@
                     list.append(current.section);
                 }
                 const toggled = expanded[pref.view].has(group.id);
-                const open = flat || searching || (config.expandGroups ? !toggled : toggled);
+                const open = flat || searching || group.item_ids.includes(revealed) || (config.expandGroups ? !toggled : toggled);
                 if (current.toggle) {
                     attr(current.toggle, 'aria-expanded', open);
                     attr(current.toggle, 'aria-disabled', searching);
@@ -685,7 +699,7 @@
             shell.remove();
         }
         configure(options);
-        function reveal(id) {
+        function reveal(id, refreshRow = false) {
             if (!data?.items[id] || config.restrict && !config.restrict(data.items[id])) return;
             const group = data.groups[pref.view].find(g => g.item_ids.includes(id));
             if (group) {
@@ -693,13 +707,19 @@
                 else expanded[pref.view].add(group.id);
             }
             expanded[pref.view].delete('target');
+            if (refreshRow) for (const group of groups.values()) if (group.rows.has(id)) removeRow(group,id);
             render(id);
             for (const value of groups.values()) {
                 const row = value.rows.get(id);
                 if (row) return row.row;
             }
         }
-        return { reload, setData, configure, reveal, setRestriction: restrict => {
+        return { reload, setData, configure, reveal,
+            sharePayload(id,source) {
+                const item = data?.items[id];
+                if (!item || config.restrict && !config.restrict(item)) return null;
+                return ['play','open_original'].map(name=>M.action(data,item,name)).find(action=>action?.rule.source===source);
+            }, setRestriction: restrict => {
             if (destroyed) return;
             options.restrict = config.restrict = restrict;
             render();

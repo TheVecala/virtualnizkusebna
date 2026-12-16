@@ -117,7 +117,8 @@
             try { return await this.verifying; }
             finally { if (this.check === check) this.verifying = null; }
         }
-        async select(index, autoplay = false, direction = 1, skipped = 0, continuation = null, transition = null) {
+        async select(index, autoplay = false, direction = 1, skipped = 0, continuation = null, transition = null, shared = null) {
+            if (shared?.signal.aborted) return;
             if (continuation && !continuation.current()) return;
             if (autoplay && !continuation && !this.request()) return;
             if (!autoplay) this.finish();
@@ -130,13 +131,21 @@
                 this.message = skipped ? 'Žádná další dostupná nahrávka.' : this.endMessage; this.notify(); return;
             }
             const serial = this.serial, controller = new AbortController(); this.abort = controller;
-            const live = () => serial === this.serial;
+            const live = () => serial === this.serial && !shared?.signal.aborted;
+            shared?.signal.addEventListener('abort', () => {
+                if (serial === this.serial && this.phase === 'loading') {
+                    this.release();
+                    this.phase = 'empty';
+                    this.notify();
+                }
+            },{once:true,signal:controller.signal});
             this.phase = 'loading'; this.notify();
             if (!live()) return;
             try {
                 const item = this.item;
                 const resolved = await this.resolve(item, controller.signal);
                 if (!live()) return;
+                if (shared && !this.sameSource(item,resolved)) throw Error('Zdroj položky se změnil.');
                 if (!resolved?.available || !resolved.file?.url) {
                     this.items[this.index] = { ...item, ...resolved, status: resolved?.status || 'deleted', available: false, file: null };
                     return this.select(this.index + direction, this.wantsPlay, direction, skipped + 1, this.transport?.current(), transition);
@@ -174,12 +183,16 @@
                 audio.addEventListener('loadedmetadata', () => {
                     if (!live() || this.phase !== 'loading') return;
                     const bounds = this.bounds();
+                    if (shared && (bounds.duration <= 0 || shared.at > bounds.duration)) {
+                        this.invalidate('Čas je mimo dostupnou položku playlistu.');
+                        return;
+                    }
                     if (bounds.duration <= 0) {
                         this.items[this.index] = { ...this.item, available: false, status: 'unavailable' };
                         void this.select(this.index + direction, this.wantsPlay, direction, skipped + 1, this.transport?.current(), transition); return;
                     }
                     this.transition = null;
-                    audio.currentTime = bounds.start;
+                    audio.currentTime = bounds.start + (shared?.at ?? 0);
                     this.phase = 'ready'; this.notify();
                     if (!live()) return;
                     this.boundaryTimer = setInterval(boundary, 25);
@@ -193,7 +206,23 @@
                     this.message = 'Audio nelze načíst. Zkus Play znovu nebo přejdi na další nahrávku.'; this.notify();
                 });
                 ['timeupdate','durationchange','play','pause','seeked'].forEach(event => audio.addEventListener(event, () => { if (live()) this.notify(); }));
-                audio.src = resource.url; audio.load();
+                if (shared) {
+                    const ready = new Promise(resolve => {
+                        const listeners = new AbortController();
+                        const complete = () => {
+                            listeners.abort();
+                            resolve();
+                        };
+                        for (const [target,event] of [[audio,'loadedmetadata'],[audio,'error'],[shared.signal,'abort'],[controller.signal,'abort']])
+                            target.addEventListener(event,complete,{signal:listeners.signal});
+                    });
+                    audio.src = resource.url;
+                    audio.load();
+                    await ready;
+                } else {
+                    audio.src = resource.url;
+                    audio.load();
+                }
                 if (skipped) { this.message = 'Nedostupné nahrávky byly přeskočeny.'; this.notify(); }
             } catch (error) {
                 if (!live() || error.name === 'AbortError') return;

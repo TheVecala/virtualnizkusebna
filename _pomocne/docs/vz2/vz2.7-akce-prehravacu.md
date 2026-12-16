@@ -60,8 +60,8 @@ Cílové chování. **N** je návrh pro detail, kde zadání neurčuje jedinou m
 | A42b L | Jiná původní nahrávka | L | do úspěšné výměny | nový zdroj stojí | ověřená paměť nebo explicitní čas | chráněná výměna | G | D | F |
 | A42c L | Systémové ovládání | L | Play A01, Pause A02 | podle povelu | ±10 s | jen platný vlastník | ne | D | starý povel ignorovat |
 | A43 Live, Srovnávač | Play nebo zavření náhledu | vlastní single nebo mix | A01 nebo konec náhledu | dle dokumentu | vlastní rozsah | úklid při zavření | ne | D | F |
-| A44 odkaz | Otevřít cíl i po přihlášení | původní hostitel | žádný start | dle navigace | dle cíle | vyřešit jednou | G | alternativu jen přesně a oznámit | F |
-| A45 odkaz | Rozsah nebo aktivní smyčka | určený prostor | cíl stojí | beze změny | na A | A–B, aktivní jen loop | G | ruční alternativa při nejistotě | F |
+| A44 odkaz | Otevřít cíl i po přihlášení | původní hostitel | žádný start | dle navigace | explicitní čas včetně nuly má přednost, volba celé nahrávky od začátku | vyřešit jednou, platný skrytý cíl dočasně zpřístupnit | G | ověřit verzi, použít a oznámit jen přesnou alternativu | F |
+| A45 odkaz | Rozsah nebo aktivní smyčka | Looper | cíl stojí | beze změny | na A | A–B, aktivní jen loop | G | ruční alternativa při nejistotě | F |
 | A46 stránka | Obnovit nebo odejít | nový dokument | ukončit při odchodu | zrušit čekání | dle odkazu | žádný trvalý koncept | standardní beforeunload při riziku | — | nelze slíbit dokončení POST |
 | A47 P | Náhled zdroje, jeho uzavření | S výběru | Play pozastaví P, zavření zastaví S | P se neobnoví | P drží | zachovat živou frontu | ne | D | F |
 | A48 lokální kopie | Podržet nebo odebrat | stejná verze | zachovat záměr jen při platném lístku | beze změny | zachovat | nezávislá úloha | ne | D | ponechat platný zdroj, hlásit chybu |

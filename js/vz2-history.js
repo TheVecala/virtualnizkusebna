@@ -4,7 +4,12 @@ const $=id=>document.getElementById(id), n=(tag,text,cls)=>{const e=document.cre
 const selectedSongs=new Set(), selectedRehearsals=new Set(), filter=$('history-filter');
 let data=null, writeGeneration=0, transposed=false, scroll={x:0,y:0}, cell=null, listCell=null, playsByCell=new Map();
 const host=window.VZ2_HISTORY_HOST;
+const share=window.Vz2Share, embedded=location.pathname.endsWith('/index.php') || location.pathname.endsWith('/');
+let sharedCell = null;
+const sharedTarget=(song,rehearsal,play)=>({target:'cell',workspace:embedded?'history':undefined,
+ song_id:song.id,rehearsal_id:rehearsal.id,play_id:play?.id});
 function closeList(){
+ if(sharedCell){sharedCell=null;render();}
  host.closeCell();
  $('history-list').close();
 }
@@ -62,7 +67,7 @@ function indexPlays(){
  const onlyAudio=$('history-audio-filter').checked;
  playsByCell=new Map();
  data.plays.forEach(p=>{
-  if(onlyAudio&&!playable(p))return;
+  if(onlyAudio&&!playable(p)&&p.id!==sharedCell?.playId)return;
   const key=cellKey(p.song_collection_id,p.rehearsal_collection_id);
   if(!playsByCell.has(key))playsByCell.set(key,[]);
   playsByCell.get(key).push(p);
@@ -77,6 +82,10 @@ function render(){
  syncControls();
  const selected=selectedSongs.size||selectedRehearsals.size;
  const songs=filteredItems(data.songs,selectedSongs), rehearsals=filteredItems(data.rehearsals,selectedRehearsals);
+ if(sharedCell){
+  if(!songs.some(row=>row.id===sharedCell.song.id)) songs.push(sharedCell.song);
+  if(!rehearsals.some(row=>row.id===sharedCell.rehearsal.id)) rehearsals.push(sharedCell.rehearsal);
+ }
  const rows=transposed?songs:rehearsals, cols=transposed?rehearsals:songs;
  const matrix=$('history-matrix');
  if(!songs.length||!rehearsals.length){const empty=n('div',undefined,'history-empty'),icon=n('i');icon.className='ti ti-calendar-off';icon.setAttribute('aria-hidden','true');empty.append(icon,n('h3',selected?'Pro výběr nejsou žádná data':'Historie je zatím prázdná'),n('p',selected?'Změňte výběr skladeb nebo zkoušek.':'Až propojíte úsek zkoušky se skladbou, objeví se tady.'));matrix.replaceChildren(empty);return;}
@@ -103,6 +112,12 @@ function renderList(){
  const {song,rehearsal}=listCell,items=$('history-list').querySelector('.history-attempts'),plays=cellPlays(song,rehearsal);
  $('history-list-title').textContent=contextTitle(song.title,rehearsal.title);
  items.replaceChildren();
+ $('history-cell-share')?.remove();
+ if(share?.available){
+  const button=share.button(()=>share.present([{label:'Buňka matice',target:sharedTarget(song,rehearsal)}]));
+  button.id='history-cell-share';
+  $('history-list-title').after(button);
+ }
  $('history-list-add').hidden=!data.can_edit;
  host.renderCell({song,rehearsal,plays,items,onEdit:p=>{closeList();detail(p);}});
 }
@@ -233,6 +248,28 @@ async function addCandidate(fields,row){
  }catch(error){if(dialog.open && context===cell)dialog.querySelector('.error').textContent=error.message;}
  finally{addBusy=false;dialog.querySelectorAll('.history-candidate button').forEach(button=>button.disabled=false);}
 }
+share?.register(['cell'],{
+ async resolve(link,signal){
+  const result=await share.read('php/ajax/vz2_history.php?view=matrix',signal);
+  const song=result.songs.find(row=>row.id===link.song_id);
+  const rehearsal=result.rehearsals.find(row=>row.id===link.rehearsal_id);
+  if(!song||!rehearsal)throw share.unavailable();
+  if(link.play_id&&!result.plays.some(row=>row.id===link.play_id&&row.song_collection_id===song.id&&row.rehearsal_collection_id===rehearsal.id))
+   throw Object.assign(share.unavailable(),{fallback:sharedTarget(song,rehearsal),warning:'Můžete otevřít buňku bez konkrétního zahrání.'});
+  return {result,song,rehearsal,playId:link.play_id};
+ },
+ async apply(link,plan,job){
+  if(['history-detail','history-add'].some(id=>$(id).open)) throw Error('Nejdřív dokončete úpravu v Matici.');
+  if(embedded&&!await window.Vz2App.activateShared({workspace:'history'},job.live))return false;
+  if(!job.live()) return false;
+  sharedCell=plan;
+  replaceHistory(plan.result);
+  openList(plan.song,plan.rehearsal);
+  if(link.play_id)await host.revealPlay(link.play_id,job.live);
+  else $('history-cell-share')?.focus();
+  return job.live();
+ }
+});
 document.querySelectorAll('[data-history-close]').forEach(b=>b.onclick=()=>b.closest('dialog')===$('history-list')?closeList():b.closest('dialog').close());
 const reload = $('history-reload');
 let loading = false;

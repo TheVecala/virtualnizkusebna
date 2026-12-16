@@ -1,7 +1,9 @@
 (function () {
     'use strict';
     const cfg = window.VZ2;
-    let qs = new URLSearchParams(location.search);
+    const share = window.Vz2Share;
+    let sharedEntry = !!share?.hasVersion();
+    let qs = new URLSearchParams(sharedEntry ? '' : location.search);
     let data, selected, kind = 'song', edit, move, logBefore, mixerId = null;
     let navigationSerial = 0, catalogSerial = 0, mixerSeek = null;
     let renderedCollection, renderedData;
@@ -199,21 +201,23 @@
         previousFocus?.focus?.({preventScroll:true});
         window.dispatchEvent(new Event('resize'));
     }
-    async function openMix(recording, milliseconds) {
+    async function openMix(recording, milliseconds, shared) {
         if (locked || !availableMix(recording)) { message('Sada není dostupná.', true); return false; }
         const id = String(recording.id), version = signature(recording);
         const serial = ++mixRequest;
         mix.cancelCandidate();
         const seconds = milliseconds == null ? null : Math.max(0, Number(milliseconds) / 1000);
         const same = mixerId === id && version === mixVersion && mix.getState()?.phase === 'ready';
-        const permit = same ? () => true : await window.Vz2TimestampEditor.permit(mixerNotes);
-        if (!permit || serial !== mixRequest) return false;
+        const permit = same && !shared ? () => true : await window.Vz2TimestampEditor.permit(mixerNotes);
+        if (!permit || serial !== mixRequest || shared && !shared.live()) return false;
+        if (shared && same && seconds != null && seconds > mix.getState().duration) throw share.unavailable();
         enterMixer(id);
         if (same) {
+            if (shared) mix.pause();
             if (Number.isFinite(seconds)) { window.Vz2TimestampPlayback.clear(mixerNotes); mix.seek(seconds); }
             return true;
         }
-        const valid = () => !locked && serial === mixRequest && permit() && data?.recordings.some(r =>
+        const valid = () => !locked && (!shared || shared.live()) && serial === mixRequest && permit() && data?.recordings.some(r =>
             String(r.id) === id && availableMix(r) && signature(r) === version);
         try {
             if (!valid()) return false;
@@ -221,7 +225,11 @@
             const matches = tracks => tracks.length === recording.files.length && new Set(tracks.map(t => String(t.fileId))).size === tracks.length && tracks.every(t =>
                 recording.files.some(f => String(f.id) === String(t.fileId) && f.sha256 && f.sha256 === t.sha256 &&
                     Number(f.byte_size) === Number(t.byteSize) && !!f.url === !t.unavailable));
-            mix.openCatalog(recording, { valid, matches });
+            const opened = mix.openCatalog(recording, {valid,
+                matches:tracks => matches(tracks) && (!shared || share.manifestText(tracks) === share.manifestText(recording.files)),
+                acceptsDuration:shared && seconds != null ? duration => seconds <= duration : null
+            });
+            if (shared) await opened;
             return true;
         } catch (e) {
             if (serial === mixRequest) { $('mt-notice').hidden = false; $('mt-notice').textContent = e.message; }
@@ -273,6 +281,8 @@
         $('mixer-context').textContent = '';
     }
     function setRoute(params, replace = false) {
+        sharedEntry = false;
+        share?.cancel();
         const url = new URL('index.php', location.href);
         url.search = new URLSearchParams({ v: '2', ...params });
         if (url.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null, '', url);
@@ -341,7 +351,8 @@
             if (params.keep_collection === '1') route.keep_collection = '1';
             if (next.editTimestamps) route.edit_timestamps = '1';
         }
-        setRoute(route, true);
+        if (sharedEntry) qs = new URLSearchParams(route);
+        else setRoute(route, true);
         openRecording = openRecording && canOpenPlayer;
         const nextMixer = !next.editTimestamps && openRecording && target?.kind === 'multitrack' && target.lifecycle === 'active' ? String(target.id) : null;
         const looperFile = target?.kind === 'single' && target.files[0]?.url ? target.files[0] : null;
@@ -447,7 +458,8 @@
         verifySources(latest);
         data = latest;
         if (!mixerPanel.hidden) populateMixes();
-        await applyRoute(initial);
+        await applyRoute(initial && !sharedEntry);
+        if (initial && sharedEntry) share.applyLocation();
     }
     const recordingsReload = $('recordings-reload');
     recordingsReload.addEventListener('click', async () => {
@@ -691,7 +703,7 @@
                 cache.setAttribute('aria-pressed', String(saved));
             }));
             actions.append(cache);
-            fileActions.append(button('Kopírovat odkaz na čas', () => indexRecordings.share(r.id)));
+            fileActions.append(button('Sdílet', () => indexRecordings.share(r.id)));
         }
         if (r.lifecycle === 'active' && r.kind === 'multitrack') actions.append(recordingIconButton('Otevřít v Mixéru', 'adjustments-horizontal', async () => {
             await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'mixer' });
@@ -1216,12 +1228,16 @@
         if (!dialog.querySelector('form')) return;
         dialog.showModal(); dialog.querySelector('[name=title]').focus();
     });
-    $('mixer-copy-link').addEventListener('click', () => {
+    $('mixer-copy-link').addEventListener('click', async () => {
         $('looper-options').open = false;
         try {
             const current = window.MultitrackApp?.getState();
             if (!current || String(current.id) !== mixerId) throw new Error('Nejdříve načtěte nahrávku.');
-            window.Vz2CarMode.openShare(mixerId, 'mixer', Math.round(current.position * 1000));
+            if (!share?.available) return window.Vz2CarMode.openShare(mixerId, 'mixer', Math.round(current.position * 1000));
+            const files = data.recordings.find(r => String(r.id) === mixerId)?.files;
+            const target = {target:'mixer',recording_id:mixerId,view:'mixer',manifest_sha256:await share.manifest(files)};
+            share.present([{label:'Celá nahrávka',target:{...target,time_ms:0}},
+                {label:'Aktuální čas',target:{...target,time_ms:Math.round(current.position * 1000)}}]);
         } catch (e) { message(e.message, true); }
     });
     $('mixer-export').addEventListener('click', () => {
@@ -1229,6 +1245,12 @@
         mixerNotes?.export();
     });
     window.addEventListener('popstate', async () => {
+        share?.cancel();
+        sharedEntry = !!share?.hasVersion();
+        if (sharedEntry) {
+            if (data) share.applyLocation(true);
+            return;
+        }
         if (!mixerPanel.hidden) leaveMixer();
         const serial = ++navigationSerial;
         const next = new URLSearchParams(location.search);
@@ -1417,6 +1439,138 @@
         }
     };
     const indexRecordings = window.Vz2IndexRecordings.create({ renderFiles, showOwner, message, receivePlay });
+    if (share?.available) {
+        $('catalog-picker').after(share.button(() => {
+            const collection = data?.collections.find(row => row.id === selected);
+            if (!collection) return;
+            share.present([{label:collection.kind === 'song' ? 'Skladba' : 'Zkouška',
+                target:{target:collection.kind,kind:collection.kind,collection_id:collection.id}}]);
+        }));
+        async function activateShared(params, live) {
+            if (!await canNavigate(params) || !live()) return false;
+            rememberSurface();
+            if (!mixerPanel.hidden) leaveMixer();
+            qs = new URLSearchParams(params);
+            sharedEntry = true;
+            await applyRoute(false);
+            return live();
+        }
+        window.Vz2App.activateShared = activateShared;
+        share.register(['song','rehearsal','recording','play','time','range','loop','timestamp','mixer'], {
+            async resolve(link, signal) {
+                let catalog;
+                try { catalog = await api(undefined,'catalog',signal); }
+                catch (error) {
+                    const prior = data?.recordings.find(r => r.lifecycle === 'active' && r.id === link.recording_id);
+                    const file = prior?.files.find(item => share.matches(link,prior.id,item));
+                    if (!(error instanceof TypeError) || signal.aborted || locked || !file ||
+                        !await window.Vz2Downloads.local(file)) throw error;
+                    catalog = data;
+                }
+                const collection = catalog.collections.find(row => row.id === link.collection_id && row.lifecycle === 'active');
+                if (link.kind) {
+                    if (collection?.kind !== link.kind) throw share.unavailable();
+                    return {collection};
+                }
+                const audioView = link.view === 'audio';
+                const payload = audioView || link.play_id ? await share.resolvePlay(link,'recordings',signal,(fields,at) => ({
+                    ...fields,target:'time',view:link.view,time_ms:at,collection_id:link.collection_id
+                }),indexRecordings.sharePayload(link.play_id ? 'play:'+link.play_id : 'recording:'+link.recording_id,link.source)) : null;
+                const recording = catalog.recordings.find(row => row.lifecycle === 'active' &&
+                    row.id === (payload?.source.recording_id ?? link.recording_id));
+                if (!recording) throw share.unavailable();
+                if (link.target === 'mixer') {
+                    if (recording.kind !== 'multitrack' || !availableMix(recording)) throw share.unavailable();
+                    const manifest = await share.manifest(recording.files);
+                    if (manifest !== link.manifest_sha256) throw Object.assign(share.unavailable(),{fallback:{
+                        target:'mixer',view:'mixer',recording_id:recording.id,manifest_sha256:manifest,time_ms:0
+                    },warning:'Sada stop se změnila. Můžete otevřít aktuální sadu od začátku.'});
+                    return {recording};
+                }
+                const file = recording.files.find(item => payload
+                    ? item.id === payload.file.id && item.sha256 === payload.file.sha256 && item.url
+                    : share.matches(link,recording.id,item));
+                if (recording.kind !== 'single') throw share.unavailable();
+                if (!file) {
+                    const replacement = !payload && recording.files.find(item => item.url);
+                    if (!replacement) throw share.unavailable();
+                    throw Object.assign(share.unavailable(),{fallback:{
+                        ...share.physical(recording.id,replacement),target:'time',view:'looper',listen:link.listen,time_ms:0
+                    },warning:'Verze zdroje se změnila. Můžete otevřít dostupnou nahrávku od začátku.'});
+                }
+                let marker;
+                if (link.timestamp_id) {
+                    const list = await window.Vz2TimestampStore.load(recording.id);
+                    marker = window.Vz2TimestampModel.items(list).find(row => row.timestamp_id === link.timestamp_id);
+                    if (!marker) throw Object.assign(share.unavailable(),{fallback:{
+                        ...share.physical(recording.id,file),target:'time',view:'looper',time_ms:0
+                    },warning:'Značka už není dostupná. Můžete otevřít celou nahrávku.'});
+                }
+                const ranges = link.end_ms === undefined ? null : {start:link.start_ms,end:link.end_ms};
+                const position = link.time_ms ?? link.start_ms ?? marker?.start_ms ??
+                    (payload ? payload.source.start_ms ?? 0 : undefined);
+                if (payload && position !== undefined) {
+                    const bounds = window.Vz2PlaySource.bounds(window.Vz2PlaySource.snapshot(payload));
+                    if (position < bounds.start || bounds.end !== null && position > bounds.end ||
+                        ranges && bounds.end !== null && ranges.end > bounds.end) throw share.unavailable();
+                }
+                const owner = collection && payload && (collection.id === payload.item.song_id ||
+                    collection.id === payload.item.rehearsal_id || collection.id === recording.collection_id)
+                    ? collection : catalog.collections.find(row => row.id === recording.collection_id && row.lifecycle === 'active');
+                if (link.collection_id && owner?.id !== link.collection_id)
+                    throw share.unavailable();
+                if (!owner || position !== undefined && file.duration_ms != null && position > file.duration_ms) throw share.unavailable();
+                return {recording,file,payload,collection:owner,marker,position,range:ranges};
+            },
+            async apply(link, plan, job) {
+                const {collection,recording,file,payload,marker,position,range} = plan;
+                if (link.target === 'mixer') {
+                    const known = data.recordings.find(row => row.id === recording.id);
+                    if (!known || signature(known) !== signature(recording)) throw share.unavailable();
+                    return openMix(known,link.time_ms,job);
+                }
+                const route = {collection_id:collection.id,kind:collection.kind};
+                if (link.kind) {
+                    if (!await activateShared(route,job.live)) return false;
+                    $('catalog-picker').focus();
+                    return true;
+                }
+                if (!await canNavigate(route) || !job.live()) return false;
+                if (link.view === 'audio') {
+                    if (!await activateShared(route,job.live)) return false;
+                    window.Vz2Layout.revealRecording();
+                    await indexRecordings.openShared(payload,position,job.live);
+                    if (payload.alternative && job.live()) message('Otevřen alternativní zdroj se stejnou časovou osou.');
+                    return job.live();
+                }
+                const transportSequence = window.Vz2Playback.sequence();
+                const opened = await window.Vz2Player.openLooper(withSource(recording),file,0,true,null,{
+                    signal:job.signal, protectDraft:!!range || !!marker,
+                    valid:() => job.live() && transportSequence === window.Vz2Playback.sequence(),
+                    async prepare(signal) {
+                        await window.Vz2SegmentsSource.checkPhysical(file,recording.id,signal);
+                        if (marker) {
+                            const fresh = await window.Vz2TimestampStore.reload(recording.id);
+                            const match = window.Vz2TimestampModel.items(fresh).find(item => item.id === marker.id);
+                            if (!match || match.start_ms !== marker.start_ms || match.end_ms !== marker.end_ms) throw share.unavailable();
+                        }
+                    },
+                    selection(duration) {
+                        if (position > duration || range?.end > duration) throw share.unavailable();
+                        return {range, position_ms:position ?? 0,marker:marker?.id,loop:link.target === 'loop'};
+                    }
+                });
+                if (!opened || !job.live() || !await activateShared(route,job.live)) return false;
+                if (link.listen) window.Vz2CarMode.open(false,false);
+                else {
+                    window.Vz2CarMode.close();
+                    $('player-title')?.focus();
+                }
+                if (payload?.alternative) message('Otevřen alternativní zdroj se stejnou časovou osou.');
+                return true;
+            }
+        });
+    }
     const initialise = () => refresh().catch(e => { window.Vz2Boot?.fail(); stopMixer(); message(e.message, true); $('content').replaceChildren(node('p', 'Seznam se nepodařilo načíst.')); });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialise, { once: true });
     else initialise();

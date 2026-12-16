@@ -14,3 +14,9 @@ define('VZ2_STORAGE_ACCESS', 'http-denied');
 define('VZ2_STORAGE_HTTP_VERIFIED', true);
 define('VZ2_MAX_UPLOAD_BYTES', 536870912);
 define('VZ2_MAX_TRACKS', 20);
+
+// Optional outbound share destination, for another installation of the same dataset.
+// Enable all three constants together after verifying link format compatibility.
+// define('VZ2_SHARE_BASE_URL', 'https://example.test/zkusebna/');
+// define('VZ2_SHARE_TARGET_DATASET_KEY', VZ2_DATASET_KEY);
+// define('VZ2_SHARE_TARGET_VERSION', 1);

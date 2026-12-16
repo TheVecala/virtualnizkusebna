@@ -105,8 +105,8 @@ try {
     foreach (['index.php', 'admin.php', 'config.theme.php', 'php/auth.php', 'php/inc/session.php', 'php/inc/card_help.php', 'php/inc/card_help_assets.php', 'css/vz2-song-map-symbol.css', 'js/vz2-song-map-svg.js', 'help/catalog.json', 'help/locales/cs.json',
         ...array_map(static fn($file) => 'help/cards/' . basename($file), glob($root . '/help/cards/*.json')),
         ...array_map(static fn($file) => 'help/images/' . basename($file), glob($root . '/help/images/*')),
-        'php/loginbox4.php', 'php/login/connect.php', 'php/inc/browser_compat.php', 'css/browser-compat.css', 'css/dialog-polyfill.css', 'js/browser-compat.js', 'php/inc/admin_storage.php',
-        'php/inc/admin_storage_view.php', 'php/inc/vz2_core.php', 'css/themes.css', 'css/vz2.css',
+        'php/loginbox4.php', 'php/inc/vz2_share.php', 'js/vz2-share-contract.json', 'js/vz2-share.js', 'php/login/connect.php', 'php/inc/browser_compat.php', 'css/browser-compat.css', 'css/dialog-polyfill.css', 'js/browser-compat.js', 'php/inc/admin_storage.php',
+        'php/inc/admin_storage_view.php', 'php/inc/vz2_core.php', 'php/inc/vz2_song_details.php', 'css/themes.css', 'css/vz2.css',
         'js/multitrack.js', 'js/vz2-song-map.js', 'js/vz2-song-map-model.js', 'css/help.css', 'css/admin.css', 'css/card-help.css', 'js/card-help.js'] as $file) {
         if (!is_dir(dirname($temp . '/' . $file))) mkdir(dirname($temp . '/' . $file), 0777, true);
         copy($root . '/' . $file, $temp . '/' . $file);
@@ -176,7 +176,8 @@ try {
     $admin = [];
     $musician = [];
     $musicianId = '2';
-    check(login($admin, 'dusan', 'Admin-secret-1')['status'] === 302, 'fixture admin login');
+    $adminLogin = login($admin, 'dusan', 'Admin-secret-1');
+    check($adminLogin['status'] === 302, 'fixture admin login (HTTP '.$adminLogin['status'].')');
     check(login($musician, 'petr', 'Musician-secret-1')['status'] === 302, 'fixture musician login');
     $existingPersonal = [];
     request($existingPersonal, '_personal_session.php');

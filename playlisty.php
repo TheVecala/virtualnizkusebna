@@ -5,13 +5,10 @@ app_session_start();
 header('Cache-Control: no-store');
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/php/inc/vz2_core.php';
+require_once __DIR__.'/php/inc/vz2_share.php';
 try { vz2_ready(); vz2_login(); }
 catch (Vz2Error $e) {
-    if ($e->status === 401) {
-        $query = ['v'=>'2','continue'=>'playlisty'];
-        if (is_string($_GET['playlist_id'] ?? null)) $query['playlist_id'] = $_GET['playlist_id'];
-        header('Location: index.php?'.http_build_query($query), true, 302); exit;
-    }
+    if ($e->status === 401) vz2_share_login_redirect('playlisty');
     http_response_code($e->status);
     echo '<p>'.auth_h($e->getMessage()).'</p><a href="index.php?v=2">Zpět do zkušebny</a>'; exit;
 }
@@ -26,6 +23,7 @@ $config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token()
 <?php foreach (['themes','vz2-playlists','vz2-plays-list'] as $name): ?>
 <link rel="stylesheet" href="css/<?=$name?>.css?v=<?=filemtime(__DIR__.'/css/'.$name.'.css')?>">
 <?php endforeach; ?>
+<?php vz2_share_assets(); ?>
 <script>window.VZ2=<?=json_encode($config,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_APOS)?>;</script>
 <?php foreach (['vz2-playback','vz2-cache','vz2-downloads','vz2-playlist-store','vz2-playlist-queue','vz2-song-colors','vz2-plays-model','vz2-plays-list','vz2-play-preview','vz2-play-source','vz2-local-player','vz2-playlist-workspace','vz2-playlists'] as $name): ?>
 <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>

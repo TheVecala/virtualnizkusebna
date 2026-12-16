@@ -11,7 +11,7 @@ module.exports=async({base,clients,check,playlist,phase})=>{
   await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Úseky a výstřižky');
   if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
   if(phase==='deleted'){
-   assert.equal(await page.locator('#pl-queue button:disabled').count(),playlist.items.length);
+   assert.equal(await page.locator('#pl-queue .pl-queue-row:disabled').count(),playlist.items.length);
    assert.equal(await page.locator('#pl-queue .is-unavailable').count(),playlist.items.length);
    assert.match(await page.locator('#pl-queue').innerText(),/Smazáno/);
    await page.click('#pl-play');
@@ -48,7 +48,7 @@ module.exports=async({base,clients,check,playlist,phase})=>{
     await picker.getByRole('button',{name:/Přidat do playlistu.*Druhý pokus/}).press('Enter');
     await page.click('#pl-save');await page.waitForFunction(()=>!document.querySelector('#pl-editor').open);
     await page.reload();await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Úseky a výstřižky');
-    if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');assert.equal(await page.locator('#pl-queue button').count(),3);
+    if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');assert.equal(await page.locator('#pl-queue .pl-queue-row').count(),3);
     assert.match(await page.locator('#pl-queue').innerText(),/Druhý pokus/);
    }
   }

@@ -97,6 +97,8 @@
                     { name:'open_original', label:'Otevřít v Úsecích', onAction:openSegments },
                     { name:'download', onAction:download }, { name:'keep_offline', onAction:keep,
                         label:p => p.rule.source === 'clip' ? 'Podržet výstřižek v zařízení' : 'Podržet v zařízení' },
+                    ...(root.Vz2Share?.available ? [{name:'detail',label:'Sdílet zahrání',
+                        onAction:({item})=>sharePlay(item.play_id)}] : []),
                     { name:'detail', label:'Upravit vazbu', visible:({item}) => cell.byId.get(item.play_id)?.can_edit,
                         onAction:({item}) => cell.onEdit(cell.byId.get(item.play_id)) }
                 ],
@@ -109,11 +111,29 @@
                 onLoadError() { renderExtras(true); }
             });
         }
+        function sharePlay(id) {
+            const embedded = !document.body.classList.contains('matrix-page');
+            root.Vz2Share.present([{label:'Zahrání v matici',target:{target:'cell',
+                workspace:embedded?'history':undefined,song_id:cell.song.id,rehearsal_id:cell.rehearsal.id,play_id:id}}]);
+        }
+        async function revealPlay(id,live) {
+            if (!cell) return;
+            if (list && !projection?.items['play:'+id]) await list.reload();
+            if (!live()) return;
+            const row = list?.reveal('play:'+id) || cell.items.querySelector('[data-play-id="'+id+'"]');
+            if (!row) throw root.Vz2Share.unavailable();
+            row.querySelector('button,a')?.focus();
+            row.scrollIntoView({block:'nearest'});
+        }
         function mixerLink(play, recording) {
             const time = position(play,recording);
             const link = node('a', ' Mixér', 'history-open-mixer');
             link.href = 'index.php?' + new URLSearchParams({v:'2',collection_id:recording.collection_id,
                 recording_id:recording.id,view:'mixer',time_ms:time});
+            if (root.Vz2Share?.available) root.Vz2Share.manifest(recording.files).then(manifest_sha256 => {
+                link.href = root.Vz2Share.encode({page:'index.php',target:'mixer',view:'mixer',
+                    recording_id:recording.id,manifest_sha256,time_ms:time},true);
+            }).catch(() => {});
             link.setAttribute('aria-label','Otevřít v Mixéru: ' + (recording.title || filename(recording)));
             const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
             const use = document.createElementNS(svg.namespaceURI,'use');
@@ -262,7 +282,7 @@
             if (!event.persisted) { closeCell(); invalidatePlays(); }
         });
         document.addEventListener('vz2:session-revoked', () => { closeCell(); invalidatePlays(); });
-        return {...host, renderCell, closeCell, invalidatePlays};
+        return {...host, renderCell, closeCell, invalidatePlays,revealPlay};
     }
     root.Vz2MatrixCell = {mount};
 })(window);

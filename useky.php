@@ -5,13 +5,11 @@ app_session_start();
 header('Cache-Control: no-store');
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/php/inc/vz2_core.php';
+require_once __DIR__.'/php/inc/vz2_share.php';
 try {
     vz2_ready(); vz2_login();
 } catch (Vz2Error $e) {
-    if ($e->status === 401) {
-        header('Location: index.php?'.http_build_query(['v'=>'2', 'continue'=>'useky'] + auth_standalone_query('useky', $_GET)), true, 302);
-        exit;
-    }
+    if ($e->status === 401) vz2_share_login_redirect('useky');
     http_response_code($e->status);
     echo '<p>'.auth_h($e->getMessage()).'</p><a href="index.php?v=2">Zpět do zkušebny</a>';
     exit;
@@ -29,6 +27,7 @@ $config = ['userId'=>(int)($_SESSION['user_id']??0),'csrf'=>auth_csrf_token(),'w
 <link rel="stylesheet" href="css/vz2.css?v=<?=filemtime(__DIR__.'/css/vz2.css')?>">
 <link rel="stylesheet" href="css/vz2-segments.css?v=<?=filemtime(__DIR__.'/css/vz2-segments.css')?>">
 <link rel="stylesheet" href="css/vz2-plays-list.css?v=<?=filemtime(__DIR__.'/css/vz2-plays-list.css')?>">
+<?php vz2_share_assets(); ?>
 <script>window.VZ2=<?=json_encode($config,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?>;</script>
 <script defer src="js/vz2-playback.js?v=<?=filemtime(__DIR__.'/js/vz2-playback.js')?>"></script>
 <script defer src="js/vz2-cache.js?v=<?=filemtime(__DIR__.'/js/vz2-cache.js')?>"></script>

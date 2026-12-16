@@ -79,8 +79,11 @@ function hrani_song_files(mysqli $db, int $id, bool $includeAssigned = false): a
         }
         if ($recording['kind'] === 'multitrack') {
             // Keep multitracks in the existing mixer instead of playing stems as a mix.
-            $file['openUrl'] = 'index.php?v=2&collection_id='.$recording['collection_id'].'&recording_id='.$recording['id'].'&view=mixer';
-            if (isset($file['startMs'])) $file['openUrl'] .= '&kind=rehearsal&time_ms='.$file['startMs'];
+            require_once __DIR__.'/inc/vz2_share.php';
+            $query = ['v'=>2,'share_v'=>1,'target'=>'mixer','dataset'=>vz2_share_dataset(),
+                'recording_id'=>$recording['id'],'view'=>'mixer','manifest_sha256'=>vz2_share_manifest($sources)];
+            if (isset($file['startMs'])) $query['time_ms'] = $file['startMs'];
+            $file['openUrl'] = 'index.php?'.http_build_query($query);
         } else {
             $public = $sources[0] ?? null;
             $file['url'] = $public['url'] ?? null;

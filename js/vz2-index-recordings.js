@@ -15,10 +15,33 @@
             const state = player.snapshot();
             return String(state?.source.source.recording_id) === String(id) ? state : null;
         };
-        function share(id, start = 0, itemId) {
+        function share(id, start = 0, itemId, payload) {
             const state = active(id);
-            const position = state && (!itemId || itemId === state.id) ? state.position_ms : start;
+            const same = state && (!itemId || itemId === state.id &&
+                (!payload || payload.rule.source === state.source.sourceKey));
+            const position = same ? state.position_ms : start;
+            const share = root.Vz2Share;
+            if (share?.available) {
+                const source = same ? state.source : null;
+                const file = source?.file || payload?.file || physical(id)?.files[0];
+                const fields = share.physical(id,file,source?.sourceKey || payload?.rule.source,source?.play_id ?? payload?.item.play_id);
+                const target = {...fields,view:payload || source ? 'audio' : 'looper',collection_id:owner?.id};
+                if (file?.sha256) return share.present([
+                    {label:fields.play_id ? 'Zahrání' : 'Nahrávka',target:{...target,target:fields.play_id ? 'play' : 'recording'}},
+                    {label:'Aktuální čas',target:{...target,target:'time',time_ms:position}}
+                ]);
+            }
             root.Vz2CarMode.openShare(id, '', position);
+        }
+        async function openShared(payload, time, live) {
+            if (!list) throw root.Vz2Share.unavailable();
+            if (!projection?.items[payload.id] || !belongs(projection.items[payload.id])) await list.reload();
+            if (!live()) return;
+            if (managing) display(false);
+            if (!belongs(projection?.items[payload.id] || {})) throw root.Vz2Share.unavailable();
+            player.openAt(payload, time ?? payload.source.start_ms ?? 0);
+            const row = list.reveal(payload.id,true);
+            row?.querySelector('button')?.focus();
         }
         function openEditor(id) {
             const state = active(id);
@@ -49,7 +72,7 @@
                 visible:({item}) => owner.kind === 'rehearsal' && !!physical(item.sources.clip?.recording_id),
                 onAction:run(({item}) => showOwner(item.sources.clip.recording_id)) },
             { name:'play', label:'Kopírovat odkaz na čas',
-                onAction:({source,id}) => share(source.recording_id, source.start_ms || 0, id) },
+                onAction:payload => share(payload.source.recording_id, payload.source.start_ms || 0, payload.id, payload) },
             { name:'play', label:'Poslech', visible:({source,rule}) => rule.source !== 'original' && !!physical(source.recording_id),
                 onAction:run(({source}) => root.Vz2CarMode.openRecording(physical(source.recording_id))) },
             { name:'keep_offline', label:(_, source) => source === 'offline' ? 'Odebrat ze zařízení' : 'Podržet v zařízení',
@@ -116,7 +139,7 @@
                 if (list) list.configure(options);
                 else {
                     list = root.Vz2PlaysList.create(host, {
-                        ...options, context:'recordings', expandGroups:true, localPlayer:player, menuActions,
+                        ...options, context:'recordings', expandGroups:true, localPlayer:player, menuActions, shareContext:() => ({collection_id:owner?.id}),
                         onData(data) {
                             projection = data;
                             const playing = player.snapshot();
@@ -137,7 +160,7 @@
             if (list) list.destroy(); else player.destroy();
         }
         root.addEventListener('pagehide', event => { if (!event.persisted) destroy(); });
-        return { mount, showFile, reveal, destroy, toggleLocal, share, openEditor,
+        return { mount, showFile, reveal, openShared, sharePayload:(...args)=>list?.sharePayload(...args), destroy, toggleLocal, share, openEditor,
             reload:() => list?.reload(), invalidate(id) { if (active(id)) player.close(); } };
     }
     root.Vz2IndexRecordings = { create };

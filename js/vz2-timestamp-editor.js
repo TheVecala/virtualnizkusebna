@@ -14,6 +14,7 @@
         }
         const current = () => modal ? active : editors.get(panel);
         const editor = current();
+        let discard = false;
         const id = panel?.id ?? modal?.recording_id;
         const saving = () => id != null && (panel?.quickBusy || Store.saving?.(id) || editor?.busy());
         if (saving()) {
@@ -41,9 +42,13 @@
                 await editor.save();
                 if (editor.dirty()) return null;
             } else if (prompt.returnValue !== 'discard') return null;
+            else discard = true;
         }
         const stamp = editor?.stamp();
-        return () => !panel?.dead && !saving() && !root.Vz2NoteEditor?.owns?.(panel) && current() === editor && editor?.stamp() === stamp;
+        const check = () => !panel?.dead && !saving() && !root.Vz2NoteEditor?.owns?.(panel) &&
+            current() === editor && editor?.stamp() === stamp;
+        check.commitDiscard = () => { if (discard && check()) editor.dialog.close(); };
+        return check;
     }
     function mount({ recording_id, list, adapter, kind, item, finish, draft, parent_id, panel, playback }) {
         const dialog = make('dialog', null, 'vz2-annotation-editor vz2-interval-editor');

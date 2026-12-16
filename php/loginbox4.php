@@ -4,14 +4,35 @@ app_session_start();
 require_once __DIR__ . "/../config.php";
 
 header('Cache-Control: no-store');
-$login_action = $_SERVER['PHP_SELF'];
-$standalone_return = null;
-if (in_array($_GET['continue'] ?? null, ['srovnavac', 'playlisty', 'soubory', 'nahravky', 'matice', 'useky'], true)) {
-    $destination = $_GET['continue'];
-    $standalone_query = auth_standalone_query($destination, $_GET);
-    $login_action .= '?'.http_build_query(['v'=>'2', 'continue'=>$destination] + $standalone_query);
-    $standalone_return = $destination.'.php'.($standalone_query ? '?'.http_build_query($standalone_query) : '');
+require_once __DIR__ . '/inc/vz2_share.php';
+$entry = in_array($_GET['continue'] ?? null, ['srovnavac','playlisty','soubory','nahravky','matice','useky'], true)
+    ? $_GET['continue'].'.php' : 'index.php';
+$rawQuery = $_SERVER['QUERY_STRING'] ?? '';
+$returnParams = vz2_share_query($entry, $rawQuery, true);
+$badLink = $returnParams === null;
+$indexPath = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'), '/') . '/index.php';
+$login_action = $indexPath . ($entry === 'index.php' || $badLink ? '' :
+    '?'.http_build_query(['v'=>'2','continue'=>basename($entry,'.php')] + $returnParams));
+$legacyReturn = $indexPath;
+if (!$badLink) {
+    if ($entry === 'index.php') {
+        $legacyReturn .= '?'.http_build_query(['v'=>'2'] + $returnParams);
+    } else {
+        $legacyReturn = $entry.($returnParams ? '?'.http_build_query($returnParams) : '');
+    }
 }
+$isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+$token = is_string($_POST['share_return'] ?? null) ? $_POST['share_return'] : '';
+$now = time();
+$pending = array_filter($_SESSION['vz2_login_returns'] ?? [], static fn($job) => $job['expires'] >= $now);
+if (!$isPost) {
+    $token = bin2hex(random_bytes(16));
+    $pending = array_slice($pending, -15, null, true);
+    $pending[$token] = ['expires'=>$now + 1800,'url'=>$legacyReturn];
+    // Compatibility with old forms that posted only credentials. Versioned links require a form token.
+    if (!isset($returnParams['share_v'])) $_SESSION['vz2_legacy_return'] = $legacyReturn;
+}
+$_SESSION['vz2_login_returns'] = $pending;
 $login_username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
 $wrong_credentials = false;
 $login_error = '';
@@ -20,9 +41,11 @@ if (isset($_POST['submit_single'])) {
         $zadani_hesla = is_string($_POST['heslo'] ?? null) ? $_POST['heslo'] : '';
         if (auth_login($login_username, $zadani_hesla)) {
             unset($_SESSION['chyba_prihlaseni_single']);
-            $deep_link_query = $_SESSION['deep_link_after_login'] ?? '';
-            unset($_SESSION['deep_link_after_login']);
-            $after_login = $standalone_return ?? ('/index.php' . ($deep_link_query !== '' ? '?' . $deep_link_query : ''));
+            $after_login = $pending[$token]['url'] ?? $indexPath;
+            if ($token === '' && !isset($returnParams['share_v'])) {
+                $after_login = $entry === 'index.php' ? ($_SESSION['vz2_legacy_return'] ?? $legacyReturn) : $legacyReturn;
+            }
+            unset($_SESSION['vz2_login_returns'][$token], $_SESSION['vz2_legacy_return']);
             header('Location: ' . $after_login);
             exit;
         }
@@ -85,6 +108,8 @@ if (isset($_POST['submit_single'])) {
         <h1 id="login-title">Zkušebna<br><span>DK!</span></h1>
         <p class="login-subtitle">Vstup pro kapelu</p>
         <form action="<?= auth_h($login_action) ?>" method="post">
+            <input type="hidden" name="share_return" value="<?= auth_h($token) ?>">
+            <?php if ($badLink): ?><p role="alert">Odkaz není platný nebo odkazuje na jiné prostředí.</p><?php endif; ?>
             <label for="login-username">Uživatelské jméno</label>
             <input id="login-username" type="text" name="username" value="<?= auth_h(substr($login_username, 0, 128)) ?>" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus<?php if ($wrong_credentials) echo ' aria-invalid="true"'; ?><?php if ($login_error !== '') echo ' aria-describedby="login-error"'; ?>>
             <label for="login-password">Heslo</label>

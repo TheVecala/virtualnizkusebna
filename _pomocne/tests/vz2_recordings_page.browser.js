@@ -91,10 +91,23 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, prim
         }
         check(true, 'recordings: confirmed server refusal stays authoritative when retry loses network and a local copy exists');
         await menu(ids.timed);
+        await page.addInitScript(() => {
+            window.segmentStarts = 0;
+            document.addEventListener('play', event => {
+                if (event.target.id === 'segments-audio') window.segmentStarts++;
+            }, true);
+        });
         await row(ids.timed).getByRole('button', { name:'Otevřít v Úsecích' }).click();
         await page.waitForURL(/useky\.php\?.*time_ms=1000/);
         await page.locator('#segments-selection').waitFor({ state:'visible' });
-        assert(await page.locator('#segments-audio').evaluate(element => element.paused && !element.currentSrc));
+        await page.waitForFunction(() => {
+            const audio = document.getElementById('segments-audio');
+            return audio.readyState >= 1 && Math.abs(audio.currentTime - 1) < .05;
+        });
+        assert(await page.locator('#segments-audio').evaluate(element => !!element.currentSrc && element.paused));
+        assert.equal(await page.evaluate(() => window.segmentStarts), 0);
+        await page.locator('#segments-play').click();
+        await page.waitForFunction(() => window.segmentStarts === 1 && !document.getElementById('segments-audio').paused);
         await open('guest');
         await page.getByRole('button', { name:'Žádaná skladba', exact:true }).click();
         await menu(ids.timed);

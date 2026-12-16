@@ -5,16 +5,12 @@ app_session_start();
 header('Cache-Control: no-store');
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/php/inc/vz2_core.php';
+require_once __DIR__.'/php/inc/vz2_share.php';
 try {
     vz2_ready();
     vz2_login();
 } catch (Vz2Error $e) {
-    if ($e->status === 401) {
-        $loginQuery = ['v'=>'2', 'continue'=>'srovnavac'];
-        if (is_string($_GET['song_id'] ?? null)) $loginQuery['song_id'] = $_GET['song_id'];
-        header('Location: index.php?'.http_build_query($loginQuery), true, 302);
-        exit;
-    }
+    if ($e->status === 401) vz2_share_login_redirect('srovnavac');
     http_response_code($e->status);
     echo '<p>'.auth_h($e->getMessage()).'</p><a href="index.php?v=2">Zpět do zkušebny</a>';
     exit;

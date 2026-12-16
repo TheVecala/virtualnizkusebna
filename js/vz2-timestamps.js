@@ -296,7 +296,7 @@
             list: null, dead: false, quickBusy: false, quickButtons: [quickUp, quickDown, mobileQuickUp, mobileQuickDown].filter(Boolean), error: text => { status.textContent = text; },
             update(value) {
                 if (this.list && value.timestamps_revision < this.list.timestamps_revision) return;
-                if (this.loop) this.loop = Model.items(value).find(i => i.id === this.loop.id && i.end_ms != null);
+                if (this.loop && !this.loop.sharedRange) this.loop = Model.items(value).find(i => i.id === this.loop.id && i.end_ms != null);
                 this.list = value; list.replaceChildren();
                 if (edit) edit.disabled = openingEditor || !canEdit();
                 for (const control of [add, addPassage, addNote]) { control.hidden = !value.can_create; control.disabled = !value.can_create; }

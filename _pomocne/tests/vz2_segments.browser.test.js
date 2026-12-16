@@ -197,7 +197,10 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         const audioCount=requests.filter(r=>r.path==='/sample.wav').length;
         for (const n of [1,5,10]) {
             await page.locator('#segments-recordings-pane [data-recent="'+n+'"]').click();
-            await page.waitForFunction(count=>document.querySelectorAll('.segment-recording').length===count,n);
+            await page.waitForFunction(count=>{
+                const rows=document.querySelectorAll('.segment-recording');
+                return rows.length===count && rows[0]?.dataset.recordingId==='109';
+            },n);
             assert.equal(await page.locator('.segment-recording').first().getAttribute('data-recording-id'),'109');
         }
         const start=Date.now();

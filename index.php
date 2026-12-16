@@ -12,14 +12,11 @@ header('Cache-Control: no-store');
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/php/inc/vz2_core.php';
 require_once __DIR__.'/php/inc/card_help.php';
+require_once __DIR__.'/php/inc/vz2_share.php';
 try{
     vz2_ready();
-    if(($_SESSION['logged_in_single']??false)!==true){
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            $query=['v'=>'2'];
-            foreach(['collection_id','recording_id','time_ms','view','kind','listen','workspace'] as $p)if(isset($_GET[$p]) && is_string($_GET[$p]))$query[$p]=$_GET[$p];
-            $_SESSION['deep_link_after_login']=http_build_query($query);
-        }
+    if (($_SESSION['logged_in_single'] ?? false) !== true ||
+        ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['submit_single'], $_POST['share_return'])) {
         require __DIR__.'/php/loginbox4.php';return;
     }
     vz2_login();
@@ -205,7 +202,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button id="player-help" class="card-help-trigger" type="button" data-card-help="recordings" aria-haspopup="dialog" aria-label="Nápověda přehrávače" title="Nápověda přehrávače"><i class="ti ti-help-circle" aria-hidden="true"></i></button>
 <button id="player-collapse" type="button" aria-label="Sbalit přehrávač" aria-expanded="true" disabled><i class="ti ti-chevron-up" aria-hidden="true"></i></button>
 <details id="looper-options"><summary aria-label="Otevřít nabídku editoru" title="Další možnosti" aria-controls="looper-menu"><i class="ti ti-dots-vertical" aria-hidden="true"></i></summary><div id="looper-menu">
-<div id="looper-menu-actions" class="looper-menu-section"><button id="looper-offline" type="button"><i id="looper-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="looper-offline-label">Podržet v zařízení</span></span></button><button id="looper-copy-link" type="button"><i class="ti ti-link" aria-hidden="true"></i><span>Vytvořit odkaz na pozici</span></button><a id="looper-export"><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></a></div>
+<div id="looper-menu-actions" class="looper-menu-section"><button id="looper-offline" type="button"><i id="looper-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="looper-offline-label">Podržet v zařízení</span></span></button><button id="looper-copy-link" type="button"><i class="ti ti-share" aria-hidden="true"></i><span>Sdílet</span></button><a id="looper-export"><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></a></div>
 <div class="looper-menu-section"><button id="looper-close" class="looper-menu-danger" type="button"><i class="ti ti-x" aria-hidden="true"></i><span>Zavřít editor</span></button></div>
 </div></details>
 <button class="player-position-button" type="button" data-player-position="top" aria-label="Nahoře" title="Nahoře" aria-pressed="false"><span aria-hidden="true">↑</span></button>
@@ -283,7 +280,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button type="button" data-card-help="mixer" aria-label="Nápověda Mixéru">?</button></div>
 <div id="mixer-storage" role="status"></div>
 <details id="mixer-options"><summary>Možnosti</summary><div class="toolbar"><button id="mixer-export" type="button" disabled><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></button>
-<button id="mixer-copy-link" type="button"><i class="ti ti-link" aria-hidden="true"></i><span>Vytvořit odkaz na pozici</span></button>
+<button id="mixer-copy-link" type="button"><i class="ti ti-share" aria-hidden="true"></i><span>Sdílet</span></button>
 </div></details><p id="mixer-context"></p>
 <div id="mt-notice" role="status" hidden></div>
 <h3 id="mt-playing-name">Vyberte vícestopou nahrávku</h3><div id="mt-empty">Vyberte nahrávku ze seznamu.</div>
@@ -349,6 +346,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <dialog id="time-link-dialog" aria-labelledby="time-link-title"><form method="dialog"><div class="dialog-header"><h2 id="time-link-title">Odkaz na pozici</h2><button type="button" id="time-link-close" class="modal-close" aria-label="Zavřít">×</button></div><label class="time-link-option"><input id="time-link-car" type="checkbox"> Otevřít v režimu Poslech</label><p>Odkaz otevře nahrávku na aktuálním čase. Přehrávání se spustí stiskem Play.</p><p id="time-link-status" role="status"></p><div class="toolbar"><button id="time-link-copy" type="button">Kopírovat odkaz</button></div></form></dialog>
 <script type="application/json" id="card-help-data"><?=card_help_json_for_page()?></script>
 <script defer src="js/card-help.js?v=<?=filemtime(__DIR__ . '/js/card-help.js')?>"></script>
+<?php vz2_share_assets(); ?>
 <script>window.VZ2=<?=json_encode($config,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_HEX_APOS)?>;
 window.MULTITRACK_CONFIG={listUrl:'php/ajax/vz2.php?action=mixer',detailUrl:'php/ajax/vz2.php?action=mixer&id={id}',cacheDb:'zkusebna-vz2-cache',cacheStore:'audio',cachePrefix:window.VZ2.cachePrefix,requireFreshMetadata:true};</script>
 <script defer src="js/vz2-plays-model.js?v=<?=filemtime(__DIR__.'/js/vz2-plays-model.js')?>"></script>

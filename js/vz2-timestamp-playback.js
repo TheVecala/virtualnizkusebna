@@ -27,7 +27,7 @@
         async play(adapter, item, { repeat = false, owner = null, onError = () => {}, ticket = null, position = item.start_ms } = {}) {
             if (repeat && item.end_ms === null) throw Error('Nejprve doplňte konec úseku.');
             api.stop(); const token = serial;
-            if (!adapter.privateSelection) root.Vz2TimestampStore.select({ recording_id: item.recording_id, item_id: item.id });
+            if (!adapter.privateSelection && !item.sharedRange) root.Vz2TimestampStore.select({ recording_id: item.recording_id, item_id: item.id });
             const end = bounds(adapter, item);
             pendingOwner = owner;
             try {
@@ -51,7 +51,7 @@
         }
     };
     root.Vz2TimestampStore.subscribe(list => {
-        if (!active || Number(list.recording_id) !== Number(active.item.recording_id)) return;
+        if (!active || active.item.sharedRange || Number(list.recording_id) !== Number(active.item.recording_id)) return;
         const next = root.Vz2TimestampModel.items(list).find(i => i.id === active.item.id);
         if (!next || active.repeat && next.end_ms === null) api.stop();
         else active.item = next;

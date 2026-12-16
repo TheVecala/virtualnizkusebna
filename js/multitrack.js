@@ -1003,7 +1003,7 @@
         set.playing = false;
         set.phase = 'ready';
 
-        if (set.permit && !set.permit.valid()) {
+        if (set.permit && (!set.permit.valid() || set.permit.acceptsDuration && !set.permit.acceptsDuration(set.duration))) {
             set.activeTracks.forEach(t => t.gainNode.disconnect());
             failSet(set, 'Výběr nebo koncept se změnil. Zkuste načtení znovu.');
             return;
@@ -1166,7 +1166,7 @@
             return;
         }
 
-        loadMetadata(item, loadAbortController ? loadAbortController.signal : undefined).then(function(result) {
+        return loadMetadata(item, loadAbortController ? loadAbortController.signal : undefined).then(function(result) {
             if (token !== loadSerial || set !== (candidate || currentSet)) throw cancelledError();
             if (item.catalog && String(result.payload.id) !== item.id) throw Error('Nesouhlasí identita nahrávky.');
             if (result.payload.audioDeleted) {
@@ -1759,7 +1759,7 @@
         openCatalog(recording, permit) {
             const item = normalizeListItem(recording, 0);
             item.catalog = recording;
-            beginLoad(item, null, permit);
+            return beginLoad(item, null, permit);
         },
         load: function(id) {
             var item = items.get(String(id));

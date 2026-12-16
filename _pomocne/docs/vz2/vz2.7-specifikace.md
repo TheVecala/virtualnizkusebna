@@ -169,6 +169,17 @@ Povolit jen známé cesty a kombinace, kladná id, nezáporné bezpečné celé 
 
 Nedostupný zdroj automaticky nahradit jen pro jednoznačné zahrání s povolenou alternativou a prokazatelným převodem všech požadovaných časů. Změnu oznámit. Jinak nabídnout ruční otevření bez slibu přesné pozice. Chybějící či nepřístupný cíl vysvětlit bez úniku metadat. Sdílet jednotnou akcí s kopírováním a při podpoře navigator.share z gesta, po odmítnutí schránky umožnit ruční kopii. Zrušení systémové nabídky nic nemění.
 
+
+### Schválená rozhodnutí etapy 11B
+
+Výchozí základ odkazů tvoří aktuální origin a instalační cesta. Volitelný `VZ2_SHARE_BASE_URL` se použije pouze s výslovně shodným `VZ2_SHARE_TARGET_DATASET_KEY` a kompatibilní hodnotou `VZ2_SHARE_TARGET_VERSION=1`. Nové odkazy nesou otisk datasetu, který cílová instalace ověří. Konfigurace cizí instalace vyžaduje ověření obou nasazení. Přihlášení ukládá ověřený cíl k jednorázovému identifikátoru formuláře a zachová jeho query i při chybném hesle. Podporované historické trasy zůstávají čitelné.
+
+Všechny podporované hostitele propojuje Vz2Share. Looper nabízí celou nahrávku, aktuální čas, označený rozsah, aktivní smyčku a vybranou značku. Poslech nabízí celou nahrávku od explicitní nuly a čas, oba v Looperu. Mixér nabízí celou sadu a čas. Malý přehrávač nabízí nahrávku nebo zahrání a jejich čas, Playlisty celý playlist, výskyt a relativní čas výskytu. Matice nabízí buňku a zahrání, Úseky celou nahrávku, skutečnou značku úseku a čas, Skladby a Zkoušky vlastní kolekci. Kanonický Poslech má `view=looper&listen=1`. Historický `view=audio&listen=1` zůstává podle 10B.
+
+`manifest_sha256` je SHA-256 UTF-8 řádků `id:sha256:byte_size` oddělených LF bez koncového LF. Stopy se řadí podle pořadí a při shodě podle ID. Změna manifestu zneplatní odkaz na konkrétní sadu. Záměna originálu a klipu vyžaduje důkaz o stejné časové ose nebo ověřený převod všech časových údajů. Při chybějícím důkazu povolenou variantu otevře až výslovná volba uživatele s upozorněním. Kontextový filtr dočasně zpřístupní přesný cíl a uchová uživatelovy volby.
+
+Live a Srovnávač zachovávají existující vstupy, nabídky, přímá média, fragmenty a exporty. Jejich výstupní odkazy na Mixér používají verzi 1. Lokální přenos stavu mezi kartami zůstává součástí přehrávačů, stejně jako jejich ochrana práce a oprávnění.
+
 ## Schválená etapa 9B · Úseky
 
 Tato pravidla nahrazují předběžné návrhy [revize 9A](vz2.7-etapa-9a-revize-useku.md). Samostatný specializovaný adaptér v indexu i useky.php, bez globální lišty. Zachovat vrstvy, barvy, popisky, kompaktnost, zoom a více os. Výchozí společný čas, alternativně označené relativní měřítko. Wave vypnutý, jen dostupné peaky, omezený souběh, lokální obnova řádku, opakování chyby a uvolnění referencí.

@@ -11,7 +11,7 @@ const config = {userId:17,csrf:'test',write:true,admin:true,cachePrefix:'cell:'}
 const index = require('./vz2_index_fixture')(config);
 const php = fs.readFileSync(path.join(root,'matice.php'),'utf8');
 const stand = execFileSync(process.env.PHP_BIN || 'php',[], {cwd:root, encoding:'utf8',
-    input:'<?php function site_theme(){return "dark";} $matrixStandalone=true; $config=json_decode(\'' +
+    input:'<?php function site_theme(){return "dark";} function vz2_share_assets(){} $matrixStandalone=true; $config=json_decode(\'' +
         JSON.stringify(config) + '\',true); ?>' + php.slice(php.indexOf('<!doctype html>'))});
 function wav(seconds) {
     const b = Buffer.alloc(44 + 16000 * seconds);

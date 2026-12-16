@@ -181,6 +181,7 @@
         if (manual) window.Vz2App.setCarRoute(false);
     }
     function sync() {
+        if (window.Vz2Share?.hasVersion()) return;
         if (new URLSearchParams(location.search).get('listen') === '1') open();
         else close();
     }
@@ -208,6 +209,7 @@
         return url.href;
     }
     $('car-share').onclick = () => {
+        if (window.Vz2Share?.available) return window.Vz2Share.present(player.shareOptions(true));
         $('car-copy-status').textContent = '';
         $('car-url').hidden = true;
         links.showModal();

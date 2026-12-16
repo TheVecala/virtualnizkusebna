@@ -90,6 +90,27 @@
             }
         }
     });
+    const share = window.Vz2Share;
+    share?.register(['recording','play','time'],{
+        resolve(link, signal) {
+            return share.resolvePlay(link,'recordings',signal,(fields,at) => ({
+                ...fields,target:'time',view:'audio',time_ms:at
+            }),list.sharePayload(link.play_id ? 'play:'+link.play_id : 'recording:'+link.recording_id,link.source));
+        },
+        async apply(link,payload,job) {
+            await list.reload();
+            if (!job.live()) return false;
+            const at = link.time_ms ?? payload.source.start_ms ?? 0;
+            const bounds = window.Vz2PlaySource.bounds(window.Vz2PlaySource.snapshot(payload));
+            if (at < bounds.start || bounds.end !== null && at > bounds.end) throw share.unavailable();
+            player.openAt(payload,at);
+            const row = list.reveal(payload.id,true);
+            if (!row) throw share.unavailable();
+            row.querySelector('button')?.focus();
+            if (payload.alternative) status($('status'),'Otevřen alternativní zdroj se stejnou časovou osou.');
+            return true;
+        }
+    });
     document.addEventListener('vz2:session-revoked', () => {
         window.Vz2Playback.revoke();
         downloads.revoke();

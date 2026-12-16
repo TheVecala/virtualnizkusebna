@@ -186,8 +186,10 @@ function vz2_best_take_audio(?array $recording, int $start = 0, ?int $end = null
         $audio['files'] = $files;
         $audio['mix'] = ['id'=>(int)$recording['id'], 'name'=>$audio['file_name'],
             'metadataUrl'=>'php/ajax/vz2.php?action=mixer&id='.$recording['id']];
-        $audio['mixer_url'] = 'index.php?'.http_build_query(['v'=>2, 'collection_id'=>$recording['collection_id'],
-            'recording_id'=>$recording['id'], 'view'=>'mixer', 'time_ms'=>$start]);
+        require_once __DIR__.'/vz2_share.php';
+        $audio['mixer_url'] = 'index.php?'.http_build_query(['v'=>2, 'share_v'=>1, 'target'=>'mixer',
+            'dataset'=>vz2_share_dataset(), 'recording_id'=>$recording['id'], 'view'=>'mixer',
+            'manifest_sha256'=>vz2_share_manifest($recording['files']), 'time_ms'=>$start]);
     } else {
         $audio['file'] = $files[0];
     }
