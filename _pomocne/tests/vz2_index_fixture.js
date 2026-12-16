@@ -4,11 +4,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
 
-module.exports = function indexFixture(config) {
+module.exports = function indexFixture(config, { theme = '', compat = '', help, share } = {}) {
     const php = read('index.php');
     const html = php.slice(php.indexOf('<!doctype html>'))
+        .replace('<?= site_theme() ?>', theme)
+        .replace("<?php require __DIR__.'/php/inc/browser_compat.php'; ?>", () => compat)
+        .replace('<?=card_help_json_for_page()?>', () => !help ? '' : JSON.stringify(help).replaceAll('<', '\\u003c'))
+        .replace('<?php vz2_share_assets(); ?>', () => share || '')
         .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", () => read('css/themes.css'))
-        .replace(/<\?php require __DIR__\s*\.\s*'\/(php\/inc\/vz2_(?:playlist_view|history_(?:icons|view|dialogs)|(?:segments|overview)_view)\.php)'; \?>/g,
+        .replace(/<\?php require __DIR__\s*\.\s*'\/(php\/inc\/vz2_(?:page_links|playlist_view|history_(?:icons|view|dialogs)|(?:segments|overview)_view)\.php)'; \?>/g,
             (_, file) => read(file))
         .replace(/<\?php if \(empty\(\$\w+Standalone\)\) require __DIR__\.'\/(vz2_(?:segments|overview)_controls\.php)'; \?>/g,
             (_, file) => read('php/inc/' + file))

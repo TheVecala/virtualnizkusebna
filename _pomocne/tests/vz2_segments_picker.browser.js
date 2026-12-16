@@ -412,6 +412,22 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
                 assert(Math.abs(remote.position-await get('segments-audio').evaluate(a=>a.currentTime))<.5);
                 await editor.close();
                 check(true,'T9 standalone playing transfer acknowledged by editor tab');
+                const restored = () => page.evaluate(() => {
+                    dispatchEvent(new PageTransitionEvent('pagehide', {persisted:true}));
+                    dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}));
+                });
+                const before = await get('segments-audio').getAttribute('src');
+                assert(before);
+                const catalog = url => url.pathname.endsWith('/vz2.php') && url.searchParams.get('action') === 'catalog';
+                const verified = page.waitForResponse(r => catalog(new URL(r.url())), {timeout:5000});
+                await restored();
+                assert((await verified).ok());
+                assert.equal(await get('segments-audio').getAttribute('src'), before);
+                await page.route(catalog, route => route.fulfill({status:403}), {times:1});
+                await restored();
+                await page.waitForFunction(() => !document.querySelector('#segments-audio').hasAttribute('src'));
+                assert(await get('segments-audio').evaluate(a => a.paused));
+                check(true,'T9 standalone persisted return revalidates the loaded version without autoplay and disconnects on 403');
             }
             await get('segments-clear').click();
             await presets.waitFor();

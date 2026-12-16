@@ -112,31 +112,51 @@ const assert = require('node:assert/strict');
             queue.seek(4);
             await wait(() => queue.index === 1 && queue.state().playing);
             check(queueTicket === P.current() && acquisitions === 2, 'one continuation on same ticket');
-            await queue.select(0, true);
-            await wait(() => queue.state().playing);
-            const interruptedTicket = P.current();
-            resolver = gate();
-            queue.seek(4);
-            await wait(() => queue.index === 1);
-            await P.play(b);
-            resolver.open();
-            await wait(() => queue.phase === 'ready');
-            check(queue.audio.paused && !queue.wantsPlay && !b.paused, 'interrupted auto-next ' + JSON.stringify({
-                index:queue.index, phase:queue.phase, wantsPlay:queue.wantsPlay, queuePaused:queue.audio.paused,
-                otherPaused:b.paused, otherEnded:b.ended, otherTime:b.currentTime, ticket:P.current()?.sequence,
-                interruptedTicket:interruptedTicket?.sequence, acquisitions
-            }));
+            // Exercise the original reused element and an independent competitor.
+            const fresh = document.createElement('audio');
+            document.body.append(fresh);
+            fresh.src = url;
+            for (const rival of [b, fresh]) {
+                const initial = acquisitions;
+                await queue.select(0, true);
+                await wait(() => queue.state().playing);
+                const interruptedTicket = P.current();
+                const events = [];
+                for (const type of ['play','playing','pause','ended','error']) {
+                    rival.addEventListener(type, () => events.push([type, rival.currentTime, P.current()?.sequence]));
+                }
+                resolver = gate();
+                queue.seek(4);
+                await wait(() => queue.index === 1 && queue.phase === 'loading');
+                check(await P.play(rival) === 'started', 'takeover starts');
+                const takeover = P.current(), startsBeforeResolve = starts;
+                check(interruptedTicket.signal.aborted && takeover !== interruptedTicket && !queue.wantsPlay,
+                    'takeover cancels auto-next before resolver returns');
+                resolver.open();
+                await wait(() => queue.phase === 'ready');
+                check(queue.audio.paused && !queue.wantsPlay && !rival.paused && P.current() === takeover &&
+                    starts === startsBeforeResolve, 'interrupted auto-next ' + JSON.stringify({
+                    reused:rival === b, index:queue.index, phase:queue.phase, wantsPlay:queue.wantsPlay, queuePaused:queue.audio.paused,
+                    otherPaused:rival.paused, otherEnded:rival.ended, otherTime:rival.currentTime, ticket:P.current()?.sequence,
+                    interruptedTicket:interruptedTicket?.sequence, acquisitions, events
+                }));
+                read = gate();
+                const loading = queue.select(0, true);
+                await wait(() => acquisitions === initial + 3);
+                queue.pause();
+                read.open();
+                await loading;
+                await wait(() => queue.phase === 'ready');
+                check(!queue.wantsPlay && queue.audio.paused && rival.paused && b.paused, 'pause during source read');
+            }
+            P.release(fresh);
+            fresh.removeAttribute('src');
+            fresh.load();
+            fresh.remove();
             read = gate();
-            const loading = queue.select(0, true);
-            await wait(() => acquisitions === 5);
-            queue.pause();
-            read.open();
-            await loading;
-            await wait(() => queue.phase === 'ready');
-            check(!queue.wantsPlay && queue.audio.paused && b.paused, 'pause during source read');
-            read = gate();
+            const prior = acquisitions;
             const abandoned = queue.select(1, true);
-            await wait(() => acquisitions === 6);
+            await wait(() => acquisitions === prior + 1);
             queue.destroy();
             read.open();
             await abandoned;
@@ -172,12 +192,34 @@ const assert = require('node:assert/strict');
             firstUrl.release();
             check(firstUrl.url !== secondUrl.url && (await fetch(secondUrl.url)).ok, 'independent local URLs');
             secondUrl.release();
+            // The previous loop left element a less than 200 ms from EOF. Give the
+            // competing player the whole file and control when IDB can return.
+            a.currentTime = 0;
+            await wait(() => !a.seeking);
+            const get = idbKeyval.get, deliver = gate();
+            let readComplete = false;
+            idbKeyval.get = async (...args) => {
+                const result = await get(...args);
+                readComplete = true;
+                await deliver.promise;
+                return result;
+            };
             const inline = Vz2Audio.mountFile(file, { inlineControls:true });
             document.body.append(inline.root);
-            const pendingRead = inline.play();
-            await P.play(a);
-            await pendingRead;
-            check(!a.paused && inline.audio.paused, 'IDB read cannot steal playback');
+            try {
+                const pendingRead = inline.play(), reading = P.current();
+                await wait(() => readComplete);
+                check(reading.current() && inline.audio.paused, 'IDB result still pending');
+                check(await P.play(a) === 'started', 'other space starts during IDB read');
+                const winner = P.current(), before = starts;
+                check(reading.signal.aborted && !a.paused, 'IDB intent cancelled synchronously');
+                deliver.open();
+                await pendingRead;
+                check(P.current() === winner && !a.paused && inline.audio.paused && starts === before,
+                    'IDB read cannot steal playback ' + JSON.stringify({
+                        ticket:P.current()?.sequence, winner:winner.sequence, ended:a.ended, time:a.currentTime, inline:inline.audio.paused
+                    }));
+            } finally { deliver.open(); idbKeyval.get = get; }
             await inline.play();
             check(a.paused && !inline.audio.paused, 'explicit local Play wins');
             inline.destroy();

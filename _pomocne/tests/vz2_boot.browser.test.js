@@ -5,17 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
-const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const theme = process.env.VZ2_TEST_THEME === 'light' ? 'light' : 'dark';
-const config = { csrf: 'test', write: false, admin: false, canCreate: false, canUpload: false, canReorder: false, cachePrefix: 'boot-test:' };
-const html = php.slice(php.indexOf('<!doctype html>'))
-    .replace("<?php require __DIR__.'/php/inc/browser_compat.php'; ?>", require('./browser_compat_fixture').head)
-    .replace(/<\?php require __DIR__ \. '\/php\/inc\/(vz2_(?:segments_view|overview_view|page_links)\.php)'; \?>/g,
-        (_, name) => fs.readFileSync(path.join(root, 'php/inc', name), 'utf8'))
-    .replace('<?= site_theme() ?>', theme)
-    .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
-    .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config))
-    .replace(/<\?[\s\S]*?\?>/g, '');
+const config = { userId: 17, csrf: 'test', write: false, admin: false, canCreate: false, canUpload: false, canReorder: false, cachePrefix: 'boot-test:' };
+const html = require('./vz2_index_fixture')(config, { theme, compat: require('./browser_compat_fixture').head });
 const catalog = { ok: true, collections: [{ id: 1, title: 'Zkušební skladba', kind: 'song', lifecycle: 'active', author: 'Tester' }], recordings: [], attachments: [], operations: [], orders: [{ kind: 'song', revision: 1 }] };
 const deferredStyles = new Set([...html.matchAll(/<link[^>]*data-vz2-style[^>]*href="([^"?]+)/g)].map(match => '/' + match[1]));
 function gate() { let release; const promise = new Promise(resolve => { release = resolve; }); return { promise, release }; }
@@ -35,7 +27,7 @@ function gate() { let release; const promise = new Promise(resolve => { release 
         if (!options.holdSound) sound.release();
         if (!options.holdIcons) icons.release();
         let catalogFailure = !!options.catalogFailure, documents = 0, audioRequests = 0;
-        page.on('pageerror', e => errors.push(e.message));
+        page.on('pageerror', e => errors.push(e.stack));
         await context.route('https://cdn.jsdelivr.net/**', async route => {
             await icons.promise;
             if (options.holdIcons) return route.fulfill({ contentType: 'text/css', body: '.boot-test-icon { color: red; }' });
@@ -56,6 +48,10 @@ function gate() { let release; const promise = new Promise(resolve => { release 
                 await scripts.promise;
                 if (options.scriptFailure && url.pathname === '/js/vz2-layout.js') return route.abort();
                 return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(root, url.pathname), 'utf8') });
+            }
+            if (url.pathname === '/php/ajax/vz2_plays.php') {
+                const data = options.catalog || catalog;
+                return route.fulfill({ json: require('./vz2_index_plays_fixture')(url, { recording_links: [], ...data }, config) });
             }
             if (url.pathname === '/php/ajax/vz2.php') {
                 await data.promise;

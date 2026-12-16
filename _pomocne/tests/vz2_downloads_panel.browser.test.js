@@ -11,10 +11,18 @@ const root = path.resolve(__dirname, '../..');
         const read = file => fs.readFileSync(path.join(root, file), 'utf8');
         await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><style>${read('css/themes.css')}\n${read('css/vz2.css')}\n${read('css/vz2-workspaces.css')}\n${read('css/vz2-select.css')}</style><section id="offline-files"><div class="offline-files-list"></div><div class="offline-footer"><button id="offline-clear">Odebrat vše</button></div></section><script>
             window.VZ2 = {cachePrefix:'panel:'};
-            window.idbKeyval = {createStore:()=>({}),get:async()=>new Blob(['test'])};
+            window.idbKeyval = {createStore:()=>({}),keys:async()=>['panel:audio:1:test','panel:audio:1:old','panel:audio:2:test','panel:audio:3:test'],
+                get:async id=>new File(['test'],id==='panel:audio:1:test'?'soubor-01.wav':'neplatny.wav')};
             </script><script>${read('js/vz2-downloads.js')}</script><script>
-            window.Vz2Downloads = { ...window.Vz2Downloads, inventory: async () => [{ key:'1', name:'soubor-01.wav', size:1000 }], plan: async () => ({ total:0, stored:0, missing:[], missingBytes:0, unknown:0 }), snapshot: () => [], subscribe: () => {}, key: f => String(f.id) };
-            window.fixture = { collections: [{id:1,title:'Skladba'}], recordings: [{id:1,collection_id:1,lifecycle:'active',title:'Jiný popisek',files:[{id:1,url:'file',sha256:'test',byte_size:4,original_name:'soubor-01.wav'}]}] };
+            window.watchCount = 0;
+            const mark = Vz2Downloads.markLocal;
+            Vz2Downloads.markLocal = (...args) => {
+                const release = mark(...args);
+                watchCount++;
+                return () => { watchCount--; release(); };
+            };
+            window.fixture = { collections: [{id:1,title:'Skladba'}], recordings: [{id:1,collection_id:1,lifecycle:'active',title:'Jiný popisek',files:[{id:1,url:'file',sha256:'test',byte_size:4,original_name:'soubor-01.wav'},{id:2,url:null,sha256:'test'}]},
+                {id:3,lifecycle:'active',collection_id:2,files:[{id:3,url:'other',sha256:'test',byte_size:7}]}] };
             </script><script>${read('js/vz2-select.js')}</script><script>${read('js/vz2-downloads-panel.js')}</script><script>document.addEventListener('DOMContentLoaded', () => window.Vz2DownloadsPanel.mount(document.querySelector('.offline-files-list'), () => window.fixture).open());</script>`);
         const sections = page.locator('.download-section');
         await sections.first().getByText('soubor-01.wav', { exact: false }).waitFor();
@@ -22,7 +30,8 @@ const root = path.resolve(__dirname, '../..');
         assert.equal(await sections.first().locator('#offline-clear').count(), 1);
         assert.equal(await sections.first().getByText('Jiný popisek', { exact: false }).count(), 0);
         assert(!(await sections.first().innerText()).includes('odhad volného'));
-        const label = sections.nth(1).locator('.download-choices label');
+        assert.equal(await sections.first().locator('.download-task').count(), 1, 'Exclude obsolete, denied and truncated copies');
+        const label = sections.nth(1).locator('.download-choices label').first();
         assert((await label.innerText()).includes('soubor-01.wav')); assert(!(await label.innerText()).includes('Jiný popisek'));
         await label.getByRole('img', {name:'V zařízení'}).waitFor();
         const geometry = await label.evaluate(el => { const label = el.getBoundingClientRect(), box = el.querySelector('input').getBoundingClientRect(); return { left: box.left - label.left, width: box.width }; });
@@ -30,6 +39,22 @@ const root = path.resolve(__dirname, '../..');
         await label.locator('input').check(); assert(await label.locator('input').isChecked());
         await sections.nth(1).locator('.vz2-select-button').click(); await page.getByRole('option', { name:'Skladba', exact:true }).click();
         assert.equal(await sections.nth(1).locator('select').inputValue(), '1');
+        assert.equal(await page.evaluate(() => watchCount), 1, 'Release subscriptions when replacing the choices');
+        await page.evaluate(() => {
+            window.exportsMade = 0;
+            window.alert = message => { window.rejection = message; };
+            URL.createObjectURL = () => { ++exportsMade; return 'blob:invalid'; };
+            const read = idbKeyval.get;
+            idbKeyval.get = async id => {
+                const file = await read(id);
+                fixture.recordings = [];
+                idbKeyval.get = read;
+                return file;
+            };
+        });
+        await sections.first().getByRole('button', {name:'Uložit soubor do počítače'}).click();
+        await page.waitForFunction(() => window.rejection || window.exportsMade);
+        assert.equal(await page.evaluate(() => exportsMade), 0, 'Re-check permission after IDB resolves');
         assert.deepEqual(await page.evaluate(async () => {
             const id = 'panel:audio:1:test';
             const original = await Vz2Downloads.storedBlob(id);

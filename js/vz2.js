@@ -411,6 +411,7 @@
         }) };
         if (verifySources(latest, false)) {
             data = latest;
+            downloadsPanel?.refresh();
             render();
             if (!mixerPanel.hidden) populateMixes();
         }
@@ -455,8 +456,9 @@
             || latest.collections.find(c => c.kind === (qs.get('kind') === 'rehearsal' ? 'rehearsal' : 'song') && c.lifecycle === 'active');
         if (routeCollection?.kind === 'song' && !await window.Vz2SongMap.canLeave(routeCollection.id) || serial !== catalogSerial) return;
         if (data) rememberSurface();
-        verifySources(latest);
+        const changed = verifySources(latest);
         data = latest;
+        if (changed) downloadsPanel?.refresh();
         if (!mixerPanel.hidden) populateMixes();
         await applyRoute(initial && !sharedEntry);
         if (initial && sharedEntry) share.applyLocation();
@@ -1359,6 +1361,7 @@
             if (probe !== connectionProbe || generation !== catalogSerial || locked) return;
             if (verifySources(latest)) {
                 data = latest;
+                downloadsPanel?.refresh();
                 render();
                 if (!mixerPanel.hidden) populateMixes();
             }

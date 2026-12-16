@@ -245,10 +245,10 @@
       "paragraph_1_runs_2_strong": "Správa souborů v zařízení",
       "paragraph_1_runs_3": ". V části ",
       "paragraph_1_runs_4_strong": "Soubory v zařízení",
-      "paragraph_1_runs_5": " uvidíš stažené kopie a kolik místa zabírají.",
+      "paragraph_1_runs_5": " uvidíš kopie dostupné podle aktuálního katalogu a kolik místa zabírají.",
       "example_1_controls_1_label": "Odebrat místní kopii",
       "example_1_controls_2_label": "Odebrat vše",
-      "paragraph_2_runs_1": "Místo uvolníš odebráním vybraných kopií nebo všech najednou. Uložené kopie patří tomuto zařízení a prohlížeči. Na jiném zařízení je stáhni znovu. Místní kopie zůstanou v prohlížeči i po odstranění audia ze serveru.",
+      "paragraph_2_runs_1": "Místo uvolníš odebráním vybraných kopií nebo všech najednou. Uložené kopie patří tomuto zařízení a prohlížeči. Na jiném zařízení je stáhni znovu. Po odstranění audia ze serveru zůstane kopie v prohlížeči, ale už ji tu nelze uložit do počítače. Volba Odebrat vše smaže i nezobrazené kopie tohoto prostředí.",
       "link_3": "Server a zařízení"
     },
     "recordings_player": {

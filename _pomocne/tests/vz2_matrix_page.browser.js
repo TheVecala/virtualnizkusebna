@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const { setTimeout: delay } = require('node:timers/promises');
 
 module.exports = async ({ base, clients, request, check, compact, song, rehearsal, old, archived, songs, rehearsals,
     ids, sourcePath, clip, original, multi, timedStart }) => {
@@ -259,10 +258,26 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         const slowGrid = Math.round(performance.now() - slowStart);
         const beforeSlow = projectionRequests().length;
         const cellStart = performance.now();
-        const pendingProjection = page.waitForRequest(r => isProjection(new URL(r.url())));
-        await count().press('Enter');
-        await pendingProjection;
-        await closeCell(); // The first cell owns and cancels its pending request.
+        // A completed projection is intentionally cached. Hold the request until
+        // close even when the browser takes longer to click than the network RTT.
+        async function closeDuring(match, open) {
+            let release;
+            const gate = new Promise(resolve => { release = resolve; });
+            await page.route(match, async route => {
+                await gate;
+                await route.continue().catch(() => {}); // The cell may already have aborted.
+            }, { times:1 });
+            const pending = page.waitForRequest(r => match(new URL(r.url())));
+            try {
+                await open();
+                const request = await pending;
+                const cancelled = page.waitForEvent('requestfailed', r => r === request);
+                await closeCell();
+                release();
+                await cancelled;
+            } finally { release(); }
+        }
+        await closeDuring(isProjection, () => count().press('Enter'));
         const firstProjection = page.waitForResponse(r => isProjection(new URL(r.url())));
         await count(song, old).press('Enter');
         await button(ids.old).waitFor();
@@ -271,11 +286,7 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         assert.equal(projectionRequests().length, beforeSlow + 2);
         assert.equal(await row(ids.linked).count(), 0);
         const oldDetail = url => url.searchParams.get('id') === ids.old && url.pathname.endsWith('/vz2_plays.php');
-        await page.route(oldDetail, async route => { await delay(400); await route.continue().catch(() => {}); }, { times:1 });
-        const pendingDetail = page.waitForRequest(r => oldDetail(new URL(r.url())));
-        await row(ids.old).getByRole('button', { name:'Podrobnosti nahrávky' }).click();
-        await pendingDetail;
-        await closeCell();
+        await closeDuring(oldDetail, () => row(ids.old).getByRole('button', { name:'Podrobnosti nahrávky' }).click());
         await count().press('Enter');
         await button(ids.linked).waitFor();
         assert.equal(await row(ids.old).count(), 0);

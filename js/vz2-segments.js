@@ -4,7 +4,7 @@
     const make = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     let catalog = null, selectedIds = new Set(), selection = null, loadedAudio = null, loadSerial = 0, playSerial = 0, animation = null;
     let audioSource = null, expectedSource, unwatchPlay, loadedVersion;
-    let pendingFile;
+    let pendingFile, accessProbe;
     let openSerial = 0, openRequest, playRequest, sourcePicker;
     const Source = window.Vz2SegmentsSource, sourceHost = Source && $('segments-plays');
     const opened = new Map(), sourceActions = new Map(), waveVersions = new Map();
@@ -162,6 +162,7 @@
         cancelAnimationFrame(animation); animation = null;
     }
     function releaseAudio() {
+        accessProbe?.abort();
         loadedAudio = loadedVersion = null;
         audio.removeAttribute('src');
         audio.load();
@@ -641,14 +642,23 @@
             await Source.checkPhysical(file, selection.recording_id, request.signal);
         }
     }
-    window.addEventListener('online', async () => {
+    async function verifyLoadedAudio() {
+        accessProbe?.abort();
         const file = selectedFile();
-        if (locked || !hasAudio(file) || !file || playRequest && !playRequest.signal.aborted && !audio.readyState) return;
+        if (locked || !Source || !file || !hasAudio(file) || playRequest && !playRequest.signal.aborted && !audio.readyState) return;
+        const probe = accessProbe = new AbortController();
         try {
-            await Source?.checkPhysical(file, selection.recording_id, new AbortController().signal);
+            await Source.checkPhysical(file, selection.recording_id, probe.signal);
         } catch (e) {
-            if (!locked && version(file) === version(selectedFile())) status(e.message,true);
+            if (!probe.signal.aborted && hasAudio(file)) status(e.message,true);
+        } finally {
+            if (accessProbe === probe) accessProbe = null;
         }
+    }
+    window.addEventListener('online', verifyLoadedAudio);
+    // The index already checks the catalogue for all mounted players on pageshow.
+    if (!workspace) window.addEventListener('pageshow', event => {
+        if (event.persisted) void verifyLoadedAudio();
     });
     function cursor() {
         return hasAudio(selectedFile()) && audio.readyState && !audio.error ? Math.round(audio.currentTime * 1000)
@@ -953,6 +963,7 @@
         } catch (e) { status(e.message, true); }
     };
     window.addEventListener('pagehide', event => {
+        accessProbe?.abort();
         supersedeOpen();
         stop();
         if (!event.persisted) {

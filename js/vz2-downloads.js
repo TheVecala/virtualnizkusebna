@@ -64,6 +64,9 @@
         return { blob, local: saved, storageError };
     }
     function snapshot() { return [...tasks.values()].map(t => ({ key: t.key, file: t.file, state: t.state, progress: t.progress, error: t.error })); }
+    function releaseTask(task) {
+        task.blob = null; task.promise = null; task.resolve = null; task.reject = null;
+    }
     async function pump() {
         if (running) return;
         running = true;
@@ -93,7 +96,7 @@
                     task.state = task.cancelled ? 'cancelled' : 'failed';
                     task.error = e.name === 'QuotaExceededError' ? 'V zařízení není dost místa. Odeberte nepotřebné místní kopie.' : e.message;
                     task.reject(e);
-                } finally { task.blob = null; task.promise = null; task.resolve = null; task.reject = null; notify(); }
+                } finally { releaseTask(task); notify(); }
             }
         } finally { running = false; if ([...tasks.values()].some(t => t.state === 'queued')) void pump(); }
     }
@@ -103,15 +106,21 @@
         const id = key(file), old = tasks.get(id);
         if (old && ['queued', 'checking', 'downloading', 'saving'].includes(old.state)) return old.promise;
         const task = { key: id, file: { ...file }, state: 'queued', progress: 0, controller: new AbortController(), blob: options.blob, cancelled: false };
-        task.promise = new Promise((resolve, reject) => { task.resolve = resolve; task.reject = reject; });
+        const promise = task.promise = new Promise((resolve, reject) => { task.resolve = resolve; task.reject = reject; });
         task.promise.catch(() => {}); // UI callers may only observe the queue.
-        tasks.set(id, task); notify(); void pump(); return task.promise;
+        tasks.set(id, task); notify(); void pump(); return promise;
     }
     async function cancel(id) {
         const task = tasks.get(id);
         if (!task || !['queued', 'checking', 'downloading', 'saving'].includes(task.state)) return;
         task.cancelled = true; task.controller.abort();
-        if (task.state === 'queued') { task.state = 'cancelled'; task.reject(new DOMException('Stažení zrušeno.', 'AbortError')); notify(); }
+        if (task.state === 'queued') {
+            task.state = 'cancelled';
+            task.reject(new DOMException('Stažení zrušeno.', 'AbortError'));
+            releaseTask(task);
+            notify();
+            return;
+        }
         await task.promise.catch(() => {});
     }
     async function removeKey(id) {
@@ -124,13 +133,14 @@
         const blob = await root.idbKeyval.get(id, db);
         return permitted() && blob instanceof Blob ? blob : null;
     }
-    async function inventory() {
+    async function inventory(files) {
         if (denied) return [];
         const rows = [];
         for (const id of await root.idbKeyval.keys(db)) {
             if (denied) return [];
+            if (files && !files.has(id)) continue;
             const blob = await storedBlob(id);
-            if (blob instanceof Blob) rows.push({ key: id, name: blob.name || 'Audio ' + id.slice((prefix() + 'audio:').length).split(':')[0], size: blob.size });
+            if (blob && (!files || valid(blob, files.get(id)))) rows.push({ key: id, name: blob.name || 'Audio ' + id.slice((prefix() + 'audio:').length).split(':')[0], size: blob.size });
         }
         return denied ? [] : rows.filter(row => !blocked.has(row.key));
     }
@@ -212,13 +222,13 @@
             tasks.clear(); cacheChanged(); notify();
         },
         async plan(recordings) {
-            const files = new Map(), saved = new Map((await inventory()).map(r => [r.key, r]));
+            const files = new Map();
             for (const r of recordings) for (const f of r.files || []) if (f.url && f.sha256) files.set(key(f), { ...f, recording_title: r.title });
+            const saved = new Map((await inventory(files)).map(r => [r.key, r]));
             let stored = 0, missingBytes = 0, unknown = 0;
             const missing = [];
             for (const [id, f] of files) {
-                const row = saved.get(id);
-                if (row && (f.byte_size == null || row.size === Number(f.byte_size))) stored++;
+                if (saved.has(id)) stored++;
                 else { missing.push(f); if (f.byte_size == null) unknown++; else missingBytes += Number(f.byte_size); }
             }
             return { total: files.size, stored, missing, missingBytes, unknown };

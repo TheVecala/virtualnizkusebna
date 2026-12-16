@@ -6,21 +6,15 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
-const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
 const { execFileSync } = require('node:child_process');
 const help = JSON.parse(execFileSync(process.env.PHP_BIN || 'php', [
     '-r', 'require "php/inc/card_help.php"; echo card_help_json_for_page();',
 ], { cwd: root, encoding: 'utf8' }));
-const config = { csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
-const html = php.slice(php.indexOf('<!doctype html>'))
-    .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
-    .replace(/<\?php require __DIR__ \. '\/(php\/inc\/vz2_(?:(?:overview|segments)_view|page_links)\.php)'; \?>/g,
-        (_, file) => fs.readFileSync(path.join(root, file), 'utf8'))
-    .replace(/<\?php if \(empty\(\$(segments|overview)Standalone\)\) require __DIR__\.'\/vz2_\1_controls\.php'; \?>/g,
-        (_, name) => fs.readFileSync(path.join(root, 'php/inc', 'vz2_' + name + '_controls.php'), 'utf8'))
-    .replace(/<\?php if \(!empty\(\$overviewStandalone\)\): \?>[\s\S]*?<\?php endif; \?>/g, '')
-    .replace('<?=card_help_json_for_page()?>', JSON.stringify(help).replaceAll('<', '\\u003c'))
-    .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
+const config = { userId: 17, csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
+const share = execFileSync(process.env.PHP_BIN || 'php', [
+    '-r', 'define("VZ2_DATASET_KEY", "workspaces-test"); require "php/inc/vz2_share.php"; vz2_share_assets();',
+], { cwd: root, encoding: 'utf8' });
+const html = require('./vz2_index_fixture')(config, { help, share });
 const wav = Buffer.alloc(44 + 8000 * 180 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
 wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
@@ -37,14 +31,20 @@ const recordings = [
 const links = [{ id: 3, song_collection_id: 1, rehearsal_collection_id: 3, source_recording_id: 11, clip_recording_id: null, start_ms: 15000, start_body: 'Další pokus', end_ms: 20000 },
     { id: 1, song_collection_id: 1, rehearsal_collection_id: 3, source_recording_id: 11, clip_recording_id: null, start_ms: 5000, start_body: 'Začátek skladby', end_ms: 10000 },
     { id: 2, song_collection_id: 1, rehearsal_collection_id: 3, source_recording_id: null, clip_recording_id: 13, start_ms: null, end_ms: null }];
-const catalog = { ok: true, collections, recordings, recording_links: links, attachments: [], operations: [], orders: [{ kind: "song", revision: 1 }, { kind: "rehearsal", revision: 1 }] };
-const matrix = { ok: true, songs: collections.slice(0, 2), rehearsals: collections.slice(2), can_edit: true, plays: [
+const catalog = { ok: true, userId: config.userId, collections, recordings, recording_links: links, attachments: [], operations: [], orders: [{ kind: "song", revision: 1 }, { kind: "rehearsal", revision: 1 }] };
+const matrix = { ok: true, userId: config.userId, songs: collections.slice(0, 2), rehearsals: collections.slice(2), can_edit: true, plays: [
     { id: 3, song_collection_id: 1, rehearsal_collection_id: 3, song_title: 'Nová skladba', rehearsal_title: 'Zkouška 8. října', source_recording_id: 11, source: recordings[0], start_ms: 15000, end_ms: 20000, start_body: 'Další pokus', notes: [] },
     { id: 1, song_collection_id: 1, rehearsal_collection_id: 3, song_title: 'Nová skladba', rehearsal_title: 'Zkouška 8. října', source_recording_id: 11, source: recordings[0], start_ms: 5000, end_ms: 10000, start_body: 'Začátek skladby', notes: [{ time_ms: 6000, body: 'Poznámka' }], can_edit: true },
     { id: 2, song_collection_id: 1, rehearsal_collection_id: 3, clip_recording_id: 13, clip: recordings[2] },
     { id: 4, song_collection_id: 2, rehearsal_collection_id: 3, song_title: 'Poslední vlak', rehearsal_title: 'Zkouška 8. října', source_recording_id: 11, source: recordings[0], clip: recordings[2], clip_recording_id: 13, start_ms: 20000, end_ms: 30000, start_body: 'Připojený výstřižek', notes: [] },
-    { id: 5, song_collection_id: 1, rehearsal_collection_id: 4, song_title: 'Nová skladba', rehearsal_title: 'Zkouška 1. října', source_recording_id: 44, source: { ...recordings[0], id: 44, audio_state: 'deleted', files: [{ ...file(44), url: null }] }, start_ms: 40000, end_ms: 50000, start_body: 'Smazaná nahrávka', notes: [] }
+    { id: 5, song_collection_id: 1, rehearsal_collection_id: 4, song_title: 'Nová skladba', rehearsal_title: 'Zkouška 1. října', source_recording_id: 44, source: { ...recordings[0], id: 44, collection_id: 4, audio_state: 'deleted', files: [{ ...file(44), state: 'deleted', url: null }] }, start_ms: 40000, end_ms: 50000, start_body: 'Smazaná nahrávka', notes: [] }
 ], unassigned_intervals: [], unassigned_clips: [] };
+for (const play of matrix.plays) {
+    play.source_recording_id ??= null;
+    play.clip_recording_id ??= null;
+    play.start_ms ??= null;
+    play.end_ms ??= null;
+}
 const timestampRows = [
     { id: 101, time_ms: 1000, kind: 'song_start', body: 'Začátek výstřižku' },
     { id: 102, time_ms: 2000, kind: 'song_end', paired_timestamp_id: 101, body: 'Konec výstřižku' }
@@ -90,6 +90,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             }
             return route.fulfill({ contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes' }, body: wav });
         }
+        if (url.pathname === '/php/ajax/vz2_plays.php') {
+            const data = url.searchParams.get('context') === 'matrix'
+                ? { ...catalog, recordings: [...recordings, matrix.plays[4].source], recording_links: matrix.plays }
+                : catalog;
+            return route.fulfill({ json: require('./vz2_index_plays_fixture')(url, { recording_links: [], ...data }, config) });
+        }
         if (url.pathname === '/php/ajax/vz2.php') {
             if (route.request().method() === 'POST') {
                 const input = route.request().postDataJSON();
@@ -122,12 +128,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             }
             if (url.searchParams.get('action') !== 'mixer') return json(catalog);
             if (!url.searchParams.has('id')) {
-                mixerRequested?.release(); if (holdMixer) await holdMixer.promise;
                 return json({ ok: true, multitracks: [{ id: 12, name: 'Společný mix' }] });
             }
+            mixerRequested?.release(); if (holdMixer) await holdMixer.promise;
             return json({ ok: true, multitrack: { version: 1, id: 12, name: 'Společný mix', created: '2026-10-08', tracks: [
-                { file: 'sample.wav', originalName: 'zkouška.wav', fileId: 2, sha256: hash, name: 'Kapela', order: 1, url: '/sample.wav' },
-                { file: 'basa.wav', originalName: 'basa.wav', fileId: 5, sha256: hash, name: 'Basa', order: 2, url: '/sample.wav' }
+                { file: 'sample.wav', originalName: 'zkouška.wav', fileId: 2, sha256: hash, byteSize: wav.length, name: 'Kapela', order: 1, url: '/sample.wav' },
+                { file: 'basa.wav', originalName: 'basa.wav', fileId: 5, sha256: hash, byteSize: wav.length, name: 'Basa', order: 2, url: '/sample.wav' }
             ] } });
         }
         if (url.pathname === '/php/ajax/vz2_content.php') {
@@ -169,7 +175,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         return route.fulfill({ status: 204, body: '' });
     });
     const nav = name => page.locator(`[data-workspace-target="${name}"]:visible`);
-    const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Matice', 'Úseky', 'Přehled'];
+    const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Playlisty', 'Matice', 'Úseky', 'Přehled'];
     async function switchTo(name) {
         if (await page.locator(`.shell-menu:not([open]) [data-workspace-target="${name}"]`).count()) {
             await page.locator('.shell-menu > summary').click();
@@ -181,8 +187,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const navigation = page.locator('#sidebar-slot #workspace-navigation');
         assert.deepEqual(await navigation.locator('[data-workspace-target]').allTextContents(), sidebarWorkspaceLabels);
         const views = navigation.getByRole('group', { name: 'Pohledy', exact: true });
-        assert.deepEqual(await views.getByRole('button').allTextContents(), sidebarWorkspaceLabels.slice(2));
-        assert.equal(await navigation.locator('button > .workspace-nav-icon[aria-hidden=true]:visible').count(), 5);
+        assert.deepEqual(await views.getByRole('button').allTextContents(), sidebarWorkspaceLabels.slice(3));
+        assert.equal(await navigation.locator('button > .workspace-nav-icon[aria-hidden=true]:visible').count(), 6);
         assert(await views.evaluate(group => {
             const [first, ...rest] = group.querySelectorAll('button');
             return getComputedStyle(group).borderTopWidth === '1px' && getComputedStyle(first).borderRadius === '0px'
@@ -195,10 +201,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 const box = button.getBoundingClientRect();
                 return box.width > 0 && box.right <= bounds.right + 1 && button.scrollWidth <= button.clientWidth + 1;
             });
-        }), 'All five buttons and labels fit the sidebar navigation');
+        }), 'All six buttons and labels fit the sidebar navigation');
         const rows = await navigation.locator('[data-workspace-target]').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
-        assert.deepEqual(rows, [rows[0], rows[0], rows[2], rows[2], rows[2]]);
-        assert(rows[2] > rows[0]);
+        assert.deepEqual(rows, [rows[0], rows[0], rows[0], rows[3], rows[3], rows[3]]);
+        assert(rows[3] > rows[0]);
         assert.equal(await navigation.locator('#segments-reload').count(), 0);
     }
     async function verifyMobileNavigation(active) {
@@ -215,7 +221,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     && card.left >= box.left && card.right <= box.right + 1 && button.scrollWidth <= button.clientWidth + 1
                     && icon.height > 0 && getComputedStyle(button).flexDirection === 'column';
             });
-        }), 'The five cards with icons fit in one row above the content');
+        }), 'The six cards with icons fit in one row above the content');
     }
     async function verifyPanelControls(panel) {
         const controls = panel.locator(':scope > .panel-header > .panel-view-controls');
@@ -1699,64 +1705,59 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.setViewportSize({ width: 390, height: 844 });
         await switchTo('history');
         await page.locator('td[data-song-id="1"][data-rehearsal-id="3"] .history-count').click();
-        assert.equal(await page.locator('#history-list .history-source-group').count(), 1, 'excerpts from one recording share one group');
-        assert.equal(await page.locator('#history-list .history-source-group .history-source-title').textContent(), 'Zdroj: zkouška.wav');
-        assert.deepEqual(await page.locator('#history-list .history-source-clips .history-list-text strong').allTextContents(), ['Začátek skladby', 'Další pokus'], 'excerpts are ordered by start time and use start timestamp titles');
-        assert.equal(await page.locator('#history-list .history-source-clips').getByText('zkouška.wav').count(), 0, 'source filename is shown once in the group heading');
-        assert.equal(await page.locator('#history-list .history-list-row').count(), 3, 'standalone clip remains its own row');
-        assert.deepEqual(await page.locator('#history-list .history-list-row .history-origin-badge').allTextContents(), ['Úsek bez výstřižku', 'Úsek bez výstřižku', 'Samostatný soubor']);
-        assert(await page.locator('#history-list').evaluate(list => list.scrollWidth <= list.clientWidth + 1), 'origin badges fit in the list on mobile');
+        const cell = page.locator('#history-list');
+        const attempt = id => cell.locator('[data-item="play:' + id + '"]');
+        const cellAudio = cell.locator('audio');
+        const closeCell = async () => {
+            await cell.locator('[data-history-close]').click();
+            await cell.waitFor({ state:'hidden' });
+            assert.equal(await cellAudio.count(), 0);
+        };
+        await attempt(1).waitFor();
+        assert.equal(await cell.locator('[data-item]').count(), 3);
+        for (const id of [1,3]) {
+            assert.match(await attempt(id).textContent(), /Úsek bez výstřižku.*zkouška.wav/);
+            assert.match(await attempt(id).textContent(), id === 1 ? /Začátek skladby/ : /Další pokus/);
+        }
+        assert.match(await attempt(2).textContent(), /Samostatný soubor/);
+        assert(await cell.evaluate(list => list.scrollWidth <= list.clientWidth + 1));
         await shot('matrix-list-390');
-        await page.locator('#history-list .history-list-row').first().click();
+        await attempt(1).locator('.vz2-plays-main').click();
+        assert.equal(await cellAudio.count(), 0, 'Expanding details does not create another player');
+        await attempt(1).locator('.vz2-local-play').click();
+        await page.waitForFunction(() => document.querySelector('#history-audio audio')?.paused === false);
+        assert(await cellAudio.evaluate(a => a.currentTime >= 5 && a.currentTime < 10));
+        assert.equal(await attempt(1).locator('input[type=range]').getAttribute('max'), '5000');
+        await page.setViewportSize({ width: 320, height: 844 });
+        assert(await cell.locator('.vz2-local-controls').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        await shot('matrix-player-320');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await attempt(1).locator('[aria-label="Akce nahrávky"]').click();
+        await page.getByText('Upravit vazbu', { exact:true }).click();
         assert.equal(await page.locator('#history-detail .history-detail-context').textContent(), 'zkouška: Zkouška 8. října × skladba: Nová skladba');
         assert.equal(await page.locator('#history-detail-title').textContent(), 'Začátek skladby');
-        assert.equal(await page.locator('#history-detail .history-detail-card').count(), 2, 'source and clip use separate cards');
-        const sourceCard = page.locator('#history-detail .history-detail-card').first();
-        assert.equal(await sourceCard.locator('summary').textContent(), 'Původní nahrávka ze zkoušky');
-        assert.equal(await sourceCard.getAttribute('open'), '', 'source card is expanded by default');
-        const jump = sourceCard.getByRole('button', { name: 'Přejít na začátek úseku 00:05' });
-        assert.equal(await jump.textContent(), 'Úsek 00:05–00:10');
-        const lineBounds = await sourceCard.evaluate(card => ({ name: card.querySelector('.history-card-filename').getBoundingClientRect().toJSON(), jump: card.querySelector('.history-range-jump').getBoundingClientRect().toJSON() }));
-        assert(Math.abs((lineBounds.name.top + lineBounds.name.bottom) / 2 - (lineBounds.jump.top + lineBounds.jump.bottom) / 2) < 8, `source filename and jump link share one row on mobile: ${JSON.stringify(lineBounds)}`);
-        await sourceCard.locator('audio').evaluate(audio => { audio.load(); });
-        await page.waitForFunction(() => document.querySelector('#history-detail audio').readyState >= 1);
-        await sourceCard.locator('audio').evaluate(audio => { audio.currentTime = 17; });
-        await jump.click();
-        await page.waitForFunction(() => Math.abs(document.querySelector('#history-detail audio').currentTime - 5) < .1);
-        assert.equal(await page.locator('#history-detail .history-add-clip').isVisible(), true);
-        assert.equal(await page.locator('#history-detail').getByText('Úpravy').count(), 0);
-        assert.equal(await page.locator('#history-detail .history-detail-body > .danger').isVisible(), true);
-        await page.locator('#history-detail .history-add-clip').click();
-        assert.equal(await page.locator('#history-detail .history-add-clip').isVisible(), false);
-        assert.equal(await page.locator('#history-detail .history-detail-card').last().isVisible(), true);
-        assert.equal(await page.locator('#history-detail select#history-clip-select').count(), 1);
-        assert.equal(await page.locator('#history-detail').getByRole('button', { name: 'Připojit výstřižek' }).isDisabled(), true);
-        assert.equal(await page.locator('#history-detail .vz2-audio-trigger, #history-detail .vz2-audio-collapse').count(), 0, 'Matrix detail has no separate play or collapse button');
-        assert.equal(await page.locator('#history-detail .vz2-audio-transport:visible').count(), 1, 'Matrix detail shows its player immediately');
-        await page.locator('#history-detail .vz2-audio-play-pause').click();
-        await page.waitForFunction(() => !document.querySelector('#history-detail audio').paused);
-        await shot('matrix-player-390');
-        await page.setViewportSize({ width: 320, height: 844 });
-        const matrixPlayerFits = await page.locator('#history-detail .vz2-audio-transport').evaluate(element => element.scrollWidth <= element.clientWidth);
-        assert(matrixPlayerFits, 'Matrix player fits without horizontal scrolling at 320 px');
-        await page.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await page.locator('#history-detail audio').count(), 0);
+        assert(await page.locator('#history-detail .danger').isVisible());
+        assert(await page.locator('#history-clip-select').isVisible());
+        assert(await page.locator('#history-detail').getByRole('button', { name:'Připojit výstřižek' }).isDisabled());
         await page.locator('#history-detail [data-history-close]').click();
-        await page.locator('#history-list [data-history-close]').click();
+        await closeCell();
         await page.locator('td[data-song-id="2"][data-rehearsal-id="3"] .history-count').click();
-        assert.equal(await page.locator('#history-list .history-list-row .history-origin-badge').textContent(), 'Úsek + výstřižek');
-        await page.locator('#history-list .history-list-row').click();
-        assert.equal(await page.locator('#history-detail .history-detail-card').count(), 2, 'attached clip has its own card');
-        assert.equal(await page.locator('#history-detail .vz2-audio-transport:visible').count(), 1, 'closed clip card does not show a second player');
-        await page.locator('#history-detail .history-detail-card').last().locator('summary').click();
-        assert.equal(await page.locator('#history-detail .vz2-audio-transport:visible').count(), 2, 'opening the clip reveals its player');
-        await page.locator('#history-detail [data-history-close]').click();
-        await page.locator('#history-list [data-history-close]').click();
+        assert.equal(await attempt(4).locator('.history-origin-badge').textContent(), 'Úsek + výstřižek');
+        await attempt(4).locator('.vz2-plays-main').click();
+        await attempt(4).locator('.vz2-local-play').click();
+        await page.waitForFunction(() => document.querySelector('#history-audio audio')?.paused === false);
+        assert.equal(await cellAudio.count(), 1);
+        await attempt(4).locator('[aria-label="Akce nahrávky"]').click();
+        await page.getByText('Přehrát úsek originálu', {exact:true}).click();
+        await page.waitForFunction(() => document.querySelector('#history-audio audio')?.currentTime >= 20);
+        assert.equal(await cellAudio.count(), 1);
+        await closeCell();
         await page.locator('td[data-song-id="1"][data-rehearsal-id="4"] .history-count').click();
-        await page.locator('#history-list .history-list-row').click();
-        assert.equal(await page.locator('#history-detail .history-detail-card').first().locator('summary').textContent(), 'Původní nahrávka ze zkoušky (smazána)');
-        assert.equal(await page.locator('#history-detail audio').count(), 0, 'deleted recording has no player');
-        await page.locator('#history-detail [data-history-close]').click();
-        await page.locator('#history-list [data-history-close]').click();
+        await attempt(5).waitFor();
+        assert.equal(await attempt(5).locator('.vz2-local-play').count(), 0);
+        assert.equal(await cellAudio.count(), 0);
+        await closeCell();
         console.log('PASS: matrix detail shows the shared playback row without an extra play button');
 
         for (const width of [320, 390]) {
@@ -1772,12 +1773,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 const nameBox = name.getBoundingClientRect();
                 const pickerBox = picker.getBoundingClientRect();
                 const chevronBox = chevron.getBoundingClientRect();
-                const layout = { clipped: name.scrollWidth > name.clientWidth + 1,
+                const layout = { wrapped: name.scrollWidth <= name.clientWidth + 1 && nameBox.height > parseFloat(getComputedStyle(name).lineHeight),
                     chevronVisible: chevronBox.right <= pickerBox.right + 1 && chevronBox.left >= nameBox.right - 1 && chevronBox.left - nameBox.right <= 12 };
                 name.textContent = original;
                 return layout;
             });
-            assert(titleLayout.clipped && titleLayout.chevronVisible, `Long collection names should shorten while the picker arrow stays visible at ${width}`);
+            assert(titleLayout.wrapped && titleLayout.chevronVisible, `Long collection names should wrap while the picker arrow stays visible at ${width}`);
             const shortTitle = await page.evaluate(() => {
                 const name = document.querySelector('#collection-title-name');
                 const picker = document.querySelector('#catalog-picker');
@@ -1786,7 +1787,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 const nameBox = name.getBoundingClientRect();
                 const pickerBox = document.querySelector('#catalog-picker').getBoundingClientRect();
                 const panel = document.querySelector('#content-area > .panel:not([hidden])');
-                const result = { oneLine: nameBox.height < 40, compact: pickerBox.width < innerWidth * .75,
+                const result = { oneLine: nameBox.height < 40, compact: pickerBox.width <= innerWidth && pickerBox.height < 60,
                     inHeader: picker.closest('.panel-header') === panel.querySelector('.panel-header'),
                     button: getComputedStyle(document.querySelector('#catalog-picker')).borderTopWidth !== '0px' };
                 name.textContent = original;
@@ -1830,10 +1831,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     tabWidth: document.querySelector('#mobile-panels button').getBoundingClientRect().width,
                     headerHeight: header.getBoundingClientRect().height,
                     tabsBelow: tabs.top >= header.getBoundingClientRect().bottom - 2,
-                    oneRow: Math.abs((picker.top + picker.bottom) / 2 - (actions.top + actions.bottom) / 2) < 6 &&
-                        Math.abs((picker.top + picker.bottom) / 2 - (fullscreen.top + fullscreen.bottom) / 2) < 6 };
+                    contained: [picker, actions, fullscreen].every(rect => rect.left >= 0 && rect.right <= innerWidth + 1 &&
+                        rect.top >= header.getBoundingClientRect().top - 1 && rect.bottom <= header.getBoundingClientRect().bottom + 1),
+                    separate: [actions, fullscreen].every(rect => picker.bottom <= rect.top + 1 || picker.right <= rect.left + 1) };
             });
-            assert(!fit.overflow && fit.tabWidth >= 60 && fit.tabsBelow && fit.headerHeight < 65 && fit.oneRow, `${panel}: bottom section tabs and picker should fit at 320 px: ${JSON.stringify(fit)}`);
+            assert(!fit.overflow && fit.tabWidth >= 60 && fit.tabsBelow && fit.headerHeight < 180 && fit.contained && fit.separate, `${panel}: bottom section tabs and picker should fit at 320 px: ${JSON.stringify(fit)}`);
             if (panel === 'tablature') await shot('songs-map-320');
         }
         await page.locator('[data-mobile-panel=recordings]').click();
@@ -1888,10 +1890,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     const rect = selector => document.querySelector(selector).getBoundingClientRect();
                     const center = selector => { const box = rect(selector); return box.y + box.height / 2; };
                     return { ordered: rect('#workspace-navigation').bottom <= rect('#collections').top,
-                        sameRow: Math.abs(center('#collection-title-name') - center('#desktop-panels')) < 2,
+                        sameRow: Math.abs(center('#collection-header .workspace-heading') - center('#desktop-panels')) < 2 &&
+                            rect('#collection-title-name').right <= rect('#desktop-panels').left,
                         sameIcon: document.querySelector('#desktop-panels [data-desktop-panel=recordings] use').getAttribute('href') === document.querySelector('#panel-recordings .panel-header use').getAttribute('href') };
                 });
-                assert(header.ordered && header.sameRow && header.sameIcon, `${workspace} panel controls share the information row`);
+                assert(header.ordered && header.sameRow && header.sameIcon, `${workspace} panel controls share the information row: ${JSON.stringify(header)}`);
             }
         }
         await switchTo('songs');
@@ -1971,6 +1974,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await shot('catalog-rehearsals-390');
         assert.equal(await page.locator('#collections .collection:visible').count(), 2);
         await page.locator('#collections .collection > button').filter({ hasText: 'Zkouška 8. října' }).click();
+        await page.click('[data-mobile-panel=recordings]');
+        await page.click('#recordings-manage');
         assert.equal(await page.locator('#recording-11 .recording-title').textContent(), 'zkouška.wav');
         assert.equal(await page.locator('#mobile-panels button:visible').count(), 4);
         for (const width of [390, 320]) {
@@ -1990,7 +1995,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#edit-form').getByRole('button', { name: 'Uložit' }).click();
         await page.waitForFunction(() => document.querySelector('#recording-14 .recording-caption-text')?.textContent === 'Nový popisek');
         assert(await page.locator('#recording-14').getByRole('button', { name: 'Upravit krátký popisek' }).isVisible());
-        assert.equal(recordings.pop().id, 14, 'The caption fixture does not change later recording-picker tests');
+        const captionFixture = recordings.pop();
+        assert.equal(captionFixture.id, 14);
         assert(await page.locator('#recording-11 .recording-caption').isVisible(), 'The short caption is visible while the recording is collapsed');
         assert.equal(await page.locator('#recording-11 .recording-caption-text').textContent(), 'Celá zkouška');
         assert.equal(await page.locator('#recording-11 .recording-author').textContent(), 'Vložil Petr');
@@ -2005,45 +2011,30 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#recording-11 .recording-toggle').click();
         assert.equal(await page.locator('#recording-11 .recording-actions > button:visible').count(), 4, 'Looper, offline, car mode and more actions remain on mobile');
         assert.equal(await page.locator('#recording-11 .vz2-audio-trigger').count(), 0, 'No separate player disclosure button');
-        assert.deepEqual(await page.locator('#recording-11 .recording-actions > button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label') || button.textContent)),
-            ['Otevřít v editoru', 'Podržet v zařízení', 'Poslech v autě', 'Další'], 'The action row keeps its controls');
-        assert(await page.locator('#recording-11 .vz2-audio-transport').isVisible(), 'Opening the recording reveals the player');
-        assert(await page.locator('#recording-11 audio').evaluate(audio => audio.paused), 'Opening the recording waits for Play');
-        const playerJoin = await page.evaluate(() => {
-            const actions = document.querySelector('#recording-11 .recording-actions').getBoundingClientRect();
-            const player = document.querySelector('#recording-11 .vz2-inline-player').getBoundingClientRect();
-            return actions.top >= player.bottom;
-        });
-        assert(playerJoin, 'The player precedes the action row');
-        await page.locator('#recording-11 .vz2-audio-play-pause').click();
-        await page.waitForFunction(() => !document.querySelector('#recording-11 audio').paused);
-        await shot('recording-player-open-390');
-        await page.setViewportSize({ width: 320, height: 844 });
-        const narrowPlayer = await page.evaluate(() => {
-            const transport = document.querySelector('#recording-11 .vz2-audio-transport');
-            const actions = [...document.querySelectorAll('#recording-11 .recording-actions > button')].filter(button => button.getClientRects().length);
-            const slider = transport.querySelector('input[type=range]').getBoundingClientRect();
-            const play = transport.querySelector('.vz2-audio-play-pause').getBoundingClientRect();
-            return { overflow: transport.scrollWidth > transport.clientWidth, height: transport.getBoundingClientRect().height,
-                sliderWidth: slider.width, oneRow: Math.abs(slider.y + slider.height / 2 - play.y - play.height / 2) < 2,
-                actionsFit: actions.every(button => { const box = button.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; }) };
-        });
-        await shot('recording-player-open-320');
-        assert(!narrowPlayer.overflow && narrowPlayer.oneRow && narrowPlayer.actionsFit && narrowPlayer.sliderWidth > 80 && narrowPlayer.height < 60,
-            'Quick playback fits one row at 320 px: ' + JSON.stringify(narrowPlayer));
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.locator('#recording-11 .vz2-audio-transport input').fill('10');
-        await page.waitForFunction(() => document.querySelector('#recording-11 audio').currentTime >= 9.9);
-        assert.equal(await page.locator('#recording-11 .vz2-audio-transport button').count(), 1, 'Quick player only exposes play/pause');
-        await page.locator('#recording-11 .vz2-audio-play-pause').click();
-        assert(await page.locator('#recording-11 .vz2-audio-transport').isVisible(), 'Pause keeps the player expanded');
-        await page.locator('#recording-11 .vz2-audio-play-pause').click();
-        await page.waitForFunction(() => !document.querySelector('#recording-11 audio').paused);
-        await page.locator('#recording-11 .recording-toggle').click();
-        assert.equal(await page.locator('#recording-11 .vz2-audio-transport:visible, #recording-11 .recording-actions:visible').count(), 0, 'Collapsing the card hides player and actions');
-        assert.equal(await page.locator('#recording-11 audio').evaluate(audio => audio.paused), false, 'Collapsing preserves playback');
-        await page.locator('#recording-11 .recording-toggle').click();
-        await page.locator('#recording-11 .vz2-audio-play-pause').click();
+        const actions = page.locator('#recording-11 .recording-actions');
+        for (const name of ['Otevřít v editoru','Podržet v zařízení','Poslech','Další'])
+            assert(await actions.getByRole('button',{name,exact:true}).isVisible());
+        assert.equal(await page.locator('#recording-11 audio').count(), 0);
+        await page.click('#recordings-browse');
+        const localRow = id => page.locator('#index-plays [data-item="' + id + '"]');
+        const local = localRow('recording:11'), audio = page.locator('#index-recordings-now audio');
+        await local.locator('.vz2-local-play').click();
+        const playing = () => page.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.paused === false);
+        await playing();
+        const transport = local.locator('.vz2-local-controls');
+        assert(await transport.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        await transport.locator('input').fill('10000');
+        assert(await audio.evaluate(a => a.currentTime >= 9.9));
+        await local.locator('.vz2-local-play').click();
+        assert(await transport.isVisible() && await audio.evaluate(a => a.paused));
+        await local.locator('.vz2-local-play').click();
+        await playing();
+        await page.click('#recordings-manage');
+        await page.click('#recording-11 .recording-toggle');
+        assert(!await actions.isVisible() && await audio.evaluate(a => !a.paused));
+        await page.click('#recording-11 .recording-toggle');
+        await page.click('#index-recordings-now .vz2-local-summary button');
+        assert(await audio.evaluate(a => a.paused));
         assert.equal(await page.locator('#recording-11 .recording-timestamps').count(), 0, 'Timestamp controls belong to the main player');
         await shot('recording-expanded-390');
         await page.locator('#recording-11 .recording-actions').getByRole('button', { name: 'Další' }).click();
@@ -2066,14 +2057,15 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(await page.locator('#looper-audio').evaluate(audio => audio.paused), 'Manual Looper pause stops its timestamp loop');
         await page.locator('.looper-timestamp-actions').getByRole('button', { name: 'Zavřít časové značky' }).click();
         await page.locator('#looper-action-row .looper-timestamp-actions').getByRole('button', { name: 'skladba', exact: true }).click();
-        const editor = page.locator('.vz2-annotation-editor');
+        const editor = page.locator('#looper-timestamps .annotation-inline');
         await editor.waitFor({ state: 'visible' });
         const editorBox = await editor.boundingBox();
         assert(editorBox.x >= 0 && editorBox.y >= 0 && editorBox.x + editorBox.width <= 390 && editorBox.y + editorBox.height <= 844, 'The mobile annotation editor fits the viewport');
         assert(await editor.locator('[name=label]').isVisible(), 'The caption is immediately editable');
         await shot('timestamp-editor-390');
         await editor.locator('.annotation-close').click();
-        await page.locator('#looper-action-row > .looper-timestamp-actions').getByRole('button', { name: 'Otevřít časové značky' }).click();
+        if (!await page.locator('#looper-timestamps').isVisible())
+            await page.locator('#looper-action-row .looper-timestamp-actions').getByRole('button', { name: 'Otevřít časové značky' }).click();
         await page.locator('#looper-view-wave').click();
         const normalWaveHeight = (await page.locator('#looper-wave').boundingBox()).height;
         await page.locator('#player-fullscreen').click();
@@ -2086,6 +2078,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await shot('timestamp-editor-fullscreen-390');
         await editor.locator('.annotation-close').click();
         await page.locator('#player-fullscreen').click();
+        // Pause preserves the 1–2 s interval. A wrap is legitimate during slow
+        // navigation, so switch off repeat before testing monotonic progress.
+        const repeat = page.locator('#looper-loop');
+        if (await repeat.getAttribute('aria-pressed') === 'true') await repeat.click();
+        assert.equal(await repeat.getAttribute('aria-pressed'), 'false');
         await page.locator('#looper-play').click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
         await page.evaluate(() => window.testAudio = document.getElementById('looper-audio'));
@@ -2111,16 +2108,14 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await switchTo('rehearsals'); await page.locator('#recording-12 .recording-toggle').click();
         holdMixer = gate(); mixerRequested = gate();
         await page.locator('#recording-12').getByRole('button', { name: 'Otevřít v Mixéru', exact: true }).click();
-        await mixerRequested.promise; await switchTo('songs'); holdMixer.release(); holdMixer = null;
-        await page.waitForFunction(() => window.Vz2Player.getState()?.mode === 'mixer' && window.Vz2Player.getState()?.phase === 'ready');
+        await mixerRequested.promise;
+        assert(!await page.locator('#player-shell').isVisible());
+        holdMixer.release(); holdMixer = null;
+        await page.waitForFunction(() => MultitrackApp.getState()?.id === '12' && MultitrackApp.getState().phase === 'ready');
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.locator('#player-collapse').click();
-        const mixerTimestamps = page.locator('#mixer-action-row').getByRole('button', { name: 'Otevřít časové značky' });
-        await mixerTimestamps.click();
-        await page.waitForFunction(() => {
-            const button = document.querySelector('#mixer-timestamps .ts-song_start .ts-action');
-            return button && !button.disabled;
-        });
+        const mixNotes = page.locator('#mixer-timestamps details');
+        await mixNotes.waitFor();
+        if (!await mixNotes.evaluate(el => el.open)) await mixNotes.locator('summary').click();
         await page.locator('#mixer-timestamps .ts-song_start').getByRole('button', { name: 'Smyčka' }).click();
         await page.waitForFunction(() => window.MultitrackApp.getState()?.playing);
         await page.locator('#mt-play').evaluate(button => button.click());
@@ -2128,12 +2123,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.waitForTimeout(150);
         assert.equal(await page.evaluate(() => window.MultitrackApp.getState()?.playing), false, 'Manual Mixer pause stops its timestamp loop');
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.locator('#looper-play').click(); await page.waitForFunction(() => window.MultitrackApp.getState()?.playing);
+        await page.click('#mt-play');
+        await page.waitForFunction(() => MultitrackApp.getState()?.playing);
+        await page.click('#mixer-back');
+        assert(await page.evaluate(() => MultitrackApp.getState().id === '12' && !MultitrackApp.getState().playing));
         await switchTo('history'); await switchTo('ideas'); await switchTo('rehearsals');
-        assert(await page.evaluate(() => window.MultitrackApp.getState()?.playing));
-        assert.equal(await page.evaluate(() => window.MultitrackApp.getState().id), '12');
-        await page.locator('#looper-options > summary').click(); await page.locator('#looper-close').click();
-        assert.equal(await page.evaluate(() => window.MultitrackApp.getState()), null);
+        assert(await page.evaluate(() => !MultitrackApp.getState().playing));
         await page.goBack();
         await page.waitForFunction(() => document.body.dataset.workspace === 'ideas');
         await page.goForward();
@@ -2143,76 +2138,52 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října');
         assert.deepEqual(confirmations, [], 'Browsing must not prompt to stop playback');
         assert.deepEqual(errors, []);
-        console.log('PASS: pending Mixer continues loading while browsing; playing Mixer survives navigation; Back/Forward and reload restore the workspace');
+        console.log('PASS: Mixer loads on request and navigation preserves the paused session; Back/Forward and reload restore the workspace');
 
         await switchTo('songs');
-        assert.equal(await page.locator('#recording-13').count(), 1, 'Home recording retains its original card');
-        const rehearsalGroup = page.locator('.linked-recordings .linked-recording-group');
-        assert.equal(await rehearsalGroup.count(), 1, 'Intervals from the same source appear under one recording');
-        assert.equal(await rehearsalGroup.locator('.linked-recording-group-title').textContent(), 'Nový název.wav', 'The shared heading uses the current source filename');
-        assert.equal(await rehearsalGroup.locator('.recording-caption-text').textContent(), 'Celá zkouška');
-        assert.equal(await rehearsalGroup.locator('.recording-author').count(), 1);
-        assert.equal(await rehearsalGroup.locator('.linked-recording-group-source').textContent(), 'Zkouška: Zkouška 8. října');
-        assert.deepEqual(await rehearsalGroup.locator('.linked-interval-label .recording-title').allTextContents(), ['Úsek 00:05–00:10', 'Úsek 00:15–00:20'], 'Linked intervals are sorted by start time');
-        assert.deepEqual(await rehearsalGroup.locator('.linked-interval-note').allTextContents(), ['Začátek skladby', 'Další pokus']);
-        assert.equal(await rehearsalGroup.locator('.linked-recording-card .recording-caption, .linked-recording-card .linked-recording-context').count(), 0, 'Interval details do not repeat source metadata');
-        const rehearsalInterval = rehearsalGroup.locator('.linked-recording-card').first();
-        await rehearsalInterval.locator('.recording-toggle').click();
-        assert.equal(await rehearsalInterval.locator('audio').count(), 1, 'The linked interval has an inline player');
-        assert.equal(await rehearsalInterval.getByRole('button', { name: /Najít ve zkoušce/ }).count(), 1);
-        assert.equal(await rehearsalInterval.getByRole('button', { name: /Smazat|Odstranit|Přesunout|Upravit/ }).count(), 0, 'Source management is absent from the linked card');
+        const interval = localRow('play:1');
+        await interval.waitFor();
+        assert.match(await interval.textContent(), /Začátek skladby/);
+        assert.match(await localRow('play:3').textContent(), /Další pokus/);
+        await interval.locator('.vz2-local-play').click();
+        await playing();
+        assert.equal(await interval.locator('input[type=range]').getAttribute('max'), '5000');
+        assert(await audio.evaluate(a => a.currentTime >= 5 && a.currentTime < 10));
+        await interval.locator('input[type=range]').fill('4800');
         await page.waitForFunction(() => {
-            const audio = document.querySelector('.linked-recordings audio');
-            return audio && audio.readyState >= 1 && audio.currentTime >= 4.9;
+            const a = document.querySelector('#index-recordings-now audio');
+            return a.paused && a.currentTime >= 9.95 && a.currentTime <= 10;
         });
-        assert.equal(await rehearsalInterval.locator('.vz2-audio-trigger, .vz2-audio-collapse').count(), 0, 'The linked excerpt has no separate play or collapse button');
-        assert.equal(await rehearsalInterval.locator('.vz2-audio-transport:visible').count(), 1, 'The linked excerpt shows its controls directly');
-        await rehearsalInterval.locator('.vz2-audio-play-pause').click();
-        await page.waitForFunction(() => !document.querySelector('.linked-recordings audio').paused);
-        assert.equal(await rehearsalInterval.locator('.vz2-audio-transport input').getAttribute('max'), '5', 'The seek range covers only the excerpt');
-        await rehearsalInterval.locator('.vz2-audio-play-pause').click();
-        await rehearsalInterval.locator('audio').evaluate(audio => { audio.currentTime = 11; });
-        await page.waitForFunction(() => document.querySelector('.linked-recordings audio').currentTime <= 10);
-        await rehearsalInterval.locator('audio').evaluate(async audio => { audio.currentTime = 9.8; await Vz2Playback.play(audio); });
-        await page.waitForFunction(() => {
-            const audio = document.querySelector('.linked-recordings audio');
-            return audio.paused && audio.currentTime >= 9.95 && audio.currentTime <= 10;
-        });
+        await page.click('#recordings-manage');
+        assert.equal(await page.locator('#recording-13').count(), 1);
+        assert.equal(await page.locator('#recording-11').count(), 0, 'Linked origin is managed only in its own folder');
         await page.locator('#recording-13 .recording-toggle').click();
         await page.locator('#recording-13 .recording-actions').getByRole('button', { name: 'Další' }).click();
         await page.locator('#recording-actions-13').getByRole('button', { name: 'Přesunout' }).click();
         assert((await page.locator('#move-links-info').textContent()).includes('matici'));
         assert.deepEqual(await page.locator('#move-form select option').allTextContents(), ['Nová skladba', 'Poslední vlak']);
         await page.locator('#move-cancel').click();
-        await page.locator('.linked-recordings').getByRole('button', { name: 'Otevřít v editoru', exact: true }).first().click();
-        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+        await page.click('#recordings-browse');
+        await interval.locator('.vz2-local-open').click();
+        await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready' && Vz2Player.getState().id === '11');
         assert.equal(await page.locator('body').getAttribute('data-workspace'), 'songs');
         await verifyMobileNavigation('songs');
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
-        await page.waitForFunction(() => window.Vz2Player.getState()?.position >= 4.9);
-        assert.equal(await page.evaluate(() => window.Vz2Player.getState()?.id), '11');
-        assert.equal(await page.locator('#recording-13').count(), 1, 'The song recording stays in the folder view');
-        assert.equal(new URL(page.url()).searchParams.get('collection_id'), '1');
-        assert.equal(new URL(page.url()).searchParams.get('keep_collection'), '1');
+        assert(await page.evaluate(() => Vz2Player.getState().position >= 4.9));
         await page.reload(); await ready();
-        await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
-        assert.equal(await page.locator('body').getAttribute('data-workspace'), 'songs');
-        assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
-        assert.equal(await page.evaluate(() => window.Vz2Player.getState()?.id), '11');
-        await page.locator('.linked-recordings .recording-toggle').first().click();
-        await page.locator('.linked-recordings').getByRole('button', { name: /Najít ve zkoušce/ }).first().click();
-        assert.equal(await page.locator('#recording-11 .recording-toggle').getAttribute('aria-expanded'), 'true', 'The source recording opens in its rehearsal');
-        assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října');
-        assert.equal(await page.locator('.linked-recordings li').count(), 1, 'Rehearsal links the song-owned clip without duplicating its own card');
-        const songClip = page.locator('.linked-recordings .linked-recording-card');
-        await songClip.locator('.recording-toggle').click();
-        assert.equal(await songClip.locator('audio').count(), 1, 'The song clip has a full inline player');
-        await songClip.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
-        await page.waitForFunction(() => window.Vz2Player.getState()?.id === '13');
-        assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 8. října', 'Opening the player keeps the rehearsal folder');
-        await page.locator('.linked-recordings').getByRole('button', { name: /Otevřít ve skladbě/ }).click();
-        assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
-        assert.equal(await page.locator('#recording-13').count(), 1);
+        await interval.locator('[aria-label="Akce nahrávky"]').click();
+        await page.getByText('Najít ve zkoušce', {exact:true}).click();
+        await page.locator('#recording-body-11').waitFor();
+        assert.equal(await page.textContent('#collection-title-name'), 'Zkouška 8. října');
+        await page.click('#recordings-browse');
+        const clip = localRow('play:2');
+        await clip.locator('.vz2-local-open').click();
+        await page.waitForFunction(() => Vz2Player.getState()?.id === '13');
+        assert.equal(await page.textContent('#collection-title-name'), 'Zkouška 8. října');
+        await clip.locator('[aria-label="Akce nahrávky"]').click();
+        await page.getByText('Otevřít ve skladbě', {exact:true}).click();
+        await page.locator('#recording-body-13').waitFor();
+        assert.equal(await page.textContent('#collection-title-name'), 'Nová skladba');
         catalog.attachments.push(
             { id: 21, collection_id: 1, title: '', original_name: 'old.jpg', state: 'deleted', url: null, author: 'Petr', revision: 2, can_remove: true },
             { id: 22, collection_id: 1, title: '', original_name: 'active.jpg', state: 'available', url: '/sample.wav', author: 'Petr', revision: 1, can_remove: true }
@@ -2229,6 +2200,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.waitForFunction(() => !document.querySelector('.attachment-card'));
         recordings[2].can_remove = true;
         await page.reload(); await ready();
+        await page.click('#recordings-manage');
         await page.evaluate(() => { window.VZ2.admin = false; });
         await page.locator('#recording-13 .recording-toggle').click();
         await page.locator('#recording-13 .recording-actions').getByRole('button', { name: 'Další' }).click();
@@ -2244,6 +2216,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(deletionDialogs.slice(-2), ['confirm', 'confirm'], 'Deleting a recording only asks for yes/no confirmation');
         assert.deepEqual(errors, []);
         console.log('PASS: linked recordings, attachment removal, and recording deletion without name entry');
+        recordings.push(captionFixture); // Listen needs a second original for the switch test.
 
         timestampRows.push(...[5000, 10000, 20000, 30000, 40000, 50000].map((timeMs, index) => ({
             id: 110 + index, time_ms: timeMs, kind: 'song_start', body: 'Část ' + (index + 1),
@@ -2262,145 +2235,93 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: value => { window.copiedTimeLink = value; return Promise.resolve(); } } }));
         await page.locator('#looper-options summary').click();
         await page.locator('#looper-copy-link').click();
-        assert(await page.locator('#time-link-dialog').isVisible());
-        await page.locator('#time-link-copy').click();
-        assert.equal(new URL(await page.evaluate(() => window.copiedTimeLink)).searchParams.has('listen'), false);
-        await page.locator('#time-link-car').check();
-        await page.locator('#time-link-copy').click();
-        const carUrl = await page.evaluate(() => window.copiedTimeLink);
-        assert.equal(new URL(carUrl).searchParams.get('listen'), '1');
-        assert.equal(new URL(carUrl).searchParams.get('view'), 'audio');
-        const peaksBeforeCar = peakRequests;
-        await page.locator('#time-link-close').click();
-        await page.setViewportSize({ width: 390, height: 780 });
-        await page.locator('#looper-play').click();
-        await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
-        await page.locator('#car-mode-menu-open').click();
-        await page.waitForFunction(() => window.Vz2CarMode.getState()?.phase === 'ready');
-        assert.equal(await page.evaluate(() => window.Vz2Player.getState()), null, 'Entering car mode closes Looper');
-        assert.equal(await page.evaluate(() => window.Vz2CarMode.getState().playing), false, 'Opening car mode pauses the playing Looper');
-        assert.equal(peakRequests, peaksBeforeCar, 'Entering car mode does not load another waveform');
-        assert(Math.abs(await page.evaluate(() => window.Vz2CarMode.getState().position) - 15) < 1, 'Entering car mode keeps the current time');
-        assert.equal(await page.locator('#car-recording-name').evaluate(name => getComputedStyle(name).fontSize), '23px', 'Short filenames keep the large type');
-        await page.locator('#car-close').click();
-        const originalCarFileTitle = recordings[0].files[0].title;
-        recordings[0].files[0].title = '261005_184052_jen_bicí_čaj_před_nahráváním';
-        await page.goto(carUrl); await ready();
-        await page.waitForFunction(() => window.Vz2CarMode.getState()?.phase === 'ready');
-        assert(await page.locator('#car-mode').isVisible());
-        assert.equal(await page.evaluate(() => window.Vz2Player.getState()), null, 'The mobile link does not open Looper');
-        assert.equal(peakRequests, peaksBeforeCar, 'Car mode does not request waveform peaks');
-        assert.equal(await page.evaluate(() => window.Vz2CarMode.getState().playing), false, 'The mobile deep link waits for Play');
-        assert(Math.abs(await page.evaluate(() => window.Vz2CarMode.getState().position) - 15) < 1, 'The mobile deep link keeps its time');
-        assert.equal(await page.locator('.car-mode-label').innerText(), 'REŽIM\nPOSLECHU');
-        assert.equal(await page.locator('#car-close').textContent(), '×');
-        assert.equal(await page.locator('.car-recording-row small, .car-recording-row .car-chevron').count(), 0, 'The recording row has no old caption or arrow');
-        assert.equal(await page.locator('#car-recording').textContent(), 'Změnit');
-        for (const width of [390, 320]) {
-            await page.setViewportSize({ width, height: 780 });
-            const layout = await page.evaluate(() => {
-                const box = selector => document.querySelector(selector).getBoundingClientRect();
-                const header = box('.car-header'), label = box('.car-mode-label'), folder = box('#car-folder'), close = box('#car-close');
-                const name = box('#car-recording-name'), change = box('#car-recording'), row = box('.car-recording-row'), transport = box('.car-transport');
-                return { centered: Math.abs((folder.left + folder.right) / 2 - (header.left + header.right) / 2) < 2,
-                    ordered: label.right <= folder.left && folder.right <= close.left && name.right <= change.left,
-                    nameSize: parseFloat(getComputedStyle(document.querySelector('#car-recording-name')).fontSize),
-                    contained: name.bottom <= row.bottom - 6 && row.bottom < transport.top,
-                    lines: name.height / parseFloat(getComputedStyle(document.querySelector('#car-recording-name')).lineHeight),
-                    changeWidth: change.width, changeHeight: change.height, overflow: document.querySelector('#car-mode').scrollWidth > innerWidth + 1 };
-            });
-            assert(layout.centered && layout.ordered && layout.nameSize === 19 && layout.contained && layout.lines <= 2.1
-                && layout.changeWidth >= 90 && layout.changeHeight >= 54 && !layout.overflow,
-                `Car header and recording selector fit at ${width} px: ${JSON.stringify(layout)}`);
+        const sharing = page.locator('#vz2-share-dialog');
+        async function copyTime() {
+            await sharing.getByText('Aktuální čas', {exact:true}).click();
+            await sharing.getByText('Kopírovat odkaz', {exact:true}).click();
+            await sharing.getByText('Odkaz zkopírován.').waitFor();
+            const link = new URL(await page.evaluate(() => window.copiedTimeLink));
+            assert.equal(link.searchParams.get('share_v'), '1');
+            assert.equal(link.searchParams.get('time_ms'), '15000');
+            await sharing.getByText('Zavřít',{exact:true}).click();
+            return link;
         }
-        const carName = page.locator('#car-recording-name');
-        const normalName = await carName.textContent();
-        await carName.evaluate(name => { name.textContent = 'VELMI_DLOUHÝ_NÁZEV_'.repeat(10) + '.wav'; });
-        const extremeName = await carName.evaluate(name => ({ clipped: name.scrollHeight > name.clientHeight + 1,
-            lines: name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight),
-            inside: name.getBoundingClientRect().bottom < name.closest('.car-recording-row').getBoundingClientRect().bottom }));
-        assert(extremeName.clipped && extremeName.lines <= 2.1 && extremeName.inside, 'Extremely long filenames are trimmed inside the recording row: ' + JSON.stringify(extremeName));
-        await shot('car-name-extreme-320');
-        await carName.evaluate((name, value) => { name.textContent = value; }, normalName);
-        await page.locator('#car-chapter-list .car-chapter').first().waitFor();
-        assert.equal(await page.locator('#car-chapter-list .car-chapter').count(), 7, 'All song starts are available');
-        await page.waitForFunction(() => document.querySelector('#car-chapter-list .car-chapter.is-current')?.textContent.includes('Část 2'));
-        await page.setViewportSize({ width: 320, height: 700 });
-        assert(await page.evaluate(() => document.querySelector('#car-mode').scrollWidth <= innerWidth + 1 && document.querySelector('#car-chapter-list').clientHeight > 100), 'Car controls and chapters fit a narrow screen');
-        await page.setViewportSize({ width: 390, height: 780 });
-        await shot('car-mode-mobile');
-        await page.locator('#car-back').click();
-        assert(Math.abs(await page.evaluate(() => window.Vz2CarMode.getState().position) - 5) < 1);
-        await page.locator('#car-forward').click();
-        assert(Math.abs(await page.evaluate(() => window.Vz2CarMode.getState().position) - 15) < 1);
-        await page.locator('#car-up').click();
-        try { await page.waitForFunction(() => document.querySelector('#car-status').textContent.includes('Hodnocení uloženo'), undefined, { timeout: 3000 }); }
-        catch (_) { throw new Error('Car rating status: ' + await page.locator('#car-status').textContent() + '; notes: ' + JSON.stringify(carNotes)); }
-        assert.equal(carNotes.at(-1)?.body, '👍');
-        assert(Math.abs(carNotes.at(-1).time_ms - 15000) < 1000);
-        await page.locator('#car-down').click();
-        await page.waitForFunction(() => document.querySelector('#car-status').textContent.includes('Hodnocení uloženo') && !document.querySelector('#car-down').disabled);
-        assert.equal(carNotes.at(-1)?.body, '👎');
-        await page.locator('#car-recording').click();
-        await page.locator('#car-picker-folder').click();
-        assert(await page.locator('#car-picker-folders').isVisible());
-        await shot('car-mode-folders');
-        await page.locator('[data-car-kind=song]').click();
-        assert(await page.locator('#car-picker-folder-list').getByText('Nová skladba').isVisible());
-        assert.equal(await page.evaluate(() => window.Vz2CarMode.getState().id), '11', 'Browsing folders leaves playback intact');
-        await page.locator('[data-car-kind=rehearsal]').click();
-        await page.locator('#car-picker-folder-list').getByRole('button', { name: /Zkouška 8. října/ }).click();
-        assert.equal(await page.locator('#car-picker-recordings .car-picker-row').count(), 2);
-        await page.locator('#car-picker-close').click();
-        await page.locator('#car-chapter-list .car-chapter').filter({ hasText: 'Část 3' }).click();
-        await page.waitForFunction(() => window.Vz2CarMode.getState()?.playing && window.Vz2CarMode.getState()?.position >= 19);
-        await page.evaluate(() => { document.getElementById('car-audio').currentTime = 23; });
-        assert.equal(await page.evaluate(() => window.Vz2CarMode.getState().playing), true, 'Song end does not stop car playback');
-        await page.locator('#car-recording').click();
-        await page.locator('#car-picker-recordings .car-picker-row').nth(1).click();
-        await page.waitForFunction(() => window.Vz2CarMode.getState()?.id === '12' && window.Vz2CarMode.getState()?.phase === 'ready');
-        assert.equal(await page.evaluate(() => window.Vz2CarMode.getState().playing), false, 'Choosing a recording in car mode waits for Play');
-        assert.equal(new URL(page.url()).searchParams.get('listen'), '1', 'Selecting another recording retains car mode');
-        assert((await page.locator('#car-recording-name').textContent()).includes('zkouška'));
-        await page.locator('#car-close').click();
-        recordings[0].files[0].title = originalCarFileTitle;
-        assert.equal(new URL(page.url()).searchParams.has('listen'), false);
-        assert.equal(await page.locator('#car-mode').isVisible(), false);
-        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3'); await ready();
-        await page.locator('#car-mode-menu-open').click();
-        assert(await page.locator('#car-picker-folders').isVisible(), 'The main menu car icon opens folder selection without a player');
-        await page.locator('[data-car-kind=song]').click();
-        await page.locator('#car-picker-folder-list').getByRole('button', { name: /Nová skladba/ }).click();
-        const linkedRow = page.locator('#car-picker-recordings .car-picker-row').filter({ hasText: /Nový název|zkouška/ });
-        assert.equal(await linkedRow.count(), 1, 'A linked recording appears once in the song folder');
-        await linkedRow.click();
-        await page.waitForFunction(() => window.Vz2CarMode.getState()?.mode === 'audio' && window.Vz2CarMode.getState()?.phase === 'ready');
-        assert.equal(await page.evaluate(() => window.Vz2CarMode.getState().playing), false, 'The car mode picker does not autoplay');
-        await page.locator('#car-play').click();
-        await page.waitForFunction(() => window.Vz2CarMode.getState()?.playing);
-        assert.equal(peakRequests, peaksBeforeCar, 'Selecting an ordinary recording in car mode skips peaks');
-        await page.locator('#car-close').click();
-        if (await page.locator('#recording-11 .recording-toggle').getAttribute('aria-expanded') === 'false') await page.locator('#recording-11 .recording-toggle').click();
-        await page.locator('#recording-11 .recording-car-entry').click();
-        await page.waitForFunction(() => window.Vz2CarMode.getState()?.id === '11' && window.Vz2CarMode.getState()?.phase === 'ready');
-        assert(await page.locator('#car-mode').isVisible(), 'The recording car icon opens that recording in car mode');
-        assert.equal(await page.evaluate(() => window.Vz2CarMode.getState().playing), false, 'The recording car icon waits for Play');
-        await page.locator('#car-close').click();
+        assert.equal((await copyTime()).searchParams.has('listen'), false);
+        await page.setViewportSize({ width:390, height:780 });
+        await page.click('#car-mode-menu-open');
+        await page.click('#car-share');
+        const carUrl = await copyTime();
+        assert.equal(carUrl.searchParams.get('listen'), '1');
+        assert.equal(carUrl.searchParams.get('view'), 'looper');
+        await page.click('#car-close');
+        await page.click('#looper-play');
+        await page.waitForFunction(() => Vz2Player.getState()?.playing);
         await page.evaluate(() => {
-            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: value => { window.copiedTimeLink = value; return Promise.resolve(); } } });
-            window.Vz2CarMode.openShare(11, '', 5000);
+            window.playingAudio = document.querySelector('#looper-audio');
+            window.playingTicket = Vz2Playback.current();
         });
-        await page.locator('#time-link-car').check();
-        await page.locator('#time-link-copy').click();
-        assert.equal(new URL(await page.evaluate(() => window.copiedTimeLink)).searchParams.get('view'), 'audio', 'Inline car links use the regular audio player');
-        await page.locator('#time-link-close').click();
-        const oldCarUrl = new URL(carUrl); oldCarUrl.searchParams.set('view', 'looper');
-        await page.goto(oldCarUrl.href); await ready();
-        await page.waitForFunction(() => window.Vz2CarMode.getState()?.phase === 'ready');
-        assert.equal(await page.evaluate(() => window.Vz2Player.getState()), null, 'Older car links also skip Looper');
-        assert.equal(peakRequests, peaksBeforeCar, 'Older car links do not request peaks');
+        const before = [audioRequests, peakRequests];
+        await page.click('#car-mode-menu-open');
+        assert(await page.evaluate(() => Vz2CarMode.getState().playing && playingTicket === Vz2Playback.current() &&
+            playingAudio === document.querySelector('#looper-audio') && !playingAudio.paused));
+        assert.deepEqual([audioRequests, peakRequests], before);
+        await page.click('#car-close');
+        assert(await page.evaluate(() => !playingAudio.paused && playingTicket === Vz2Playback.current()));
+        recordings[0].files[0].title = 'VELMI_DLOUHÝ_NÁZEV_'.repeat(10) + '.wav';
+        await page.goto(carUrl.href); await ready();
+        await page.waitForFunction(() => document.querySelector('#car-mode').open && Vz2CarMode.getState()?.phase === 'ready');
+        assert(await page.evaluate(() => !Vz2Player.getState().playing && Math.abs(Vz2Player.getState().position - 15) < .1));
+        for (const width of [390,320]) {
+            await page.setViewportSize({width,height:700});
+            assert(await page.evaluate(() => {
+                const dialog = document.querySelector('#car-mode'), name = document.querySelector('#car-recording-name');
+                return dialog.scrollWidth <= dialog.clientWidth + 1 && name.scrollWidth > name.clientWidth &&
+                    name.getBoundingClientRect().right <= document.querySelector('#car-recording').getBoundingClientRect().left &&
+                    document.querySelector('#car-chapter-list').clientHeight > 100;
+            }), 'Long names leave room for actions and chapters at ' + width);
+        }
+        await shot('car-mode-mobile');
+        const chapters = page.locator('#car-chapter-list .car-chapter');
+        assert.equal(await chapters.count(), 7);
+        await page.click('#car-back');
+        assert(Math.abs(await page.evaluate(() => Vz2CarMode.getState().position) - 5) < .1);
+        await page.click('#car-forward');
+        await page.locator('.car-chapter.is-current').filter({hasText:'Část 2'}).waitFor();
+        await chapters.filter({hasText:'Část 3'}).click();
+        assert(await page.evaluate(() => !Vz2Player.getState().playing && Math.abs(Vz2Player.getState().position - 20) < .1));
+        await page.click('#car-play');
+        await page.evaluate(() => { document.querySelector('#looper-audio').currentTime = 29.5; });
+        await page.waitForFunction(() => Vz2CarMode.getState().playing && Vz2CarMode.getState().position > 30);
+        await page.click('#car-recording');
+        assert.equal(await page.locator('#car-options button').count(), 2, 'Only original single recordings, no mix or song clip');
+        assert(await page.evaluate(() => Vz2CarMode.getState().playing));
+        await page.locator('#car-options button').last().click();
+        await page.waitForFunction(() => Vz2Player.getState()?.id === '14' && Vz2Player.getState().phase === 'ready');
+        assert(!await page.evaluate(() => Vz2Player.getState().playing));
+        await page.setViewportSize({width:1440,height:900});
+        await page.click('#car-continue');
+        await page.setViewportSize({width:390,height:780});
+        assert(!await page.locator('#car-mode').isVisible());
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3'); await ready();
+        await page.click('#car-mode-menu-open');
+        await page.locator('#car-picker').waitFor();
+        await page.locator('#car-options button').first().click();
+        await page.waitForFunction(() => Vz2Player.getState()?.id === '11' && Vz2Player.getState().phase === 'ready');
+        assert(!await page.evaluate(() => Vz2Player.getState().playing));
+        await page.click('#car-close');
+        await page.click('#recordings-manage');
+        await page.click('#recording-11 .recording-toggle');
+        await page.click('#recording-11 .recording-car-entry');
+        await page.locator('#car-mode').waitFor();
+        assert(!await page.evaluate(() => Vz2Player.getState().playing));
+        for (const view of ['audio','looper']) {
+            await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&listen=1&time_ms=5000&view=' + view);
+            await ready();
+            await page.waitForFunction(() => document.querySelector('#car-mode').open && Vz2Player.getState()?.phase === 'ready');
+            assert(await page.evaluate(() => !Vz2Player.getState().playing && Math.abs(Vz2Player.getState().position - 5) < .1));
+        }
         assert.deepEqual(errors, []);
-        console.log('PASS: car mode deep link, compact chapters, rating notes, folder chooser, and continuous playback');
+        console.log('PASS: shared Looper, canonical and legacy Listen links, chapters, original picker and continuous playback');
     } catch (error) {
         console.error('Browser errors:', errors);
         console.error(await page.locator('#vz2-boot-status, #message').allTextContents());

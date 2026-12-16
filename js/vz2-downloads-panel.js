@@ -7,12 +7,13 @@
     root.Vz2DownloadsPanel = {
         mount(host, getCatalog) {
             const status = el('p'), filter = el('select'), choices = el('div'), estimate = el('p'), queue = el('div'), stored = el('div'), usage = el('p');
-            const selected = new Set(); let revision = 0, renderSerial = 0, lastInventory = '';
+            const selected = new Set(), watches = []; let revision = 0, renderSerial = 0, lastInventory = '';
             host.replaceChildren(); host.classList.add('download-manager'); status.setAttribute('role', 'status');
             filter.setAttribute('aria-label', 'Zkouška nebo skladba ke stažení');
             const add = button('Zařadit vybrané do fronty', async () => {
-                const records = getCatalog()?.recordings.filter(r => selected.has(String(r.id))) || [];
-                const plan = await D.plan(records);
+                const catalog = getCatalog(), serial = revision;
+                const plan = await D.plan((catalog?.recordings || []).filter(r => r.lifecycle === 'active' && selected.has(String(r.id))));
+                if (serial !== revision || catalog !== getCatalog()) return;
                 if (!plan.missing.length) { status.textContent = 'Vybrané soubory už jsou v zařízení.'; return; }
                 if (!confirm('Stáhnout ' + plan.missing.length + ' souborů · ' + size(plan.missingBytes) + (plan.unknown ? ' + soubory s neznámou velikostí' : '') + '?')) return;
                 plan.missing.forEach(f => { void D.enqueue(f); });
@@ -27,6 +28,19 @@
             const clearFooter = host.closest('#offline-files')?.querySelector('.offline-footer');
             if (clearFooter) storedSection.append(clearFooter);
             host.append(storedSection, selection, section('Fronta stahování', queue));
+            // The cache prefix identifies a dataset, not a user. Only the current catalog
+            // can authorize a version, including after an asynchronous IDB read.
+            function permittedFiles() {
+                const files = new Map();
+                for (const r of getCatalog()?.recordings || []) {
+                    if (r.lifecycle !== 'active') continue;
+                    for (const f of r.files || []) if (f.url && f.sha256) files.set(D.key(f), f);
+                }
+                return files;
+            }
+            function matches(file, bytes) {
+                return file && (file.byte_size == null || bytes === Number(file.byte_size));
+            }
             function records() { return (getCatalog()?.recordings || []).filter(r => r.lifecycle === 'active' && (!filter.value || String(r.collection_id) === filter.value) && r.files?.some(f => f.url)); }
             async function showEstimate() {
                 const serial = ++revision;
@@ -38,13 +52,14 @@
                 } catch (e) { status.textContent = e.message; }
             }
             function showChoices() {
+                watches.splice(0).forEach(release => release());
                 choices.replaceChildren();
                 for (const r of records()) {
                     const label = el('label'), box = el('input'); box.type = 'checkbox'; box.checked = selected.has(String(r.id));
                     box.onchange = () => { if (box.checked) selected.add(String(r.id)); else selected.delete(String(r.id)); void showEstimate(); };
                     const files = (r.files || []).filter(f => f.url);
                     const name = el('span', (files.map(f => f.display_name || f.original_name || f.title).filter(Boolean).join(', ') || 'Nahrávka ' + r.id) + ' · ' + files.length + ' souborů');
-                    D.markLocal(name, files);
+                    watches.push(D.markLocal(name, files));
                     label.append(box, name);
                     choices.append(label);
                 }
@@ -53,11 +68,14 @@
             function showQueue() {
                 queue.replaceChildren();
                 const labels = { queued: 'Čeká', checking: 'Ověřuji místní kopii', downloading: 'Stahuji', saving: 'Ukládám', complete: 'Uloženo', failed: 'Chyba', cancelled: 'Zrušeno', interrupted: 'Přerušeno' };
+                const files = permittedFiles();
                 for (const t of D.snapshot()) {
+                    const file = files.get(t.key);
+                    if (!file) continue;
                     const row = el('div'); row.className = 'download-task';
-                    row.append(el('span', (t.file.original_name || 'Audio ' + t.file.id) + ' · ' + labels[t.state] + (t.state === 'downloading' && t.progress != null ? ' ' + t.progress + ' %' : '') + (t.error ? ' · ' + t.error : '')));
+                    row.append(el('span', (file.original_name || 'Audio ' + file.id) + ' · ' + labels[t.state] + (t.state === 'downloading' && t.progress != null ? ' ' + t.progress + ' %' : '') + (t.error ? ' · ' + t.error : '')));
                     if (['queued', 'checking', 'downloading', 'saving'].includes(t.state)) row.append(button('Zrušit', () => D.cancel(t.key)));
-                    if (['failed', 'cancelled', 'interrupted'].includes(t.state)) row.append(button('Opakovat', () => { void D.enqueue(t.file); }));
+                    if (['failed', 'cancelled', 'interrupted'].includes(t.state)) row.append(button('Opakovat', () => { const current = permittedFiles().get(t.key); if (current) void D.enqueue(current); }));
                     queue.append(row);
                 }
                 if (!queue.childElementCount) queue.append(el('p', 'Fronta je prázdná.'));
@@ -67,9 +85,12 @@
             async function showStored() {
                 const serial = ++renderSerial;
                 try {
-                    const rows = await D.inventory();
-                    if (serial !== renderSerial) return;
                     stored.replaceChildren();
+                    usage.textContent = '';
+                    const inventory = await D.inventory(permittedFiles());
+                    if (serial !== renderSerial) return;
+                    const files = permittedFiles();
+                    const rows = inventory.filter(r => matches(files.get(r.key), r.size));
                     usage.textContent = rows.length + ' souborů · audio ' + size(rows.reduce((n, r) => n + r.size, 0));
                     for (const r of rows) {
                         const row = el('div'); row.className = 'download-task';
@@ -77,8 +98,8 @@
                             if (!confirm('Odebrat pouze místní kopii „' + r.name + '“?')) return;
                             await D.removeKey(r.key); await showStored(); await showEstimate();
                         }), button('Uložit soubor do počítače', async () => {
-                            const blob = await D.storedBlob(r.key);
-                            if (!(blob instanceof Blob)) throw Error('Místní kopie již není dostupná.');
+                            const blob = matches(permittedFiles().get(r.key), r.size) && await D.storedBlob(r.key);
+                            if (!(blob instanceof Blob) || !matches(permittedFiles().get(r.key), blob.size)) throw Error('Místní kopie již není dostupná.');
                             const url = URL.createObjectURL(blob), a = el('a'); a.href = url; a.download = r.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
                         }));
                         stored.append(row);
@@ -87,10 +108,13 @@
             }
             filter.onchange = () => { selected.clear(); showChoices(); };
             D.subscribe(showQueue);
-            return { open() {
+            function refresh() {
+                showChoices(); showQueue(); void showStored();
+            }
+            return { refresh, open() {
                 filter.replaceChildren(new Option('Všechny zkoušky a skladby', ''));
                 (getCatalog()?.collections || []).forEach(c => filter.add(new Option(c.title, String(c.id))));
-                selected.clear(); showChoices(); showQueue(); void showStored();
+                selected.clear(); refresh();
             } };
         }
     };
