@@ -145,6 +145,11 @@
         return denied ? [] : rows.filter(row => !blocked.has(row.key));
     }
     const api = root.Vz2Downloads = {
+        connectionError(storageError = false) {
+            return TypeError('Spojení se serverem se nezdařilo. Zkontrolujte připojení. ' + (storageError
+                ? 'Místní úložiště nelze ověřit.'
+                : 'Nahrávka není v zařízení. Pro poslech bez připojení ji předem uložte volbou „Podržet v zařízení“.'));
+        },
         revoke(file) {
             if (file) blocked.add(key(file)); else denied = true;
             for (const id of tasks.keys()) if (denied || blocked.has(id)) void cancel(id);
@@ -212,6 +217,7 @@
             const result = await read(file, options);
             checkAbort(options?.signal);
             checkAccess(file);
+            if (!result.blob && root.navigator?.onLine === false) throw api.connectionError(result.storageError);
             const url = result.blob ? URL.createObjectURL(result.blob) : file.url;
             let released = false;
             return { ...result, url, release() { if (!released && result.blob) URL.revokeObjectURL(url); released = true; } };

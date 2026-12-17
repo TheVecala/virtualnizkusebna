@@ -617,7 +617,13 @@
             render(revealed);
             config.onData?.(payload);
         }
-        async function reload() {
+        let loading;
+        function reload() {
+            const task = loading = loadProjection();
+            task.finally(() => { if (loading === task) loading = null; });
+            return task;
+        }
+        async function loadProjection() {
             if (destroyed) return;
             listRequest?.abort();
             const controller = new AbortController();
@@ -714,7 +720,7 @@
                 if (row) return row.row;
             }
         }
-        return { reload, setData, configure, reveal,
+        return { reload, ready:() => loading || reload(), setData, configure, reveal,
             sharePayload(id,source) {
                 const item = data?.items[id];
                 if (!item || config.restrict && !config.restrict(item)) return null;

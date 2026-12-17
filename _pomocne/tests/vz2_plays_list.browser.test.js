@@ -28,6 +28,10 @@ const { chromium } = require('playwright');
     try {
         await page.goto('http://plays.test/_pomocne/tests/vz2_plays_preview.html');
         assert.deepEqual(errors, []);
+        assert.deepEqual(await page.evaluate(() => [
+            [20,1,'10. února',1], [3,2,'2. března',4], [4,2,'1. dubna',3], [4,2,'1. dubna',1]
+        ].map(([id,sort_order,title,n]) => ({owner:{id,sort_order,title}, recording:{id:n,sort_order:n}}))
+            .sort(Vz2PlaysModel.linkedOrder).map(r => [r.owner.id,r.recording.id])), [[4,1],[4,3],[3,4],[20,1]]);
         const root = page.locator('#list');
         const row = id => root.locator('[data-item="' + id + '"]');
         const group = name => root.getByRole('button', { name, exact:true });

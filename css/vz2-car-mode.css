@@ -101,7 +101,11 @@ body:has(#car-mode[open]) { overflow: hidden; }
 #car-options button, #car-links button[type=button], #car-url { width: 100%; margin-top: 8px; overflow-wrap: anywhere; }
 #car-options button { text-align: left; padding: 8px; }
 #car-picker header { position: sticky; top: -20px; background: var(--color-background); }
-@media (max-width: 950px), (max-height: 600px) {
+/* Keep the attempt visible when a long title is truncated. */
+.car-chapter .car-attempt { display: flex; }
+.car-attempt span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.car-attempt span:last-child { flex: none; white-space: pre; }
+@media (max-width: 767px), (max-width: 950px) and (max-height: 450px), (max-width: 950px) and (pointer: coarse) {
     #car-mode[open] {
         border: 0;
         border-radius: 0;
@@ -113,6 +117,11 @@ body:has(#car-mode[open]) { overflow: hidden; }
         gap: 8px;
     }
     #car-mode footer { display: none; }
+}
+@media (min-width: 951px) and (max-height: 600px), (min-width: 768px) and (min-height: 451px) and (max-height: 600px) and (pointer: fine) {
+    #car-mode[open] { padding: 8px; gap: 6px; height: 96dvh; max-height: 96dvh; overflow-y: auto; }
+    .car-screen { min-height: 245px; }
+    #car-title { font-size: 22px; margin-bottom: 4px; }
 }
 @media (orientation: portrait), (max-width: 530px) {
     .car-screen { flex-direction: column; gap: 10px; }

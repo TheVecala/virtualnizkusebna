@@ -29,7 +29,7 @@
         list.replaceChildren();
         const map = $('car-map');
         map.replaceChildren();
-        for (const {row, until} of chapters) {
+        for (const {row, until, attempt} of chapters) {
             const color = window.Vz2SongColors.song(row.song_id);
             const band = element('span', '');
             band.style.left = row.start_ms / duration * 100 + '%';
@@ -40,10 +40,14 @@
             button.className = 'car-chapter';
             button.dataset.chapterId = row.id;
             button.style.setProperty('--song', color);
-            const attempt = row.source?.attempt_number;
             const name = row.song_title || row.label;
-            button.append(element('strong', attempt ? name + ' · Pokus ' + attempt : name),
-                element('small', format(row.start_ms / 1000)));
+            const label = element('strong', name);
+            if (attempt) {
+                const number = element('span', ' · Pokus ' + attempt);
+                label.replaceChildren(element('span',name), number);
+                label.className = 'car-attempt';
+            }
+            button.append(label, element('small', format(row.start_ms / 1000)));
             button.onclick = () => player.seek(row.start_ms / 1000);
             list.append(button);
         }
@@ -85,7 +89,8 @@
             follow();
         }
         const take = active.at(-1)?.row;
-        const heading = take?.song_title || take?.label || title;
+        const attempt = active.at(-1)?.attempt;
+        const heading = (attempt ? 'Pokus ' + attempt + ' · ' : '') + (take?.song_title || take?.label || title);
         if ($('car-title').textContent !== heading) $('car-title').textContent = heading;
         const position = ready ? state.position : 0;
         const time = format(position);
@@ -126,7 +131,7 @@
         const data = window.Vz2App.getCarContext();
         if (!data) return;
         const recent = data.collections.filter(c => c.kind === 'rehearsal' && c.lifecycle === 'active')
-            .sort((a,b) => b.sort_order - a.sort_order || b.id - a.id);
+            .sort(window.Vz2PlaysModel.newestRehearsal);
         const clips = new Set((data.recording_links || []).map(link => link.clip_recording_id));
         const options = $('car-options');
         unwatch.splice(0).forEach(stop => stop());

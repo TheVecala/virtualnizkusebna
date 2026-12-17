@@ -815,7 +815,7 @@
                 const clips = new Set((data.recording_links || []).map(x => String(x.clip_recording_id)));
                 // Same chronology as vz2_plays_group_data, independent of file order.
                 const recent = data.collections.filter(c => c.kind === 'rehearsal' && c.lifecycle === 'active')
-                    .sort((a,b) => b.sort_order - a.sort_order || b.id - a.id).slice(0,count);
+                    .sort(window.Vz2PlaysModel.newestRehearsal).slice(0,count);
                 for (const c of recent) for (const r of rows) {
                     if (String(r.collection_id) === String(c.id) && r.kind === 'single' && !clips.has(String(r.id))) selectedIds.add(String(r.id));
                 }

@@ -96,6 +96,12 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         await row(1).locator('.vz2-plays-line').evaluate(el => el.click());
         assert(await row(1).locator('.vz2-plays-detail').isHidden());
         assert.equal(requests,0);
+        denied = 'network';
+        await toggle(1);
+        const reason = row(1).locator('.vz2-local-controls small');
+        await reason.filter({hasText:/zařízení/}).waitFor();
+        assert.match(await reason.textContent(), /připojení.*zařízení/i);
+        denied = null;
         await toggle(1); await playing();
         assert.equal(await p.locator('.vz2-local-controls').count(),1);
         assert.equal(await row(1).locator('input').getAttribute('max'),'35000');
@@ -342,6 +348,8 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
             denied = code;
             await editor.evaluate(async () => { const b=hosts[1].player; b.pause(); await b.play(); });
             assert.equal(await editor.evaluate(() => hosts[1].player.snapshot().phase),'error');
+            assert.match(await editor.evaluate(() => hosts[1].body.querySelector('.vz2-local-controls small').textContent),
+                {503:/Chyba serveru/,403:/Přístup byl zamítnut/,404:/nebyla nalezena/}[code]);
             if (code !== 503) {
                 denied = 'network';
                 await editor.evaluate(() => hosts[1].player.play());

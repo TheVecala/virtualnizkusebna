@@ -72,9 +72,14 @@
             const takes = window.Vz2TimestampModel.items(list)
                 .filter(row => row.kind === 'take' && row.start_ms < duration)
                 .sort((a,b) => a.start_ms - b.start_ms);
-            looper.chapters = takes.map((row, i) => ({
-                row, until: Math.min(duration, row.end_ms ?? takes[i + 1]?.start_ms ?? duration)
-            }));
+            const counts = new Map(), seen = new Map();
+            for (const row of takes) if (row.song_id) counts.set(row.song_id, (counts.get(row.song_id) || 0) + 1);
+            looper.chapters = takes.map((row, i) => {
+                const n = (seen.get(row.song_id) || 0) + 1;
+                seen.set(row.song_id, n);
+                const attempt = row.source?.attempt_number ?? (counts.get(row.song_id) > 1 ? n : null);
+                return {row, attempt, until:Math.min(duration, row.end_ms ?? takes[i + 1]?.start_ms ?? duration)};
+            });
         }
         return looper.chapters;
     }

@@ -118,9 +118,12 @@
         }
         async function revealPlay(id,live) {
             if (!cell) return;
-            if (list && !projection?.items['play:'+id]) await list.reload();
+            const owner = list;
+            if (owner && !projection?.items['play:'+id]) await owner.ready();
+            if (owner !== list || !cell?.byId.has(id)) return;
             if (!live()) return;
-            const row = list?.reveal('play:'+id) || cell.items.querySelector('[data-play-id="'+id+'"]');
+            const play = cell.byId.get(id);
+            const row = mono(play) ? list?.reveal('play:'+id) : cell.items.querySelector('[data-play-id="'+id+'"]');
             if (!row) throw root.Vz2Share.unavailable();
             row.querySelector('button,a')?.focus();
             row.scrollIntoView({block:'nearest'});

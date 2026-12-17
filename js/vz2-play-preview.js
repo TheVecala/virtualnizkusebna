@@ -17,6 +17,10 @@
             if (!signal.aborted && error instanceof TypeError && !refused.has(key)
                 && await root.Vz2Downloads.local(item.file).catch(() => null)
                 && !signal.aborted && !refused.has(key)) return item;
+            if (!signal.aborted && error instanceof TypeError) {
+                if (refused.has(key)) throw TypeError('Přístup k této nahrávce je nutné znovu ověřit.');
+                throw root.Vz2Downloads.connectionError();
+            }
             throw error;
         }
         signal.throwIfAborted();

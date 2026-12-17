@@ -160,7 +160,7 @@
       "link_3": "Vytváření úseků",
       "paragraph_1_runs_1": "Looper najdeš pod tlačítkem ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
-      "paragraph_1_runs_3": " u běžné nahrávky. Na stránce Nahrávky rozbalíš názvem detail, trojúhelníkem spustíš poslech. Čas úseku se počítá od nuly, tlačítka −10 a +10 posunou přehrávání o deset sekund. Šipkou ↗ otevřeš Looper v jiné kartě. U výstřižku můžeš v nabídce zvolit originál. Po úspěšném předání se poslech pozastaví. Smyčku zapneš sám. Ikona auta otevře Poslech nad stejným zvukem Looperu. Vypne opakování a zachová hranice. Kalendář nabídne původní nahrávky pěti posledních zkoušek i starší zkoušky. Kapitolou skočíš na začátek skladby, tlačítky o deset sekund. Přehrávání i pauza pokračují při zavření Poslechu. Sdílet můžeš celou nahrávku od začátku nebo aktuální čas. Prohlížeč si podle možností pamatuje pozici pro tvůj účet a verzi souboru. Nabídka Sdílet v Looperu přidá označený rozsah, smyčku nebo časovou značku, pokud je máš vybranou. Příjemce otevře odkaz v pauze a přístup se ověří po jeho přihlášení.",
+      "paragraph_1_runs_3": " u běžné nahrávky. Na stránce Nahrávky rozbalíš názvem detail, trojúhelníkem spustíš poslech. Čas úseku se počítá od nuly, tlačítka −10 a +10 posunou přehrávání o deset sekund. Šipkou ↗ otevřeš Looper v jiné kartě. U výstřižku můžeš v nabídce zvolit originál. Po úspěšném předání se poslech pozastaví. Smyčku zapneš sám. Ikona auta otevře Poslech nad stejným zvukem Looperu. Vypne opakování a zachová hranice. Kalendář nabídne původní nahrávky pěti posledních zkoušek i starší zkoušky. Číslo pokusu rozliší opakovaná zahrání. Kapitolou skočíš na začátek skladby, tlačítky o deset sekund. Přehrávání i pauza pokračují při zavření Poslechu. Sdílet můžeš celou nahrávku od začátku nebo aktuální čas. Prohlížeč si podle možností pamatuje pozici pro tvůj účet a verzi souboru. Nabídka Sdílet v Looperu přidá označený rozsah, smyčku nebo časovou značku, pokud je máš vybranou. Příjemce otevře odkaz v pauze a přístup se ověří po jeho přihlášení.",
       "example_1_controls_1_label": "Otevřít v editoru",
       "example_1_controls_2_label": "Smyčka"
     },
@@ -235,7 +235,7 @@
       "example_1_controls_2_label": "Podržet v zařízení",
       "paragraph_2_runs_1": "Po dokončení se tlačítko změní na ",
       "paragraph_2_runs_2_strong": "Odebrat ze zařízení",
-      "paragraph_2_runs_3": ". Stahuj předem přes Wi-Fi, ať při poslechu šetříš mobilní data."
+      "paragraph_2_runs_3": ". Při výpadku připojení můžeš v už otevřené Zkušebně přehrát uloženou verzi. Po zamítnutí přístupu ji nelze použít."
     },
     "offline_storage": {
       "title": "Správa offline úložiště",

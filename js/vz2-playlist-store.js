@@ -44,6 +44,10 @@
                     root.Vz2PlaySource?.checkSession();
                     if (!refused.has(key)) return {...item, localOnly:true};
                 }
+                if (error instanceof TypeError && !signal?.aborted) {
+                    if (refused.has(key)) throw TypeError('Přístup k této nahrávce je nutné znovu ověřit.');
+                    throw root.Vz2Downloads.connectionError();
+                }
                 throw error;
             }
         },

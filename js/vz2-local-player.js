@@ -339,7 +339,7 @@
         const options = {signal:events.signal};
         document.addEventListener('visibilitychange', () => { if (current) update(current); }, options);
         document.addEventListener('vz2:play-invalid', e => {
-            if (current && sources.accessKey(current.source) === e.detail) fail(current, 'Audio už není dostupné. Obnovte seznam nahrávek.');
+            if (current && sources.accessKey(current.source) === e.detail) fail(current, sources.reason(current.source));
         }, options);
         document.addEventListener('vz2:audio-denied', e => {
             if (current && root.Vz2Downloads.key(e.detail) === root.Vz2Downloads.key(current.source.file))

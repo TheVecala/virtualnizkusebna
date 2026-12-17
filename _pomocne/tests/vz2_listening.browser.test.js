@@ -119,6 +119,10 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         });
         for (const [width,height,theme] of [[320,568,'dark'],[568,320,'light'],[844,390,'dark'],[1440,900,'light']]) {
             await page.setViewportSize({width,height});
+            const attempt = page.locator('[data-chapter-id="t2"] .car-attempt span:last-child');
+            await attempt.waitFor();
+            assert.match(await attempt.textContent(), /Pokus 2/);
+            assert(await attempt.evaluate(n => n.getBoundingClientRect().right <= n.closest('button').getBoundingClientRect().right));
             assert(await page.evaluate(theme => {
                 document.documentElement.dataset.theme = theme;
                 const list = document.querySelector('#car-chapter-list');
@@ -143,6 +147,10 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         await page.locator('[data-chapter-id="t3"]').click();
         await page.waitForFunction(() => original.currentTime >= 6 && !original.paused);
         await page.locator('[data-chapter-id="t4"].is-current').waitFor({timeout:1500});
+        await page.setViewportSize({width:1280,height:550});
+        await page.locator('#car-mode footer').getByText('Pokračovat v Looperu').waitFor();
+        assert.match(await page.locator('#car-mode footer').textContent(),/Toto zobrazení je určeno především pro poslech na mobilních zařízeních./);
+        assert(await page.evaluate(() => document.querySelector('#car-mode:modal').offsetWidth < innerWidth));
         const beforeClose = audioRequests;
         await page.locator('#car-continue').click();
         assert.equal(audioRequests, beforeClose);

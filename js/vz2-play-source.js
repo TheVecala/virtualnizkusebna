@@ -1,7 +1,7 @@
 // A play and a file have different identities. All times here are integer ms.
 (function (root) {
     'use strict';
-    const refused = new Set();
+    const refused = new Map();
     const ms = n => Number.isSafeInteger(n) && n >= 0;
     const version = s => JSON.stringify([s.cachePrefix, s.userId, s.source.recording_id,
         s.file.id, s.file.sha256, s.file.byte_size]);
@@ -48,14 +48,14 @@
     const accessKey = s => s.context === 'matrix'
         ? JSON.stringify([s.context, s.cachePrefix, s.userId, s.song_id, s.rehearsal_id, s.id])
         : key(s);
-    function invalidate(s) {
-        refused.add(accessKey(s));
+    function invalidate(s, message = 'Audio už není dostupné. Obnovte seznam nahrávek.') {
+        refused.set(accessKey(s), message);
         document.dispatchEvent(new CustomEvent('vz2:play-invalid', { detail:accessKey(s) }));
     }
     function verify(s) {
         checkSession(s);
         if (s.cachePrefix !== root.VZ2.cachePrefix || refused.has(accessKey(s)))
-            throw Error('Audio už není dostupné. Obnovte seznam nahrávek.');
+            throw Error(refused.get(accessKey(s)) || 'Audio už není dostupné. Obnovte seznam nahrávek.');
     }
     async function resolve(s, signal, { offline = true } = {}) {
         checkSession(s);
@@ -66,16 +66,21 @@
             signal.throwIfAborted();
             if (!(error instanceof TypeError) || !offline) throw error;
             verify(s);
-            if (!await root.Vz2Downloads.local(s.file).catch(() => null)) throw Error('Nahrávka není v zařízení.');
+            let storageError = false;
+            const local = await root.Vz2Downloads.local(s.file).catch(() => { storageError = true; });
             signal.throwIfAborted();
             verify(s);
+            if (!local) throw root.Vz2Downloads.connectionError(storageError);
             return Object.freeze({...s, localOnly:true});
         }
         signal.throwIfAborted();
         checkSession(null, response.status);
         if (!response.ok) {
-            if ([403,404].includes(response.status)) invalidate(s);
-            throw Object.assign(Error('Nelze ověřit dostupnost nahrávky (HTTP ' + response.status + ').'), {status:response.status});
+            const reason = {403:'Audio už není dostupné. Přístup byl zamítnut.',
+                404:'Audio už není dostupné. Nahrávka nebyla nalezena.'}[response.status];
+            if (reason) invalidate(s, reason);
+            throw Object.assign(Error(reason || 'Dostupnost nahrávky nelze ověřit. Chyba serveru (HTTP ' +
+                response.status + '). Zkuste to později.'), {status:response.status});
         }
         const data = await response.json();
         signal.throwIfAborted();
@@ -133,5 +138,5 @@
         }
         return { exact:false, position_ms:bounds(to).start, reason:'unknown' };
     }
-    root.Vz2PlaySource = { snapshot, version, key, accessKey, bounds, convert, resolve, acquire, invalidate, verify, checkSession };
+    root.Vz2PlaySource = { reason:s => refused.get(accessKey(s)), snapshot, version, key, accessKey, bounds, convert, resolve, acquire, invalidate, verify, checkSession };
 })(window);

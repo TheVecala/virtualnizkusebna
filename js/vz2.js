@@ -1042,7 +1042,7 @@
         }
         if (collection.kind === 'song') {
             const groups = new Map();
-            rows.forEach(row => {
+            rows.sort(window.Vz2PlaysModel.linkedOrder).forEach(row => {
                 const id = String(row.recording.id);
                 if (!groups.has(id)) groups.set(id, []);
                 groups.get(id).push(row);

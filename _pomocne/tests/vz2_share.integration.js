@@ -139,9 +139,32 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         await open(url('index.php','play',{...playFields,view:'audio',collection_id:song.id}));
         await page.locator('[data-item="play:'+play+'"] input[type=range]').waitFor();
         assert.equal(await page.locator('[data-item="play:'+play+'"] input[type=range]').inputValue(),'0');
+        // Let the background matrix refresh finish while the link waits for its list.
         for (const [host,workspace] of [['index.php','history'],['matice.php',null]]) {
+            if (workspace) await page.addInitScript(() => {
+                if (new URLSearchParams(location.search).get('target') !== 'cell') return;
+                const read = window.fetch;
+                let release, delayed = false;
+                const waiting = new Promise(resolve => { release = resolve; });
+                window.fetch = async (input, options) => {
+                    const path = String(input);
+                    if (path.includes('vz2_history.php') && !delayed && !options?.signal) {
+                        delayed = true;
+                        const response = await read(input,options);
+                        await waiting;
+                        return response;
+                    }
+                    if (path.includes('vz2_plays.php') && path.includes('matrix')) {
+                        release();
+                        await new Promise(resolve => setTimeout(resolve,150));
+                    }
+                    return read(input,options);
+                };
+            });
             await open(url(host,'cell',{song_id:song.id,rehearsal_id:rehearsal.id,play_id:play,...(workspace?{workspace}:{})}));
             await page.locator('#history-list[open] [data-item="play:'+play+'"]').waitFor();
+            assert.equal(await page.locator('#vz2-share-dialog[open]').count(),0,host);
+            assert.equal(await page.evaluate(()=>document.activeElement.closest('[data-item]')?.dataset.item),'play:'+play);
             assert.equal(await page.evaluate(()=>window.mediaStarts),0);
         }
         check(true,'T11a exact play in both recordings hosts and matrix cell in both hosts');
@@ -166,6 +189,7 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         const updated=await request(clients.alice,'php/ajax/vz2_playlists.php',{action:'save',id:playlist.id,
             revision:playlist.revision,title:playlist.title,items:[{id:occurrences[1]},{id:occurrences[0]}]});
         assert.equal(updated.status,200,updated.text);
+        // Let the background matrix refresh finish while the link waits for its list.
         for (const [host,workspace] of [['index.php','playlists'],['playlisty.php',null]]) {
             await open(url(host,'playlist_item',{playlist_id:playlist.id,playlist_item_id:occurrences[1],
                 ...playFields,item_time_ms:1000,...(workspace?{workspace}:{})}));

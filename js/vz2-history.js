@@ -262,6 +262,9 @@ share?.register(['cell'],{
   if(['history-detail','history-add'].some(id=>$(id).open)) throw Error('Nejdřív dokončete úpravu v Matici.');
   if(embedded&&!await window.Vz2App.activateShared({workspace:'history'},job.live))return false;
   if(!job.live()) return false;
+  // The link has its own verified snapshot. An older background GET must
+  // not replace it and abort the projection being awaited by revealPlay.
+  ++writeGeneration;
   sharedCell=plan;
   replaceHistory(plan.result);
   openList(plan.song,plan.rehearsal);

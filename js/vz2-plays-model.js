@@ -67,7 +67,12 @@
         // An editor can open a whole recording or a surviving clip.
         return result || (!name && context === 'segments' ? action(data, item, 'play') : null);
     }
-    const api = { contexts, preferences, searchIndex, groups, normalize, time, technical, action, main };
+    const newestRehearsal = (a,b) => b.sort_order - a.sort_order || b.id - a.id;
+    function linkedOrder(a,b) {
+        return newestRehearsal(a.owner,b.owner) || a.recording.sort_order - b.recording.sort_order ||
+            a.recording.id - b.recording.id || a.link.start_ms - b.link.start_ms || a.link.id - b.link.id;
+    }
+    const api = { newestRehearsal, linkedOrder, contexts, preferences, searchIndex, groups, normalize, time, technical, action, main };
     if (typeof module !== 'undefined') module.exports = api;
     root.Vz2PlaysModel = api;
 })(typeof window === 'undefined' ? globalThis : window);
