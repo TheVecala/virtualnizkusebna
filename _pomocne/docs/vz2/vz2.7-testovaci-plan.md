@@ -6,7 +6,21 @@
 
 Platí [samostatně schvalované části 12A–12F](vz2.7-plan.md#další-etapy). V 12A provést izolované automatizované regrese a dostupné technické kontroly T12. Praktická přejímka na Betě včetně 9B–11B patří do 12B. Po opravách v 12C a grafickém doladění v 12D zopakovat regrese v 12E, včetně nápovědy a kontroly distribuce. Kontroly po nasazení na Alfu náležejí výhradně do 12F.
 
-[12B skončila s výhradami](vz2.7-etapa-12b-zprava.md). Závěrečné zápisové testy a zbývající důležité praktické kontroly se rozhodnutím vlastníka přesouvají do 12E. Beta zůstává bez zápisu kvůli společné produkční databázi a úložišti s Alfou. Automatizované zápisy výhradně izolovaně. V 12C ověřit opravy a jejich regrese.
+[12B skončila s výhradami](vz2.7-etapa-12b-zprava.md). Závěrečné zápisové testy a zbývající důležité praktické kontroly se rozhodnutím vlastníka přesouvají do 12E. Beta zůstává bez zápisu kvůli společné produkční databázi a úložišti s Alfou. Automatizované zápisy výhradně izolovaně.
+
+**Vlastník projektu schválil [dokončení etapy 12C](vz2.7-etapa-12c-zprava.md)** po praktickém ověření Bety na commitu `17cd3f9a25c19b4f1f2d5f360985f529e2db413d` při zakázaném zápisu. Výsledek činí 59 OK, 0 chyb a 10 NT. Vlastník prakticky ověřil F01, F02, F03, F05, F07, F08 a F09. F06 ověřil částečně. F04 zůstává prakticky neověřeno.
+
+## Otevřené kontroly pro 12E
+
+Zachovat dosavadní evidenci selhání i neprovedených kontrol. NT se nezapočítává do úspěšných výsledků. Sdílení smyček z C04 je započítáno pouze v C01.
+
+- **C02 · F04** – provést všech šest kontrol obnovování pozice.
+- **C03 · F06** – ověřit viditelnost čísla pokusu u dlouhého názvu a číslování při rozdělení zkoušky do více souborů.
+- **C05** – zopakovat praktické ověření občasného samovolného pozastavení přehrávání (T03). Dosavadní výsledek je nejednoznačný a příčina neurčená. Ověřit také spolupráci Playlistů a Úseků.
+- **Zápisové testy** – dokončit odložené scénáře včetně ochrany neuložených změn, konfliktů a ztracené odpovědi serveru.
+- Dokončit všechny ostatní dosud neuzavřené kontroly podle tohoto plánu.
+
+Pro samostatnou etapu 12D jsou vedle G01–G04 a N01 evidovány [G05 a G06](vz2.7-plan.md#požadavky-pro-12d). Při ověřování zkontrolovat ovládání smyčky na mobilu i desktopu a jediné úplné hlášení nedostupnosti.
 
 
 ## Výsledky navazujících etap

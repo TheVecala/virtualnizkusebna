@@ -2,7 +2,9 @@
 
 Výchozí verze VZ2.6 `d5b79dce`. Etapa 1 [Technická revize](vz2.7-etapa-1-revize-prehravacu.md) dokončena v `e6193f6`. Etapa 2 [Technická příprava a závazná specifikace](vz2.7-etapa-2-zprava.md) byla schválena. [Koordinátor etapy 3](vz2.7-etapa-3-zprava.md) je v `5d31665`. [Etapa 4](vz2.7-etapa-4-zprava.md) zavádí samostatný režim Mixéru. Schválená etapa 4 je v `cd851e7`. [Etapa 5](vz2.7-etapa-5-zprava.md) připojuje lokální přehrávač k samostatným Nahrávkám a předání do Looperu. Schválená etapa 5 je v `9b2230f`. [Etapa 6](vz2.7-etapa-6-zprava.md) připojuje tentýž seznam a přehrávač k oběma výběrům indexu. Schválená etapa 6 je v `17becf4`. [Etapa 7](vz2.7-etapa-7-zprava.md) sjednocuje detail buňky Matice v indexu a na samostatné stránce. Schválená etapa 7 je v `37661ea`. [Etapa 8](vz2.7-etapa-8-zprava.md) přidává Playlisty a živou frontu. [9B](vz2.7-etapa-9b-zprava.md) a [10B](vz2.7-etapa-10b-zprava.md) předcházejí rámcově schválené [11B](vz2.7-etapa-11b-zprava.md). Praktická přejímka těchto tří etap je součástí 12B. Pořadí 1–12 je závazné, technická potřeba změny pořadí nebyla zjištěna.
 
-[12B skončila s výhradami](vz2.7-etapa-12b-zprava.md). Závěrečné zápisové testy a zbývající důležité praktické kontroly se rozhodnutím vlastníka přesouvají do 12E. Beta zůstává bez zápisu kvůli společné produkční databázi a úložišti s Alfou. Automatizované zápisy výhradně izolovaně. [Opravy a regrese 12C](vz2.7-etapa-12c-zprava.md) čekají na praktické ověření a schválení vlastníkem. Původní projev F05 se nepotvrdil a T03 zůstává otevřený.
+[12B skončila s výhradami](vz2.7-etapa-12b-zprava.md). Závěrečné zápisové testy a zbývající důležité praktické kontroly se rozhodnutím vlastníka přesouvají do 12E. Beta zůstává bez zápisu kvůli společné produkční databázi a úložišti s Alfou. Automatizované zápisy výhradně izolovaně.
+
+**Vlastník projektu schválil [dokončení etapy 12C](vz2.7-etapa-12c-zprava.md)** po praktickém ověření Bety na commitu `17cd3f9a25c19b4f1f2d5f360985f529e2db413d` při zakázaném zápisu. Výsledek činí 59 OK, 0 chyb a 10 NT. Vlastník prakticky ověřil F01, F02, F03, F05, F07, F08 a F09. F06 ověřil částečně. F04 zůstává prakticky neověřeno. Otevřené kontroly přecházejí do [12E](vz2.7-testovaci-plan.md#otevřené-kontroly-pro-12e).
 
 
 ## Před pokračováním v novém vlákně
@@ -34,3 +36,12 @@ Každá etapa navazuje na přijetí předchozí. Sloupec Vstupy zdůrazňuje kon
 **Každá část 12A–12F podléhá samostatnému schválení.** Schválení předchozí části samo nepovoluje nasazení.
 
 Každý krok doloží změněné soubory, testy i limity, revizi kartičkové nápovědy, odchylky a samostatný commit. Neodstraňovat historickou cestu, dokud není ověřen poslední spotřebitel. Před nasazením zvlášť rozhodnout o zbývajících nálezech. Žádné automatické nasazení z větve.
+
+## Požadavky pro 12D
+
+Nadále platí G01 (velikost informačního písma), G02 (umístění tlačítka Zpět v Mixéru), G03 (prázdné plochy) a G04 (hlavní rozvržení mobilu na šířku, původně F10). N01 zůstává návrhem na kontextové zjednodušení seskupování nahrávek bez schválení k implementaci.
+
+- **G05 – Sjednocení ovládání smyčky v Looperu.** Seskupit prvky smyčky, sjednotit vzhled, velikost a rozestupy. Na mobilu i desktopu zřetelně odlišit nastavení hranic od aktivace smyčky.
+- **G06 – Duplicitní hlášení nedostupnosti nahrávky.** Stejný text se zobrazuje na dvou místech. Odstranit duplicitu a zachovat všechny důležité informace.
+
+Konkrétní grafické řešení bude předmětem samostatného zadání 12D. Implementace vyžaduje další schválení.

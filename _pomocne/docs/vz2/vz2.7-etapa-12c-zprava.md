@@ -1,6 +1,23 @@
 # VZ2.7 · Etapa 12C · Funkční opravy a regrese
 
-Etapa je připravena k praktickému ověření vlastníkem. Před schválením ověřit zejména pracovní smyčku bez zápisu, konkrétní pořadí z B04 a obrazovku s časem z B06. **Příčina občasné pauzy T03 zůstává otevřená.** Tato zpráva nepředstavuje souhlas k nasazení ani schválení 12C.
+**Vlastník projektu schválil dokončení etapy 12C** po praktickém ověření Bety na commitu `17cd3f9a25c19b4f1f2d5f360985f529e2db413d` při zakázaném zápisu.
+
+## Praktická přejímka vlastníkem
+
+| Blok | OK | Chyby | NT |
+|---|---:|---:|---:|
+| C01 – Smyčky | 17 | 0 | 0 |
+| C02 – Pozice a relativní čas | 14 | 0 | 6 |
+| C03 – Řazení a Poslech | 16 | 0 | 2 |
+| C04 – Sdílení a offline | 10 | 0 | 0 |
+| C05 – Spolupráce přehrávačů | 2 | 0 | 2 |
+| Celkem | 59 | 0 | 10 |
+
+Kontroly sdílení smyček provedené v C04 jsou započítány pouze v C01. Z 69 kontrol bylo 59 úspěšných a 10 zůstalo neověřených (NT). Vlastník prakticky ověřil F01, F02, F03, F05, F07, F08 a F09. F06 ověřil částečně. F04 zůstává prakticky neověřeno.
+
+Do [12E](vz2.7-testovaci-plan.md#otevřené-kontroly-pro-12e) přechází šest kontrol F04, dvě kontroly F06, nejednoznačný výsledek T03, spolupráce Playlistů a Úseků, zápisové testy a ostatní otevřené kontroly. Příčina T03 zůstává neurčena. Pro samostatné zadání 12D jsou v [hlavním plánu](vz2.7-plan.md#požadavky-pro-12d) doplněny G05 a G06.
+
+Následující technické výsledky zachycují stav před praktickou přejímkou. Původní selhání a neprovedené kontroly zůstávají v evidenci.
 
 ## Podklady a identifikace
 
@@ -92,7 +109,7 @@ Izolovaný Linux, Node 24.19.0, Playwright 1.62.1, Chromium 151.0.7922.173 headl
 - V cíleném běhu `annotation_editor` a prvním úplném běhu `playback_variant` vypršelo čekání na uložení při přímém opakování po výpadku. Obě regrese nyní ověřují porovnání před opakováním a následné uložení. V prvním úplném běhu selhal také `segments.browser`, protože náhrada PHP cyklu v testu vynechala sdílený model řazení načítaný skutečnou stránkou. Po jeho doplnění zůstaly původní kontroly 1/5/10 zachovány. První úplný běh tedy skončil 40/42. Výskyt T03 při zátěži je rozepsán výše.
 - **Závěrečný úplný běh Node prošel 42/42.** Po úpravě životního cyklu stránky opět prošly `index-recordings`, `share`, `segments-picker`, `audit-workflow` a `matrix-page`. V dodatečné regresi `share` prošlo i vygenerování a opětovné otevření odkazu přes „Sdílet zahrání“ u obou hostitelů. Samostatný běh `local_player` navíc potvrdil obnovu na 3,125 s bez vstupu do Poslechu i bez ID příjemce v URL. Ve 100 cyklech indexu zůstalo 433 posluchačů před i po testu, bez dalších požadavků na seznam nebo audio.
 
-## Praktická kontrola po aktualizaci Bety vlastníkem
+## Původní kontrolní seznam pro vlastníka
 
 **Před praktickou kontrolou ověřit režim bez zápisu.** Verzovaný `config.vz2.php` již ve výchozím commitu obsahuje `VZ2_WRITES_ENABLED=true`. Pro hostovanou Betu je podle [pravidel nasazení](../../vyjimky-nasazeni.md) nezbytné zachovat `false`. Stav přímo na hostingu se v této etapě nekontroloval ani neměnil.
 
@@ -110,4 +127,4 @@ Použít stávající dostupná data a ponechat Betu bez zápisu. U každé odch
 
 ## Hranice etapy
 
-Alfa, hosting, produkční data, souborové úložiště, schéma aplikace i verzovaná konfigurace zůstaly beze změny. Žádné nasazení ani další testovací instalace na hostingu. Samostatné stránky nadále používají sdílené komponenty, starší odkazy a data zůstávají podporované. Bez WaveSurferu, migrací nebo nové architektury. G01–G04 a N01 nebyly implementovány. Etapa 12D nebyla zahájena. Dalším krokem je praktické ověření a rozhodnutí vlastníka o 12C.
+Alfa, hosting, produkční data, souborové úložiště, schéma aplikace i verzovaná konfigurace zůstaly beze změny. Žádné nasazení ani další testovací instalace na hostingu. Samostatné stránky nadále používají sdílené komponenty, starší odkazy a data zůstávají podporované. Bez WaveSurferu, migrací nebo nové architektury. G01–G04 a N01 nebyly implementovány. Etapa 12D nebyla zahájena. Vlastník 12C schválil. Implementace 12D čeká na samostatné zadání a schválení.
