@@ -8,6 +8,14 @@
         controls.className = 'vz2-local-controls';
         controls.innerHTML = '<output></output><input type="range" min="0" step="1" aria-label="Pozice v nahrávce"><output></output><small role="status"></small>';
         const [elapsed, slider, total, status] = controls.children;
+        for (const [delta, before] of [[-10, slider], [10, total]]) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = delta < 0 ? '−10' : '+10';
+            button.setAttribute('aria-label', delta < 0 ? 'Zpět o 10 sekund' : 'Vpřed o 10 sekund');
+            button.onclick = () => seek(snapshot().relative_ms + delta * 1000);
+            controls.insertBefore(button, before);
+        }
         mini.className = 'vz2-local-summary';
         mini.innerHTML = '<span></span><button type="button" aria-label="Pozastavit">Ⅱ</button>';
         mini.hidden = true;
@@ -36,7 +44,7 @@
         function snapshot() {
             const s = current;
             if (!s) return null;
-            const p = Math.max(s.start, Math.min(position(s), s.end ?? Infinity));
+            const p = s.phase === 'ended' ? s.end : Math.max(s.start, Math.min(position(s), s.end ?? Infinity));
             return { id:s.source.id, phase:s.phase, source:s.source, position_ms:p,
                 relative_ms:p - s.start, duration_ms:s.end == null ? null : s.end - s.start,
                 playing:!!s.audio && !s.audio.paused, local:s.media?.local };
@@ -46,7 +54,10 @@
             if (!state) return;
             elapsed.textContent = time(state.relative_ms);
             total.textContent = time(state.duration_ms);
+            elapsed.setAttribute('aria-label', 'Čas od začátku');
+            total.setAttribute('aria-label', 'Délka přehrávání');
             slider.disabled = !current.ready || state.phase === 'loading';
+            for (const button of controls.querySelectorAll('button')) button.disabled = slider.disabled;
             slider.max = state.duration_ms ?? 0;
             slider.value = state.relative_ms;
             slider.setAttribute('aria-valuetext', elapsed.textContent + ' z ' + total.textContent);

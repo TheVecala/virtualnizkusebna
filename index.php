@@ -216,6 +216,10 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="looper-wave-scroll" hidden><div id="looper-wave-track"><canvas id="looper-wave" aria-label="Průběh nahrávky; kliknutím lze nastavit čas"></canvas><div id="looper-wave-markers"></div></div><span id="looper-wave-name" aria-hidden="true"></span></div>
 <div id="looper-segments" hidden></div>
 <div id="looper-view-controls">
+<div class="looper-view-switch" role="group" aria-label="Hranice smyčky">
+<button type="button" id="looper-a" title="Nastavit začátek smyčky v aktuálním čase">A</button>
+<button type="button" id="looper-b" title="Nastavit konec smyčky v aktuálním čase">B</button>
+<button type="button" id="looper-clear" aria-label="Zrušit hranice smyčky" title="Zrušit hranice smyčky">×</button></div>
 <div id="looper-zoom-controls" class="timeline-zoom-controls" role="group" aria-label="Přiblížení časové osy" hidden><button id="looper-zoom-out" type="button" title="Oddálit" aria-label="Oddálit">−</button><button id="looper-zoom-in" type="button" title="Přiblížit" aria-label="Přiblížit">+</button><button id="looper-zoom-reset" type="button">Celá nahrávka</button></div>
 <div class="looper-view-switch" role="group" aria-label="Zobrazení nahrávky"><button id="looper-view-slider" type="button" aria-pressed="true">posuvník</button><button id="looper-view-wave" type="button" aria-pressed="false">značky</button><button id="looper-view-segments" type="button" aria-pressed="false">úseky</button><button id="looper-compare-segments" type="button">Porovnat úseky</button><label id="looper-wave-option" hidden><input id="looper-show-wave" type="checkbox"> wave</label></div>
 </div>

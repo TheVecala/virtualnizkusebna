@@ -167,6 +167,15 @@
         if (document.activeElement !== $('looper-seek')) $('looper-seek').value = a.currentTime;
         $('looper-time').textContent = clock(a.currentTime); $('looper-duration').textContent = clock(a.duration);
         $('looper-loop').setAttribute('aria-pressed', String(a.loop || !!looper.notes?.loop));
+        const bounds = looper.transferRange;
+        $('looper-a').disabled = !ready || a.currentTime >= a.duration;
+        $('looper-b').disabled = !ready || Math.round(a.currentTime * 1000) <= (bounds?.start ?? 0);
+        $('looper-clear').disabled = !bounds;
+        for (const [key, ms] of [['A', bounds?.start], ['B', bounds?.end]]) {
+            const button = $('looper-' + key.toLowerCase());
+            const text = ms == null ? key : key + ' ' + clock(ms / 1000);
+            if (button.textContent !== text) button.textContent = text;
+        }
         $('looper-mute').setAttribute('aria-pressed', String(a.muted));
         $('looper-mute').firstElementChild.className = a.muted || a.volume === 0 ? 'ti ti-volume-off' : 'ti ti-volume';
         $('looper-mute').setAttribute('aria-label', a.muted ? 'Zapnout zvuk' : 'Ztlumit zvuk');
@@ -307,6 +316,7 @@
         window.Vz2Playback.pause(current.audio);
         current.audio.loop = false;
         window.Vz2TimestampPlayback.clear(current.notes);
+        current.playKey = selection.playKey;
         current.transferRange = selection.range;
         if (selection.loop && selection.range) current.notes.loop = {
             recording_id:current.recording.id, id:selection.marker || null, sharedRange:true,
@@ -358,6 +368,16 @@
                     if (restore && seconds >= duration) return 0;
                     if (!transfer) return Math.max(0, Math.min(seconds, duration));
                     selection = transfer.selection(Math.round(duration * 1000), checked);
+                    if (selection.implicit) {
+                        if (same && (!selection.playKey || looper.playKey === selection.playKey)) {
+                            selection.preserve = true;
+                            return null;
+                        }
+                        if (!selection.range) {
+                            const saved = savedPosition(key);
+                            return saved < duration ? saved : 0;
+                        }
+                    }
                     sought = selection.position_ms != null;
                     return sought ? selection.position_ms / 1000 : null;
                 }, signal);
@@ -365,7 +385,7 @@
                 if (checked) window.Vz2PlaySource.verify(checked);
                 if (same) {
                     permit.commitDiscard?.();
-                    applyTransfer(looper, selection);
+                    if (!selection.preserve) applyTransfer(looper, selection);
                     return true;
                 }
                 transferred = { audio, source };
@@ -394,7 +414,7 @@
         for (const name of ['pause', 'seeked', 'ended', 'playing']) {
             audio.addEventListener(name, () => {
                 if (looper !== current) return;
-                remember(current, name === 'pause' || name === 'ended');
+                remember(current, name === 'pause' || name === 'ended' || name === 'seeked');
                 publishSystem();
             }, {signal:current.abort.signal});
         }
@@ -664,7 +684,9 @@
     const seek = seconds => {
         if (!looper || looper.phase !== 'ready') return;
         pending?.abort();
-        if (looper.notes.loop) window.Vz2TimestampPlayback.clear(looper.notes);
+        const loop = looper.notes.loop;
+        if (loop && (seconds * 1000 < loop.start_ms || seconds * 1000 >= loop.end_ms))
+            window.Vz2TimestampPlayback.clear(looper.notes);
         looper.audio.currentTime = Math.max(0, Math.min(looper.audio.duration || 0, seconds));
         update();
     };
@@ -696,11 +718,46 @@
     $('looper-mute').onclick = () => {
         if (looper) { looper.audio.muted = !looper.audio.muted; update(); }
     };
+    function markRange(range) {
+        looper.transferRange = range;
+        looper.markersDirty = true;
+        looper.segments?.setDraftRange(looper.annotationRange || range);
+        update();
+    }
+    function editBoundary(edge) {
+        if (looper?.phase !== 'ready') return;
+        looper.audio.loop = false;
+        window.Vz2TimestampPlayback.clear(looper.notes);
+        const at = Math.round(looper.audio.currentTime * 1000);
+        const {start = 0, end} = looper.transferRange || {};
+        markRange(edge === 'A' ? {start:at, end:end > at ? end : null} :
+            edge === 'B' ? {start, end:at} : null);
+    }
+    $('looper-a').onclick = () => editBoundary('A');
+    $('looper-b').onclick = () => editBoundary('B');
+    $('looper-clear').onclick = () => editBoundary(null);
+    document.addEventListener('vz2:timestamp-playback', () => {
+        const item = looper?.notes?.loop;
+        if (item && !item.sharedRange) markRange({start:item.start_ms, end:item.end_ms});
+    });
     $('looper-loop').onclick = () => {
-        if (!looper) return;
-        const looping = looper.audio.loop || !!looper.notes.loop;
-        if (looper.notes.loop) window.Vz2TimestampPlayback.clear(looper.notes);
-        looper.audio.loop = !looping;
+        if (looper?.phase !== 'ready') return;
+        const {audio, notes} = looper;
+        const range = looper.transferRange;
+        if (audio.loop || notes.loop) {
+            audio.loop = false;
+            window.Vz2TimestampPlayback.clear(notes);
+        } else if (!range) audio.loop = true;
+        else if (range.end == null) return error('Nejprve nastavte konec smyčky tlačítkem B.');
+        else {
+            const item = {recording_id:looper.recording.id, sharedRange:true, start_ms:range.start, end_ms:range.end};
+            const at = notes.adapter.currentTimeMs();
+            const ticket = window.Vz2Playback.forMedia(audio).current();
+            if (ticket && !audio.paused) {
+                void window.Vz2TimestampPlayback.play(notes.adapter, item, { owner:notes, repeat:true, ticket,
+                    position:at >= range.start && at < range.end ? at : range.start, onError:error }).catch(e => error(e.message));
+            } else notes.loop = item;
+        }
         update();
     };
     function shareOptions(listen = false) {
@@ -715,8 +772,8 @@
         const selected = window.Vz2TimestampStore.selection(id);
         const list = window.Vz2TimestampStore.peek(id);
         const marker = list && window.Vz2TimestampModel.items(list).find(row => row.id === selected?.item_id);
-        const range = looper.annotationRange ||
-            (marker?.end_ms != null ? {start:marker.start_ms,end:marker.end_ms} : looper.transferRange);
+        const range = looper.transferRange || looper.annotationRange ||
+            (marker?.end_ms != null ? {start:marker.start_ms,end:marker.end_ms} : null);
         if (range?.end > range?.start) choices.push({label:'Označený rozsah',
             target:{...medium,target:'range',start_ms:range.start,end_ms:range.end}});
         const loop = looper.notes.loop;

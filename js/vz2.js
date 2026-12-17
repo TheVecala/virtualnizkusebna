@@ -393,6 +393,7 @@
         const permit = await window.Vz2Player.permit();
         if (!permit?.()) return;
         window.Vz2Player.closeLooper();
+        if (history.state?.looper) history.replaceState({...history.state,looper:null}, '');
         const params = Object.fromEntries(qs);
         if (!params.segment_id) {
             delete params.recording_id;
@@ -460,7 +461,13 @@
         data = latest;
         if (changed) downloadsPanel?.refresh();
         if (!mixerPanel.hidden) populateMixes();
-        await applyRoute(initial && !sharedEntry);
+        const saved = initial && !sharedEntry && performance.getEntriesByType('navigation')[0]?.type === 'reload'
+            && history.state?.looper;
+        const row = saved && saved.user === cfg.userId && saved.prefix === cfg.cachePrefix &&
+            latest.recordings.find(r => r.id === saved.id && r.lifecycle === 'active' && r.kind === 'single');
+        const file = row?.files?.find(f => f.url && f.id === saved.file && f.sha256 === saved.hash && f.byte_size === saved.size);
+        await applyRoute(initial && !sharedEntry && !file);
+        if (file && serial === catalogSerial) await window.Vz2Player.openLooper(withSource(row), file);
         if (initial && sharedEntry) share.applyLocation();
     }
     const recordingsReload = $('recordings-reload');
@@ -606,7 +613,7 @@
                 throw e;
             }
         }
-        return window.Vz2Player.openLooper(withSource(recording), file, 0, true, null, {
+        const opened = await window.Vz2Player.openLooper(withSource(recording), file, 0, true, null, {
             valid, signal:job.signal,
             async prepare(signal) {
                 if (from && sources.key(from) !== sources.key(target)) await verify(from, signal);
@@ -617,13 +624,20 @@
                 const converted = sources.convert(from, checked, job.position(), job.mapping);
                 const fallback = from && !converted.exact;
                 const range = checked.sourceKey === 'recording' ? null : {start:b.start, end:b.open ? null : b.end};
-                return { range, position_ms:!from && !range ? null : Math.min(b.end, converted.position_ms),
+                return { range, implicit:!from, playKey:checked.play_id ? sources.key(checked) : null,
+                    position_ms:!from && !range ? null : Math.min(b.end, converted.position_ms),
                     warning:fallback ? 'Přesnou pozici nelze převést. Otevírám na začátku úseku.' : '' };
             }
         }).catch(e => {
             if (valid()) message(e.message, true);
             throw e;
         });
+        // A transfer doesn't navigate. Keep the receiver's catalogue and URL intact.
+        if (opened && !sharedEntry) {
+            history.replaceState({...history.state, looper:{id:recording.id, user:cfg.userId, prefix:cfg.cachePrefix,
+                file:file.id, hash:file.sha256, size:file.byte_size}}, '');
+        }
+        return opened;
     }
 
     function mixerAdapter(id) {

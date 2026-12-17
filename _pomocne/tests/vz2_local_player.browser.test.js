@@ -7,7 +7,7 @@ const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const read = file => fs.readFileSync(path.resolve(__dirname, '../..', file));
 const config = { userId:17, csrf:'test', write:false, admin:false, cachePrefix:'t5:' };
-const index = require('./vz2_index_fixture')(config);
+const index = require('./vz2_index_fixture')(config, {share:'<script defer src="/js/vz2-share.js"></script>'});
 const php = read('nahravky.php').toString();
 const scripts = php.match(/foreach \(\[('vz2-playback'.*?)\] as/)[1].replaceAll("'", '').split(',');
 const standalone = '<!doctype html><meta charset="utf-8"><script>window.VZ2=' + JSON.stringify(config) + '</script>'
@@ -105,6 +105,19 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         await p.locator('.vz2-plays-search').fill('');
         await seek(7250);
         assert.equal(await audio.evaluate(a => a.currentTime),127.25);
+        const clocks = () => row(1).locator('.vz2-local-controls output').allTextContents();
+        assert.deepEqual(await clocks(),['0:07','0:35']);
+        await row(1).getByLabel('Vpřed o 10 sekund').click();
+        assert.deepEqual(await clocks(),['0:17','0:35']);
+        assert.equal(await audio.evaluate(a => a.currentTime),137.25);
+        await row(1).getByLabel('Zpět o 10 sekund').click();
+        await row(1).getByLabel('Zpět o 10 sekund').click();
+        assert.deepEqual(await clocks(),['0:00','0:35']);
+        await seek(30000);
+        await row(1).getByLabel('Vpřed o 10 sekund').click();
+        assert.deepEqual(await clocks(),['0:35','0:35']);
+        assert.equal(await audio.evaluate(a => a.currentTime),155);
+        await seek(7250);
         assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await audio.evaluate(a => { a.currentTime = 50; });
         await p.waitForFunction(() => document.querySelector('audio').currentTime === 120);
@@ -188,6 +201,47 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         await editor.evaluate(() => Vz2App.openRecording(11,127250));
         assert.equal((await state()).id,'11');
         console.log('PASS existing index row transfers without navigation or autoplay');
+
+        // Read-only, no local sender for this take. Reopening must preserve the work.
+        const openTake = editor.locator('#index-plays [data-item="play:1"] .vz2-local-open');
+        await openTake.click();
+        await editor.waitForFunction(() => Vz2Player.getState()?.range?.start === 120000 && Vz2Player.getState().position === 120);
+        await editor.locator('#looper-clear').click();
+        await editor.locator('#looper-wave').click({position:{x:50,y:45}});
+        await editor.locator('#looper-a').click();
+        const a = (await state()).range.start;
+        assert(a > 0);
+        await editor.evaluate(ms => Vz2Player.seek(ms / 1000 + .6),a);
+        await editor.locator('#looper-b').click();
+        await editor.locator('#looper-zoom-in').click();
+        await editor.waitForFunction(() => Number(document.querySelector('#looper-wave').dataset.rangeEnd) < 180000);
+        const zoom = await editor.locator('#looper-wave').getAttribute('data-range-end');
+        await editor.locator('#looper-loop').click();
+        assert.equal((await state()).playing,false);
+        await editor.locator('#looper-play').click();
+        await editor.waitForFunction(ms => Vz2Player.getState().position * 1000 > ms + 350,a);
+        await editor.waitForFunction(ms => Vz2Player.getState().position * 1000 < ms + 300,a);
+        await editor.locator('#looper-play').click();
+        assert(await editor.evaluate(ms => ['loop','range'].every(type => Vz2Player.shareOptions().some(({target:t}) =>
+            t.target === type && t.start_ms === ms && t.end_ms === ms + 600)),a));
+        const retained = await state();
+        await openTake.click();
+        await editor.waitForTimeout(200);
+        assert.deepEqual(await state(),retained);
+        assert.equal(await editor.locator('#looper-wave').getAttribute('data-range-end'),zoom);
+        assert.equal(await editor.locator('#looper-loop').getAttribute('aria-pressed'),'true');
+        await editor.evaluate(() => { Vz2CarMode.open(); Vz2CarMode.close(); });
+        assert.equal(await editor.locator('#looper-loop').getAttribute('aria-pressed'),'false');
+        assert.deepEqual((await state()).range,retained.range);
+        await editor.evaluate(() => Vz2Player.seek(129.5));
+        await editor.reload();
+        await editor.waitForFunction(() => window.Vz2Player?.getState()?.phase === 'ready');
+        assert.equal((await state()).position,129.5);
+        assert.equal((await state()).playing,false);
+        await editor.evaluate(() => Vz2App.openRecording(11,0));
+        assert.equal((await state()).position,0);
+        await editor.evaluate(() => Vz2App.openRecording(11,127250));
+        console.log('PASS 12C read-only A/B, wrap, zoom, share, same take, listening, reload, explicit zero');
 
         // Add two independent hosts to the actual index fixture, without changing its catalogue.
         await editor.evaluate(data => {

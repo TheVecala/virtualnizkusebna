@@ -160,7 +160,7 @@
       "link_3": "Vytváření úseků",
       "paragraph_1_runs_1": "Looper najdeš pod tlačítkem ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
-      "paragraph_1_runs_3": " u běžné nahrávky. Na stránce Nahrávky rozbalíš názvem detail, trojúhelníkem spustíš poslech a šipkou ↗ otevřeš Looper v jiné kartě. U výstřižku můžeš v nabídce zvolit originál. Po úspěšném předání se poslech pozastaví. Smyčku zapneš sám. Ikona auta otevře Poslech nad stejným zvukem Looperu. Vypne opakování a zachová hranice. Kalendář nabídne původní nahrávky pěti posledních zkoušek i starší zkoušky. Kapitolou skočíš na začátek skladby, tlačítky o deset sekund. Přehrávání i pauza pokračují při zavření Poslechu. Sdílet můžeš celou nahrávku od začátku nebo aktuální čas. Prohlížeč si podle možností pamatuje pozici pro tvůj účet a verzi souboru. Nabídka Sdílet v Looperu přidá označený rozsah, smyčku nebo časovou značku, pokud je máš vybranou. Příjemce otevře odkaz v pauze a přístup se ověří po jeho přihlášení.",
+      "paragraph_1_runs_3": " u běžné nahrávky. Na stránce Nahrávky rozbalíš názvem detail, trojúhelníkem spustíš poslech. Čas úseku se počítá od nuly, tlačítka −10 a +10 posunou přehrávání o deset sekund. Šipkou ↗ otevřeš Looper v jiné kartě. U výstřižku můžeš v nabídce zvolit originál. Po úspěšném předání se poslech pozastaví. Smyčku zapneš sám. Ikona auta otevře Poslech nad stejným zvukem Looperu. Vypne opakování a zachová hranice. Kalendář nabídne původní nahrávky pěti posledních zkoušek i starší zkoušky. Kapitolou skočíš na začátek skladby, tlačítky o deset sekund. Přehrávání i pauza pokračují při zavření Poslechu. Sdílet můžeš celou nahrávku od začátku nebo aktuální čas. Prohlížeč si podle možností pamatuje pozici pro tvůj účet a verzi souboru. Nabídka Sdílet v Looperu přidá označený rozsah, smyčku nebo časovou značku, pokud je máš vybranou. Příjemce otevře odkaz v pauze a přístup se ověří po jeho přihlášení.",
       "example_1_controls_1_label": "Otevřít v editoru",
       "example_1_controls_2_label": "Smyčka"
     },
@@ -185,7 +185,7 @@
       "paragraph_1_runs_2_strong": "Smyčka",
       "paragraph_1_runs_3": ". Po dosažení konce začne hrát znovu od začátku úseku.",
       "example_1_controls_1_label": "Smyčka",
-      "paragraph_2_runs_1": "Stejná ikona v horní liště přehrávače zapíná opakování celé nahrávky."
+      "paragraph_2_runs_1": "Kliknutím na křivku nastav čas a tlačítky A a B označ začátek a konec. Funguje to i bez práva zápisu. Ikona opakování v horní liště zapne nebo vypne smyčku. Hranice zůstanou i po přechodu do Poslechu. Tlačítkem × vedle B je zrušíš. Bez hranic se opakuje celá nahrávka."
     },
     "multitrack_intro": {
       "title": "Co je vícestopá nahrávka?",
