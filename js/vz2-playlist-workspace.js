@@ -89,7 +89,7 @@
                 file_name: file.display_name, file, available: true,
                 playback_kind: { clip:'clip', original:'segment', recording:'file' }[rule.source]
             });
-            dirty = true;
+            syncDraft();
             renderDraft();
             syncAddedItems();
             // On narrow layouts the draft is above the list and may grow.
@@ -231,10 +231,10 @@
             draft.items.forEach((item, index) => {
                 const row = node('li', undefined, 'pl-edit-row');
                 const controls = node('div', undefined, 'pl-row-actions');
-                const move = delta => { [draft.items[index],draft.items[index+delta]] = [draft.items[index+delta],draft.items[index]]; dirty = true; renderDraft(index + delta, delta < 0 ? 0 : 1); };
+                const move = delta => { [draft.items[index],draft.items[index+delta]] = [draft.items[index+delta],draft.items[index]]; syncDraft(); renderDraft(index + delta, delta < 0 ? 0 : 1); };
                 const up = button('↑', () => move(-1), 'Posunout výše: ' + item.title), down = button('↓', () => move(1), 'Posunout níže: ' + item.title);
                 up.disabled = index === 0 || saving; down.disabled = index === draft.items.length - 1 || saving;
-                const remove = button('×', () => { draft.items.splice(index,1); dirty = true; renderDraft(Math.min(index,draft.items.length-1),2); syncAddedItems(); $('add-status').textContent = ''; }, 'Odebrat: ' + item.title); remove.disabled = saving;
+                const remove = button('×', () => { draft.items.splice(index,1); syncDraft(); renderDraft(Math.min(index,draft.items.length-1),2); syncAddedItems(); $('add-status').textContent = ''; }, 'Odebrat: ' + item.title); remove.disabled = saving;
                 controls.append(up,down,remove); row.append(rowCopy(item, draftWatches),controls); $('draft').append(row);
             });
             if (focusIndex >= 0) {
@@ -257,6 +257,8 @@
             dirty = false;
             $('editor-title').textContent = create ? 'Nový playlist' : 'Změnit playlist';
             $('name').value = draft.title; $('desc').value = draft.description;
+            baseline = draftState();
+            resetComparison();
             $('delete').hidden = !draft.id;
             $('editor-status').textContent = '';
             $('add-status').textContent = '';
@@ -279,13 +281,87 @@
             sourceList?.destroy();
             sourceList = null;
             draft = null;
+            resetComparison();
+            syncDraft();
         }
-        function closeEditor() {
-            if (saving || (dirty && !confirm('Zahodit neuložené změny playlistu?'))) return;
+        let baseline, pending, uncertain = false;
+        const draftState = () => JSON.stringify([$('name').value, $('desc').value, draft.items.map(i => i.id || itemKey(i))]);
+        function warn(event) {
+            if (dirty || saving || uncertain) { event.preventDefault(); event.returnValue = ''; }
+        }
+        function syncDraft() {
+            dirty = !!draft && draftState() !== baseline;
+            if (dirty || saving || uncertain) root.addEventListener('beforeunload', warn);
+            else root.removeEventListener('beforeunload', warn);
+        }
+        async function closeEditor() {
+            if (saving || !draft) return;
+            if (dirty || uncertain) {
+                const current = draft;
+                const prompt = node('dialog',undefined,'draft-guard');
+                prompt.innerHTML = '<form method="dialog"><p>V playlistu jsou neuložené změny.</p><div class="toolbar"><button value="save">Uložit a pokračovat</button><button value="discard">Zahodit změny</button><button value="stay" autofocus>Zůstat</button></div></form>';
+                document.body.append(prompt);
+                prompt.showModal();
+                await new Promise(resolve => prompt.addEventListener('close',resolve,{once:true}));
+                prompt.remove();
+                if (draft !== current || saving) return;
+                if (prompt.returnValue === 'save') return $('form').requestSubmit();
+                if (prompt.returnValue !== 'discard') return;
+            }
             releaseEditor(); $('editor').close();
         }
+        function resetComparison() {
+            pending = null;
+            uncertain = false;
+            $('conflict').hidden = $('rebase').hidden = true;
+            $('current').textContent = '';
+        }
+        function saveError(error) {
+            if (revoked || !draft) return;
+            uncertain = error.status === 409 || !error.status || error.status >= 500 || error.status === 200;
+            $('editor-status').textContent = error.message + (uncertain
+                ? ' Změny zůstávají v editoru. Před dalším zápisem porovnejte stav na serveru.' : '');
+            $('conflict').hidden = !uncertain;
+        }
+        $('compare').onclick = async () => {
+            if (!draft || saving) return;
+            const current = draft;
+            pending = null;
+            $('rebase').hidden = true;
+            $('compare').disabled = true;
+            try {
+                const result = await (current.id ? store.get(current.id) : store.list());
+                if (current !== draft || revoked) return;
+                if (!result.can_edit) throw Error('Playlist už nelze upravit.');
+                const latest = result.playlist;
+                const text = latest ? [latest.title,latest.description,
+                    ...latest.items.map((row,i) => (i+1) + '. ' + row.title)].join('\n') :
+                    result.playlists.map(row => row.title).join('\n');
+                $('current').textContent = 'Na serveru\n' + text;
+                if (current.id && (!latest || latest.id !== current.id || current.items.some(row =>
+                    row.id && !latest.items.some(item => item.id === row.id && itemKey(item) === itemKey(row))))) {
+                    $('editor-status').textContent = 'Položky se změnily. Původní pořadí už nelze bezpečně uložit.';
+                    return;
+                }
+                pending = latest || {};
+                $('rebase').textContent = latest ? 'Použít aktuální revizi pro svůj návrh' : 'Ověřil/a jsem, že playlist nevznikl';
+                $('rebase').hidden = false;
+            } catch (error) {
+                if (current === draft) $('editor-status').textContent = error.message;
+            } finally { $('compare').disabled = false; }
+        };
+        $('rebase').onclick = () => {
+            if (!draft || !pending || saving) return;
+            if (draft.id) {
+                draft.revision = pending.revision;
+                baseline = JSON.stringify([pending.title,pending.description,pending.items.map(i => i.id)]);
+            }
+            resetComparison();
+            syncDraft();
+            $('editor-status').textContent = 'Zkontrolujte vlastní pořadí a údaje před uložením.';
+        };
         function busy(value) {
-            saving = value;
+            saving = value; syncDraft();
             for (const id of ['name','desc','save','delete']) $(id).disabled = value;
             if (value) ++loadSerial;
             else if ($('preview').hidden === false) renderPreview(preview.state());
@@ -293,6 +369,7 @@
         }
         $('form').addEventListener('submit', async event => {
             event.preventDefault(); if (saving || !draft) return;
+            if (uncertain) { $('compare').focus(); return; }
             busy(true); $('editor-status').textContent = 'Ukládám playlist…';
             try {
                 const payload = { id:draft.id, revision:draft.revision, title:$('name').value, description:$('desc').value,
@@ -311,11 +388,11 @@
                 void refreshList();
                 message('Playlist je uložený a dostupný celé kapele.');
             } catch (error) {
-                $('editor-status').textContent = error.status === 409 ? error.message + ' Tvoje změny zůstávají v editoru. Zavři jej a znovu vyber playlist pro načtení aktuální verze.' : error.message;
+                saveError(error);
             } finally { busy(false); }
         });
         $('delete').onclick = async () => {
-            if (saving || !draft?.id || !confirm('Odstranit tento společný playlist? Nahrávky zůstanou ve zkušebně.')) return;
+            if (saving || uncertain || !draft?.id || !confirm('Odstranit tento společný playlist? Nahrávky zůstanou ve zkušebně.')) return;
             busy(true);
             try {
                 const id = draft.id;
@@ -326,12 +403,12 @@
                 if (selected?.id === id) { selected = null; player.replace([]); setRoute(null); }
                 renderSelected(); void refreshList();
                 message('Playlist byl odstraněn.');
-            } catch (error) { $('editor-status').textContent = error.message; }
+            } catch (error) { saveError(error); }
             finally { busy(false); }
         };
         $('editor').addEventListener('cancel', event => { event.preventDefault(); closeEditor(); });
         host.querySelectorAll('[data-close^="pl-"]').forEach(b => b.onclick = () => b.dataset.close === 'pl-editor' ? closeEditor() : document.getElementById(b.dataset.close).close());
-        $('name').oninput = $('desc').oninput = () => { dirty = true; };
+        $('name').oninput = $('desc').oninput = () => { syncDraft(); };
         $('new').onclick = () => void edit(true);
         $('queue-toggle').onclick = () => { const open = $('queue-panel').hidden; $('queue-panel').hidden = !open; $('queue-toggle').setAttribute('aria-expanded',String(open)); $('queue-arrow').textContent = open ? '⌄' : '›'; };
         $('preview-play').onclick = () => { if (!saving) preview.toggle(); };
@@ -379,7 +456,6 @@
                 player.destroy();
             }
         });
-        window.addEventListener('beforeunload', event => { if (dirty && $('editor').open) { event.preventDefault(); event.returnValue = ''; } });
         if (!embedded) window.addEventListener('popstate', () => {
             if (share?.hasVersion() || saving || draft) return;
             const id = new URLSearchParams(location.search).get('playlist_id');

@@ -17,6 +17,11 @@
 <dialog id="pl-editor" class="pl-editor" aria-labelledby="pl-editor-title"><form id="pl-form">
     <header class="pl-dialog-head"><h2 id="pl-editor-title">Změnit playlist</h2><button type="button" data-close="pl-editor" aria-label="Zavřít editor">×</button></header>
     <div class="pl-fields"><label>Název playlistu<input id="pl-name" maxlength="200" required autocomplete="off"></label><label>Popis <span class="pl-muted">(nepovinný)</span><textarea id="pl-desc" maxlength="4000" rows="2"></textarea></label></div>
+    <div id="pl-conflict" hidden>
+        <button id="pl-compare" type="button">Načíst aktuální verzi k porovnání</button>
+        <pre id="pl-current"></pre>
+        <button id="pl-rebase" type="button" hidden>Použít aktuální revizi</button>
+    </div>
     <p id="pl-editor-status" role="status" aria-live="polite"></p><span id="pl-add-status" class="pl-add-status" role="status"></span>
     <div class="pl-editor-columns"><section><h3>Pořadí nahrávek <span id="pl-draft-count"></span></h3><p class="pl-muted pl-editor-hint">Pořadí změníš šipkami. Odebrání nemaže nahrávku.</p><ol id="pl-draft" class="pl-draft"></ol></section>
     <section>

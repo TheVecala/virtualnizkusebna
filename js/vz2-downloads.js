@@ -19,6 +19,9 @@
     };
     const cacheChanged = () => { ++cacheRevision; cacheChannel?.postMessage(null); };
     const notify = () => {
+        if (snapshot().some(t => ['queued', 'checking', 'downloading', 'saving'].includes(t.state)))
+            root.addEventListener('beforeunload', warn);
+        else root.removeEventListener('beforeunload', warn);
         try { sessionStorage.setItem(prefix() + 'downloads:pending', JSON.stringify(snapshot().filter(t => !['complete', 'cancelled'].includes(t.state)).map(t => t.file))); } catch (_) { /* Queue can still run when session storage is full. */ }
         listeners.forEach(fn => fn()); document.dispatchEvent(new Event('vz2:downloads-updated'));
     };
@@ -248,7 +251,5 @@
             tasks.set(key(file), { key: key(file), file, state: 'interrupted', error: 'Stránka byla zavřena. Stažení lze spustit znovu.', progress: 0 });
         }
     } catch (_) { /* No pending queue. */ }
-    window.addEventListener('beforeunload', e => {
-        if (snapshot().some(t => ['queued', 'checking', 'downloading', 'saving'].includes(t.state))) { e.preventDefault(); e.returnValue = ''; }
-    });
+    function warn(event) { event.preventDefault(); event.returnValue = ''; }
 })(window);

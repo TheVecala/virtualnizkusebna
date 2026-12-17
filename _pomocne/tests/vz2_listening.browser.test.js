@@ -483,6 +483,11 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         await page.locator('#mixer-timestamps summary').click();
         await page.locator('#mixer-timestamps').getByRole('button',{name:'poznámka',exact:true}).click();
         const mixDraft = page.locator('#mixer-timestamps [name=label]');
+        const warned = () => page.evaluate(() => !dispatchEvent(new Event('beforeunload',{cancelable:true})));
+        await mixDraft.fill('Mixer draft');
+        assert(await warned());
+        await mixDraft.fill('');
+        assert(await warned(), 'Hidden Looper draft still needs protection');
         await mixDraft.fill('Mixer draft');
         await page.locator('#mixer-recording').selectOption('22');
         await page.locator('#mixer-load').click();
@@ -515,6 +520,7 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         });
         await page.locator('#looper-timestamps .annotation-save').click();
         await page.waitForFunction(() => window.writes === 1);
+        assert(await warned(), 'Save is pending');
         await page.locator('#player-close').evaluate(button => button.click());
         await page.getByText('Čekám na dokončení ukládání…').waitFor();
         await page.evaluate(() => failSave());

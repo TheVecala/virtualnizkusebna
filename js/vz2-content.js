@@ -27,7 +27,7 @@
     }
     function close(ctx) {
         if (ctx.busy || (ctx.dirty && !confirm('Zahodit rozepsané změny?'))) return false;
-        ctx.dialog.close(); ctx.dialog.remove(); if (current === ctx) current = null;
+        ctx.dialog.close(); ctx.dialog.remove(); if (current === ctx) current = null; syncWarning();
         if (previewCollection) mountPreviews(previewCollection);
         return true;
     }
@@ -49,10 +49,10 @@
     }
     async function busy(ctx, fn) {
         if (ctx.busy) return;
-        ctx.busy = true; ctx.dialog.setAttribute('aria-busy', 'true');
+        ctx.busy = true; syncWarning(); ctx.dialog.setAttribute('aria-busy', 'true');
         const controls = [...ctx.dialog.querySelectorAll('button,input,textarea')].map(n => [n,n.disabled]); controls.forEach(([n]) => n.disabled = true);
         try { await fn(); } catch (e) { if (ctx.live()) ctx.status.textContent = e.message; }
-        finally { ctx.busy = false; ctx.dialog.removeAttribute('aria-busy'); controls.forEach(([n, disabled]) => n.disabled = disabled); }
+        finally { ctx.busy = false; syncWarning(); ctx.dialog.removeAttribute('aria-busy'); controls.forEach(([n, disabled]) => n.disabled = disabled); }
     }
     function startIdeas() {
         if (current && !close(current)) return null;
@@ -63,7 +63,14 @@
         content.append(ctx.status); ideas = ctx;
         window.Vz2Layout.showIdeas(); return ctx;
     }
-    window.addEventListener('beforeunload', e => { if (current?.dirty || current?.busy || ideas?.dirty || ideas?.busy) { e.preventDefault(); e.returnValue = ''; } });
+    function warn(e) {
+        if (atRisk()) { e.preventDefault(); e.returnValue = ''; }
+    }
+    function atRisk() { return current?.dirty || current?.busy || ideas?.dirty || ideas?.busy; }
+    function syncWarning() {
+        if (atRisk()) window.addEventListener('beforeunload', warn);
+        else window.removeEventListener('beforeunload', warn);
+    }
     async function openDocument(collection, kind) {
         const ctx = start(documentTitle(collection, kind) + ' — ' + collection.title, 'document_history'); if (!ctx) return;
         const query = { action: 'document', collection_id: collection.id, kind };
@@ -84,7 +91,7 @@
             await busy(ctx, async () => {
                 const result = await api({ action: 'draft_from_starts', collection_id: collection.id });
                 if (!ctx.live()) return;
-                body.value = result.text; ctx.dirty = true;
+                body.value = result.text; ctx.dirty = true; syncWarning();
                 ctx.status.textContent = 'Návrh je v editoru. Upravte ho a uložte jako novou verzi.';
             });
             if (ctx.live() && ctx.dirty) body.focus();
@@ -108,7 +115,7 @@
         ctx.header.insertBefore(showHistory, ctx.header.lastElementChild);
         history.append(historyList, older, preview, restore); ctx.dialog.append(meta, history, form, comparison);
         let state, viewed;
-        form.addEventListener('input', () => ctx.dirty = true);
+        form.addEventListener('input', () => { ctx.dirty = true; syncWarning(); });
         function setHistoryVisible(visible) {
             history.hidden = !visible;
             showHistory.setAttribute('aria-expanded', String(visible));
@@ -128,7 +135,7 @@
             showHistory.hidden = !value.document;
             setHistoryVisible(false); historyList.replaceChildren();
             viewed = null; older.hidden = preview.hidden = restore.hidden = accept.hidden = true;
-            ctx.dirty = false; compare.hidden = comparison.hidden = true; ctx.status.textContent = ''; showMeta();
+            ctx.dirty = false; syncWarning(); compare.hidden = comparison.hidden = true; ctx.status.textContent = ''; showMeta();
         }
         function fields(action) { return { action, collection_id: Number(collection.id), kind, document_id: state.document?.id ?? null, current_revision: state.document?.current_revision ?? 0 }; }
         async function compareLatest() {
@@ -199,10 +206,10 @@
         const actions = make('div', undefined, 'toolbar'); actions.append(save,cancel,compare);
         cancel.hidden = compare.hidden = comparison.hidden = accept.hidden = true; form.append(label,actions,comparison,accept);
         ctx.dialog.append(form);
-        body.addEventListener('input', () => ctx.dirty = true);
+        body.addEventListener('input', () => { ctx.dirty = true; syncWarning(); });
         function reset(force = false) {
             if (!force && ctx.dirty && !confirm('Zahodit rozepsaný příspěvek?')) return false;
-            editing = null; body.value = ''; ctx.dirty = false; save.textContent = 'Odeslat'; label.firstChild.textContent = 'Nový příspěvek';
+            editing = null; body.value = ''; ctx.dirty = false; syncWarning(); save.textContent = 'Odeslat'; label.firstChild.textContent = 'Nový příspěvek';
             cancel.hidden = compare.hidden = comparison.hidden = accept.hidden = true; return true;
         }
         async function compareLatest() {

@@ -36,21 +36,33 @@
             choice.setOptions([{ value: '', label: 'Přidat takt…' }, ...['2/4','3/4','4/4','6/8','7/8','9/8','12/8'].map(value => ({ value, label: value })), { value: 'other', label: 'Jiný takt…' }]);
             choice.onChange(value => {
                 if (value && value !== 'other') meters.value += (meters.value.trim() ? ' + ' : '') + value;
-                choice.value = ''; meters.focus();
+                choice.value = ''; meters.focus(); syncWarning();
             });
         }
         let revision = collection.revision, busy = false, pending = null;
         const state = () => JSON.stringify([tempos?.value, meters?.value, description.value]);
         let baseline = state();
-        const close = () => { if (!busy && (state() === baseline || confirm('Zahodit rozepsané změny popisku?'))) dialog.close(); };
+        let mustCompare = false;
+        const close = async () => {
+            if (busy) return;
+            if (!mustCompare && state() === baseline) return dialog.close();
+            const choice = await root.Vz2TimestampEditor.chooseDraft();
+            if (!dialog.open || busy) return;
+            if (choice === 'discard') dialog.close();
+            else if (choice === 'save') form.requestSubmit();
+        };
         form.querySelector('.modal-close').onclick = close;
         dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
-        const unload = e => { if (state() !== baseline) { e.preventDefault(); e.returnValue = ''; } };
-        root.addEventListener('beforeunload', unload);
+        const unload = e => { if (busy || mustCompare || state() !== baseline) { e.preventDefault(); e.returnValue = ''; } };
+        function syncWarning() {
+            if (dialog.open && (busy || mustCompare || state() !== baseline)) root.addEventListener('beforeunload', unload);
+            else root.removeEventListener('beforeunload', unload);
+        }
+        form.addEventListener('input',syncWarning);
         dialog.addEventListener('close', () => { choice?.destroy(); root.removeEventListener('beforeunload', unload); dialog.remove(); active = null; });
         const reload = form.querySelector('.song-details-reload'), rebase = form.querySelector('.song-details-rebase');
         reload.onclick = async () => {
-            reload.disabled = true;
+            pending = null; rebase.hidden = true; reload.disabled = true;
             try {
                 pending = await options.reload(collection.id);
                 if (!pending?.can_edit_details || pending.lifecycle !== 'active') {
@@ -67,11 +79,13 @@
         };
         rebase.onclick = () => {
             if (!pending) return;
-            revision = pending.revision; pending = null; rebase.hidden = reload.hidden = true;
+            baseline = JSON.stringify([isSong ? (pending.song_tempos || []).join(' / ') : undefined,
+                isSong ? (pending.song_meters || []).join(' + ') : undefined, pending.song_description || '']);
+            mustCompare = false; syncWarning(); revision = pending.revision; pending = null; rebase.hidden = reload.hidden = true;
             error.textContent = 'Rozepsané údaje zůstaly zachované. Zkontrolujte je a znovu uložte.';
         };
         form.onsubmit = async e => {
-            e.preventDefault(); if (busy) return; error.textContent = '';
+            e.preventDefault(); if (busy) return; if (mustCompare) { reload.focus(); return; } error.textContent = '';
             let fields = { action: 'rehearsal_description_update', description: description.value };
             if (isSong) {
                 const tempoText = tempos.value.trim();
@@ -88,13 +102,17 @@
                 }
                 fields = { action: 'song_details_update', song_tempos: songTempos, song_meters: songMeters, song_description: description.value };
             }
-            busy = true; dialog.dispatchEvent(new Event('annotation-close-choices'));
+            busy = true; syncWarning(); dialog.dispatchEvent(new Event('annotation-close-choices'));
             const controls = [...form.querySelectorAll('button,input,textarea')]; controls.forEach(b => b.disabled = true);
             try {
                 await options.save({ ...fields, id: Number(collection.id), revision: Number(revision) });
                 baseline = state(); dialog.close(); options.onSaved();
-            } catch (err) { error.textContent = err.message; reload.hidden = err.status !== 409; }
-            finally { busy = false; controls.forEach(b => b.disabled = false); }
+            } catch (err) {
+                mustCompare = err.status === 409 || !err.status || err.status >= 500;
+                error.textContent = err.message + (mustCompare ? ' Před dalším zápisem porovnejte stav na serveru.' : '');
+                reload.hidden = !mustCompare;
+            }
+            finally { busy = false; syncWarning(); controls.forEach(b => b.disabled = false); }
         };
         dialog.showModal(); (tempos || description).focus({ preventScroll: true });
     }

@@ -1992,6 +1992,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(await page.locator('#editor').isVisible(), 'The pencil opens the editor for a recording without a caption');
         assert.equal(await page.locator('#edit-form [name=title]').inputValue(), '');
         await page.locator('#edit-form [name=title]').fill('Nový popisek');
+        await page.keyboard.press('Escape');
+        await page.locator('.draft-guard [value=stay]').click();
+        assert.equal(await page.locator('#edit-form [name=title]').inputValue(), 'Nový popisek');
+        assert(await page.evaluate(() => !dispatchEvent(new Event('beforeunload',{cancelable:true}))));
         await page.locator('#edit-form').getByRole('button', { name: 'Uložit' }).click();
         await page.waitForFunction(() => document.querySelector('#recording-14 .recording-caption-text')?.textContent === 'Nový popisek');
         assert(await page.locator('#recording-14').getByRole('button', { name: 'Upravit krátký popisek' }).isVisible());

@@ -26,10 +26,12 @@
         writes.set(id, requests);
         const result = send(id, fields);
         requests.add(result);
+        root.document.dispatchEvent(new CustomEvent('vz2:timestamp-saving'));
         try { return await result; }
         finally {
             requests.delete(result);
             if (!requests.size) writes.delete(id);
+            root.document.dispatchEvent(new CustomEvent('vz2:timestamp-saving'));
         }
     }
     async function send(id, fields) {

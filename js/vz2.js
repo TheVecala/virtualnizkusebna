@@ -280,12 +280,30 @@
         mixerId = mixVersion = mixerSeek = null;
         $('mixer-context').textContent = '';
     }
+    // Keep only an identity in this tab. The player owns the scoped position.
+    function currentLooperIdentity() {
+        const player = window.Vz2Player, state = player?.getState();
+        const row = state && data?.recordings.find(r => String(r.id) === state.id);
+        const file = row?.files[0];
+        if (!file?.url || !player.sameFile(file)) return null;
+        return {id:row.id, user:cfg.userId, prefix:cfg.cachePrefix,
+            file:file.id, hash:file.sha256, size:file.byte_size};
+    }
+    function rememberReceiver(opened) {
+        if (opened && !sharedEntry) {
+            history.replaceState({...history.state, looper:currentLooperIdentity()}, '');
+        }
+        return opened;
+    }
     function setRoute(params, replace = false) {
         sharedEntry = false;
         share?.cancel();
         const url = new URL('index.php', location.href);
         url.search = new URLSearchParams({ v: '2', ...params });
-        if (url.href !== location.href) history[replace ? 'replaceState' : 'pushState'](null, '', url);
+        if (url.href !== location.href) {
+            const looper = !params.recording_id && !params.listen && currentLooperIdentity();
+            history[replace ? 'replaceState' : 'pushState'](looper ? {looper} : null, '', url);
+        }
         qs = url.searchParams;
     }
     function resolveRoute(params) {
@@ -500,6 +518,8 @@
         f.elements.title.closest('label').firstChild.nodeValue = type === 'recording' || type === 'attachment' ? 'Krátký popisek (nepovinný)' : type === 'track' ? 'Název souboru' : 'Název';
         $('summary-label').hidden = type === 'collection' || type === 'track';
         f.querySelector('.edit-error').textContent = ''; $('edit-reload').hidden = true;
+        $('edit-current').hidden = $('edit-rebase').hidden = true;
+        edit.baseline = editValues();
         $('editor').showModal();
     }
     async function remove(item, type, full = false) {
@@ -588,7 +608,7 @@
         });
     }
     async function receivePlay(job) {
-        if (job.physical) return receivePhysical(job);
+        if (job.physical) return rememberReceiver(await receivePhysical(job));
         const { target, from } = job, sources = window.Vz2PlaySource;
         const recording = data?.recordings.find(r => String(r.id) === String(target.source.recording_id));
         const file = recording?.files.find(f => f.id === target.file.id);
@@ -633,11 +653,7 @@
             throw e;
         });
         // A transfer doesn't navigate. Keep the receiver's catalogue and URL intact.
-        if (opened && !sharedEntry) {
-            history.replaceState({...history.state, looper:{id:recording.id, user:cfg.userId, prefix:cfg.cachePrefix,
-                file:file.id, hash:file.sha256, size:file.byte_size}}, '');
-        }
-        return opened;
+        return rememberReceiver(opened);
     }
 
     function mixerAdapter(id) {
@@ -1286,7 +1302,33 @@
         try { const r = await api({ action: 'collection_create', kind, title: f.elements.title.value }); rememberSurface(); setRoute({ collection_id: String(r.id), kind }); f.reset(); $('create-collection-dialog').close(); window.Vz2Layout.closeCatalog(); await refresh(); }
         catch (err) { f.querySelector('.edit-error').textContent = err.message; } finally { b.disabled = false; }
     });
-    $('edit-cancel').addEventListener('click', () => $('editor').close());
+    const editForm = $('edit-form');
+    function editValues() {
+        return JSON.stringify([editForm.elements.title.value, editForm.elements.summary.value]);
+    }
+    function editAtRisk() {
+        return $('editor').open && (edit.busy || edit.compare || editValues() !== edit.baseline);
+    }
+    function warnEdit(event) {
+        if (editAtRisk()) { event.preventDefault(); event.returnValue = ''; }
+    }
+    function syncEdit() {
+        if (editAtRisk()) window.addEventListener('beforeunload', warnEdit);
+        else window.removeEventListener('beforeunload', warnEdit);
+    }
+    async function closeEdit() {
+        const current = edit;
+        if (current.busy) return;
+        if (!editAtRisk()) return $('editor').close();
+        const choice = await window.Vz2TimestampEditor.chooseDraft();
+        if (edit !== current || current.busy || !$('editor').open) return;
+        if (choice === 'discard') $('editor').close();
+        if (choice === 'save') editForm.requestSubmit();
+    }
+    editForm.addEventListener('input', syncEdit);
+    $('editor').addEventListener('close', syncEdit);
+    $('editor').addEventListener('cancel', e => { e.preventDefault(); closeEdit(); });
+    $('edit-cancel').addEventListener('click', closeEdit);
     $('move-cancel').addEventListener('click', () => $('move-dialog').close());
     $('move-dialog').addEventListener('close', () => { move = null; });
     $('move-form').addEventListener('submit', async e => {
@@ -1301,21 +1343,53 @@
         } catch (err) { form.querySelector('.edit-error').textContent = err.message; }
         finally { submit.disabled = false; }
     });
-    $('edit-form').addEventListener('submit', async e => {
-        e.preventDefault(); const f = e.currentTarget, b = f.querySelector('button'); b.disabled = true;
-        const { item, type, parent } = edit;
+    editForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (edit.busy) return;
+        if (edit.compare) return $('edit-reload').focus();
+        const f = e.currentTarget, { item, type, parent } = edit;
         const fields = { action: type === 'collection' ? 'collection_rename' : type + '_update', id: Number(parent?.id || item.id), revision: Number(parent?.revision || item.revision), title: f.elements.title.value, summary: f.elements.summary.value };
         if (type === 'track') fields.file_id = Number(item.id);
-        try { await mutate(fields); $('editor').close(); }
-        catch (err) { f.querySelector('.edit-error').textContent = err.message; $('edit-reload').hidden = err.status !== 409; }
-        finally { b.disabled = false; }
+        edit.busy = true; syncEdit();
+        for (const control of f.elements) control.disabled = true;
+        try { await api(fields); $('editor').close(); }
+        catch (err) {
+            edit.compare = err.status === 409 || !err.status || err.status >= 500;
+            f.querySelector('.edit-error').textContent = err.message + (edit.compare ? ' Před dalším zápisem porovnejte stav na serveru.' : '');
+            $('edit-reload').hidden = !edit.compare;
+            return;
+        } finally {
+            edit.busy = false; syncEdit();
+            for (const control of f.elements) control.disabled = false;
+        }
+        message('Uloženo.');
+        try { await refresh(); } catch (e) { message('Uloženo. Seznam se nepodařilo obnovit. ' + e.message, true); }
     });
     $('edit-reload').addEventListener('click', async () => {
-        if (!confirm('Zahodit rozepsanou úpravu a načíst aktuální verzi?')) return;
-        try { const previous = edit; await refresh(); const rows = previous.type === 'collection' ? data.collections : previous.type === 'attachment' ? data.attachments : data.recordings;
-            if (previous.type === 'track') { const parent = rows.find(r => String(r.id) === String(previous.parent.id)); const file = parent?.files.find(f => String(f.id) === String(previous.item.id)); if (!file) throw new Error('Stopa již neexistuje.'); $('editor').close(); openEdit(file, 'track', parent); }
-            else { const item = rows.find(r => String(r.id) === String(previous.item.id)); if (!item) throw new Error('Položka již neexistuje.'); $('editor').close(); openEdit(item, previous.type); }
-        } catch (e) { message(e.message, true); }
+        const current = edit, { type } = current;
+        $('edit-reload').disabled = $('edit-rebase').hidden = $('edit-current').hidden = true;
+        current.pending = null;
+        try {
+            const latest = await api();
+            if (current !== edit || !$('editor').open) return;
+            const rows = type === 'collection' ? latest.collections : type === 'attachment' ? latest.attachments : latest.recordings;
+            const row = rows.find(r => String(r.id) === String(current.parent?.id || current.item.id));
+            const item = type === 'track' ? row?.files.find(f => String(f.id) === String(current.item.id)) : row;
+            if (!item) throw new Error('Položka již neexistuje.');
+            if (!row.can_edit) throw new Error('Položku již nelze upravit.');
+            const title = type === 'track' ? fileName(item) : item.title || '';
+            $('edit-current').textContent = ['Na serveru', title, item.summary || ''].join('\n');
+            current.pending = { item, parent: type === 'track' ? row : null, baseline: JSON.stringify([title,item.summary || '']) };
+            $('edit-current').hidden = $('edit-rebase').hidden = false;
+        } catch (e) { if (current === edit) editForm.querySelector('.edit-error').textContent = e.message; }
+        finally { $('edit-reload').disabled = false; }
+    });
+    $('edit-rebase').addEventListener('click', () => {
+        if (!edit.pending || edit.busy) return;
+        Object.assign(edit, edit.pending, { pending: null, compare: false });
+        $('edit-reload').hidden = $('edit-rebase').hidden = true;
+        editForm.querySelector('.edit-error').textContent = 'Zkontrolujte svoje údaje a znovu uložte.';
+        syncEdit();
     });
     async function loadLog(reset) {
         if (reset) { logBefore = null; $('activity').querySelector('.log-entries').replaceChildren(); }

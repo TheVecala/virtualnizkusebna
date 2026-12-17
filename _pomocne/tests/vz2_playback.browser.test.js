@@ -122,8 +122,17 @@ const assert = require('node:assert/strict');
                 await wait(() => queue.state().playing);
                 const interruptedTicket = P.current();
                 const events = [];
+                const trace = new AbortController();
+                // Capture before the target's listeners and distinguish an already
+                // paused element from a pause initiated by our adapter.
+                const pause = rival.pause;
+                rival.pause = function () {
+                    events.push(['pause()',this.currentTime,this.paused,P.current()?.sequence,new Error().stack]);
+                    return pause.call(this);
+                };
                 for (const type of ['play','playing','pause','ended','error']) {
-                    rival.addEventListener(type, () => events.push([type, rival.currentTime, P.current()?.sequence]));
+                    rival.addEventListener(type, event => events.push([type, rival.currentTime, P.current()?.sequence,
+                        rival.paused,rival.ended,rival.readyState,event.timeStamp,performance.now()]), {signal:trace.signal});
                 }
                 resolver = gate();
                 queue.seek(4);
@@ -140,6 +149,8 @@ const assert = require('node:assert/strict');
                     otherPaused:rival.paused, otherEnded:rival.ended, otherTime:rival.currentTime, ticket:P.current()?.sequence,
                     interruptedTicket:interruptedTicket?.sequence, acquisitions, events
                 }));
+                trace.abort();
+                delete rival.pause;
                 read = gate();
                 const loading = queue.select(0, true);
                 await wait(() => acquisitions === initial + 3);

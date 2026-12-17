@@ -28,22 +28,29 @@
     }
     async function saveEditor(context, fields) {
         if (context.busy || context.panel.quickBusy) return;
+        if (context.mustCompare) { editor.querySelector('.ts-rebase').focus(); return; }
         const form = editor.querySelector('form');
-        context.busy = true;
-        const controls = [...form.querySelectorAll('button')]; controls.forEach(b => b.disabled = true);
+        context.busy = true; syncWarning();
+        const controls = [...form.querySelectorAll('button,input')].filter(b => !b.disabled);
+        controls.forEach(b => b.disabled = true);
         try {
             if (context.row) { fields.id = context.row.id; fields.revision = context.row.revision; }
             const result = await request(context.panel.id, fields); publish(result);
             context.revision = result.timestamps_revision;
             if (context.view === 'advanced' && form.elements.return_position.checked && context.panel.adapter?.canPlay()) context.panel.adapter.seek(fields.time_ms);
             editor.querySelector('.error').textContent = '';
-            if ((editor.classList.contains('ts-inline') || editor.classList.contains('ts-docked')) && !context.row) {
+            if (!context.closeAfterSave && (editor.classList.contains('ts-inline') || editor.classList.contains('ts-docked')) && !context.row) {
                 form.elements.body.value = '';
                 setEditorTime(context.panel.adapter?.currentTimeMs() ?? fields.time_ms);
+                context.initialTime = context.timeText;
             } else editor.close();
-        } catch (err) { editor.querySelector('.error').textContent = err.message; editor.querySelector('.ts-rebase').hidden = err.status !== 409; }
+        } catch (err) {
+            context.mustCompare = err.status === 409 || !err.status || err.status >= 500;
+            editor.querySelector('.error').textContent = err.message;
+            editor.querySelector('.ts-rebase').hidden = !context.mustCompare;
+        }
         finally {
-            context.busy = false; controls.forEach(b => b.disabled = false);
+            context.closeAfterSave = false; context.busy = false; syncWarning(); controls.forEach(b => b.disabled = false);
             setEditorView(context.view);
             form.elements.return_position.disabled = !context.panel.adapter?.canPlay();
         }
@@ -54,9 +61,13 @@
         activeEditor.timeText = format(activeEditor.timeMs);
         editor.querySelector('form').elements.time.value = activeEditor.timeText;
         editor.querySelector('.ts-simple-time-value').textContent = activeEditor.timeText;
+        syncWarning();
     }
     function changed() {
-        if (!editor?.open || !activeEditor?.row) return !!editor?.open;
+        if (!editor?.open) return false;
+        if (activeEditor?.mustCompare) return true;
+        if (!activeEditor?.row) return !!editor.querySelector('[name=body]').value ||
+            editor.querySelector('[name=time]').value !== activeEditor.initialTime;
         const row = activeEditor.row;
         try {
             return Number(row.time_ms) !== editorTimeMs() || (row.body || '') !== editor.querySelector('[name=body]').value ||
@@ -71,6 +82,7 @@
         editor.querySelector('.ts-pair-inline').hidden = true;
         editor.querySelector('.ts-editor-body').hidden = false;
         editor.querySelector('.ts-editor-footer').hidden = false;
+        syncWarning();
     }
     function openPairDialog(context, fields) {
         const inline = editor.classList.contains('ts-docked');
@@ -85,6 +97,8 @@
                 pairDialog.close();
                 saveEditor(draft.context, { ...draft.fields, paired_timestamp_id: choice ? Number(choice) : null });
             });
+            pairDialog.addEventListener('change', syncWarning);
+            pairDialog.addEventListener('close', syncWarning);
             document.body.append(pairDialog);
         }
         activePair = { context, fields };
@@ -99,7 +113,7 @@
             editor.querySelector('.ts-editor-footer').hidden = true;
             editor.querySelector('.ts-pair-inline').hidden = false;
         } else pairDialog.showModal();
-        select.focus();
+        select.focus(); syncWarning();
     }
     function ensureEditor() {
         if (editor) return;
@@ -125,9 +139,21 @@
             try { setEditorTime(editorTimeMs()); }
             catch (e) { editor.querySelector('.error').textContent = e.message; }
         });
-        const tryClose = () => {
+        form.addEventListener('input', syncWarning);
+        form.addEventListener('change', syncWarning);
+        editor.addEventListener('close', syncWarning);
+        const tryClose = async () => {
             if (activeEditor?.busy || activeEditor?.panel.quickBusy) return;
-            if (!changed() || confirm('Zahodit rozepsané změny konce skladby?')) editor.close();
+            if (!changed()) return editor.close();
+            const ctx = activeEditor;
+            const choice = await root.Vz2TimestampEditor.chooseDraft();
+            if (ctx !== activeEditor || ctx.busy || !editor.open) return;
+            if (choice === 'discard') editor.close();
+            else if (choice === 'save') {
+                ctx.closeAfterSave = true;
+                if (!editor.querySelector('.ts-pair-inline').hidden) editor.querySelector('.ts-pair-save').click();
+                else form.requestSubmit();
+            }
         };
         editor.addEventListener('cancel', e => { e.preventDefault(); tryClose(); });
         editor.addEventListener('keydown', e => {
@@ -180,13 +206,17 @@
         editor.querySelector('.ts-rebase').onclick = async () => {
             const context = activeEditor;
             try {
-                const latest = await request(context.panel.id); context.panel.list = latest;
+                const latest = await request(context.panel.id);
+                if (activeEditor !== context || !editor.open || context.busy) return;
+                context.panel.list = latest;
                 const current = context.row && latest.entries.find(t => t.id === context.row.id);
                 const compare = editor.querySelector('.ts-current'); compare.hidden = false;
                 compare.textContent = current ? 'Aktuální značka: ' + format(current.time_ms) + ' · ' + kinds[current.kind] + '\n' + current.body + '\nUpravil/a: ' + current.editor : context.row ? 'Značka byla mezitím odstraněna.' : 'Aktuální seznam byl načten. Rozepsaný text zůstává ve formuláři.';
                 if (context.row && !current) return;
                 if (!confirm('Aktuální značky jsou načtené. Použít jejich revizi pro další uložení vašeho rozepsaného textu?')) return;
+                context.mustCompare = false;
                 context.revision = latest.timestamps_revision; context.row = current || null;
+                syncWarning();
                 editor.querySelector('.error').textContent = 'Revize je aktuální. Zkontrolujte text a zvolte typ značky.';
                 editor.querySelector('.ts-rebase').hidden = true;
             } catch (e) { editor.querySelector('.error').textContent = e.message; }
@@ -316,7 +346,8 @@
         ensureEditor();
         const restoreDrawer = editor.open && activeEditor?.panel === panel && activeEditor.restoreDrawer;
         if (editor.open) {
-            if (activeEditor?.busy || activeEditor?.panel.quickBusy || !confirm('Zahodit rozepsanou časovou značku?')) return false;
+            if (activeEditor?.busy || activeEditor?.panel.quickBusy) return false;
+            if (changed()) { editor.querySelector('.ts-close').click(); return false; }
             document.getElementById('player-shell')?.classList.remove('ts-creating');
             clearDockedLayout(); closeInlinePair(); editor.close();
         }
@@ -331,6 +362,7 @@
             restoreDrawer: !!inline && (restoreDrawer || panel.drawerOpen?.()) };
         const f = editor.querySelector('form');
         setEditorTime(row ? row.time_ms : panel.adapter?.currentTimeMs() ?? 0);
+        activeEditor.initialTime = activeEditor.timeText;
         f.elements.body.value = row?.body || '';
         editor.classList.toggle('ts-inline', !!inline);
         editor.classList.toggle('ts-docked', docked);
@@ -426,5 +458,12 @@
         }
     };
     Store.subscribe(value => { if (activeEditor && Number(activeEditor.panel.id) === Number(value.recording_id)) activeEditor.panel.list = value; });
-    window.addEventListener('beforeunload', e => { if (changed() || activeEditor?.busy) { e.preventDefault(); e.returnValue = ''; } });
+    function warn(e) {
+        if (atRisk()) { e.preventDefault(); e.returnValue = ''; }
+    }
+    function atRisk() { return changed() || activeEditor?.busy; }
+    function syncWarning() {
+        if (atRisk()) window.addEventListener('beforeunload', warn);
+        else window.removeEventListener('beforeunload', warn);
+    }
 })(window);

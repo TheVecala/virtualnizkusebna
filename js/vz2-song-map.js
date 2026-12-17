@@ -285,6 +285,7 @@
     }
 
     function render(ctx) {
+        syncWarning();
         const draft = ctx.draft, map = draft.map;
         const savedDetails = new Map((ctx.response?.version ? JSON.parse(ctx.response.version.body).sections : []).flatMap(section => section.bars.map(bar => [bar.id, bar.detail])));
         const previousScroll = ctx.host.querySelector('.song-map-scroll')?.scrollTop || 0;
@@ -394,6 +395,7 @@
             marks: [], unresolved_fill: null, detail: ''
         };
         ctx.editor = window.Vz2SongMapEditor.open({
+            onChange:syncWarning,
             bar, title: found ? 'Upravit takt' : 'Přidat takt',
             submitLabel: found ? 'Použít' : 'Přidat takt',
             copyDetail: found && (() => {
@@ -406,7 +408,7 @@
                 return ctx.draft.insertBar(section.id, section.bars.length, value);
             },
             onClose: result => {
-                ctx.editor = null;
+                ctx.editor = null; syncWarning();
                 if (!result) { trigger?.focus({ preventScroll: true }); return; }
                 render(ctx);
                 if (trigger?.dataset.add === 'new') focusSectionAction(ctx, section.id, 'new');
@@ -737,7 +739,7 @@
         const ticket = ++serial;
         const host = document.getElementById('song-map-content'), actions = document.getElementById('tablature-actions');
         menuResize.disconnect();
-        current = null; host.replaceChildren(); actions.replaceChildren();
+        current = null; syncWarning(); host.replaceChildren(); actions.replaceChildren();
         if (!collection || collection.kind !== 'song') { host.append(make('p', collection ? 'Mapa skladby je dostupná u skladeb.' : 'Vyberte skladbu.', 'muted')); return; }
         const ctx = { collection, host, actions, draft: new Draft(), response: null, mode: 'map', copy: null, notice: '', busy: false }; current = ctx;
         menuResize.observe(actions.parentElement);
@@ -783,6 +785,13 @@
         closeMenu(current);
         current.menuButton.focus({ preventScroll: true });
     }, true);
-    window.addEventListener('beforeunload', e => { if (current?.draft.dirty || current?.editor?.dirty() || current?.busy) { e.preventDefault(); e.returnValue = ''; } });
+    function warn(e) {
+        if (atRisk()) { e.preventDefault(); e.returnValue = ''; }
+    }
+    function atRisk() { return current?.draft.dirty || current?.editor?.dirty() || current?.busy; }
+    function syncWarning() {
+        if (atRisk()) window.addEventListener('beforeunload', warn);
+        else window.removeEventListener('beforeunload', warn);
+    }
     window.Vz2SongMap = { mount, canLeave, reload };
 }());

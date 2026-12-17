@@ -98,7 +98,14 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         await page.locator('#pl-editor-status').filter({hasText:'Konflikt'}).waitFor();
         assert.equal(await page.locator('#pl-queue button').first().getAttribute('data-item-id'),'10');
         reject=false;
-        await page.click('#pl-save');
+        await page.click('#pl-compare');
+        await page.click('#pl-rebase');
+        await page.locator('#pl-editor [data-close="pl-editor"]').first().click();
+        await page.locator('.draft-guard').waitFor();
+        await page.keyboard.press('Escape');
+        assert(await page.locator('#pl-editor').isVisible());
+        await page.locator('#pl-editor [data-close="pl-editor"]').first().click();
+        await page.locator('.draft-guard [value=save]').click();
         await page.locator('#pl-queue li:nth-child(2) [aria-current=true]').waitFor();
         assert(await page.evaluate(()=>original===document.querySelector('#pl-audio-host audio')&&!original.paused&&original.currentTime>=5));
         for(const [mode,id] of [['songs',1],['rehearsals',2]]) {

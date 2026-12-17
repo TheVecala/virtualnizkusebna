@@ -14,6 +14,7 @@ async function exercise(read, embedded, writable) {
         replaceChildren(...nodes) { this.children=nodes; }
         setAttribute(k,v) { this.attributes[k]=v; }
         addEventListener(type, cb) { (this.listeners[type] ||= []).push(cb); }
+        removeEventListener(type,cb) { this.listeners[type]=(this.listeners[type] || []).filter(f=>f!==cb); }
         async emit(type, detail) {
             for (const f of this.listeners[type] || []) await f({target:this, detail, preventDefault(){}});
             await flush();
@@ -51,7 +52,7 @@ async function exercise(read, embedded, writable) {
         file:{id,url:'test.wav',sha256:'v1'},start_ms:0,end_ms:null,playback_kind:'file',duration_ms:60000});
     let access='ok';
     root.VZ2={csrf:'token',userId:1};
-    let picked, conflict=false, writes=0, playlist={id:1,title:'První',revision:1,items:[entry(1),entry(2)]};
+    let picked, lost=false, conflict=false, writes=0, playlist={id:1,title:'První',revision:1,items:[entry(1),entry(2)]};
     root.Vz2Downloads={local:async()=>true,playSource(){},markLocal:()=>()=>{},watchFiles:()=>()=>{},
         source:async file=>({url:file.url,release(){}})};
     root.Vz2LocalPlayer={editorBridge:()=>()=>{}};
@@ -70,6 +71,7 @@ async function exercise(read, embedded, writable) {
             else {
                 const items=body.items.map(x=>x.id?playlist.items.find(i=>i.id===x.id):entry(x.recording_id));
                 playlist=result.playlist={...body,items,id:body.id||2,revision:(body.revision||0)+1};
+                if (lost) throw TypeError('Lost response');
             }
         } else if (url.includes('view=source')) result.recording=entry(Number(/id=(\d+)/.exec(url)[1]));
         else if (url.includes('id=')) result.playlist=playlist;
@@ -109,7 +111,18 @@ async function exercise(read, embedded, writable) {
     await draftButtons()[1].click();
     conflict=true; await el('form').emit('submit');
     check(el('editor').open && order()==='1,2' && !media.paused && el('editor-status').textContent.includes('Konflikt'),'409');
+    const sent = writes;
     conflict=false; await el('form').emit('submit');
+    check(sent===writes && el('editor').open,'no blind retry');
+    await el('compare').click(); await el('rebase').click();
+    lost=true; await el('form').emit('submit');
+    check(writes===sent+1 && el('editor').open && order()==='1,2' && !media.paused,'draft after committed write without response');
+    lost=false; await el('form').emit('submit');
+    check(writes===sent+1,'no repeat after lost response');
+    await el('compare').click();
+    check(el('current').textContent.includes('1. Item 2'),'compare saved order');
+    await el('rebase').click();
+    await el('form').emit('submit');
     check(!el('editor').open && order()==='2,1' && media.currentTime===12 && !media.paused &&
         el('queue').children[1].children[0].attributes['aria-current']==='true','live edit');
     if (embedded) {

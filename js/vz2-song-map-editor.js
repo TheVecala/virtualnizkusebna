@@ -32,7 +32,7 @@
         return select;
     }
 
-    function open({ bar, title, submitLabel, copyDetail, onSubmit, onClose }) {
+    function open({ bar, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
         const draft = structuredClone(bar);
         let base = bar.base;
         const overlay = make('div', undefined, 'song-map-editor-overlay');
@@ -270,6 +270,9 @@
             if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
             else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         });
+        for (const type of ['input','change','click','keydown']) {
+            panel.addEventListener(type, () => queueMicrotask(() => onChange?.()), true);
+        }
         setMeterFields();
         renderFigure();
         (base === 'ride' ? ride : hihat).focus();

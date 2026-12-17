@@ -338,6 +338,12 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await editor.locator('.annotation-error').filter({ hasText: /fetch/i }).waitFor();
         assert.equal(await editor.locator('[name=label]').inputValue(), 'Úsek ze společného přehrávače');
         failWrite = false;
+        const submitted = writes.length;
+        await editor.locator('.annotation-add-passages').click();
+        assert.equal(writes.length, submitted, 'Unknown outcome requires comparison before retry');
+        await editor.locator('.interval-reload').click();
+        await editor.locator('.annotation-rebase').click();
+        assert.equal(await editor.locator('[name=label]').inputValue(), 'Úsek ze společného přehrávače');
         await editor.locator('.annotation-add-passages').click();
         await page.waitForFunction(() => document.querySelector('.annotation-inline[open]')?.dataset.kind === 'passage');
         await page.waitForFunction(() => Number(document.getElementById('looper-wave').dataset.rangeStart) === 14321);
