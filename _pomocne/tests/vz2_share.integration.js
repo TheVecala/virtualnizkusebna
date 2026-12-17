@@ -166,6 +166,19 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
             assert.equal(await page.locator('#vz2-share-dialog[open]').count(),0,host);
             assert.equal(await page.evaluate(()=>document.activeElement.closest('[data-item]')?.dataset.item),'play:'+play);
             assert.equal(await page.evaluate(()=>window.mediaStarts),0);
+            const row = page.locator('#history-list[open] [data-item="play:'+play+'"]');
+            await row.locator('[aria-label="Akce nahrávky"]').click();
+            await row.getByText('Sdílet zahrání',{exact:true}).click();
+            const link = new URL(await page.getByRole('textbox',{name:'Odkaz'}).inputValue());
+            assert(link.pathname.endsWith('/'+host));
+            assert.equal(link.searchParams.get('target'),'cell');
+            for (const [field,id] of [['song_id',song.id],['rehearsal_id',rehearsal.id],['play_id',play]])
+                assert.equal(link.searchParams.get(field),String(id));
+            // Exercise the generated query only against the isolated HTTP server.
+            await open(host+link.search);
+            await page.waitForFunction(id=>document.activeElement.closest('[data-item]')?.dataset.item==='play:'+id,play);
+            assert.equal(await page.locator('#vz2-share-dialog[open]').count(),0);
+            assert.equal(await page.evaluate(()=>window.mediaStarts),0);
         }
         check(true,'T11a exact play in both recordings hosts and matrix cell in both hosts');
         await open('matice.php');

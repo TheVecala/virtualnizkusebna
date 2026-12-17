@@ -12,7 +12,7 @@ const { execFileSync } = require('node:child_process');
 const workspace = execFileSync(process.env.PHP_BIN || 'php', ['-r',
     'require "php/inc/vz2_segments_view.php";'], { cwd:root, encoding:'utf8' });
 const php = read('useky.php')
-    .replace(/<\?php foreach[\s\S]*?<\?php endforeach; \?>/, '')
+    .replace(/<\?php foreach[\s\S]*?<\?php endforeach; \?>/, '<script defer src="js/vz2-plays-model.js"></script>')
     .replace("<?php require __DIR__ . '/php/inc/vz2_segments_view.php'; ?>", workspace)
     .replace(/<\?php[^?]*require __DIR__\s*\.\s*'(\/php\/inc\/vz2_options_assets.php)'; \?>/g, (_, file) => read(file))
     .replace('<main>', '<main id="segments-workspace">');

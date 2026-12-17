@@ -204,6 +204,14 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         await editor.waitForFunction(() => Vz2Player.getState()?.id === '13' && document.querySelector('#index-recordings-now audio').paused);
         assert.equal((await state()).playing,false);
         assert((await state()).position > 0);
+        // Restore a transfer without entering Listen or adding a URL route.
+        await editor.evaluate(() => Vz2Player.seek(3.125));
+        assert.notEqual(new URL(editor.url()).searchParams.get('recording_id'),'13');
+        await editor.reload();
+        await editor.waitForFunction(() => window.Vz2Player?.getState()?.phase === 'ready');
+        assert.equal((await state()).id,'13');
+        assert.equal((await state()).position,3.125);
+        assert.equal((await state()).playing,false);
         await editor.evaluate(() => Vz2App.openRecording(11,127250));
         assert.equal((await state()).id,'11');
         console.log('PASS existing index row transfers without navigation or autoplay');
@@ -262,6 +270,19 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
             window.payload = (id,name = 'play') => Vz2PlaysModel.action(data,data.items[id],name);
             window.source = (id,name) => Vz2PlaySource.snapshot(payload(id,name));
         },list);
+        assert.deepEqual(await editor.evaluate(() => {
+            const row = structuredClone(payload('play:1'));
+            Object.assign(row.source, {start_ms:750000,end_ms:990000,duration_ms:1200000});
+            const {player, body} = hosts[0];
+            const readings = [750000, 760000, 990000].map(at => {
+                player.openAt(row, at);
+                const controls = body.querySelector('.vz2-local-controls');
+                return [...Array.from(controls.querySelectorAll('output'), o => o.textContent),
+                    Number(controls.querySelector('input').value), player.snapshot().position_ms];
+            });
+            player.close();
+            return readings;
+        }), [['0:00','4:00',0,750000], ['0:10','4:00',10000,760000], ['4:00','4:00',240000,990000]]);
         const calibration = await editor.evaluate(() => {
             const s = Vz2PlaySource, c = source('play:3'), o = source('play:3','open_original');
             const map = {original:s.version(o), clip:s.version(c), original_ms:120000, clip_ms:0};
