@@ -6,6 +6,9 @@
 
 Platí [samostatně schvalované části 12A–12F](vz2.7-plan.md#další-etapy). V 12A provést izolované automatizované regrese a dostupné technické kontroly T12. Praktická přejímka na Betě včetně 9B–11B patří do 12B. Po opravách v 12C a grafickém doladění v 12D zopakovat regrese v 12E, včetně nápovědy a kontroly distribuce. Kontroly po nasazení na Alfu náležejí výhradně do 12F.
 
+[12B skončila s výhradami](vz2.7-etapa-12b-zprava.md). Závěrečné zápisové testy a zbývající důležité praktické kontroly se rozhodnutím vlastníka přesouvají do 12E. Beta zůstává bez zápisu kvůli společné produkční databázi a úložišti s Alfou. Automatizované zápisy výhradně izolovaně. V 12C ověřit opravy a jejich regrese.
+
+
 ## Výsledky navazujících etap
 
 [Etapa 3](vz2.7-etapa-3-zprava.md) přidala test výhradního přehrávání. [Etapa 4](vz2.7-etapa-4-zprava.md) uvádí příkazy, výsledky a mapování historických kontrol zásuvky. [Etapa 5](vz2.7-etapa-5-zprava.md) přidala `vz2_local_player.browser.test.js` pro T5a–c a související kontroly dostupnosti. [Etapa 6](vz2.7-etapa-6-zprava.md) přidala `vz2_index_recordings.browser.test.js` pro T6, T5, T11a a T12a a `vz2_index_readonly.test.js` pro kontrolu zákazu zápisu. [Etapa 7](vz2.7-etapa-7-zprava.md) přidala `vz2_matrix_cell.browser.test.js` pro T7 v obou hostitelích a ověření T0, T3 a T5 v buňce. [Etapa 8](vz2.7-etapa-8-zprava.md) přidává izolované testy `vz2_playlist_live.test.js` a `vz2_playlist_workspace.test.js`. V aktuálním indexu platí A07–07b, A40 a A42. Níže uvedené výsledky etapy 2 dokumentují tehdejší stav.
