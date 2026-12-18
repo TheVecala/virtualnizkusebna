@@ -5,6 +5,11 @@
         const $ = id => document.getElementById(id);
         const host = $('index-plays'), header = $('index-recordings-now');
         const browse = $('recordings-browse'), manage = $('recordings-manage');
+        const filters = $('recordings-filters');
+        filters.onclick = () => {
+            const expanded = host.classList.toggle('filters-open');
+            filters.setAttribute('aria-expanded', String(expanded));
+        };
         const downloads = root.Vz2Downloads, model = root.Vz2PlaysModel;
         const error = text => message(text, true);
         const player = root.Vz2LocalPlayer.create({ header, onOpenLooper:receivePlay, onError:error });
@@ -93,6 +98,7 @@
             managing = value;
             $('recordings-views').hidden = !owner;
             host.hidden = !owner || managing;
+            filters.hidden = managing;
             browse.setAttribute('aria-pressed', String(!managing));
             manage.setAttribute('aria-pressed', String(managing));
             renderFiles(owner, files, managing);

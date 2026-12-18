@@ -11,6 +11,8 @@ const help = JSON.parse(execFileSync(process.env.PHP_BIN || 'php', [
     '-r', 'require "php/inc/card_help.php"; echo card_help_json_for_page();',
 ], { cwd: root, encoding: 'utf8' }));
 const config = { userId: 17, csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
+const mobileRecordings = process.argv.includes('--mobile-recordings');
+if (mobileRecordings) Object.assign(config, {write:false, admin:false, canCreate:false, canUpload:false, canReorder:false});
 const share = execFileSync(process.env.PHP_BIN || 'php', [
     '-r', 'define("VZ2_DATASET_KEY", "workspaces-test"); require "php/inc/vz2_share.php"; vz2_share_assets();',
 ], { cwd: root, encoding: 'utf8' });
@@ -61,7 +63,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     const mobileScroll = process.argv.includes('--mobile-scroll');
     const mobileLooper = process.argv.includes('--mobile-looper');
     const touchLayout = process.argv.includes('--touch-layout');
-    const context = await browser.newContext(mobileScroll || mobileLooper || touchLayout
+    const context = await browser.newContext(mobileScroll || mobileLooper || touchLayout || mobileRecordings
         ? { viewport: { width: 390, height: 680 }, isMobile: true, hasTouch: true }
         : { viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -1118,6 +1120,66 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: mouse layouts, 1–4 panels, compact windows and both Looper positions');
     }
+    async function verifyMobileRecordings() {
+        page.setDefaultTimeout(5000);
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3');
+        await ready();
+        const filters = page.locator('#recordings-filters');
+        const search = page.locator('#index-plays .vz2-plays-search');
+        const panel = page.locator('#panel-recordings');
+        const rows = panel.locator('#index-plays [data-item]');
+        for (const [width, height] of [[480,320], [568,320], [844,390], [667,375], [740,360]]) {
+            await page.setViewportSize({ width, height });
+            await filters.waitFor();
+            await rows.first().waitFor();
+            const metrics = await panel.evaluate(panel => {
+                const rect = panel.getBoundingClientRect();
+                const rows = [...panel.querySelectorAll('#index-plays [data-item]')].map(n => n.getBoundingClientRect());
+                const header = panel.querySelector('.panel-header');
+                return {
+                    first: rows[0].top, visible: rows.filter(r => r.top >= rect.top && r.bottom <= rect.bottom).length,
+                    fits: header.scrollWidth <= header.clientWidth && header.scrollHeight <= header.clientHeight &&
+                        panel.querySelector('.panel-body').scrollWidth <= rect.width
+                };
+            });
+            assert(metrics.first <= 110 && metrics.visible >= 4 && metrics.fits, JSON.stringify({ width, ...metrics }));
+            assert(await page.locator('#topbar #readonly-status').isVisible());
+            assert.equal(await search.isVisible(), false);
+            await shot('recordings-landscape-' + width);
+        }
+        await filters.tap();
+        await search.fill('pokus');
+        await filters.tap();
+        assert.equal(await filters.getAttribute('aria-expanded'), 'false');
+        assert.equal(await search.isVisible(), false);
+        assert.equal(await rows.count(), 1);
+        await page.locator('#recordings-manage').tap();
+        assert.equal(await filters.isVisible(), false);
+        await page.locator('#recordings-browse').tap();
+        await panel.locator('.panel-fullscreen-button').tap();
+        await filters.focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await search.inputValue(), 'pokus');
+        await page.keyboard.press('Escape');
+        await page.setViewportSize({width:390,height:844});
+        await filters.waitFor({state:'hidden'});
+        assert(await page.locator('#workspace-notices #readonly-status').isVisible());
+        assert(await search.isVisible());
+        assert.equal(await search.inputValue(), 'pokus');
+        await page.setViewportSize({width:568,height:320});
+        await filters.waitFor();
+        assert.equal(await filters.getAttribute('aria-expanded'), 'true');
+        await search.fill('');
+        const available = page.locator('#index-plays .vz2-plays-available input');
+        await available.check();
+        await filters.tap();
+        await filters.tap();
+        assert(await available.isChecked());
+        await page.locator('#index-plays [data-view=song]').tap();
+        assert.equal(await page.locator('#index-plays [data-view=song]').getAttribute('aria-pressed'), 'true');
+        assert.deepEqual(errors, []);
+        console.log('PASS: compact landscape recordings, filters, keyboard, search and read-only state across rotation');
+    }
     async function verifyTouchLayout() {
         page.setDefaultTimeout(5000);
         await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3');
@@ -1508,6 +1570,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     try {
         if (mobileScroll) { await verifyMobileScroll(); return; }
         if (mobileLooper) { await verifyMobileLooper(); return; }
+        if (mobileRecordings) { await verifyMobileRecordings(); return; }
         if (touchLayout) { await verifyTouchLayout(); return; }
         if (process.argv.includes('--desktop-panels')) { await verifyMouseLayout(); return; }
         if (process.argv.includes('--card-help')) {

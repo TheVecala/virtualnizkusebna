@@ -8,6 +8,23 @@ Výchozí commit po opakovaném načtení vzdálené větve byl `fbc155ea7cc0ab1
 
 Bez nasazení, migrace, přístupu k provozním datům či úprav konfigurace. Alfa zůstává produkční. Na hostované Betě musí zůstat zakázaný zápis. Před praktickou kontrolou ověřit nasazenou verzi a hodnotu `VZ2_WRITES_ENABLED=false` podle [výjimek](../../vyjimky-nasazeni.md). Izolovaný test nedokládá nastavení hostingu.
 
+## Korekce po vizuální kontrole · telefon na šířku
+
+Vlastník upozornil na výšku záhlaví, tlačítek a filtrů v pravé části. Korekce navazuje na místní commit `476c737` po kontrole `origin/beta` na `fbc155e`. Jde stále o 12D.1.
+
+| Telefon a motiv | Začátek první nahrávky před úpravou | Po úpravě | Uvolněná výška |
+|---|---|---|---|
+| 568 × 320, světlý | [281 px](12d-1/final-568.png) | [103 px](12d-1/compact-568.png) | 178 px |
+| 844 × 390, tmavý | [240 px](12d-1/final-844.png) | [103 px](12d-1/compact-844.png) | 137 px |
+
+Měřeno od horního okraje viewportu po horní okraj první položky stejné testovací zkoušky. Při 568 × 320 se původně nevešel ani jeden celý řádek, po korekci je vidět všech pět. Počet se bude lišit podle obsahu a aktivního přehrávače.
+
+- Název skladby či zkoušky, sdílení, nápověda a akce panelu jsou v jednom řádku. Při šířce do 539 px se samostatný nadpis Nahrávky skryje vizuálně, panel si zachovává přístupný název. Vkládání souboru podle oprávnění má v tomto režimu ikonu s popiskem pro čtečku. Režim „Jen čtení“ je u účtu. Velikost hlavních ovladačů vpravo je 32–34 px na výšku.
+- Druhá řádka přepíná Poslech a Soubory a správu. [Filtry a hledání](12d-1/compact-filters.png) rozbalí původní volby seskupení, výběr skladeb, dostupnost a hledání. Sbalení volby nemaže. Tlačítko zvýrazní aktivní filtr. Barva názvu celé nahrávky používá stávající proměnnou motivu `--color-recording-title`.
+- Změny jsou v `index.php`, `js/vz2-layout.js`, `js/vz2-index-recordings.js`, `css/vz2-workspaces.css` a ve dvou kartičkách nápovědy. Ostatní snímky níže zachycují původní předání 12D.1. Pro telefon na šířku v Nahrávkách platí nová srovnání výše.
+- Nový scénář `vz2_workspaces.browser.test.js --mobile-recordings` ověřil rozměry a počet viditelných řádků od 480 × 320 do 844 × 390, hledání, seskupení, dostupnost, klávesnici, správu, maximalizaci a zachování stavu při otočení. Při porovnání PNG pro 390 × 844 a 1024 × 768 se obraz nezměnil.
+- Prošly také běhy pracovních prostorů bez přepínače a s `--touch-layout`, `--mobile-looper`, `--mobile-scroll` a `--desktop-panels`, testy `vz2_index_recordings.browser.test.js` a `vz2_index_readonly.test.js`, kontrola kompatibility a kartiček. Sto přepnutí nepřidalo žádné spuštění ani požadavek na audio. Test pouze pro čtení ověřil zamítnutí 27 zápisů a 3 požadavků s neplatným CSRF. Vše proběhlo s izolovanými daty. Na fyzickém telefonu zkontrolovat zejména dosah menších tlačítek, čitelnost delších názvů a ovládání hledání se softwarovou klávesnicí.
+
 ## Změny
 
 - **G04** · `js/vz2-layout.js` rozlišuje hlavní ukazatel přes `pointer: coarse`. Bez hoveru připouští i `any-pointer: coarse` nebo `maxTouchPoints`. Přesný primární ukazatel s hoverem ponechá ovládání myší i na dotykovém notebooku. Žádné rozhodování podle User-Agent ani posledního kliknutí.

@@ -665,3 +665,67 @@ body[data-side] #player-shell.player-fullscreen #looper-timestamps { min-height:
     body[data-side] #sidebar-slot #desktop-panels button { padding-block: 1px; min-height: 40px; }
     body[data-side] #sidebar { padding-block: 2px; }
 }
+
+/* Landscape phones: keep the collection and recording tools on two lines. */
+#workspace-notices #readonly-status > :last-child, #topbar #readonly-status > :first-child,
+#recordings-filters, #upload-open > i { display: none; }
+#topbar #readonly-status { display: block; padding: 0; margin: 0; font-size: 11px; }
+body[data-side][data-layout=mobile]:not(.mix-workspace) #topbar .brand { display: none; }
+body[data-side][data-layout=mobile] #panel-recordings > .panel-header {
+    --bar-size: 34px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    min-height: 0;
+    max-height: 32%;
+    overflow-y: auto;
+    padding: 1px 3px 1px 7px;
+    gap: 0 3px;
+}
+body[data-side][data-layout=mobile] #panel-recordings .workspace-heading { display: contents; }
+body[data-side][data-layout=mobile] #panel-recordings .collection-heading-row { grid-area: 1 / 1; min-width: 0; gap: 0; }
+body[data-side][data-layout=mobile] #panel-recordings #collection-title { flex: 1; min-width: 0; gap: 2px; }
+body[data-side][data-layout=mobile] #panel-recordings #collection-title-name { font-size: 14px; }
+body[data-side][data-layout=mobile] #panel-recordings .panel-section-icon { display: none; }
+body[data-side][data-layout=mobile] #panel-recordings .panel-header h2 {
+    grid-area: 1 / 2; font-size: 13px; margin: 0 4px; color: var(--color-primary-text);
+}
+body[data-side][data-layout=mobile] #panel-recordings .panel-view-controls {
+    grid-area: 1 / 4; --panel-control-size: var(--bar-size); gap: 2px;
+}
+body[data-side][data-layout=mobile] #panel-recordings .panel-header-actions { grid-area: 1 / 3; }
+body[data-side][data-layout=mobile] #panel-recordings .panel-header :is(#upload-open, #collection-help, .vz2-share-button) {
+    flex: none; width: var(--bar-size); min-height: var(--bar-size); padding: 0; margin: 0;
+}
+body[data-side][data-layout=mobile] #panel-recordings .panel-header button { border-color: transparent; background: transparent; }
+body[data-side][data-layout=mobile] #panel-recordings .panel-header button:active { background: var(--color-surface-expanded); }
+body[data-side][data-layout=mobile] #upload-open > i { display: inline; font-size: 17px; }
+body[data-side][data-layout=mobile] #upload-open > span { display: none; }
+body[data-side][data-layout=mobile] #panel-recordings #song-details { display: flex; grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; align-items: center; gap: 3px; margin: 0; }
+body[data-side][data-layout=mobile] #panel-recordings .panel-body { padding: 0 4px 4px; }
+body[data-side][data-layout=mobile] #recordings-views {
+    flex-wrap: nowrap; gap: 3px; padding: 2px 0; border-bottom: 1px solid var(--color-border);
+}
+body[data-side][data-layout=mobile] #recordings-views button {
+    flex: 0 1 auto; min-height: 32px; padding: 2px 7px; font-size: 12px; line-height: 1.1;
+    border-color: transparent; background: transparent;
+}
+body[data-side][data-layout=mobile] #recordings-views button[aria-pressed=true],
+body[data-side][data-layout=mobile] #recordings-filters[aria-expanded=true] {
+    color: var(--color-control-selected-text); background: var(--color-control-selected-bg);
+    box-shadow: inset 0 -2px var(--color-control-selected-border);
+}
+body[data-side][data-layout=mobile] #recordings-filters:not([hidden]) { display: block; margin-inline-start: auto; }
+body[data-side][data-layout=mobile] #recordings-views:has(+ #index-plays .vz2-plays-toolbar :is(:checked, .vz2-plays-chip, .vz2-plays-search:not(:placeholder-shown))) #recordings-filters {
+    border-color: var(--color-primary); font-weight: 700;
+}
+body[data-side][data-layout=mobile] #index-plays:not(.filters-open) .vz2-plays-toolbar { display: none; }
+body[data-side][data-layout=mobile] #index-plays .vz2-plays-group-toggle { min-height: 28px; padding: 2px 5px; font-size: 12px; }
+body[data-side][data-layout=mobile] #index-plays .vz2-plays-row.is-full .vz2-plays-main { color: var(--color-recording-title); }
+@media (max-width: 539px) {
+    body[data-side] #panel-recordings:not(.panel-fullscreen) .panel-header h2 {
+        position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
+    }
+    body[data-side] #recordings-views button { padding-inline: 3px; overflow-wrap: normal; }
+    body[data-side] #recordings-filters i { display: none; }
+}

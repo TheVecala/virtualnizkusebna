@@ -186,7 +186,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="collections"></div>
 </aside><aside id="pl-sidebar" aria-label="Playlisty" hidden></aside><div id="history-sidebar-slot" hidden></div><div id="tool-sidebar-slot" hidden></div></div><div id="workspace" role="region" aria-label="Hlavní panel" data-player-position="bottom">
 <div id="workspace-notices"><p id="message" role="status" aria-live="polite"></p><p id="connection-status" class="notice" role="status" aria-live="polite" hidden></p>
-<?php if(!$write):?><p class="notice">Režim pouze pro čtení.</p><?php endif;?>
+<?php if(!$write):?><span id="readonly-status" class="notice" title="Režim pouze pro čtení"><span>Režim pouze pro čtení.</span><span>Jen čtení</span></span><?php endif;?>
 </div>
 <section id="player-shell" aria-label="Looper" data-mode="empty">
 <div class="player-header"><div class="player-ident"><svg class="player-emblem" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 18c5 0 5-10 10-10s5 20 10 20 5-10 8-10"/></svg><span class="player-mode-label"><strong id="player-mode">Přehrávač</strong></span><button id="player-title" type="button" title="Přejít ke zdroji nahrávky" disabled><span id="player-title-full"></span><span id="player-title-mobile"></span></button></div>
@@ -240,9 +240,10 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </header>
 <section id="song-workspace" data-workspace="panels" aria-label="Pracovní plocha skladby">
 <div id="content-area">
-<section id="panel-recordings" class="panel" data-panel="recordings" aria-label="Nahrávky"><div class="panel-header"><svg class="section-icon panel-section-icon" aria-hidden="true"><use href="#section-icon-recordings"/></svg><h2>Nahrávky</h2><?php if($config['canUpload']):?><div class="panel-header-actions"><button id="upload-open" type="button" aria-haspopup="dialog" aria-controls="upload-dialog" hidden>Vložit soubor</button></div><?php endif;?></div><div class="panel-body"><div id="recordings-views" class="toolbar" role="group" aria-label="Zobrazení nahrávek" hidden>
+<section id="panel-recordings" class="panel" data-panel="recordings" aria-label="Nahrávky"><div class="panel-header"><svg class="section-icon panel-section-icon" aria-hidden="true"><use href="#section-icon-recordings"/></svg><h2>Nahrávky</h2><?php if($config['canUpload']):?><div class="panel-header-actions"><button id="upload-open" type="button" aria-haspopup="dialog" aria-controls="upload-dialog" title="Vložit soubor" aria-label="Vložit soubor" hidden><i class="ti ti-upload" aria-hidden="true"></i><span>Vložit soubor</span></button></div><?php endif;?></div><div class="panel-body"><div id="recordings-views" class="toolbar" role="group" aria-label="Zobrazení nahrávek" hidden>
 <button type="button" id="recordings-browse" aria-pressed="true" aria-controls="index-plays">Poslech</button>
 <button type="button" id="recordings-manage" aria-pressed="false" aria-controls="content">Soubory a správa</button>
+<button type="button" id="recordings-filters" aria-expanded="false" aria-controls="index-plays"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filtry a hledání</button>
 </div>
 <div id="index-plays" hidden></div>
 <section id="content"><p>Načítám…</p></section>

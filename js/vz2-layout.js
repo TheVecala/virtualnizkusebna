@@ -308,7 +308,9 @@
         document.body.dataset.workspace = activeWorkspace;
         document.body.dataset.collectionKind = collectionKind;
         surfaces.forEach((panel, key) => panel.hidden = key === 'panels' ? !collection : key !== activeWorkspace);
-        $('collection-header').hidden = !collection;
+        const landscapePhone = viewport.side && current === 'mobile';
+        const inlineTitle = landscapePhone && shown.includes('recordings');
+        $('collection-header').hidden = !collection || inlineTitle;
         $('desktop-panels').hidden = !collection || drawer();
         $('sidebar').hidden = !collection;
         $('pl-sidebar').hidden = activeWorkspace !== 'playlists';
@@ -334,7 +336,7 @@
         $('mobile-sections-dock').hidden = mobilePanels.hidden;
         const collectionHeader = $('collection-header');
         const collectionHeading = $('collection-title').closest('.workspace-heading');
-        if (collection && drawer()) {
+        if (collection && (drawer() || inlineTitle)) {
             const header = $('panel-' + state.mobile).querySelector('.panel-header');
             if (collectionHeading.parentElement !== header) header.prepend(collectionHeading);
         } else if (collectionHeading.parentElement !== collectionHeader) collectionHeader.prepend(collectionHeading);
@@ -345,6 +347,9 @@
         } else if (panelButtons.parentElement !== collectionHeader) collectionHeader.append(panelButtons);
         // Keep the live player in its original parent. Only the status text moves.
         const notices = $('workspace-notices');
+        const status = $('readonly-status');
+        const statusSlot = landscapePhone ? document.querySelector('.topbar-account') : notices;
+        if (status && status.parentElement !== statusSlot) statusSlot.append(status);
         if (viewport.side && notices.parentElement === workspace) $('workspace-frame').prepend(notices);
         else if (!viewport.side && notices.parentElement !== workspace) player.before(notices);
         updatePlayerPosition();
