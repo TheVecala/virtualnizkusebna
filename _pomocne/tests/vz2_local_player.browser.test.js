@@ -111,7 +111,7 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
             assert(await row(1).locator('.vz2-plays-label, .vz2-plays-technical').evaluateAll(nodes =>
                 nodes.every(n => n.clientWidth > 0 && n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1)));
             const main = width === 320 ? 13.5 : 15;
-            assert.deepEqual(sizes, [main, main * .75, main * .8, 12.75]);
+            assert.deepEqual(sizes, [main, main * .85, main * .8, 12.75]);
             assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         await p.evaluate(() => document.documentElement.style.removeProperty('font-size'));

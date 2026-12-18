@@ -132,7 +132,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.vz2-plays-technical { font-size: .75em; font-variant-numeric: tabular-nums; color: var(--color-text-muted, #a5b0a7); }
+.vz2-plays-technical { font-size: .85em; font-variant-numeric: tabular-nums; color: var(--color-text-muted, #a5b0a7); }
 .vz2-plays-icon { flex: 0 0 34px; min-height: 36px; border-radius: .28rem; }
 .vz2-plays-icon[aria-expanded=true] { color: var(--color-primary-text); }
 .vz2-plays-row.is-full .vz2-plays-main { min-height: 34px; font-size: .83em; color: var(--color-recording-title); }

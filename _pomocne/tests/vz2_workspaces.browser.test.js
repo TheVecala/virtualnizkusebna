@@ -1161,7 +1161,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 return ['.panel-header h2', '.is-full .vz2-plays-label', '.vz2-plays-badge', '.vz2-plays-technical'].map(size);
             });
             const compact = width <= 568;
-            assert.deepEqual(text, compact ? [13, 9.711, 8.424, 7.8975] : [13, 9.711, 9.36, 8.775]);
+            assert.deepEqual(text, compact ? [13, 9.711, 8.424, 8.9505] : [13, 9.711, 9.36, 9.945]);
             if (width === 568) assert.equal(metrics.visible, 5);
             assert(await page.locator('#topbar #readonly-status').isVisible());
             assert.equal(await search.isVisible(), false);
@@ -1224,8 +1224,21 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert(geometry.fits, 'Document fits ' + width);
             if (!count) return;
             assert.equal(geometry.split, side, 'Side layout at ' + width);
-            assert.equal(await page.locator('#sidebar-slot #workspace-navigation button:visible').count(), side ? 6 : 0);
-            assert.equal(await page.locator('#sidebar-slot [data-desktop-panel]:visible').count(), side ? 4 : 0);
+            const phone = side && height < 600;
+            if (phone && width < 720) {
+                await page.locator('.shell-menu > summary').tap();
+                assert.equal(await page.locator('.shell-menu #workspace-navigation button:visible').count(), 6);
+                await page.keyboard.press('Escape');
+            } else if (phone) {
+                const buttons = page.locator('.layout > #workspace-navigation button:visible');
+                assert.equal(await buttons.count(), 6);
+                assert(await buttons.evaluateAll(nodes => nodes.every(n =>
+                    n.getBoundingClientRect().right <= document.querySelector('#sidebar-slot').getBoundingClientRect().left)));
+            } else {
+                assert.equal(await page.locator('#sidebar-slot #workspace-navigation button:visible').count(), side ? 6 : 0);
+            }
+            const slot = phone ? '#workspace-frame' : '#sidebar-slot';
+            assert.equal(await page.locator(slot + ' [data-desktop-panel]:visible').count(), side ? 4 : 0);
             assert.equal(await panels.count(), count);
             const widths = await panels.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().width));
             assert(Math.max(...widths) - Math.min(...widths) <= 1);
@@ -1242,6 +1255,23 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await page.locator('.panel-fullscreen').count(), 0);
             assert(await button.evaluate(el => document.activeElement === el));
         }
+        for (const width of [568, 844]) {
+            await resize(width, 320, 1);
+            await switchTo('songs');
+            for (const id of ['lyrics', 'tablature', 'discussion', 'recordings']) {
+                await choose(id);
+                assert.deepEqual(await selected(), [id]);
+                const buttons = page.locator('#workspace-frame [data-desktop-panel]:visible');
+                assert.equal(await buttons.count(), 4);
+                assert(await buttons.evaluateAll(nodes => nodes.every(node => {
+                    const r = node.getBoundingClientRect();
+                    const frame = document.querySelector('#workspace-frame').getBoundingClientRect();
+                    return r.left >= frame.left && r.right <= frame.right && r.top < frame.top + 44;
+                })));
+            }
+            await switchTo('rehearsals');
+        }
+        await resize(1024, 768, 2);
         await choose('lyrics');
         await resize(1024, 768, 1);
         assert.deepEqual(await selected(), ['recordings']);

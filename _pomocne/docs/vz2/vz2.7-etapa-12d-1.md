@@ -1,5 +1,7 @@
 # VZ2.7 · 12D.1 · Rozvržení a ergonomie zařízení
 
+Aktualizace po kontrole 12D.4 · [navigace telefonu na šířku a velikost technických údajů](vz2.7-etapa-12d-4.md).
+
 [Zadání a plán 12D](vz2.7-etapa-12d-plan.md) · [Hlavní plán](vz2.7-plan.md) · [Otevřené kontroly pro 12E](vz2.7-testovaci-plan.md#otevřené-kontroly-pro-12e)
 
 **Schváleno podle náhledu** včetně úpravy pro telefon na šířku (`8bd56dd`). Praktické ověření G03 a G04 zůstává otevřené. Vlastník schválil zahájení [12D.2](vz2.7-etapa-12d-2.md).

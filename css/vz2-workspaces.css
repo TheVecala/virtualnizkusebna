@@ -574,7 +574,7 @@ body[data-side]:not(.mix-workspace) #topbar {
 body[data-side] #topbar .brand { font-size: 11px; letter-spacing: .02em; }
 body[data-side] #topbar .topbar-account { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
 body[data-side] #topbar :is(.shell-menu > summary, #car-mode-menu-open) { width: 40px; min-height: 40px; }
-body[data-side]:not(.mix-workspace) #topbar .shell-menu nav {
+body[data-side]:not(.mix-workspace) #topbar .shell-menu > nav {
     position: fixed; top: calc(44px + env(safe-area-inset-top)); left: calc(5px + env(safe-area-inset-left)); right: auto;
     max-height: calc(var(--vz2-vh, 1vh) * 100 - 52px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
@@ -705,7 +705,7 @@ body[data-side][data-layout=mobile] #panel-recordings #collection-title { flex: 
 body[data-side][data-layout=mobile] #panel-recordings #collection-title-name { font-size: 14px; }
 body[data-side][data-layout=mobile] #panel-recordings .panel-section-icon { display: none; }
 body[data-side][data-layout=mobile] #panel-recordings .panel-header h2 {
-    grid-area: 1 / 2; font-size: 13px; margin: 0 4px; color: var(--color-primary-text);
+    position: absolute; width: 1px; height: 1px; clip-path: inset(50%); font-size: 13px;
 }
 body[data-side][data-layout=mobile] #panel-recordings .panel-view-controls {
     grid-area: 1 / 4; --panel-control-size: var(--bar-size); gap: 2px;
@@ -714,7 +714,7 @@ body[data-side][data-layout=mobile] #panel-recordings .panel-header-actions { gr
 body[data-side][data-layout=mobile] #panel-recordings .panel-header :is(#upload-open, #collection-help, .vz2-share-button) {
     flex: none; width: var(--bar-size); min-height: var(--bar-size); padding: 0; margin: 0;
 }
-body[data-side][data-layout=mobile] #panel-recordings .panel-header button { border-color: transparent; background: transparent; }
+body[data-side][data-layout=mobile] #panel-recordings .panel-header button:not([data-desktop-panel]) { border-color: transparent; background: transparent; }
 body[data-side][data-layout=mobile] #panel-recordings .panel-header button:active { background: var(--color-surface-expanded); }
 body[data-side][data-layout=mobile] #upload-open > i { display: inline; font-size: 17px; }
 body[data-side][data-layout=mobile] #upload-open > span { display: none; }
@@ -741,9 +741,72 @@ body[data-side][data-layout=mobile] #index-plays .vz2-plays-rows { padding-botto
 body[data-side][data-layout=mobile] #index-plays .vz2-plays-group-toggle { min-height: 28px; padding: 2px 5px; font-size: 12px; }
 body[data-side][data-layout=mobile] #index-plays .vz2-plays-row.is-full .vz2-plays-main { color: var(--color-recording-title); }
 @media (max-width: 539px) {
-    body[data-side] #panel-recordings:not(.panel-fullscreen) .panel-header h2 {
-        position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
-    }
     body[data-side] #recordings-views button { padding-inline: 3px; overflow-wrap: normal; }
     body[data-side] #recordings-filters i { display: none; }
+}
+
+/* Landscape phones: six destinations at the left edge, panel choices above the content. */
+body[data-nav-strip]:not(.mix-workspace) {
+    --nav-width: 54px;
+    grid-template-columns: var(--nav-width) calc(var(--rail-width) - var(--nav-width)) minmax(0, 1fr);
+    grid-template-areas: "nav account content" "nav sidebar content" "nav player content";
+}
+body[data-nav-strip] #workspace-navigation {
+    grid-area: nav; display: grid; grid-template-rows: repeat(6, minmax(42px, 1fr));
+    grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 3px 2px;
+    overflow-y: auto; scrollbar-width: none; background: var(--color-shell);
+    border-right: 1px solid var(--color-border);
+}
+body[data-side][data-layout=mobile] #workspace-navigation .workspace-views { display: contents; }
+body[data-nav-strip] #workspace-navigation button {
+    font-size: 10px; padding: 0; min-height: 42px; gap: 3px; border: 0; border-radius: 6px;
+}
+body[data-side][data-layout=mobile] #workspace-navigation button[aria-pressed=true] {
+    background: var(--color-primary-bg); box-shadow: inset 3px 0 var(--color-primary);
+}
+body[data-side][data-layout=mobile] #topbar #workspace-navigation {
+    position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 256px; flex: none; gap: 4px; padding: 0 0 6px; border: 0; border-radius: 0;
+    border-bottom: 1px solid var(--color-border); box-shadow: none; max-height: none;
+}
+body[data-side][data-layout=mobile] #topbar #workspace-navigation button {
+    min-height: 46px; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: 6px;
+}
+body[data-side][data-layout=mobile] #desktop-panels {
+    grid-area: 1 / 2; display: flex; gap: 2px; margin: 0;
+}
+body[data-side][data-layout=mobile] #desktop-panels button {
+    display: grid; place-items: center; padding: 0; width: 36px; min-height: 34px;
+}
+body[data-side][data-layout=mobile] #desktop-panels .section-button-label {
+    position: absolute; width: 1px; height: 1px; clip-path: inset(50%);
+}
+body[data-side][data-layout=mobile] #desktop-panels .section-icon { width: 19px; height: 19px; }
+body[data-side][data-layout=mobile] #sidebar-slot > .workspace-heading {
+    flex: none; padding: 3px 5px; border-bottom: 1px solid var(--color-border);
+}
+body[data-side][data-layout=mobile] #sidebar-slot .collection-heading-row { gap: 2px; }
+body[data-side][data-layout=mobile] #sidebar-slot #collection-title { flex: 1; min-width: 0; justify-content: space-between; }
+body[data-side][data-layout=mobile] #sidebar-slot #collection-title-name {
+    font-size: 13px; white-space: normal; overflow-wrap: anywhere;
+}
+
+body[data-side][data-layout=mobile]:not([data-nav-strip]) #panel-recordings:not(.panel-fullscreen) #desktop-panels {
+    grid-column: 1 / 3;
+}
+body[data-side][data-layout=mobile]:not([data-nav-strip]) #desktop-panels button {
+    width: clamp(36px, 8vw, 46px);
+}
+body[data-nav-strip] #collection-header #desktop-panels { margin-right: 75px; }
+body[data-side][data-layout=mobile] #collection-header {
+    padding: 2px 8px; gap: 3px;
+}
+body[data-side][data-layout=mobile] #collection-header .workspace-heading { overflow: hidden; }
+@media (max-width: 460px) {
+    body[data-side][data-layout=mobile] #panel-recordings:not(.panel-fullscreen) > .panel-header {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    body[data-side][data-layout=mobile] #panel-recordings:not(.panel-fullscreen) .panel-view-controls {
+        grid-area: 2 / 2 / 3 / 4;
+    }
 }

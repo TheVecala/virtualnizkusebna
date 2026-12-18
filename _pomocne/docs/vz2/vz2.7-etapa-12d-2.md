@@ -1,5 +1,7 @@
 # VZ2.7 · 12D.2 · Typografie a čitelnost
 
+Aktualizace po kontrole 12D.4 · [navigace telefonu na šířku a velikost technických údajů](vz2.7-etapa-12d-4.md).
+
 [Plán etapy](vz2.7-etapa-12d-plan.md) · [Schválené rozvržení](vz2.7-etapa-12d-1.md) · [Otevřené kontroly pro 12E](vz2.7-testovaci-plan.md#otevřené-kontroly-pro-12e)
 
 ## Výsledek vizuální kontroly

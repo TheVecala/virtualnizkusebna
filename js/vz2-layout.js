@@ -234,7 +234,7 @@
         $('overview-filters').open = inSidebar;
         setSidebarTabs(tabs, inSidebar);
     }
-    function placeSidebar() {
+    function placeSidebar(landscapePhone, narrow) {
         if (drawer() && sidebar.parentElement !== dialogSlot) {
             closeCatalog();
             dialogSlot.append(sidebar);
@@ -254,8 +254,9 @@
         const navigation = $('workspace-navigation');
         const ideas = $('show-ideas');
         if (fixedSidebar() || drawer()) {
-            const slot = drawer() ? $('mobile-dock') : sidebar;
-            const menu = document.querySelector('.shell-menu nav');
+            const menu = document.querySelector('.shell-menu > nav');
+            const slot = drawer() ? $('mobile-dock') : narrow ? menu
+                : landscapePhone ? sidebar.parentElement : sidebar;
             if (ideas.parentElement !== menu) menu.prepend(ideas);
             if (navigation.parentElement !== slot) slot.prepend(navigation);
         } else if (navigation.parentElement !== $('topbar')) {
@@ -336,13 +337,21 @@
         $('mobile-sections-dock').hidden = mobilePanels.hidden;
         const collectionHeader = $('collection-header');
         const collectionHeading = $('collection-title').closest('.workspace-heading');
-        if (collection && (drawer() || inlineTitle)) {
-            const header = $('panel-' + state.mobile).querySelector('.panel-header');
-            if (collectionHeading.parentElement !== header) header.prepend(collectionHeading);
-        } else if (collectionHeading.parentElement !== collectionHeader) collectionHeader.prepend(collectionHeading);
-        placeSidebar();
+        const narrow = landscapePhone && viewport.width < 720;
+        document.body.toggleAttribute('data-nav-strip', landscapePhone && !narrow);
+        placeSidebar(landscapePhone, narrow);
+        const activePanel = $('panel-' + state.mobile);
+        const activeHeader = activePanel.querySelector('.panel-header');
         const panelButtons = $('desktop-panels');
-        if (viewport.side) {
+        // On small landscape phones keep the collection name and its actions
+        // above the catalogue so the panel switcher never crowds out controls.
+        const headingSlot = collection && narrow && fullscreenPanel !== activePanel ? sidebar
+            : collection && (drawer() || inlineTitle) ? activeHeader : collectionHeader;
+        if (collectionHeading.parentElement !== headingSlot) headingSlot.prepend(collectionHeading);
+        if (landscapePhone && collection) {
+            const target = inlineTitle ? activeHeader : collectionHeader;
+            if (panelButtons.parentElement !== target) target.append(panelButtons);
+        } else if (viewport.side && !landscapePhone) {
             if (panelButtons.parentElement !== sidebar) $('workspace-navigation').after(panelButtons);
         } else if (panelButtons.parentElement !== collectionHeader) collectionHeader.append(panelButtons);
         // Keep the live player in its original parent. Only the status text moves.

@@ -389,7 +389,7 @@
       "icon_rows_1_items_2_runs_1": "Text skladby a harmonický doprovod.",
       "icon_rows_1_items_3_title": "Mapa skladby",
       "icon_rows_1_items_3_runs_1": "Grafický přehled průběhu skladby.",
-      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš panely vlevo. Na tabletu na šířku se vedle sebe vejdou až dva. Klepnutím na jeden ze dvou zapnutých panelů ho skryješ. Při otočení na výšku uvidíš naposledy použitý panel."
+      "paragraph_1_runs_1": "Na telefonu na šířku přepínáš panely čtyřmi ikonami nad obsahem. Šest hlavních sekcí najdeš úplně vlevo nebo na menším displeji v horní nabídce ☰. Na tabletu vybíráš panely vlevo. Na tabletu na šířku se vedle sebe vejdou až dva. Klepnutím na jeden ze dvou zapnutých panelů ho skryješ. Při otočení na výšku uvidíš naposledy použitý panel."
     },
     "song_recordings_select": {
       "title": "Jak si vybrat nahrávku skladby?",
@@ -447,7 +447,7 @@
       "link_1": "Procházení zkoušek",
       "link_2": "Přiřazení úseku",
       "link_3": "Matice",
-      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku i její panely vlevo. Nahrávky vybrané zkoušky jsou seskupené podle skladeb. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
+      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku vlevo. Mezi panely přepínáš na telefonu na šířku nad obsahem a na tabletu vlevo. Nahrávky vybrané zkoušky jsou seskupené podle skladeb. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
     },
     "rehearsals_browse": {
       "title": "Jak najít nahrávku ze zkoušky?",
