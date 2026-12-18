@@ -1,6 +1,6 @@
 # VZ2.7 · Etapa 12D · Grafické sjednocení, ergonomie a vizuální identita
 
-**Stav** – vlastník schválil [12D.1 · Rozvržení a ergonomie zařízení](vz2.7-etapa-12d-1.md) podle náhledu a povolil 12D.2. [12D.2 · Typografie a čitelnost](vz2.7-etapa-12d-2.md) čeká na vizuální kontrolu. Zahájení 12D.3 vyžaduje samostatný souhlas. Vstupní zjištění níže zachycují stav před implementací.
+**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Odstranění přepínače seskupení umožní posoudit využití místa v seznamu dříve než úpravy smyček.
 
 [Hlavní plán](vz2.7-plan.md) · [Specifikace](vz2.7-specifikace.md) · [Akce přehrávačů](vz2.7-akce-prehravacu.md) · [Testovací plán](vz2.7-testovaci-plan.md) · [12B](vz2.7-etapa-12b-zprava.md) · [12C](vz2.7-etapa-12c-zprava.md) · [Nápověda](../HELP.md)
 

@@ -1122,8 +1122,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             if (count !== 4) continue;
             const headings = await panels.locator(':scope > .panel-header h2').evaluateAll(nodes =>
                 nodes.map(n => [getComputedStyle(n).fontSize, n.scrollWidth <= n.clientWidth]));
-            assert.deepEqual(headings, Array(4).fill(['16px', true]), 'Panel titles fit at ' + width);
-            assert(await page.locator('#index-plays .vz2-plays-label').first().evaluate(n => n.clientWidth >= 64));
+            assert.deepEqual(headings, Array(4).fill(['12px', true]), 'Panel titles fit at ' + width);
+            assert(await page.locator('#index-plays .vz2-plays-label').first().evaluate(n => n.clientWidth > 0 && n.clientWidth >= n.scrollWidth));
             for (const position of ['top', 'bottom']) {
                 await player.locator('button[data-player-position=' + position + ']').click();
                 const frame = await page.locator('#workspace-frame').boundingBox(), bar = await player.boundingBox();
@@ -1160,7 +1160,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 const size = selector => parseFloat(getComputedStyle(panel.querySelector(selector)).fontSize);
                 return ['.panel-header h2', '.is-full .vz2-plays-label', '.vz2-plays-badge', '.vz2-plays-technical'].map(size);
             });
-            assert.deepEqual(text, [16, 14, 13, 13]);
+            const compact = width <= 568;
+            assert.deepEqual(text, compact ? [13, 9.711, 8.424, 7.8975] : [13, 9.711, 9.36, 8.775]);
             if (width === 568) assert.equal(metrics.visible, 5);
             assert(await page.locator('#topbar #readonly-status').isVisible());
             assert.equal(await search.isVisible(), false);

@@ -110,7 +110,8 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
             });
             assert(await row(1).locator('.vz2-plays-label, .vz2-plays-technical').evaluateAll(nodes =>
                 nodes.every(n => n.clientWidth > 0 && n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1)));
-            assert.deepEqual(sizes, [14, 13, 13, 13].map(n => n * scale));
+            const main = width === 320 ? 13.5 : 15;
+            assert.deepEqual(sizes, [main, main * .75, main * .8, 12.75]);
             assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         await p.evaluate(() => document.documentElement.style.removeProperty('font-size'));
@@ -133,7 +134,7 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         await p.locator('.vz2-plays-search').fill('');
         await seek(7250);
         assert.equal(await audio.evaluate(a => a.currentTime),127.25);
-        assert.equal(await row(1).locator('.vz2-local-controls output').first().evaluate(n => getComputedStyle(n).fontSize), '13px');
+        assert.equal(await row(1).locator('.vz2-local-controls output').first().evaluate(n => getComputedStyle(n).fontSize), '12.75px');
         const clocks = () => row(1).locator('.vz2-local-controls output').allTextContents();
         assert.deepEqual(await clocks(),['0:07','0:35']);
         await row(1).getByLabel('Vpřed o 10 sekund').click();

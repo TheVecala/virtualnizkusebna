@@ -2,7 +2,21 @@
 
 [Plán etapy](vz2.7-etapa-12d-plan.md) · [Schválené rozvržení](vz2.7-etapa-12d-1.md) · [Otevřené kontroly pro 12E](vz2.7-testovaci-plan.md#otevřené-kontroly-pro-12e)
 
-**G01 čeká na vizuální kontrolu vlastníka.** Při běžné velikosti písma na telefonu 568 × 320 zůstává první řádek na souřadnici 103 px od horního okraje a vejde se všech pět testovacích nahrávek. Technické údaje se zvětšily z necelých 8 na 13 px. Při zvětšení písma na 125 % jsou vidět čtyři celé řádky.
+## Výsledek vizuální kontroly
+
+Vlastník odmítl zvětšení písma v návrhu `cf3baa8`. Velikosti a váhy písma se vracejí na stav `8bd56dd` v obou motivech včetně samostatných stránek. Původní návrh G01 se tím nahrazuje. Zůstává oprava kontrastu ve světlém motivu, zalamování názvů a tlačítek, čitelná šipka editoru a prostor pro názvy v úzkých panelech.
+
+**Aktuální snímky** · [Mobil 568 × 320](12d-2/restored-568.png) · [844 × 390](12d-2/restored-844.png) · [390 × 844](12d-2/restored-390.png) · [Tablet](12d-2/restored-1024.png) · [Desktop](12d-2/restored-1200.png)
+
+![Obnovené písmo](12d-2/restored-568.png)
+
+V Chromiu se velikosti devíti sledovaných prvků shodují s výchozím měřením ve všech osmi porovnaných stavech. Na 568 × 320 zůstává vidět pět úplných řádků. Prošly kontroly mobilních nahrávek, jednoho až čtyř desktopových panelů, dotykového rozvržení, záhlaví sekcí a samostatného lokálního přehrávače. Skutečná zařízení zůstávají k praktickému ověření. Následuje 12D.4 před 12D.3.
+
+---
+
+## Archiv zamítnutého návrhu se zvětšeným písmem · cf3baa8
+
+Při běžné velikosti písma na telefonu 568 × 320 zůstává první řádek na souřadnici 103 px od horního okraje a vejde se všech pět testovacích nahrávek. Technické údaje se zvětšily z necelých 8 na 13 px. Při zvětšení písma na 125 % jsou vidět čtyři celé řádky.
 
 ![Nahrávky na telefonu na šířku ve světlém režimu](12d-2/after-568.png)
 
