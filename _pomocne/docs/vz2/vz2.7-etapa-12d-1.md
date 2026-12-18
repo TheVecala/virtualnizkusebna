@@ -2,7 +2,7 @@
 
 [Zadání a plán 12D](vz2.7-etapa-12d-plan.md) · [Hlavní plán](vz2.7-plan.md) · [Otevřené kontroly pro 12E](vz2.7-testovaci-plan.md#otevřené-kontroly-pro-12e)
 
-**Předáno k vizuální kontrole.** G03 a G04 čekají na praktické ověření. Tento krok zahrnuje pouze 12D.1. Další krok 12D.2 vyžaduje samostatný souhlas.
+**Schváleno podle náhledu** včetně úpravy pro telefon na šířku (`8bd56dd`). Praktické ověření G03 a G04 zůstává otevřené. Vlastník schválil zahájení [12D.2](vz2.7-etapa-12d-2.md).
 
 Výchozí commit po opakovaném načtení vzdálené větve byl `fbc155ea7cc0ab1a22d56c8b4fb3a1912b56cfba`. Místní `work` bez upstreamu se shodovala s `origin/beta` (0/0). Součástí změny je i dříve připravený plán. Výsledný commit lze určit příkazem `git log -1 --diff-filter=A --format=%H -- _pomocne/docs/vz2/vz2.7-etapa-12d-1.md`.
 

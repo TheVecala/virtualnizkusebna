@@ -44,4 +44,4 @@ Nadále platí G01 (velikost informačního písma), G02 (umístění tlačítka
 - **G05 – Sjednocení ovládání smyčky v Looperu.** Seskupit prvky smyčky, sjednotit vzhled, velikost a rozestupy. Na mobilu i desktopu zřetelně odlišit nastavení hranic od aktivace smyčky.
 - **G06 – Duplicitní hlášení nedostupnosti nahrávky.** Stejný text se zobrazuje na dvou místech. Odstranit duplicitu a zachovat všechny důležité informace.
 
-[Zadání, vstupní kontrola a plán 12D](vz2.7-etapa-12d-plan.md) rozdělují práci do sedmi samostatně schvalovaných kroků. [Rozvržení 12D.1 a snímky](vz2.7-etapa-12d-1.md) jsou připravené ke kontrole. Zahájení 12D.2 vyžaduje souhlas vlastníka.
+[Zadání, vstupní kontrola a plán 12D](vz2.7-etapa-12d-plan.md) rozdělují práci do sedmi samostatně schvalovaných kroků. Vlastník schválil [rozvržení 12D.1](vz2.7-etapa-12d-1.md) podle náhledu. [Typografie 12D.2 a snímky](vz2.7-etapa-12d-2.md) čekají na kontrolu. Zahájení 12D.3 vyžaduje souhlas vlastníka.

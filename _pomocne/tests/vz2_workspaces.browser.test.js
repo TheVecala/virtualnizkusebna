@@ -1080,8 +1080,17 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator(`[data-mobile-panel="${key}"]`).click();
             const panel = page.locator('#panel-' + key);
             await verifyPanelControls(panel);
-            assert(await panel.locator(':scope > .panel-header').evaluate(header =>
-                header.getBoundingClientRect().height < 65 || header.parentElement.id === 'panel-recordings'));
+            if (key === 'recordings') continue; // Separate upload and management controls.
+            const header = await panel.locator(':scope > .panel-header').evaluate(node => {
+                const title = node.querySelector('.workspace-heading').getBoundingClientRect();
+                const controls = node.querySelector('.panel-view-controls').getBoundingClientRect();
+                const actions = node.querySelector('.panel-header-actions');
+                const height = node.getBoundingClientRect().height;
+                // The mobile collection picker can occupy its own row above the controls.
+                return {height, toolbar: height - (title.bottom <= controls.top ? title.height : 0),
+                    fits: !actions || actions.scrollWidth <= actions.clientWidth + 1};
+            });
+            assert(header.height <= 100 && header.toolbar < 65 && header.fits, JSON.stringify({key, ...header}));
         }
         assert.deepEqual(errors, []);
         console.log('PASS: refresh in all eight sections; Segments and Overview maximize on desktop, tablet and mobile');
@@ -1111,6 +1120,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert(await audio.evaluate(node => node === document.querySelector('#looper-audio') && !node.paused));
             if (count !== 4) continue;
+            const headings = await panels.locator(':scope > .panel-header h2').evaluateAll(nodes =>
+                nodes.map(n => [getComputedStyle(n).fontSize, n.scrollWidth <= n.clientWidth]));
+            assert.deepEqual(headings, Array(4).fill(['16px', true]), 'Panel titles fit at ' + width);
+            assert(await page.locator('#index-plays .vz2-plays-label').first().evaluate(n => n.clientWidth >= 64));
             for (const position of ['top', 'bottom']) {
                 await player.locator('button[data-player-position=' + position + ']').click();
                 const frame = await page.locator('#workspace-frame').boundingBox(), bar = await player.boundingBox();
@@ -1143,6 +1156,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 };
             });
             assert(metrics.first <= 110 && metrics.visible >= 4 && metrics.fits, JSON.stringify({ width, ...metrics }));
+            const text = await panel.evaluate(panel => {
+                const size = selector => parseFloat(getComputedStyle(panel.querySelector(selector)).fontSize);
+                return ['.panel-header h2', '.is-full .vz2-plays-label', '.vz2-plays-badge', '.vz2-plays-technical'].map(size);
+            });
+            assert.deepEqual(text, [16, 14, 13, 13]);
+            if (width === 568) assert.equal(metrics.visible, 5);
             assert(await page.locator('#topbar #readonly-status').isVisible());
             assert.equal(await search.isVisible(), false);
             await shot('recordings-landscape-' + width);

@@ -1,4 +1,13 @@
 /* Zkušebna 2.0: semantic colors shared by the app, login, help and admin pages. */
+/* Shared type scale follows the browser's preferred font size.
+   The compact workspace sets its own rem conversion in vz2.css. */
+:root {
+  --vz2-type-unit: .0625rem;
+  --vz2-type-panel: calc(16 * var(--vz2-type-unit));
+  --vz2-type-main: calc(14 * var(--vz2-type-unit));
+  --vz2-type-meta: calc(13 * var(--vz2-type-unit));
+}
+
 :root,
 [data-theme="dark"] {
   color-scheme: dark;

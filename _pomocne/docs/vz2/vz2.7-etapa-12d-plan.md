@@ -1,6 +1,6 @@
 # VZ2.7 · Etapa 12D · Grafické sjednocení, ergonomie a vizuální identita
 
-**Stav** – po schválení plánu proběhla implementace [12D.1 · Rozvržení a ergonomie zařízení](vz2.7-etapa-12d-1.md). Čeká na vizuální kontrolu vlastníka a souhlas se zahájením 12D.2. Vstupní zjištění a doporučení níže zachycují stav před implementací.
+**Stav** – vlastník schválil [12D.1 · Rozvržení a ergonomie zařízení](vz2.7-etapa-12d-1.md) podle náhledu a povolil 12D.2. [12D.2 · Typografie a čitelnost](vz2.7-etapa-12d-2.md) čeká na vizuální kontrolu. Zahájení 12D.3 vyžaduje samostatný souhlas. Vstupní zjištění níže zachycují stav před implementací.
 
 [Hlavní plán](vz2.7-plan.md) · [Specifikace](vz2.7-specifikace.md) · [Akce přehrávačů](vz2.7-akce-prehravacu.md) · [Testovací plán](vz2.7-testovaci-plan.md) · [12B](vz2.7-etapa-12b-zprava.md) · [12C](vz2.7-etapa-12c-zprava.md) · [Nápověda](../HELP.md)
 

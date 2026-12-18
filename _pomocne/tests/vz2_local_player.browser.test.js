@@ -41,6 +41,8 @@ for (const [n,type] of ['original','original','clip','recording'].entries()) {
         actions:{ play:{allowed:true,source:type}, open_original:{allowed:!!original,source:'original'},
             detail:{allowed:true}, keep_offline:{allowed:true,source:type} } };
 }
+items['play:1'].label = 'První pokus s dlouhým názvem bez zkrácení v otevřeném detailu';
+items['play:1'].technical.file_name = 'zkouska-2026-03-28-kytara-zesilovac-mikrofon-stopa-03.wav';
 const groups = [{id:'s1',title:'Píseň',item_ids:Object.keys(items)}];
 const list = {ok:true,version:1,context:'recordings',userId:17,items,files,groups:{song:groups,rehearsal:groups},songs:[{id:1,title:'Píseň'}]};
 const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň',lifecycle:'active',recordings_revision:1}],
@@ -93,6 +95,26 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         await p.locator('.vz2-plays-group-toggle').click();
         await row(1).locator('.vz2-plays-main').press('Enter');
         await row(1).locator('.vz2-plays-detail').waitFor();
+        const viewport = p.viewportSize();
+        for (const [width, theme, scale] of [[320,'light',1], [760,'dark',1.25]]) {
+            await p.setViewportSize({width, height:800});
+            await p.evaluate(({theme, scale}) => {
+                document.documentElement.dataset.theme = theme;
+                document.documentElement.style.fontSize = scale * 100 + '%';
+            }, {theme, scale});
+            assert(await p.locator('.vz2-plays').first().evaluate(n =>
+                getComputedStyle(n).backgroundColor === getComputedStyle(document.body).backgroundColor));
+            const sizes = await row(1).evaluate(node => {
+                const size = selector => parseFloat(getComputedStyle(node.querySelector(selector)).fontSize);
+                return ['.vz2-plays-label', '.vz2-plays-technical', '.vz2-plays-badge', '.vz2-plays-detail'].map(size);
+            });
+            assert(await row(1).locator('.vz2-plays-label, .vz2-plays-technical').evaluateAll(nodes =>
+                nodes.every(n => n.clientWidth > 0 && n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1)));
+            assert.deepEqual(sizes, [14, 13, 13, 13].map(n => n * scale));
+            assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        }
+        await p.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+        await p.setViewportSize(viewport);
         await row(1).locator('.vz2-plays-line').evaluate(el => el.click());
         assert(await row(1).locator('.vz2-plays-detail').isHidden());
         assert.equal(requests,0);
@@ -111,6 +133,7 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         await p.locator('.vz2-plays-search').fill('');
         await seek(7250);
         assert.equal(await audio.evaluate(a => a.currentTime),127.25);
+        assert.equal(await row(1).locator('.vz2-local-controls output').first().evaluate(n => getComputedStyle(n).fontSize), '13px');
         const clocks = () => row(1).locator('.vz2-local-controls output').allTextContents();
         assert.deepEqual(await clocks(),['0:07','0:35']);
         await row(1).getByLabel('Vpřed o 10 sekund').click();
