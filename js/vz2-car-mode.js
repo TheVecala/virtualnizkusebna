@@ -101,7 +101,7 @@
         slider.value = position;
         slider.setAttribute('aria-valuetext', time);
         mode.style.setProperty('--progress', (ready && state.duration ? position / state.duration * 100 : 0) + '%');
-        if (state?.phase === 'error' && !choosing) $('car-status').textContent = 'Audio nelze přehrát. Vyberte nahrávku znovu.';
+        if (state?.phase === 'error' && !choosing) window.Vz2Notices.show($('car-status'), state.error || 'Audio nelze přehrát. Vyberte nahrávku znovu.', 'error');
     }
     function hidePicker() {
         picker.close();
@@ -112,18 +112,18 @@
         if (choosing) return;
         hidePicker();
         choosing = true;
-        $('car-status').textContent = 'Načítám nahrávku…';
+        window.Vz2Notices.show($('car-status'), 'Načítám nahrávku…');
         try {
             const changed = await window.Vz2App.openCarRecording(recording);
             if (!mode.open) return;
             if (!changed) {
-                $('car-status').textContent = 'Změna nahrávky nebyla dokončena.';
+                window.Vz2Notices.show($('car-status'), 'Změna nahrávky nebyla dokončena.', 'error');
                 return;
             }
             window.Vz2App.setCarRoute(true);
-            $('car-status').textContent = '';
+            window.Vz2Notices.show($('car-status'), '');
             player.listenContinuously();
-        } catch (error) { $('car-status').textContent = error.message; }
+        } catch (error) { window.Vz2Notices.show($('car-status'), error.message, 'error'); }
         finally { choosing = false; }
     }
     function showPicker(limit = 5) {
@@ -161,7 +161,7 @@
     function open(manual = false, select = true) {
         if (!mode.open) {
             mode.showModal();
-            $('car-status').textContent = '';
+            window.Vz2Notices.show($('car-status'), '');
             player.listenContinuously();
         }
         if (manual) window.Vz2App.setCarRoute(true);
@@ -197,9 +197,9 @@
     $('car-picker-close').onclick = hidePicker;
     picker.oncancel = event => { event.preventDefault(); hidePicker(); };
     $('car-play').onclick = async () => {
-        $('car-status').textContent = '';
+        window.Vz2Notices.show($('car-status'), '');
         try { await player.toggle(); }
-        catch { $('car-status').textContent = 'Přehrávání se nezdařilo. Zkuste to znovu.'; }
+        catch { window.Vz2Notices.show($('car-status'), 'Přehrávání se nezdařilo. Zkuste to znovu.', 'error'); }
     };
     $('car-back').onclick = () => player.seek(player.getState().position - 10);
     $('car-forward').onclick = () => player.seek(player.getState().position + 10);

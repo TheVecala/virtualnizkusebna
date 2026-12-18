@@ -57,7 +57,7 @@
             elapsed.setAttribute('aria-label', 'Čas od začátku');
             total.setAttribute('aria-label', 'Délka přehrávání');
             slider.disabled = !current.ready || state.phase === 'loading';
-            for (const button of controls.querySelectorAll('button')) button.disabled = slider.disabled;
+            for (const button of controls.querySelectorAll(':scope > button')) button.disabled = slider.disabled;
             slider.max = state.duration_ms ?? 0;
             slider.value = state.relative_ms;
             slider.setAttribute('aria-valuetext', elapsed.textContent + ' z ' + total.textContent);
@@ -82,11 +82,18 @@
             }
             if (!found) controls.remove();
             mini.hidden = !busy || visible && found;
-            if (!s) { onChange?.(null); return; }
+            if (!s) { root.Vz2Notices.show(status, ''); onChange?.(null); return; }
             mini.firstElementChild.textContent = s.title;
             root.Vz2Downloads.playSource(pauseButton, s.media?.local ? 'offline' : 'web');
-            status.textContent = [s.open && 'Konec úseku není určen. Přehrává se do konce nahrávky.',
-                s.phase === 'loading' && 'Načítám audio…', s.phase === 'ended' && 'Nahrávka dohrála.', s.error].filter(Boolean).join(' ');
+            const inRow = visible && found;
+            const text = s.error || (s.phase === 'loading' ? 'Načítám audio…' :
+                s.phase === 'ended' ? 'Nahrávka dohrála.' :
+                s.open ? 'Konec úseku není určen. Přehrává se do konce nahrávky.' : '');
+            root.Vz2Notices.show(status, text, s.error ? 'error' : s.phase === 'ended' ? 'success' : 'info',
+                inRow ? controls : header, s);
+            const copy = status.querySelector('.vz2-notice-text');
+            if (copy && !inRow && s.error) copy.dataset.source = s.title + ' · ';
+            else if (copy) delete copy.dataset.source;
             paintTime();
         }
         function release(s) {
@@ -122,7 +129,6 @@
             s.phase = 'error';
             s.error = message;
             paint();
-            onError?.(message);
         }
         function update(s) {
             if (s !== current || !s.ready || s.audio.dataset.sourceSwitching) return;

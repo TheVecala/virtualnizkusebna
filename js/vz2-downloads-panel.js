@@ -3,10 +3,16 @@
     const D = root.Vz2Downloads;
     const el = (tag, text) => { const n = document.createElement(tag); if (text != null) n.textContent = text; return n; };
     const size = n => (n / 1048576).toLocaleString('cs', { maximumFractionDigits: 1 }) + ' MB';
-    const button = (label, fn) => { const b = el('button', label); b.type = 'button'; b.onclick = () => Promise.resolve().then(fn).catch(e => alert(e.message)); return b; };
     root.Vz2DownloadsPanel = {
         mount(host, getCatalog) {
             const status = el('p'), filter = el('select'), choices = el('div'), estimate = el('p'), queue = el('div'), stored = el('div'), usage = el('p');
+            const report = (text, level = 'error') => root.Vz2Notices.show(status, text, level, host);
+            const button = (label, fn) => {
+                const b = el('button', label);
+                b.type = 'button';
+                b.onclick = () => Promise.resolve().then(fn).catch(e => report(e.message));
+                return b;
+            };
             const selected = new Set(), watches = []; let revision = 0, renderSerial = 0, lastInventory = '';
             host.replaceChildren(); host.classList.add('download-manager'); status.setAttribute('role', 'status');
             filter.setAttribute('aria-label', 'Zkouška nebo skladba ke stažení');
@@ -14,10 +20,10 @@
                 const catalog = getCatalog(), serial = revision;
                 const plan = await D.plan((catalog?.recordings || []).filter(r => r.lifecycle === 'active' && selected.has(String(r.id))));
                 if (serial !== revision || catalog !== getCatalog()) return;
-                if (!plan.missing.length) { status.textContent = 'Vybrané soubory už jsou v zařízení.'; return; }
+                if (!plan.missing.length) { report('Vybrané soubory už jsou v zařízení.', 'success'); return; }
                 if (!confirm('Stáhnout ' + plan.missing.length + ' souborů · ' + size(plan.missingBytes) + (plan.unknown ? ' + soubory s neznámou velikostí' : '') + '?')) return;
                 plan.missing.forEach(f => { void D.enqueue(f); });
-                status.textContent = 'Zařazeno do fronty. Zavření přehrávače stahování nezruší. Při opuštění stránky se přeruší.';
+                report('Zařazeno do fronty. Zavření přehrávače stahování nezruší. Při opuštění stránky se přeruší.', 'success');
             });
             const all = button('Vybrat zobrazené', () => { records().forEach(r => selected.add(String(r.id))); showChoices(); });
             const none = button('Zrušit výběr', () => { selected.clear(); showChoices(); });
@@ -49,7 +55,7 @@
                     if (serial !== revision) return;
                     estimate.textContent = plan.total + ' souborů · ' + plan.stored + ' v zařízení · ke stažení ' + size(plan.missingBytes) + (plan.unknown ? ' + neznámá velikost' : '');
                     add.disabled = !plan.missing.length;
-                } catch (e) { status.textContent = e.message; }
+                } catch (e) { report(e.message); }
             }
             function showChoices() {
                 watches.splice(0).forEach(release => release());
@@ -104,7 +110,7 @@
                         }));
                         stored.append(row);
                     }
-                } catch (e) { status.textContent = 'Místní úložiště nelze načíst: ' + e.message; }
+                } catch (e) { report('Místní úložiště nelze načíst: ' + e.message); }
             }
             filter.onchange = () => { selected.clear(); showChoices(); };
             D.subscribe(showQueue);

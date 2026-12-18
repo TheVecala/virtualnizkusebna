@@ -1,6 +1,6 @@
 # VZ2.7 · 12D.3 · Návrat a jemná korekce smyčky
 
-**G02 a G05 čekají na praktickou kontrolu vlastníkem.** Výchozí commit `552fd0de766737c7e43e455d2706f331c71290cc` na lokální větvi `work` odpovídal po načtení vzdálené větve `origin/beta` (0/0). Pracovní strom byl čistý. Podle [plánu](vz2.7-etapa-12d-plan.md) předcházela tomuto kroku 12D.4.
+**Vlastník předběžně schválil G02 a G05 na commitu `dcf73c4` a povolil pokračovat krokem 12D.5. Praktické hodnocení zůstává otevřené.** Výchozí commit `552fd0de766737c7e43e455d2706f331c71290cc` na lokální větvi `work` odpovídal po načtení vzdálené větve `origin/beta` (0/0). Pracovní strom byl čistý. Podle [plánu](vz2.7-etapa-12d-plan.md) předcházela tomuto kroku 12D.4.
 
 ## G02 · Návrat
 

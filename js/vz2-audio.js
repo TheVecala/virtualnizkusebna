@@ -198,6 +198,11 @@
         const status = document.createElement('small'); status.className = 'recording-audio-source vz2-attribution';
         const statusText = document.createElement('span');
         status.append(statusText);
+        const failure = document.createElement('small');
+        const fail = text => {
+            statusText.textContent = '';
+            window.Vz2Notices.show(failure, text, 'error', view.root);
+        };
         let source = null, pending = null, disposed = false;
         const start = Math.max(0, Number(options.start) || 0), end = Number(options.end);
         const initial = Math.max(0, Number(options.initialTime ?? start) || 0);
@@ -215,7 +220,7 @@
                 if (audio.currentTime >= finish() - 0.05 || audio.currentTime < start) audio.currentTime = start;
             });
         }
-        audio.addEventListener('error', () => { if (!disposed) statusText.textContent = 'Audio nelze přehrát. Zkuste obnovit seznam.'; });
+        audio.addEventListener('error', () => { if (!disposed) fail('Audio nelze přehrát. Zkuste obnovit seznam.'); });
         function prepare() {
             if (disposed) return Promise.resolve(false);
             if (pending) return pending;
@@ -225,7 +230,7 @@
                 source = next; audio.src = next.url; audio.dataset.source = next.local ? 'offline' : 'web'; view.updateSource();
                 statusText.textContent = next.local ? 'Přehrávání ze zařízení' : 'Přehrávání ze sítě';
                 return true;
-            }).catch(error => { if (!disposed) statusText.textContent = error.message; return false; });
+            }).catch(error => { if (!disposed) fail(error.message); return false; });
             return pending;
         }
         const view = mount(audio, { ...options, file, prepare }); view.root.append(status);

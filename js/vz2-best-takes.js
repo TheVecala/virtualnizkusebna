@@ -23,7 +23,7 @@
     }
 
     function message(text, error = false, target = status) {
-        target.textContent = text;
+        window.Vz2Notices.show(target, text, error ? 'error' : 'success');
         target.classList.toggle('is-error', error);
     }
 
@@ -98,7 +98,8 @@
             player.destroy();
             const link = node('a', '', 'Otevřít v mixéru');
             link.href = audio.mixer_url;
-            note.append('Mix nelze přehrát. ', link);
+            window.Vz2Notices.show(note, 'Mix nelze přehrát.', 'error', root);
+            note.append(link);
         }
         let previewTicket;
         async function play(ticket) {
@@ -107,7 +108,7 @@
             catch { if (activeMix === player) fail(); return; }
             if (activeMix !== player) return;
             loading = false;
-            note.textContent = '';
+            window.Vz2Notices.show(note, '');
             sync();
         }
         function sync() {
@@ -117,7 +118,7 @@
             if (!state || ['error', 'archived'].includes(state.phase)) { fail(); return; }
             if (state.phase !== 'ready') { frame = requestAnimationFrame(sync); return; }
             if (loading && previewTicket?.current()) { void play(previewTicket); return; }
-            if (loading) { loading = false; note.textContent = ''; }
+            if (loading) { loading = false; window.Vz2Notices.show(note, ''); }
             const position = Math.max(0, state.position - start);
             const duration = state.duration - start;
             seek.disabled = false;
@@ -136,7 +137,7 @@
             mixer.destroy();
             seek.value = '0'; seek.disabled = true;
             elapsed.textContent = clock(0);
-            note.textContent = '';
+            window.Vz2Notices.show(note, '');
             setButton(false);
         } };
         function loadAndPlay() {
@@ -144,7 +145,7 @@
             activeMix = player;
             loading = true;
             setButton(false, true);
-            note.textContent = 'Načítám stopy…';
+            window.Vz2Notices.show(note, 'Načítám stopy…', 'info', root);
             try { mixer.loadPreview(audio.mix, start, end); previewTicket = mixer.reservePreview(); sync(); }
             catch { fail(); }
         }

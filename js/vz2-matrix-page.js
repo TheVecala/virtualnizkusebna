@@ -4,7 +4,7 @@
     const $ = id => document.getElementById(id);
     const host = standalone ? {
         active:() => true,
-        openLooper:window.Vz2LocalPlayer.editorBridge(text => { $('history-download-status').textContent = text; })
+        openLooper:window.Vz2LocalPlayer.editorBridge(text => { window.Vz2Notices.show($('history-download-status'), text); })
     } : {
         active:() => window.Vz2Layout.getWorkspace() === 'history',
         refreshRecording:id => window.Vz2Timestamps.reload(id).catch(() => {}),

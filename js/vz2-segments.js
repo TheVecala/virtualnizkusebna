@@ -69,7 +69,13 @@
             target.focus();
         });
     }
-    function status(text, error = false) { $('segments-status').textContent = text; $('segments-status').classList.toggle('is-error', error); }
+    function status(text, error = false) {
+        window.Vz2Notices.show($('segments-status'), text, error ? 'error' : 'info');
+        $('segments-status').classList.toggle('is-error', error);
+    }
+    function audioStatus(text, error = false) {
+        window.Vz2Notices.show($('segments-audio-status'), text, error ? 'error' : 'info', $('segments-selection'));
+    }
     async function get(url) {
         const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
         let data; try { data = await r.json(); } catch (_) { throw Error('Server nevrátil data. Ověřte přihlášení.'); }
@@ -85,7 +91,7 @@
         if (pendingFile && version(file) === version(pendingFile)) supersedeOpen();
         if (version(file) === version(selectedFile())) {
             stop(); releaseAudio();
-            $('segments-audio-status').textContent = 'Zdroj se změnil nebo už není dostupný.';
+            audioStatus('Zdroj se změnil nebo už není dostupný.', true);
         }
     }
     window.Vz2Segments = {
@@ -551,7 +557,7 @@
             }).catch(() => {});
         }
         $('segments-open').textContent = r.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v editoru';
-        $('segments-audio-status').textContent = r.kind === 'multitrack' ? 'Vícestopou nahrávku přehrajete v mixéru.' : file?.url ? loadedAudio ? 'Připraveno k přehrávání od vybrané značky.' : 'Audio se načte až po spuštění přehrávání.' : 'Audio není dostupné; značky zůstávají zobrazené.';
+        audioStatus(r.kind === 'multitrack' ? 'Vícestopou nahrávku přehrajete v mixéru.' : file?.url ? loadedAudio ? 'Připraveno k přehrávání od vybrané značky.' : 'Audio se načte až po spuštění přehrávání.' : 'Audio není dostupné; značky zůstávají zobrazené.');
         $('segments-edit').textContent = s.kind === 'note' ? 'Upravit poznámku' : 'Upravit úsek';
         $('segments-edit').hidden = !s.can_edit || !['take', 'passage', 'note'].includes(s.kind);
         $('segments-finish').hidden = $('segments-edit').hidden || s.kind === 'note' || s.end_ms !== null;
@@ -634,7 +640,7 @@
             catch (e) {
                 if (Source.isRevoked(choice) && !request.signal.aborted) {
                     deny(file);
-                    $('segments-audio-status').textContent = e.message;
+                    audioStatus(e.message, true);
                 }
                 throw e;
             }
@@ -689,19 +695,19 @@
                 const {start_ms, end_ms} = value.segment;
                 const position = at >= start_ms && (end_ms == null || at < end_ms) ? at : start_ms;
                 await window.Vz2TimestampPlayback.play(adapter, { ...value.segment, recording_id: value.recording_id }, {
-                    position, ticket, repeat: $('segments-loop').checked, onError: text => { $('segments-audio-status').textContent = text; }
+                    position, ticket, repeat: $('segments-loop').checked, onError: text => { audioStatus(text, true); }
                 });
                 if (token !== playSerial || !ticket.current()) return;
 
             }
             if (token !== playSerial || !ticket.current()) return;
-            $('segments-audio-status').textContent = value.wholePlayback || value.segment.end_ms === null
-                ? 'Přehrávání od vybrané značky.' : 'Přehrávání vybraného úseku.';
-            $('segments-audio-status').textContent += audioSource?.local ? ' Ze zařízení.' : ' Ze sítě.';
+            audioStatus((value.wholePlayback || value.segment.end_ms === null
+                ? 'Přehrávání od vybrané značky.' : 'Přehrávání vybraného úseku.') +
+                (audioSource?.local ? ' Ze zařízení.' : ' Ze sítě.'));
         } catch (e) {
             if (token === playSerial && ticket.current()) {
                 transport.pause();
-                $('segments-audio-status').textContent = 'Audio nelze přehrát. ' + e.message;
+                audioStatus('Audio nelze přehrát. ' + e.message, true);
             }
         }
     }
@@ -715,11 +721,11 @@
             if (bound !== audio) return;
             if (selection && hasAudio(selectedFile())) {
                 audio.currentTime = Math.min((selection.time_ms ?? selection.segment.start_ms) / 1000, Number.isFinite(audio.duration) ? audio.duration : Infinity);
-                if (selection.wholePlayback && audio.paused) $('segments-audio-status').textContent = 'Připraveno k přehrávání od vybrané značky.';
+                if (selection.wholePlayback && audio.paused) audioStatus('Připraveno k přehrávání od vybrané značky.');
             }
             atBoundary();
         });
-        bound.addEventListener('error', () => { if (bound !== audio) return; $('segments-audio-status').textContent = 'Audio se nepodařilo načíst. Zkuste ho otevřít v přehrávači.'; });
+        bound.addEventListener('error', () => { if (bound !== audio) return; audioStatus('Audio se nepodařilo načíst. Zkuste ho otevřít v přehrávači.', true); });
     }
     const playLabel = () => selection?.wholePlayback ? '▶ Přehrát od značky' : '▶ Přehrát úsek';
     bindAudio();

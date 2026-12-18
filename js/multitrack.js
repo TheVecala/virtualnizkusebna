@@ -69,6 +69,10 @@
 
     function showNotice(message, level) {
         if (!dom.notice) return;
+        if (window.Vz2Notices) {
+            window.Vz2Notices.show(dom.notice, message, level);
+            return;
+        }
         dom.notice.textContent = message || '';
         dom.notice.dataset.level = level || 'info';
         dom.notice.classList.remove('is-warning', 'is-error', 'is-success');

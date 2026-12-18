@@ -9,12 +9,11 @@
     const downloads = window.Vz2Downloads;
     let pendingPlaylist = null, pickerRequest, saving = false;
 
-    function status(element, message = '') {
-        element.textContent = message;
-        element.hidden = !message;
+    function status(element, message = '', level = 'error') {
+        window.Vz2Notices.show(element, message, level);
     }
 
-    const openLooper = window.Vz2LocalPlayer.editorBridge(text => status($('status'), text));
+    const openLooper = window.Vz2LocalPlayer.editorBridge(text => status($('status'), text, 'info'));
     const player = window.Vz2LocalPlayer.create({
         header:$('header'), onOpenLooper:openLooper, onError:text => status($('status'), text)
     });
@@ -26,7 +25,7 @@
         pendingPlaylist = payload;
         choice.replaceChildren();
         choice.disabled = save.disabled = true;
-        status($('playlist-status'), 'Načítám playlisty…');
+        status($('playlist-status'), 'Načítám playlisty…', 'info');
         dialog.showModal();
         try {
             const result = await store.list(request.signal);
@@ -51,7 +50,7 @@
             await store.save({ id:playlist.id, revision:playlist.revision, title:playlist.title, description:playlist.description,
                 items:[...playlist.items.map(({ id }) => ({ id })), newItem] });
             dialog.close();
-            status($('status'), 'Přidáno do playlistu „' + playlist.title + '“.');
+            status($('status'), 'Přidáno do playlistu „' + playlist.title + '“.', 'success');
         } catch (error) {
             status($('playlist-status'), error.message);
         } finally {
@@ -80,10 +79,10 @@
                 link.download = file.original_name;
                 link.click();
             } else if (name === 'keep_offline') {
-                status($('status'), 'Ukládám audio do zařízení…');
+                status($('status'), 'Ukládám audio do zařízení…', 'info');
                 try {
                     await downloads.enqueue(file);
-                    status($('status'), 'Audio je v zařízení.');
+                    status($('status'), 'Audio je v zařízení.', 'success');
                 } catch (error) { status($('status'), error.message); }
             } else if (name === 'add_to_playlist') {
                 void pickPlaylist(payload);
@@ -107,7 +106,7 @@
             const row = list.reveal(payload.id,true);
             if (!row) throw share.unavailable();
             row.querySelector('button')?.focus();
-            if (payload.alternative) status($('status'),'Otevřen alternativní zdroj se stejnou časovou osou.');
+            if (payload.alternative) status($('status'),'Otevřen alternativní zdroj se stejnou časovou osou.', 'success');
             return true;
         }
     });

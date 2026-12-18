@@ -291,10 +291,12 @@
         const previousScroll = ctx.host.querySelector('.song-map-scroll')?.scrollTop || 0;
         ctx.host.replaceChildren(); ctx.actions.replaceChildren();
         const controls = make('div', undefined, 'song-map-controls');
-        if (ctx.notice) { const notice = make('p', ctx.notice, 'song-map-notice'); notice.setAttribute('role', 'status'); controls.append(notice); }
+        if (!ctx.preview) {
+            if (!ctx.feedback) ctx.feedback = make('p');
+            window.Vz2Notices.show(ctx.feedback, ctx.notice, ctx.noticeLevel, ctx.host);
+        }
         if (!ctx.preview && ctx.response.can_edit) ctx.host.append(editControls(ctx));
         if (!map) {
-            if (ctx.notice) ctx.host.append(controls);
             ctx.host.append(make('p', 'Tato skladba zatím nemá mapu.', 'muted'));
             return;
         }
@@ -611,25 +613,17 @@
     }
     async function write(ctx, fields) {
         if (ctx.busy || !live(ctx)) return false;
-        clearTimeout(ctx.noticeTimer);
+        ctx.noticeLevel = 'info';
         ctx.busy = true; ctx.notice = 'Ukládám mapu…'; render(ctx);
         try {
             const response = await api(null, fields);
             if (!live(ctx)) return false;
             ctx.response = response; ctx.draft.reset(JSON.parse(response.version.body)); ctx.conflict = false; ctx.copy = null; ctx.transfer = null; ctx.passageSelection = null;
-            const notice = 'Mapa uložena · verze ' + response.document.current_revision;
-            ctx.notice = notice;
-            ctx.noticeTimer = setTimeout(() => {
-                if (!live(ctx) || ctx.notice !== notice) return;
-                ctx.notice = '';
-                const message = ctx.host.querySelector('.song-map-controls > .song-map-notice');
-                const controls = message?.parentElement;
-                message?.remove();
-                if (controls && !controls.childElementCount) controls.remove();
-            }, 3000);
+            ctx.noticeLevel = 'success';
+            ctx.notice = 'Mapa uložena · verze ' + response.document.current_revision;
             return true;
         } catch (e) {
-            if (live(ctx)) { ctx.notice = e.message; ctx.conflict = e.status === 409; }
+            if (live(ctx)) { ctx.noticeLevel = 'error'; ctx.notice = e.message; ctx.conflict = e.status === 409; }
             return false;
         } finally { ctx.busy = false; if (live(ctx)) render(ctx); }
     }
@@ -645,10 +639,10 @@
             if (latest.can_edit) dialog.append(button('Použít aktuální revizi pro další uložení', async () => {
                 if (!await ask('Dalším uložením vytvoříte novou verzi ze své rozpracované Mapy nad touto serverovou verzí. Pokračovat?', 'Použít aktuální revizi', 'Použít revizi')) return;
                 if (!live(ctx)) return;
-                ctx.response = latest; ctx.conflict = false; ctx.notice = 'Zkontrolujte změny a použijte Uložit mapu.'; dialog.close(); render(ctx);
+                ctx.response = latest; ctx.conflict = false; ctx.noticeLevel = 'info'; ctx.notice = 'Zkontrolujte změny a použijte Uložit mapu.'; dialog.close(); render(ctx);
             }));
             dialog.addEventListener('cancel', e => { e.preventDefault(); dialog.close(); }); dialog.showModal();
-        } catch (e) { ctx.notice = e.message; render(ctx); }
+        } catch (e) { ctx.noticeLevel = 'error'; ctx.notice = e.message; render(ctx); }
     }
     function history(ctx) {
         if (ctx.busy) return;
@@ -749,7 +743,11 @@
             ctx.response = await api({ action: 'document', collection_id: collection.id, kind: 'song_map' });
             if (ticket !== serial) return;
             ctx.draft.reset(ctx.response.version ? JSON.parse(ctx.response.version.body) : null); render(ctx);
-        } catch (e) { if (ticket === serial) host.replaceChildren(make('p', e.message, 'error'), button('Zkusit znovu', () => { current = null; mount(collection); })); }
+        } catch (e) {
+            if (ticket !== serial) return;
+            host.replaceChildren();
+            window.Vz2Notices.retry(make('p'), e.message, host, () => { current = null; mount(collection); });
+        }
     }
     let leaving;
     async function canLeave(nextCollectionId) {

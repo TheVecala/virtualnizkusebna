@@ -15,7 +15,7 @@
     const position = (p,r) => r === p.source ? p.start_ms ?? 0 : 0;
     function mount(host) {
         const dialog = $('history-list'), listHost = $('history-plays'), header = $('history-audio');
-        const status = text => { $('history-download-status').textContent = text; };
+        const status = (text, level = 'error') => root.Vz2Notices.show($('history-download-status'), text, level);
         let cell, list, local, projection;
         const cleanups = [];
 
@@ -60,12 +60,12 @@
         }
         async function keep({file}) {
             const owner = local;
-            status('Ukládám audio do zařízení…');
+            status('Ukládám audio do zařízení…', 'info');
             try {
                 const blob = await downloads.enqueue(file);
                 if (owner !== local) return;
                 owner.useLocal(file,blob);
-                status('Audio je v zařízení.');
+                status('Audio je v zařízení.', 'success');
             } catch (e) { if (owner === local) status(e.message); }
         }
         function openSegments({item,source}) {
@@ -86,7 +86,7 @@
                 async onOpenLooper(job) {
                     status('');
                     const ok = await host.openLooper(job);
-                    if (owner === local && job.valid()) status(ok ? 'Nahrávka je otevřená v editoru.' : 'Předání bylo zrušeno.');
+                    if (owner === local && job.valid()) status(ok ? 'Nahrávka je otevřená v editoru.' : 'Předání bylo zrušeno.', 'success');
                     return ok;
                 }
             });

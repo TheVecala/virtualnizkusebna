@@ -82,8 +82,15 @@
             try { root.localStorage.setItem(getKey(), JSON.stringify(pref)); } catch (_) { /* Private or restricted storage. */ }
         }
         function status(message, retry) {
+            if (retry) return root.Vz2Notices.retry(notice, message, shell, retry);
+            if (notice.hasAttribute('data-loading')) return root.Vz2Notices.show(notice, message, 'info', shell);
+            if (notice.classList.contains('vz2-notice')) {
+                root.Vz2Notices.show(notice, '');
+                notice.classList.remove('vz2-notice');
+                notice.setAttribute('role', 'status');
+                list.before(notice);
+            }
             notice.textContent = message;
-            if (retry) notice.append(button('Zkusit znovu', retry));
             notice.hidden = !message;
         }
         function closeMenu(focus = false) {

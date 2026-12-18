@@ -150,11 +150,18 @@
         publishSystem();
     });
     function getState() {
-        if (mode === 'looper' && looper) return { mode, id, range:looper.transferRange, source: looper.source, phase: looper.phase, loading: looper.phase === 'loading', playing: !looper.audio.paused, position: looper.audio.currentTime, duration: looper.audio.duration, collapsed, fullscreen: !!fullscreen };
+        if (mode === 'looper' && looper) return { mode, id, range:looper.transferRange, source: looper.source, phase: looper.phase, error: looper.error, loading: looper.phase === 'loading', playing: !looper.audio.paused, position: looper.audio.currentTime, duration: looper.audio.duration, collapsed, fullscreen: !!fullscreen };
         return null;
     }
     function clock(value) { return window.Vz2Timestamps.format(Number.isFinite(value) ? value * 1000 : 0); }
-    function error(text) { if (mode === 'looper') $('looper-status').textContent = text; else { $('mt-notice').hidden = false; $('mt-notice').textContent = text; } }
+    const feedback = (text, level) => window.Vz2Notices.show($('looper-status'), text, level, $('looper-panel'), looper);
+    function error(text) {
+        if (mode === 'looper') {
+            if (looper.phase === 'error') feedback('');
+            looper.error = text;
+            window.Vz2Notices.show($('looper-error'), text, 'error', $('looper-panel'), looper);
+        } else window.Vz2Notices.show($('mt-notice'), text, 'error');
+    }
     function update() {
         const s = getState();
         publishSystem();
@@ -273,7 +280,7 @@
             old.peaks = null;
         }
         $('looper-wave-markers').replaceChildren();
-        $('looper-transfer-status').hidden = true;
+        for (const name of ['looper-status', 'looper-error', 'looper-storage-error', 'looper-boundary-warning', 'looper-transfer-status']) window.Vz2Notices.show($(name), '');
         if (mode === 'looper') resetShell();
     }
     function select(nextMode, recording) {
@@ -335,6 +342,7 @@
         current.audio.loop = false;
         window.Vz2TimestampPlayback.clear(current.notes);
         current.playKey = selection.playKey;
+        window.Vz2Notices.show($('looper-boundary-warning'), '');
         current.transferRange = selection.range;
         if (selection.loop && selection.range) current.notes.loop = {
             recording_id:current.recording.id, id:selection.marker || null, sharedRange:true,
@@ -345,9 +353,7 @@
         current.markersDirty = true;
         if (collapsed) { collapsed = false; layout(); }
         update();
-        const info = $('looper-transfer-status');
-        info.textContent = selection.warning || '';
-        info.hidden = !selection.warning;
+        window.Vz2Notices.show($('looper-transfer-status'), selection.warning, 'warning', $('looper-panel'), current);
     }
     async function openLooper(recording, file, seconds = null, seekRequested = seconds != null, takeAudio, transfer) {
         pending?.abort();
@@ -440,7 +446,7 @@
         if (audio.isConnected && panel.moveBefore) panel.moveBefore(audio, null);
         else if (file) panel.append(audio);
         select('looper', recording);
-        $('looper-status').textContent = file ? 'Načítám audio…' : 'Ruční úprava časových značek';
+        feedback(file ? 'Načítám audio…' : 'Ruční úprava časových značek');
         $('looper-wave-scroll').scrollLeft = 0; offlineLabel(false);
         audio.volume = Number($('looper-volume').value);
         const live = () => looper === current && !current.abort.signal.aborted;
@@ -514,7 +520,7 @@
             current.audioSource = source; current.blob = source.blob; current.cached = source.local;
             current.source = source.local ? 'offline' : source.blob ? 'memory' : 'web';
             if (!transferred) audio.src = source.url;
-            offlineLabel(current.cached); offline.disabled = false; $('looper-status').textContent = '';
+            offlineLabel(current.cached); offline.disabled = false; feedback('');
             ensureWaveform(current);
             if (selection) applyTransfer(current, selection);
             else update();
@@ -532,18 +538,18 @@
         if (!current || !current.audioSource || current.peaks || current.wavePromise ||
             (!create && (looperView === 'slider' || !$('looper-show-wave').checked))) return;
         current.waveFailed = false;
-        $('looper-status').textContent = create ? 'Vytvářím křivku…' : 'Načítám křivku…';
+        feedback(create ? 'Vytvářím křivku…' : 'Načítám křivku…');
         current.wavePromise = window.Vz2TimestampControls.fileWaveform(current.file, current.abort.signal,
             { blob: current.blob, decode: create || !!current.blob }).then(data => {
             if (looper !== current) return;
             current.peaks = data?.peaks || null;
             current.waveFailed = !data;
             current.segments.setWaveform(current.recording.id, data);
-            $('looper-status').textContent = data ? '' : 'Křivka zatím není uložená (JSON chybí). Můžete ji vytvořit z audia.';
+            feedback(data ? '' : 'Křivka zatím není uložená (JSON chybí). Můžete ji vytvořit z audia.', 'warning');
         }).catch(error => {
             if (looper === current && error.name !== 'AbortError') {
                 current.waveFailed = true;
-                $('looper-status').textContent = create ? 'Křivku se nepodařilo vytvořit. Zkuste to znovu.' : error.message;
+                feedback(create ? 'Křivku se nepodařilo vytvořit. Zkuste to znovu.' : error.message, 'error');
             }
         }).finally(() => {
             current.wavePromise = null;
@@ -746,6 +752,7 @@
         if (looper) { looper.audio.muted = !looper.audio.muted; update(); }
     };
     function markRange(range) {
+        if (!range || range.end != null) window.Vz2Notices.show($('looper-boundary-warning'), '');
         looper.transferRange = range;
         looper.markersDirty = true;
         looper.segments?.setDraftRange(looper.annotationRange || range);
@@ -823,8 +830,10 @@
             audio.loop = false;
             window.Vz2TimestampPlayback.clear(notes);
         } else if (!range) audio.loop = true;
-        else if (range.end == null) return error('Nejprve nastavte konec smyčky tlačítkem B.');
-        else {
+        else if (range.end == null) {
+            return window.Vz2Notices.show($('looper-boundary-warning'),
+                'Nejprve nastavte konec smyčky tlačítkem B.', 'error', $('looper-panel'), looper);
+        } else {
             const item = {recording_id:looper.recording.id, sharedRange:true, start_ms:range.start, end_ms:range.end};
             const at = notes.adapter.currentTimeMs();
             const ticket = window.Vz2Playback.forMedia(audio).current();
@@ -885,9 +894,17 @@
                 current.source = 'offline';
             }
             current.cached = !wasCached;
-            if (looper === current) offlineLabel(current.cached);
+            if (looper === current) {
+                offlineLabel(current.cached);
+                window.Vz2Notices.show($('looper-storage-error'), '');
+            }
         }
-        catch (e) { if (looper === current) { offlineLabel(current.cached); error(e.message); } }
+        catch (e) {
+            if (looper === current) {
+                offlineLabel(current.cached);
+                window.Vz2Notices.show($('looper-storage-error'), e.message, 'error', $('looper-panel'), current);
+            }
+        }
         finally { if (looper === current) offline.disabled = false; }
     };
     document.addEventListener('vz2:timestamp-selected', e => {

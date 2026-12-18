@@ -71,7 +71,7 @@ try {
   <link rel="stylesheet" href="css/vz2-overview-render.css?v=<?=filemtime(__DIR__.'/css/vz2-overview-render.css')?>">
   <link rel="stylesheet" href="css/themes.css?v=<?=filemtime(__DIR__.'/css/themes.css')?>">
   <script>window.VZ2=<?=json_encode(['cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONMENT.':'], JSON_HEX_TAG | JSON_THROW_ON_ERROR)?>;</script>
-  <?php foreach (['vz2-playback','vz2-cache','vz2-downloads','vz2-audio'] as $name): ?>
+  <?php foreach (['vz2-playback','vz2-notices','vz2-cache','vz2-downloads','vz2-audio'] as $name): ?>
   <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
   <?php endforeach; ?>
   <link rel="stylesheet" href="css/hrani.css?v=<?=filemtime(__DIR__.'/css/hrani.css')?>">

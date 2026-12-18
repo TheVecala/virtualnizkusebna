@@ -36,11 +36,7 @@
         return b;
     }
     function message(text, error = false) {
-        const host = $('message'); host.replaceChildren(); host.className = error ? 'error' : '';
-        if (!text) return;
-        const close = button('×', () => message(''), 'message-close');
-        close.setAttribute('aria-label', 'Zavřít hlášení'); close.title = 'Zavřít hlášení';
-        host.append(node('span', text, 'message-text'), close);
+        window.Vz2Notices.show($('message'), text, error ? 'error' : 'success', $('workspace-frame'));
     }
     function recordingActionsDialog(recording) {
         const dialog = node('dialog', undefined, 'recording-actions-dialog');
@@ -232,7 +228,7 @@
             if (shared) await opened;
             return true;
         } catch (e) {
-            if (serial === mixRequest) { $('mt-notice').hidden = false; $('mt-notice').textContent = e.message; }
+            if (serial === mixRequest) { window.Vz2Notices.show($('mt-notice'), e.message, 'error'); }
             return false;
         }
     }
@@ -648,9 +644,6 @@
                     position_ms:!from && !range ? null : Math.min(b.end, converted.position_ms),
                     warning:fallback ? 'Přesnou pozici nelze převést. Otevírám na začátku úseku.' : '' };
             }
-        }).catch(e => {
-            if (valid()) message(e.message, true);
-            throw e;
         });
         // A transfer doesn't navigate. Keep the receiver's catalogue and URL intact.
         return rememberReceiver(opened);
@@ -970,7 +963,7 @@
                 progress.hidden = true;
                 const text = uploaded ? 'Nahrávka je uložená, ale tvorba JSON není dokončená. Můžete ji zkusit znovu bez opětovného nahrávání souborů. ' + err.message : err.message;
                 status.textContent = uploaded ? 'Upload byl dokončen.' : '';
-                form.querySelector('.upload-error').textContent = text; message(text, true);
+                form.querySelector('.upload-error').textContent = text;
                 if (uploaded) submit.textContent = 'Zkusit vytvořit JSON znovu';
             } finally {
                 busy = false;
@@ -1429,7 +1422,7 @@
         catch (e) { $('logout-error').textContent = e.message; $('logout-error').hidden = false; confirmButton.disabled = false; }
     });
     let connectionProbe;
-    const connectionStatus = text => { $('connection-status').textContent = text; $('connection-status').hidden = !text; };
+    const connectionStatus = (text, level = 'error') => window.Vz2Notices.show($('connection-status'), text, level, $('workspace-frame'));
     window.addEventListener('offline', () => {
         connectionProbe?.abort(); connectionProbe = null;
         connectionStatus('Offline · uložené nahrávky můžete dál přehrávat.');
@@ -1442,7 +1435,7 @@
         connectionProbe?.abort();
         const probe = new AbortController(); connectionProbe = probe;
         const timeout = setTimeout(() => probe.abort(), 8000);
-        connectionStatus('Ověřuji připojení k serveru…');
+        connectionStatus('Ověřuji připojení k serveru…', 'info');
         try {
             // Reconnecting must not rebuild the catalog or any mounted player.
             const latest = await api(undefined, 'catalog', probe.signal);
@@ -1529,7 +1522,7 @@
             setRoute(params, true);
         }
     };
-    const indexRecordings = window.Vz2IndexRecordings.create({ renderFiles, showOwner, message, receivePlay });
+    const indexRecordings = window.Vz2IndexRecordings.create({ renderFiles, showOwner, receivePlay });
     if (share?.available) {
         $('catalog-picker').after(share.button(() => {
             const collection = data?.collections.find(row => row.id === selected);

@@ -393,3 +393,57 @@ button[data-play-source] {
     transform: translate(-1px, -1.5px) rotate(45deg);
     transform-origin: left center;
 }
+
+/* VZ2 status slots share these rules on both standalone and embedded pages. */
+.vz2-notice-anchor { position: relative; }
+.vz2-notices {
+    position: absolute; z-index: 25; inset: 3px 4px auto;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+    pointer-events: none;
+}
+/* Leave the play and row actions on both sides accessible. */
+.vz2-local-controls > .vz2-notices { inset: auto min(145px, 30%) 100% 42px; }
+.vz2-local-controls:has(.vz2-notice[data-level=error]:not([hidden])) > .vz2-notices { inset: 0 0 auto; align-items: center; }
+.vz2-local-controls:has(.vz2-notice[data-level=error]:not([hidden])) > :not(.vz2-notices) { visibility: hidden; }
+.vz2-local-controls .vz2-notice .message-close { order: -2; }
+.vz2-local-controls .vz2-notice .message-more { order: -1; }
+.vz2-local-controls .vz2-notices .vz2-notice { padding-inline: 0 7px !important; }
+.vz2-local-controls:not(:has(.vz2-notice[data-level=error])) .vz2-notices .vz2-notice.is-expanded { position: absolute; top: -38px; }
+#workspace-frame > .vz2-notices { inset: auto 6px 6px; }
+
+.vz2-notices > .vz2-notice:not([hidden]) {
+    display: flex !important; align-items: flex-start; gap: 0;
+    box-sizing: border-box; width: max-content; min-width: 0; max-width: min(100%, 34rem);
+    height: auto; min-height: 0; max-height: none; margin: 0 !important; padding: 0 2px 0 9px !important;
+    background: var(--color-panel); color: var(--color-text); border: 1px solid var(--color-border);
+    border-radius: 6px; box-shadow: 0 2px 5px #0003; font: 500 13px/1.35 system-ui,sans-serif;
+    text-align: left; white-space: normal; overflow: visible;
+}
+.vz2-notices > .vz2-notice[data-level=error] { color: var(--color-danger); border-color: var(--color-danger-border); }
+.vz2-notices > .vz2-notice[data-level=warning] { color: var(--color-warning); }
+.vz2-notices > .vz2-notice[hidden], .vz2-notices button[hidden] { display: none !important; }
+.vz2-notices .vz2-notice-text[data-source]::before {
+    content: attr(data-source);
+    font-weight: 650;
+}
+.vz2-notices .vz2-notice-text {
+    min-width: 0; padding-block: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vz2-notices .is-expanded .vz2-notice-text {
+    max-height: min(30vh, 12rem); white-space: pre-wrap; overflow-wrap: anywhere;
+    overflow: auto; pointer-events: auto; overscroll-behavior: contain;
+}
+.vz2-notices .vz2-notice button {
+    pointer-events: auto; cursor: pointer; margin: 0; padding: 0 4px; background: transparent;
+    border: 0; color: inherit; position: static; flex: none; min-width: 30px; min-height: 30px;
+    font: 18px/1 system-ui,sans-serif;
+}
+.vz2-notices a { pointer-events: auto; }
+.vz2-notices .vz2-notice button:not(.message-more):not(.message-close) { font-size: 13px; white-space: nowrap; }
+.vz2-notices button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
+.vz2-notices .message-close::before { content: '×'; }
+.vz2-notices .message-more::before { content: '…'; }
+.vz2-notices .message-more[aria-expanded=true]::before { content: '−'; }
+@media (pointer: coarse) {
+    .vz2-notices .vz2-notice button { min-width: 36px; min-height: 36px; }
+}

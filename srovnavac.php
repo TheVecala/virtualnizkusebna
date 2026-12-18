@@ -30,7 +30,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <?php endforeach; ?>
 <script>window.VZ2=<?=json_encode($config, JSON_HEX_TAG | JSON_THROW_ON_ERROR)?>;
 window.MULTITRACK_CONFIG={cachePrefix:window.VZ2.cachePrefix,requireFreshMetadata:true};</script>
-<?php foreach (['vz2-playback','vz2-cache', 'vz2-downloads', 'multitrack', 'vz2-audio', 'vz2-best-takes'] as $name): ?>
+<?php foreach (['vz2-playback','vz2-notices','vz2-cache', 'vz2-downloads', 'multitrack', 'vz2-audio', 'vz2-best-takes'] as $name): ?>
 <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
 <?php endforeach; ?>
 </head>

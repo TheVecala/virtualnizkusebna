@@ -40,8 +40,7 @@
             $('preview-time').textContent = clock(state.position);
             $('preview-duration').textContent = clock(state.duration);
             const status = state.phase === 'loading' ? 'Načítám náhled…' : state.message;
-            $('preview-status').hidden = !status;
-            $('preview-status').textContent = status;
+            root.Vz2Notices.show($('preview-status'), status, state.phase === 'error' ? 'error' : 'info');
         }
         function stopPreview(restoreFocus = false) {
             preview.destroy();
@@ -53,7 +52,10 @@
             stopPreview();
             return action();
         }
-        function message(value) { $('status').textContent = value; }
+        function message(value, level) {
+            root.Vz2Notices.show($('status'), level ? value : '', level, $('player'));
+            if (!level) $('summary').textContent = value;
+        }
         const itemKey = item => item.item_kind === 'play'
             ? (item.play_id == null ? null : 'play:' + item.play_id)
             : (item.recording_id == null ? null : 'recording:' + item.recording_id);
@@ -135,7 +137,7 @@
             $('now-title').textContent = state.item?.title || 'Žádná vybraná nahrávka';
             $('now-title').classList.toggle('is-unavailable', !!state.item && !state.item.available);
             $('now-source').textContent = state.item ? sourceLabel(state.item) : 'Vyber playlist nahoře';
-            $('player-status').textContent = state.message;
+            root.Vz2Notices.show($('player-status'), state.message, state.phase === 'error' ? 'error' : 'info', $('player'), state.index);
             $('play').disabled = !count && !state.removed;
             $('looper').hidden = !state.item?.available || state.phase !== 'ready';
             const active = state.playing || state.wantsPlay;
@@ -179,7 +181,7 @@
             share?.cancel();
             ++editorSerial;
             const serial = ++loadSerial;
-            message('Načítám playlist…');
+            message('Načítám playlist…', 'info');
             try {
                 const result = await store.get(id);
                 if (serial !== loadSerial || revoked) return;
@@ -192,7 +194,7 @@
                 message(selected.items.length ? 'Připraveno k poslechu.' : 'Playlist je prázdný. Přidej do něj nahrávky.');
                 if ($('picker').open) $('picker').close();
                 closeSidebar();
-            } catch (error) { if (serial === loadSerial) message(error.message); }
+            } catch (error) { if (serial === loadSerial) message(error.message, 'error'); }
         }
         function renderList(result) {
             canEdit = result.can_edit; renderSelected(); $('playlists').replaceChildren();
@@ -386,7 +388,7 @@
                 if (same) player.update(selected.items);
                 else if (showSaved) prepareSelection();
                 void refreshList();
-                message('Playlist je uložený a dostupný celé kapele.');
+                message('Playlist je uložený a dostupný celé kapele.', 'success');
             } catch (error) {
                 saveError(error);
             } finally { busy(false); }
@@ -402,7 +404,7 @@
                 releaseEditor(); $('editor').close();
                 if (selected?.id === id) { selected = null; player.replace([]); setRoute(null); }
                 renderSelected(); void refreshList();
-                message('Playlist byl odstraněn.');
+                message('Playlist byl odstraněn.', 'success');
             } catch (error) { saveError(error); }
             finally { busy(false); }
         };
@@ -535,9 +537,9 @@
                     position:() => Math.round(audio.currentTime * 1000)});
                 if (ok && valid()) {
                     player.pause();
-                    message('Nahrávka je otevřená v editoru.');
+                    message('Nahrávka je otevřená v editoru.', 'success');
                 }
-            } catch (error) { if (valid()) message(error.message); }
+            } catch (error) { if (valid()) message(error.message, 'error'); }
         };
         document.addEventListener('vz2:audio-denied', ({detail:file}) => {
             for (const queue of [player, preview]) {

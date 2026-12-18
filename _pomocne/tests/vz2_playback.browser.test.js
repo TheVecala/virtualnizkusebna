@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
         });
         await page.goto('http://playback.test/');
         await page.evaluate(() => { window.VZ2 = { cachePrefix:'vz3-test:' }; });
-        for (const name of ['vz2-playback', 'vz2-playback', 'vz2-cache', 'vz2-downloads', 'vz2-audio', 'vz2-play-preview', 'vz2-playlist-queue']) {
+        for (const name of ['vz2-playback', 'vz2-playback', 'vz2-cache', 'vz2-downloads', 'vz2-notices', 'vz2-audio', 'vz2-play-preview', 'vz2-playlist-queue']) {
             await page.addScriptTag({ path: path.resolve(__dirname, '../../js/' + name + '.js') });
         }
         await page.evaluate(() => { window.Vz2TimestampStore = { select() {}, subscribe() {} }; });

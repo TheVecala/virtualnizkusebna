@@ -1305,6 +1305,76 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: touch panel layout, rotation, maximize, panel choices, Mixer return and draft selection');
     }
+    async function verifyNotices() {
+        page.setDefaultTimeout(7500);
+        await page.setViewportSize({width:844,height:390});
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper');
+        await ready();
+        await page.waitForFunction(() => window.Vz2Player?.getState()?.phase === 'ready');
+        await page.evaluate(() => {
+            document.documentElement.dataset.theme = 'dark';
+            if (!Vz2Player.getState().fullscreen) document.querySelector('#player-fullscreen').click();
+            Vz2Player.seek(2);
+            document.querySelector('#looper-a').click();
+        });
+        const boxes = () => page.evaluate(() => ['player-shell','looper-panel','looper-play','looper-range',
+            'looper-seek','looper-action-row'].map(id => document.getElementById(id).getBoundingClientRect().toJSON()));
+        const before = await boxes();
+        const warning = page.locator('#looper-boundary-warning');
+        const loop = page.locator('#looper-loop');
+        await loop.click();
+        await warning.waitFor();
+        assert.deepEqual(await boxes(), before);
+        const first = await warning.evaluateHandle(node => node.getAnimations()[0]);
+        assert.equal(await first.evaluate(animation => animation.effect.getTiming().iterations), 2);
+        await loop.click();
+        assert(await first.evaluate(animation => animation === document.querySelector('#looper-boundary-warning').getAnimations()[0]));
+        await warning.locator('.message-close').press('Enter');
+        await loop.click();
+        assert(await warning.isHidden());
+        assert.deepEqual(await page.evaluate(() => Vz2Player.getState().range), {start:2000,end:null});
+        await page.click('#looper-clear');
+        await page.emulateMedia({reducedMotion:'reduce'});
+        await page.click('#looper-a');
+        await loop.click();
+        assert(await warning.isVisible());
+        assert.equal(await warning.evaluate(node => node.getAnimations().length), 0);
+        await page.evaluate(() => Vz2Player.seek(12));
+        await page.click('#looper-b');
+        assert(await warning.isHidden());
+        const long = 'Přístup byl zamítnut. ' + 'Zkontrolujte oprávnění k této nahrávce. '.repeat(15);
+        const notify = (text,level) => page.evaluate(([value,kind]) => {
+            Vz2Notices.show(document.getElementById('looper-error'), value, kind, document.getElementById('looper-panel'));
+        }, [text,level]);
+        const host = page.locator('#looper-error');
+        for (const [width,height,theme] of [[844,390,'dark'],[320,568,'light'],[1024,768,'dark']]) {
+            await page.setViewportSize({width,height});
+            await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+            await page.waitForTimeout(200);
+            const stable = await boxes();
+            await notify(long,'error');
+            await notify(long,'error');
+            assert.equal(await host.locator('[role=status]').count(),1);
+            await host.locator('.message-more').press('Enter');
+            assert.equal(await host.locator('.message-more').getAttribute('aria-expanded'),'true');
+            assert.deepEqual(await boxes(),stable);
+            await page.keyboard.press('Escape');
+            assert.equal(await host.locator('.message-more').getAttribute('aria-expanded'),'false');
+            await page.click('#looper-play');
+            await page.waitForFunction(() => Vz2Player.getState().playing);
+            await page.click('#looper-play');
+            await host.locator('.message-close').click();
+            assert(await host.isHidden());
+            assert.deepEqual(await boxes(),stable);
+            await notify('');
+        }
+        await page.mouse.move(0,0);
+        await notify('Uloženo.', 'success');
+        await host.waitFor();
+        await host.waitFor({state:'hidden'});
+        assert.deepEqual(errors, []);
+        console.log('PASS G06: bounds, deduplication, dismissal, recovery, motion, keyboard, detail, playback and expiry');
+    }
     async function verifyLoopAdjustment() {
         page.setDefaultTimeout(7500);
         const base = 'http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper';
@@ -1719,6 +1789,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         console.log('PASS: audio-free rehearsal preview, only Edit per recording, active Looper handoff without seeking, and manual editing in Looper');
     }
     try {
+        if (process.argv.includes('--notices')) { await verifyNotices(); return; }
         if (process.argv.includes('--loop-adjust')) { await verifyLoopAdjustment(); return; }
         if (mobileScroll) { await verifyMobileScroll(); return; }
         if (mobileLooper) { await verifyMobileLooper(); return; }

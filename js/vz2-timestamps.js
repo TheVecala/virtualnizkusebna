@@ -126,7 +126,7 @@
             const status = exportDialog.querySelector('.ts-export-status');
             try {
                 await navigator.clipboard.writeText(tabular(activeExportPanel.list.entries, [...filters.querySelectorAll('input:checked')].map(i => i.value), activeExportPanel.list.duration_ms));
-                exportDialog.close(); activeExportPanel.error('Tabulka zkopírována.');
+                exportDialog.close(); activeExportPanel.error('Tabulka zkopírována.', 'success');
             } catch (e) { status.textContent = 'Kopírování se nezdařilo. Použijte export TXT.'; }
         });
         exportDialog.querySelectorAll('.ts-export-close').forEach(close => close.addEventListener('click', () => exportDialog.close()));
@@ -171,11 +171,12 @@
         content.className = 'ts-content'; toolbar.className = 'toolbar';
         list.className = 'ts-list';
         status.setAttribute('role', 'status'); status.className = 'error';
+        const report = (text, level = 'error') => root.Vz2Notices.show(status, text, level, content);
         let openingEditor = false;
         const edit = onEdit ? button('Edit', async () => {
             openingEditor = true; edit.disabled = true;
             try { await onEdit(); }
-            catch (e) { status.textContent = e.message; }
+            catch (e) { report(e.message); }
             finally { openingEditor = false; if (!panel.dead) edit.disabled = !canEdit(); }
         }) : null;
         const canEdit = () => panel.list?.can_create || panel.list?.entries.some(row => row.can_edit || row.can_delete);
@@ -293,7 +294,7 @@
             drawerOpen: mobileActions ? () => container.classList.contains('ts-drawer-open') : null,
             closeDrawer: mobileActions ? () => toggleDrawer(false) : null,
             openDrawer: mobileActions ? () => toggleDrawer(true) : null,
-            list: null, dead: false, quickBusy: false, quickButtons: [quickUp, quickDown, mobileQuickUp, mobileQuickDown].filter(Boolean), error: text => { status.textContent = text; },
+            list: null, dead: false, quickBusy: false, quickButtons: [quickUp, quickDown, mobileQuickUp, mobileQuickDown].filter(Boolean), error: report,
             update(value) {
                 if (this.list && value.timestamps_revision < this.list.timestamps_revision) return;
                 if (this.loop && !this.loop.sharedRange) this.loop = Model.items(value).find(i => i.id === this.loop.id && i.end_ms != null);
@@ -325,7 +326,7 @@
                     const timeLabel = compactFormat(row.time_ms) + (annotation.end_ms === null ? '' : ' – ' + compactFormat(annotation.end_ms));
                     const timeControl = adapter ? button(timeLabel, async () => {
                         try { Playback.clear(this); await adapter.playRange(row.time_ms); }
-                        catch (e) { status.textContent = e.message; }
+                        catch (e) { report(e.message); }
                     }) : el('span', timeLabel);
                     timeControl.className = 'ts-time';
                     if (adapter) {
@@ -354,7 +355,7 @@
                     if (adapter && row.kind !== 'note' && row.kind !== 'song_end') {
                         const repeat = iconButton('Smyčka', 'repeat', async () => {
                             try { await Playback.play(this.adapter, annotation, { repeat: true, owner: this, onError: this.error }); }
-                            catch (e) { status.textContent = e.message; }
+                            catch (e) { report(e.message); }
                         }); repeat.dataset.playback = end == null ? 'unknown' : 'loop';
                         repeat.dataset.startMs = annotation.start_ms;
                         repeat.title = end == null ? 'Konec úseku není známý.' : format(row.time_ms) + ' – ' + format(end); actions.append(repeat);
@@ -366,8 +367,8 @@
                     }
                     if (!onEdit && annotation.can_delete) actions.append(iconButton('Smazat', 'trash', async () => {
                         if (!confirm((interval ? 'Smazat časové značky vybraného úseku? Nahrávka zůstane zachovaná.' : 'Smazat tuto časovou značku?') + '\n' + row.body)) return;
-                        try { const result = await Store.removeWithHistory(id, annotation, value.timestamps_revision); if (result) { publish(result); status.textContent = 'Značka odstraněna.'; } }
-                        catch (e) { status.textContent = e.message; }
+                        try { const result = await Store.removeWithHistory(id, annotation, value.timestamps_revision); if (result) { publish(result); report('Značka odstraněna.', 'success'); } }
+                        catch (e) { report(e.message); }
                     }));
                     if (interval && end === null) text.append(' ', el('small', '— Doplnit konec'));
                     if (row.kind === 'song_end' && !row.paired_timestamp_id) text.append(' ', el('small', '— konec bez začátku'));
@@ -396,9 +397,9 @@
                     const value = await request(id);
                     if (!this.dead) {
                         if (this.list !== value) this.update(value);
-                        status.textContent = '';
+                        report('');
                     }
-                } catch (e) { status.textContent = e.message; }
+                } catch (e) { report(e.message); }
                 finally { reload.disabled = false; }
             },
             destroy() {

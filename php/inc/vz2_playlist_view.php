@@ -7,7 +7,8 @@
     <div class="pl-timeline"><output id="pl-time">0:00</output><input id="pl-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Pozice přehrávání" disabled><output id="pl-duration">0:00</output></div>
     <button id="pl-looper" type="button" hidden>Otevřít v editoru</button>
     <p id="pl-player-status" role="status" aria-live="polite"></p></div>
-    <button id="pl-queue-toggle" class="pl-queue-toggle" type="button" aria-expanded="true" aria-controls="pl-queue-panel"><span><span id="pl-meta" class="pl-muted"></span><span id="pl-status" role="status" aria-live="polite">Načítám playlisty…</span><span id="pl-queue-count" hidden>0</span></span><span id="pl-queue-arrow" aria-hidden="true">⌄</span></button>
+    <p id="pl-status" hidden></p>
+    <button id="pl-queue-toggle" class="pl-queue-toggle" type="button" aria-expanded="true" aria-controls="pl-queue-panel"><span><span id="pl-meta" class="pl-muted"></span><span id="pl-summary" role="status" aria-live="polite">Načítám playlisty…</span><span id="pl-queue-count" hidden>0</span></span><span id="pl-queue-arrow" aria-hidden="true">⌄</span></button>
     <div id="pl-queue-panel" class="pl-queue-panel"><ol id="pl-queue"></ol><p id="pl-queue-empty" class="pl-muted">Nejprve vyber playlist.</p></div>
     <div id="pl-audio-host" hidden></div>
 </section>

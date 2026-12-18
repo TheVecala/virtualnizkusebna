@@ -66,7 +66,8 @@
                     description:playlist.description, items }, signal);
                 workspace?.saved(result);
                 dialog.close();
-                document.getElementById('message').textContent = 'Přidáno do playlistu „' + result.playlist.title + '“.';
+                root.Vz2Notices.show(document.getElementById('message'), 'Přidáno do playlistu „' + result.playlist.title + '“.',
+                    'success', document.getElementById('panel-recordings'));
             } catch (e) {
                 if (!signal.aborted) status.textContent = e.message;
             } finally {

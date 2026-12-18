@@ -43,6 +43,7 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
                 const wave = document.getElementById('looper-wave'); wave.height = 90; wave.style.height = '90px';
                 document.getElementById('looper-wave-track').style.height = '90px';
             }, data);
+            await page.addScriptTag({ path: path.join(root, 'js/vz2-notices.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-model.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-store.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-playback.js') });
@@ -164,6 +165,7 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
                 return { ok: true, json: async () => structuredClone(value) };
             };
         }, data);
+        await page.addScriptTag({ path: path.join(root, 'js/vz2-notices.js') });
         await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-model.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-store.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-playback.js') });

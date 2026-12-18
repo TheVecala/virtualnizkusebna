@@ -278,16 +278,20 @@ const reload = $('history-reload');
 let loading = false;
 async function loadHistory(){
  if(loading)return;
- loading=true;if(reload)reload.disabled=true;$('history-status').textContent='Načítám historii…';
+ loading=true;if(reload)reload.disabled=true;window.Vz2Notices.show($('history-status'),'Načítám historii…','info');
  const generation=writeGeneration;
  try{
   const result=await request();
   if(generation===writeGeneration)replaceHistory(result);
-  $('history-status').textContent='';
+  window.Vz2Notices.show($('history-status'),'','info');
  }
  catch(e){
-  $('history-status').textContent=e.message;
-  if(!data&&$('history-unassigned').open)$('history-unassigned-content').replaceChildren(n('p',e.message,'error'));
+  if(!data&&$('history-unassigned').open){
+   window.Vz2Notices.show($('history-status'),'');
+   const content=$('history-unassigned-content');
+   content.replaceChildren();
+   window.Vz2Notices.retry(n('p'),e.message,content,loadHistory);
+  }else window.Vz2Notices.show($('history-status'),e.message,'error');
  }
  finally{loading=false;if(reload)reload.disabled=false;}
 };

@@ -1,7 +1,7 @@
 // The catalogue owns physical files and permissions. The list owns play identities.
 (function (root) {
     'use strict';
-    function create({ renderFiles, showOwner, message, receivePlay }) {
+    function create({ renderFiles, showOwner, receivePlay }) {
         const $ = id => document.getElementById(id);
         const host = $('index-plays'), header = $('index-recordings-now');
         const browse = $('recordings-browse'), manage = $('recordings-manage');
@@ -11,7 +11,9 @@
             filters.setAttribute('aria-expanded', String(expanded));
         };
         const downloads = root.Vz2Downloads, model = root.Vz2PlaysModel;
-        const error = text => message(text, true);
+        const feedback = document.createElement('div');
+        const error = text => root.Vz2Notices.show(feedback, text, 'error',
+            $('panel-recordings').getClientRects().length ? $('panel-recordings') : header);
         const player = root.Vz2LocalPlayer.create({ header, onOpenLooper:receivePlay, onError:error });
         let owner, catalog, byId, files, managing = false, list, projection, pending, listKind;
         const belongs = item => !!owner && String(item[owner.kind + '_id']) === String(owner.id);
@@ -62,6 +64,7 @@
             player.useLocal(file, blob);
         }
         const run = fn => async payload => {
+            root.Vz2Notices.show(feedback, '');
             try { await fn(payload); } catch (e) { error(e.message); }
         };
         const fileId = item => (item.sources[item.actions.play.source] || item.sources.recording ||
@@ -131,6 +134,7 @@
             const changed = catalog && catalog !== data;
             if (owner?.id !== collection?.id || owner?.kind !== collection?.kind) {
                 player.close();
+                root.Vz2Notices.show(feedback, '');
                 pending = null;
                 managing = false;
             }
