@@ -160,7 +160,7 @@
       "link_3": "Vytváření úseků",
       "paragraph_1_runs_1": "Looper najdeš pod tlačítkem ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
-      "paragraph_1_runs_3": " u běžné nahrávky. Na stránce Nahrávky rozbalíš názvem detail, trojúhelníkem spustíš poslech. Čas úseku se počítá od nuly, tlačítka −10 a +10 posunou přehrávání o deset sekund. Šipkou ↗ otevřeš Looper v jiné kartě. U výstřižku můžeš v nabídce zvolit originál. Po úspěšném předání se poslech pozastaví. Smyčku zapneš sám. Ikona auta otevře Poslech nad stejným zvukem Looperu. Vypne opakování a zachová hranice. Kalendář nabídne původní nahrávky pěti posledních zkoušek i starší zkoušky. Číslo pokusu rozliší opakovaná zahrání. Kapitolou skočíš na začátek skladby, tlačítky o deset sekund. Přehrávání i pauza pokračují při zavření Poslechu. Sdílet můžeš celou nahrávku od začátku nebo aktuální čas. Prohlížeč si podle možností pamatuje pozici pro tvůj účet a verzi souboru. Nabídka Sdílet v Looperu přidá označený rozsah, smyčku nebo časovou značku, pokud je máš vybranou. Příjemce otevře odkaz v pauze a přístup se ověří po jeho přihlášení.",
+      "paragraph_1_runs_3": " u běžné nahrávky. Na tabletu a na telefonu na šířku najdeš sbalený Looper vlevo dole. Rozbalí se přes celou plochu a po zmenšení se vrátíš k původním panelům. Na stránce Nahrávky rozbalíš názvem detail, trojúhelníkem spustíš poslech. Čas úseku se počítá od nuly, tlačítka −10 a +10 posunou přehrávání o deset sekund. Šipkou ↗ otevřeš Looper v jiné kartě. U výstřižku můžeš v nabídce zvolit originál. Po úspěšném předání se poslech pozastaví. Smyčku zapneš sám. Ikona auta otevře Poslech nad stejným zvukem Looperu. Vypne opakování a zachová hranice. Kalendář nabídne původní nahrávky pěti posledních zkoušek i starší zkoušky. Číslo pokusu rozliší opakovaná zahrání. Kapitolou skočíš na začátek skladby, tlačítky o deset sekund. Přehrávání i pauza pokračují při zavření Poslechu. Sdílet můžeš celou nahrávku od začátku nebo aktuální čas. Prohlížeč si podle možností pamatuje pozici pro tvůj účet a verzi souboru. Nabídka Sdílet v Looperu přidá označený rozsah, smyčku nebo časovou značku, pokud je máš vybranou. Příjemce otevře odkaz v pauze a přístup se ověří po jeho přihlášení.",
       "example_1_controls_1_label": "Otevřít v editoru",
       "example_1_controls_2_label": "Smyčka"
     },
@@ -389,7 +389,7 @@
       "icon_rows_1_items_2_runs_1": "Text skladby a harmonický doprovod.",
       "icon_rows_1_items_3_title": "Mapa skladby",
       "icon_rows_1_items_3_runs_1": "Grafický přehled průběhu skladby.",
-      "paragraph_1_runs_1": "Jednotlivé části si můžeš zobrazit podle toho, co právě potřebuješ."
+      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš panely vlevo. Na tabletu na šířku se vedle sebe vejdou až dva. Klepnutím na jeden ze dvou zapnutých panelů ho skryješ. Při otočení na výšku uvidíš naposledy použitý panel."
     },
     "song_recordings_select": {
       "title": "Jak si vybrat nahrávku skladby?",
@@ -447,7 +447,7 @@
       "link_1": "Procházení zkoušek",
       "link_2": "Přiřazení úseku",
       "link_3": "Matice",
-      "paragraph_1_runs_1": "Nahrávky se ve Zkouškách seskupují pod jednotlivé zkoušky. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
+      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku i její panely vlevo. Nahrávky se ve Zkouškách seskupují pod jednotlivé zkoušky. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
     },
     "rehearsals_browse": {
       "title": "Jak najít nahrávku ze zkoušky?",

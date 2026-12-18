@@ -39,9 +39,9 @@ Každý krok doloží změněné soubory, testy i limity, revizi kartičkové n�
 
 ## Požadavky pro 12D
 
-Nadále platí G01 (velikost informačního písma), G02 (umístění tlačítka Zpět v Mixéru), G03 (prázdné plochy) a G04 (hlavní rozvržení mobilu na šířku, původně F10). N01 zůstává návrhem na kontextové zjednodušení seskupování nahrávek bez schválení k implementaci.
+Nadále platí G01 (velikost informačního písma), G02 (umístění tlačítka Zpět v Mixéru), G03 (prázdné plochy) a G04 (hlavní rozvržení mobilu na šířku, původně F10). Zadání 12D zahrnuje i N01, kontextové zjednodušení seskupování nahrávek. Před 12D.4 je třeba upřesnit dostupnost celých záznamů vybrané zkoušky.
 
 - **G05 – Sjednocení ovládání smyčky v Looperu.** Seskupit prvky smyčky, sjednotit vzhled, velikost a rozestupy. Na mobilu i desktopu zřetelně odlišit nastavení hranic od aktivace smyčky.
 - **G06 – Duplicitní hlášení nedostupnosti nahrávky.** Stejný text se zobrazuje na dvou místech. Odstranit duplicitu a zachovat všechny důležité informace.
 
-Konkrétní grafické řešení bude předmětem samostatného zadání 12D. Implementace vyžaduje další schválení.
+[Zadání, vstupní kontrola a plán 12D](vz2.7-etapa-12d-plan.md) rozdělují práci do sedmi samostatně schvalovaných kroků. [Rozvržení 12D.1 a snímky](vz2.7-etapa-12d-1.md) jsou připravené ke kontrole. Zahájení 12D.2 vyžaduje souhlas vlastníka.

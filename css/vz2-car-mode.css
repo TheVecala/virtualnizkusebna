@@ -18,14 +18,14 @@
     box-sizing: border-box;
     padding: 20px;
     width: min(94vw, 520px);
-    max-height: 92dvh;
+    max-height: calc(var(--vz2-vh, 1vh) * 92);
 }
 :is(#car-mode, #car-picker, #car-links)::backdrop { background: var(--color-overlay); }
 #car-mode[open] {
     display: flex;
     flex-direction: column;
     width: min(94vw, 1040px);
-    height: min(88dvh, 760px);
+    height: min(calc(var(--vz2-vh, 1vh) * 88), 760px);
     overflow: hidden;
     gap: 16px;
 }
@@ -112,14 +112,14 @@ body:has(#car-mode[open]) { overflow: hidden; }
         max-width: none;
         max-height: none;
         width: 100vw;
-        height: 100dvh;
+        height: calc(var(--vz2-vh, 1vh) * 100);
         padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
         gap: 8px;
     }
     #car-mode footer { display: none; }
 }
 @media (min-width: 951px) and (max-height: 600px), (min-width: 768px) and (min-height: 451px) and (max-height: 600px) and (pointer: fine) {
-    #car-mode[open] { padding: 8px; gap: 6px; height: 96dvh; max-height: 96dvh; overflow-y: auto; }
+    #car-mode[open] { padding: 8px; gap: 6px; height: calc(var(--vz2-vh, 1vh) * 96); max-height: calc(var(--vz2-vh, 1vh) * 96); overflow-y: auto; }
     .car-screen { min-height: 245px; }
     #car-title { font-size: 22px; margin-bottom: 4px; }
 }

@@ -148,6 +148,22 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         assert.equal(await page.locator('#pl-queue [aria-current=true]').getAttribute('data-item-id'),fourth);
         assert(await page.evaluate(()=>nextAudio===document.querySelector('#pl-audio-host audio') &&
             !nextAudio.paused && nextAudio.currentTime>=7));
+        const input = await page.context().newCDPSession(page);
+        await input.send('Emulation.setTouchEmulationEnabled', {enabled:true, maxTouchPoints:3});
+        for (const [width,height] of [[1024,768],[768,1024],[390,844],[844,390]]) {
+            await page.setViewportSize({width,height});
+            await page.waitForFunction(side=>document.body.hasAttribute('data-side')===side,width!==390);
+            if (width!==390) {
+                await page.locator('#pl-sidebar #pl-picker-content').waitFor();
+                await page.locator('#playlists-workspace .panel-fullscreen-button').click();
+                assert.deepEqual(await page.locator('#playlists-workspace').boundingBox(),{x:0,y:0,width,height});
+                await page.keyboard.press('Escape');
+            }
+            assert(await page.evaluate(()=>nextAudio===document.querySelector('#pl-audio-host audio') &&
+                !nextAudio.paused && nextAudio.currentTime>=7));
+        }
+        await input.send('Emulation.setTouchEmulationEnabled', {enabled:false});
+        await page.locator('body:not([data-side])').waitFor();
         for(const width of [1440,820,390,320]) {
             await page.setViewportSize({width,height:820});
             assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

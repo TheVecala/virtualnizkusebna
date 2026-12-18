@@ -60,7 +60,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     let holdMixer = null, mixerRequested = null, holdAudio = null;
     const mobileScroll = process.argv.includes('--mobile-scroll');
     const mobileLooper = process.argv.includes('--mobile-looper');
-    const context = await browser.newContext(mobileScroll || mobileLooper
+    const touchLayout = process.argv.includes('--touch-layout');
+    const context = await browser.newContext(mobileScroll || mobileLooper || touchLayout
         ? { viewport: { width: 390, height: 680 }, isMobile: true, hasTouch: true }
         : { viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -346,20 +347,24 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await switchTo('segments');
         await verifyMobileNavigation('segments');
         await open();
+        await drawer.locator('#segments-sources > summary').click();
         await drawer.locator('#segments-recordings label').first().waitFor();
-        assert.equal(await drawer.locator('#segments-sources > summary').isVisible(), false);
         for (const viewport of [{ width: 390, height: 680 }, { width: 767, height: 320 }, { width: 1200, height: 480 }]) {
             await page.setViewportSize(viewport);
-            await page.waitForFunction(width => document.body.dataset.layout === (width < 768 ? 'mobile' : 'desktop'), viewport.width);
+            const side = viewport.width > viewport.height;
+            await page.waitForFunction(side => document.body.hasAttribute('data-side') === side, side);
+            const controls = page.locator('#sidebar-slot');
             if (viewport.height === 320) {
-                await drawer.getByRole('tab', { name: 'Nastavení', exact: true }).click();
-                assert.equal(await drawer.locator('#segments-view').inputValue(), 'stack');
-                assert.equal(await drawer.locator('#segments-color').inputValue(), 'song');
-                assert.equal(await drawer.locator('#segments-scale').inputValue(), 'fit');
-                assert.equal(await drawer.locator('#segments-zoom').count(), 0);
-                await drawer.getByRole('tab', { name: 'Výběr nahrávek', exact: true }).click();
-                assert(await drawer.getByRole('button', { name: 'Vybrat zobrazené', exact: true }).isVisible());
+                await controls.getByRole('tab', { name: 'Nastavení', exact: true }).click();
+                assert.equal(await controls.locator('#segments-view').inputValue(), 'stack');
+                assert.equal(await controls.locator('#segments-color').inputValue(), 'song');
+                assert.equal(await controls.locator('#segments-scale').inputValue(), 'shared');
+                assert.equal(await controls.locator('#segments-zoom').count(), 0);
+                await controls.getByRole('tab', { name: 'Výběr nahrávek', exact: true }).click();
+                assert(await controls.getByRole('button', { name: 'Vybrat zobrazené', exact: true }).isVisible());
             }
+            if (side) await controls.evaluate(node => node.scrollTop = node.scrollHeight);
+            await controls.locator('#segments-recordings-pane').evaluate(node => node.scrollTop = node.scrollHeight);
             await page.locator('#segments-recordings').evaluate(list => { list.scrollTop = 0; });
             const before = await recordingPickerLayout();
             await scrollToLast('#segments-recordings', '#segments-recordings label', 'label:last-child');
@@ -404,10 +409,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await scrollToLast('#tool-sidebar-slot', '#overview-filters .overview-filter-group label', '#overview-song-options label:last-child');
         await closer.click();
         await page.setViewportSize({ width: 740, height: 390 });
+        await page.locator('body[data-side]').waitFor();
         await switchTo('rehearsals');
-        await open();
+        const sidebar = page.locator('#sidebar-slot');
+        await sidebar.evaluate(node => node.scrollTop = node.scrollHeight);
         await scrollToLast('#collections', '#collections .collection', '#collections .collection:last-child');
-        await drawer.getByRole('button', { name: 'Zkouška 28', exact: true }).click();
+        await sidebar.getByRole('button', { name: 'Zkouška 28', exact: true }).click();
         await drawer.waitFor({ state: 'hidden' });
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Zkouška 28');
         assert.deepEqual(errors, []);
@@ -1077,6 +1084,109 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: refresh in all eight sections; Segments and Overview maximize on desktop, tablet and mobile');
     }
+    async function verifyMouseLayout() {
+        page.setDefaultTimeout(5000);
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper');
+        await ready();
+        await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
+        const player = page.locator('#player-shell');
+        const panels = page.locator('#content-area > .panel:visible');
+        const toggle = id => page.locator('[data-desktop-panel=' + id + ']');
+        assert.equal(await panels.count(), 4);
+        for (const [id, count] of [['discussion',3], ['tablature',2], ['lyrics',1]]) {
+            await toggle(id).click();
+            assert.equal(await panels.count(), count);
+        }
+        assert(await toggle('recordings').isDisabled());
+        for (const id of ['discussion','tablature','lyrics']) await toggle(id).click();
+        await page.locator('#looper-play').click();
+        await page.waitForFunction(() => Vz2Player.getState().playing);
+        const audio = await page.locator('#looper-audio').elementHandle();
+        for (const [width, height, count] of [[1200,600,4],[1280,550,4],[1199,640,2],[768,640,2],[767,640,1],[1440,900,4]]) {
+            await page.setViewportSize({ width, height });
+            await page.waitForFunction(n => document.querySelectorAll('#content-area > .panel:not([hidden])').length === n, count);
+            assert.equal(await page.locator('body[data-side]').count(), 0);
+            assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            assert(await audio.evaluate(node => node === document.querySelector('#looper-audio') && !node.paused));
+            if (count !== 4) continue;
+            for (const position of ['top', 'bottom']) {
+                await player.locator('button[data-player-position=' + position + ']').click();
+                const frame = await page.locator('#workspace-frame').boundingBox(), bar = await player.boundingBox();
+                assert(position === 'top' ? bar.y + bar.height <= frame.y : bar.y >= frame.y + frame.height);
+            }
+        }
+        assert.deepEqual(errors, []);
+        console.log('PASS: mouse layouts, 1–4 panels, compact windows and both Looper positions');
+    }
+    async function verifyTouchLayout() {
+        page.setDefaultTimeout(5000);
+        await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3');
+        await ready();
+        const panels = page.locator('#content-area > [data-panel]:visible');
+        const selected = () => panels.evaluateAll(nodes => nodes.map(n => n.dataset.panel).sort());
+        const choose = id => page.locator('[data-desktop-panel=' + id + ']').tap();
+        async function resize(width, height, count, side = width > height || width >= 600) {
+            await page.setViewportSize({ width, height });
+            await page.waitForFunction(side => document.body.hasAttribute('data-side') === side, side);
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            const geometry = await page.evaluate(() => {
+                const box = id => document.getElementById(id).getBoundingClientRect();
+                const rail = box('sidebar-slot'), right = box('workspace-frame'), bar = box('player-shell');
+                return {
+                    fits: document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight,
+                    split: rail.width > 0 && rail.right <= right.left && right.right >= innerWidth - 1 &&
+                        bar.right <= right.left && bar.bottom >= innerHeight - 8 && box('topbar').right <= right.left
+                };
+            });
+            assert(geometry.fits, 'Document fits ' + width);
+            if (!count) return;
+            assert.equal(geometry.split, side, 'Side layout at ' + width);
+            assert.equal(await page.locator('#sidebar-slot #workspace-navigation button:visible').count(), side ? 6 : 0);
+            assert.equal(await page.locator('#sidebar-slot [data-desktop-panel]:visible').count(), side ? 4 : 0);
+            assert.equal(await panels.count(), count);
+            const widths = await panels.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().width));
+            assert(Math.max(...widths) - Math.min(...widths) <= 1);
+            assert(await panels.first().evaluate((panel, count) =>
+                panel.clientWidth * count >= document.querySelector('#workspace-frame').clientWidth - 32, count));
+        }
+        for (const [w, h, count] of [[320,568,1], [568,320,1], [390,844,1], [844,390,1], [768,1024,1],
+            [1024,768,2], [820,1180,1], [1180,820,2], [1024,1366,1], [1366,1024,2], [900,650,1], [1024,599,1], [1024,600,2], [1024,768,2]]) {
+            await resize(w, h, count);
+            const button = panels.first().locator('.panel-fullscreen-button');
+            await button.tap();
+            assert.deepEqual(await panels.first().boundingBox(), { x: 0, y: 0, width: w, height: h });
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('.panel-fullscreen').count(), 0);
+            assert(await button.evaluate(el => document.activeElement === el));
+        }
+        await choose('lyrics');
+        await resize(1024, 768, 1);
+        assert.deepEqual(await selected(), ['recordings']);
+        await choose('lyrics');
+        await choose('discussion');
+        assert.deepEqual(await selected(), ['discussion', 'lyrics']);
+        await resize(768, 1024, 1);
+        assert.deepEqual(await selected(), ['discussion']);
+        await resize(1024, 768, 2);
+        assert.deepEqual(await selected(), ['discussion', 'lyrics']);
+        await page.locator('.shell-menu > summary').tap();
+        await page.locator('#show-mixer').tap();
+        await page.setViewportSize({ width: 768, height: 1024 });
+        await page.locator('#mixer-back').tap();
+        await resize(1024, 768, 2);
+        assert.deepEqual(await selected(), ['discussion', 'lyrics']);
+        await switchTo('ideas');
+        const draft = page.locator('#ideas-write textarea');
+        await draft.fill('Rozepsaná sloka');
+        await draft.evaluate(el => el.setSelectionRange(3, 5));
+        for (const [w, h] of [[390,844], [390,320], [844,390], [768,1024]]) {
+            // A soft keyboard reduces the available height without rotating the phone.
+            await resize(w, h, undefined, w !== 390);
+            assert.deepEqual(await draft.evaluate(el => [el.value, el.selectionStart, el.selectionEnd]), ['Rozepsaná sloka', 3, 5]);
+        }
+        assert.deepEqual(errors, []);
+        console.log('PASS: touch panel layout, rotation, maximize, panel choices, Mixer return and draft selection');
+    }
     async function verifyMobileLooper() {
         page.setDefaultTimeout(8000);
         const player = page.locator('#player-shell'), collapse = player.locator('#player-collapse');
@@ -1092,11 +1202,50 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await dockedBelowContent();
         await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper'); await ready();
         await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
+        await page.evaluate(() => {
+            Vz2Player.seek(2);
+            document.querySelector('#looper-a').click();
+            Vz2Player.seek(42);
+            document.querySelector('#looper-b').click();
+            Vz2Player.seek(4);
+            document.querySelector('#looper-loop').click();
+        });
+        const range = await page.evaluate(() => Vz2Player.getState().range);
+        assert(range && range.end > range.start);
         await player.locator('#looper-play').click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
         const audio = await page.locator('#looper-audio').elementHandle();
+        const requests = audioRequests;
+        await audio.evaluate(node => node.addEventListener('pause', () => node.dataset.interrupted = 'true'));
         for (const [width, height] of [[390, 844], [320, 568], [740, 390], [767, 320], [768, 600], [1199, 650]]) {
             await page.setViewportSize({ width, height });
+            if (width > height) {
+                await page.locator('body[data-side] #player-shell.player-fullscreen').waitFor();
+                assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, width, height });
+                assert(await timestamps.isVisible());
+                await player.locator('#player-fullscreen').tap();
+                const bar = await player.boundingBox(), frame = await page.locator('#workspace-frame').boundingBox();
+                assert(bar.x + bar.width <= frame.x && bar.y + bar.height >= height - 8);
+                assert.equal(await body.isVisible(), false);
+                assert(await collapse.evaluate(el => document.activeElement === el));
+                if (width === 740) {
+                    const panel = page.locator('#panel-recordings');
+                    await panel.locator('.panel-fullscreen-button').tap();
+                    await page.evaluate(() => Vz2Player.openTimestamps());
+                    await page.locator('#player-shell.player-fullscreen').waitFor();
+                    await page.locator('#player-fullscreen').tap();
+                    assert.deepEqual(await panel.boundingBox(), { x: 0, y: 0, width, height });
+                    await page.keyboard.press('Escape');
+                }
+                await collapse.tap();
+                assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, width, height });
+                assert.deepEqual(await page.evaluate(() => Vz2Player.getState().range), range);
+                assert.equal(await player.locator('#looper-loop').getAttribute('aria-pressed'), 'true');
+                assert(await audio.evaluate(node => node === document.querySelector('#looper-audio') &&
+                    !node.paused && !node.dataset.interrupted && node.currentTime >= 4));
+                assert.equal(audioRequests, requests);
+                continue;
+            }
             await dockedBelowContent();
             await collapse.click();
             assert.equal(await body.isVisible(), false);
@@ -1139,16 +1288,20 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused && node.currentTime > 0));
         }
         await page.setViewportSize({ width: 390, height: 844 });
+        await dockedBelowContent();
         await player.locator('#player-fullscreen').click();
         assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
         assert(await timestamps.isVisible());
         await player.locator('#player-fullscreen').click();
         await dockedBelowContent();
+        // Ordinary navigation keeps the current editor state (12C).
         await switchTo('history');
+        assert(await body.isVisible());
+        await collapse.tap();
         assert.equal(await body.isVisible(), false);
         assert(await audio.evaluate(node => node === document.getElementById('looper-audio') && !node.paused));
         assert.deepEqual(errors, []);
-        console.log('PASS: mobile and tablet Looper grow upward from the bottom; timestamps, editor, menu, fullscreen and continuous audio');
+        console.log('PASS: portrait drawer and side Looper across rotations with active A/B loop; timestamps, editor, menu, fullscreen and continuous audio');
     }
     async function verifyLinkedSegments() {
         page.setDefaultTimeout(8000);
@@ -1355,6 +1508,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     try {
         if (mobileScroll) { await verifyMobileScroll(); return; }
         if (mobileLooper) { await verifyMobileLooper(); return; }
+        if (touchLayout) { await verifyTouchLayout(); return; }
+        if (process.argv.includes('--desktop-panels')) { await verifyMouseLayout(); return; }
         if (process.argv.includes('--card-help')) {
             page.setDefaultTimeout(8000);
             await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3');

@@ -91,6 +91,17 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         await single.locator('.vz2-local-play').click();
         await page.waitForFunction(s => document.querySelector(s)?.currentTime >= 7.25 && !document.querySelector(s).paused, media);
         await page.evaluate(s => { window.saved = document.querySelector(s); },media);
+        const input = await page.context().newCDPSession(page);
+        await input.send('Emulation.setTouchEmulationEnabled', {enabled:true, maxTouchPoints:3});
+        for (const [width,height] of [[390,844],[844,390],[1024,768],[768,1024]]) {
+            await page.setViewportSize({width,height});
+            await page.waitForFunction(side=>document.body.hasAttribute('data-side')===side,width!==390);
+            assert(await active());
+        }
+        await input.send('Emulation.setTouchEmulationEnabled', {enabled:false});
+        await page.setViewportSize({width:1440,height:950});
+        await page.locator('body[data-layout=desktop]').waitFor();
+        assert(await active());
         await search.fill('nenalezeno');
         await page.locator('.vz2-local-summary').waitFor();
         assert(await active());

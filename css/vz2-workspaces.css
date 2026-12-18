@@ -528,3 +528,140 @@ body.mix-workspace #car-mode-menu-open { display: none !important; }
 @media (max-width:360px) {
     #mobile-dock #workspace-navigation button { font-size:10px; padding-inline:0; }
 }
+
+/* One selector per collection, including compact mouse windows. */
+body[data-layout=tablet] #desktop-panels { display: flex; margin-inline-start: auto; }
+body[data-layout=tablet] #desktop-panels button { padding: 4px 8px; }
+body[data-touch] { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body[data-touch] .panel-fullscreen { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body[data-touch] .panel-view-controls { --panel-control-size: 40px; }
+body[data-touch] .panel-header-actions button { min-height: 40px; }
+body[data-touch] #playlists-workspace .panel-fullscreen-button { min-width: 40px; min-height: 40px; }
+
+/* Place the original elements on a single grid. Moving the media between
+   containers would interrupt playback on some mobile browsers. */
+body[data-side]:not(.mix-workspace) {
+    display: grid;
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "account content" "sidebar content" "player content";
+}
+body[data-side]:not(.mix-workspace) #app-shell,
+body[data-side] #app-shell > .layout, body[data-side] #workspace { display: contents; }
+body[data-side] #workspace-frame { grid-area: content; margin: 0; border: 0; border-radius: 0; }
+body[data-side] #workspace-frame > .workspace-content { border: 0; }
+body[data-side] :is(#mobile-dock, #mobile-sections-dock, #sidebar-open, #sidebar-drawer-header) { display: none; }
+body[data-side]:not(.mix-workspace) #topbar {
+    grid-area: account; display: flex; gap: 5px; padding: 2px 6px; min-height: 44px;
+}
+body[data-side] #topbar .brand { font-size: 11px; letter-spacing: .02em; }
+body[data-side] #topbar .topbar-account { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
+body[data-side] #topbar :is(.shell-menu > summary, #car-mode-menu-open) { width: 40px; min-height: 40px; }
+body[data-side]:not(.mix-workspace) #topbar .shell-menu nav {
+    position: fixed; top: calc(44px + env(safe-area-inset-top)); left: calc(5px + env(safe-area-inset-left)); right: auto;
+    max-height: calc(var(--vz2-vh, 1vh) * 100 - 52px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+body[data-side] #sidebar-slot {
+    grid-area: sidebar; display: flex; flex-direction: column; min-width: 0;
+    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin;
+    border-right: 1px solid var(--color-border); background: var(--color-shell);
+}
+body[data-side] #workspace-navigation { margin: 0; flex: none; padding: 6px; gap: 4px; }
+body[data-side] #workspace-navigation button {
+    display: flex; flex-direction: column; gap: 1px; min-width: 0; min-height: 44px; padding: 3px 1px;
+    font-size: 12px; line-height: 1.15;
+}
+body[data-side] #workspace-navigation .workspace-nav-icon { display: inline-block; font-size: 19px; }
+body[data-side] #sidebar-slot #desktop-panels {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0;
+    padding: 5px 6px; gap: 3px; border-block: 1px solid var(--color-navigation-border);
+}
+body[data-side] #sidebar-slot #desktop-panels button {
+    display: grid; justify-items: center; gap: 3px; padding: 5px 0; min-width: 0; min-height: 44px;
+}
+body[data-side] #desktop-panels button[aria-pressed=true] {
+    opacity: 1; color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary);
+}
+body[data-side] #desktop-panels .section-button-label {
+    position: static; clip: auto; margin: 0; width: auto; max-width: 100%; height: auto;
+    font-size: 11px; line-height: 1.15; text-overflow: ellipsis;
+}
+body[data-side] #sidebar { border: 0; height: auto; flex: 1 0 124px; padding: 6px; }
+body[data-side] #sidebar .catalog-header { margin: 0; }
+body[data-side] #sidebar :is(#catalog-heading, #catalog-heading-mobile) { display: none; }
+body[data-side] #collections .collection > button { min-height: 40px; padding: 5px; gap: 5px; }
+body[data-side] #collections .collection-menu > summary { min-width: 38px; min-height: 40px; }
+body[data-side] #sidebar-slot :is(#pl-sidebar, #history-sidebar-slot, #tool-sidebar-slot) { flex: 1 0 150px; }
+body[data-side] #sidebar-slot :is(#collections, #history-sidebar-slot, #tool-sidebar-slot, #pl-sidebar) { overscroll-behavior-y: auto; }
+body[data-side] #tool-sidebar-slot:has(#segments-recordings-pane:not([hidden])) { flex-basis: min(330px, calc(var(--vz2-vh, 1vh) * 100 - 113px)); }
+body[data-side] #playlists-workspace #pl-menu-open { display: none; }
+body[data-side] #collection-header { display: flex; padding: 3px 8px; max-height: 30%; overflow-y: auto; }
+body[data-side] #collection-header .workspace-heading { min-width: 0; flex: 1; }
+body[data-side] #collection-header .collection-heading-row { max-width: 100%; min-width: 0; }
+body[data-side] #collection-title { display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+body[data-side] #collection-title-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-side] #panel-recordings > .panel-header { display: flex; flex-wrap: nowrap; }
+body[data-side] #panel-recordings > .panel-header > .panel-header-actions { flex: 0 1 auto; margin-inline-start: auto; }
+body[data-side] #panel-recordings .panel-header-actions + .panel-view-controls { margin-inline-start: 0; }
+body[data-side] #panel-recordings .panel-body { padding: 5px; }
+body[data-side] #index-plays .vz2-plays-toolbar { padding: 3px 0; gap: 4px; }
+body[data-side] #index-plays .vz2-plays-available { margin: 0; }
+body[data-side] #index-plays .vz2-plays-available input { width: auto; margin: 0; }
+body[data-side] #index-plays .vz2-plays-search { flex-basis: 110px; }
+body[data-side] #recordings-views { margin-bottom: 0; }
+body[data-side] #panel-recordings .panel-header, body[data-side] .panel[data-panel] .panel-header { padding: 4px 6px; gap: 4px; }
+body[data-side] .panel-header-actions { padding-left: 0; }
+body[data-side] .panel-header .panel-section-icon { margin-right: 2px; }
+body[data-side] #content-area { padding: 0 5px 5px; gap: 6px; }
+body[data-side] #content-area > .panel:not(.panel-fullscreen) { border: 1px solid var(--color-content-border); border-radius: 10px; }
+body[data-side] #content-area .panel-header h2 { display: block; min-width: 0; }
+body[data-side] #workspace-notices > .notice { padding-block: 1px; }
+
+/* The collapsed player stays at the bottom of the rail, outside its scroll area. */
+body[data-side] #player-shell:not(.player-fullscreen) {
+    grid-area: player; margin: 4px; max-height: none; border-radius: 12px; overflow: visible;
+}
+body[data-side] #player-shell:not(.player-fullscreen) .player-header {
+    display: flex; flex-wrap: wrap; padding: 4px; gap: 3px; min-height: 0; background: transparent;
+}
+body[data-side] #player-shell:not(.player-fullscreen) .player-ident {
+    flex: 1 1 0; flex-direction: column; align-items: flex-start; min-height: 0; padding: 0; gap: 1px;
+}
+body[data-side] #player-shell:not(.player-fullscreen) #player-title { flex: none; max-width: 100%; font-size: 12px; }
+body[data-side] #player-shell:not(.player-fullscreen) .looper-header-controls {
+    order: 3; width: 100%; justify-content: space-between; gap: 2px; flex-wrap: nowrap; padding: 0; border: 0;
+}
+body[data-side] #player-shell:not(.player-fullscreen) .looper-header-controls > button { flex: 1 1 0; width: auto; min-width: 0; padding: 0; height: 40px; min-height: 40px; }
+body[data-side] #player-shell:not(.player-fullscreen) :is(.player-emblem, .looper-volume-control, #player-fullscreen),
+body[data-side] #player-shell[data-mode=empty] .looper-header-controls,
+body[data-side] #player-shell .player-position-button, body[data-side] #player-shell.player-fullscreen #player-collapse { display: none; }
+body[data-side] #player-shell .player-layout-controls { gap: 2px; }
+body[data-side] #player-shell .player-layout-controls :is(button, summary) { min-width: 38px; min-height: 40px; }
+body[data-side] #player-shell:not(.player-fullscreen) #looper-menu {
+    position: fixed; inset: auto auto calc(96px + env(safe-area-inset-bottom)) calc(5px + env(safe-area-inset-left));
+    max-height: calc(100 * var(--vz2-vh, 1vh) - 108px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); overflow-y: auto;
+}
+body[data-side] #player-shell.player-fullscreen #looper-timestamps { min-height: 125px; }
+@media (max-width: 960px) and (min-height: 600px) {
+    body[data-side] #sidebar-slot #desktop-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body[data-side] #sidebar-slot #desktop-panels button { display: flex; align-items: center; justify-content: center; }
+    body[data-side] #desktop-panels .section-icon { width: 16px; height: 16px; }
+    body[data-side] #topbar .brand { display: none; }
+}
+@media (max-width: 779px) and (max-height: 599px) {
+    body[data-side] #topbar .brand { display: none; }
+    body[data-side] #sidebar-slot #desktop-panels { padding-inline: 3px; gap: 1px; }
+    body[data-side] #desktop-panels .section-button-label { position: absolute; clip: rect(0,0,0,0); width: 1px; height: 1px; }
+    body[data-side] #sidebar-slot #desktop-panels button { align-items: center; }
+}
+@media (max-width: 660px) {
+    body[data-side] #sidebar-slot #workspace-navigation { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 4px 2px; }
+    body[data-side] #workspace-navigation .workspace-views { display: contents; }
+    body[data-side] #workspace-navigation .workspace-views button { border: 1px solid var(--color-border); border-radius: 6px; }
+}
+@media (max-height: 360px) {
+    body[data-side] #workspace-navigation button { min-height: 40px; padding-block: 1px; }
+    body[data-side] #sidebar-slot #desktop-panels { padding-block: 2px; }
+    body[data-side] #sidebar-slot #desktop-panels button { padding-block: 1px; min-height: 40px; }
+    body[data-side] #sidebar { padding-block: 2px; }
+}

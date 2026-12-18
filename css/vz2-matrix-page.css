@@ -26,7 +26,7 @@
 .matrix-page .history-heading h1 { font-size: clamp(16px, 2.2vw, 24px); margin: 0; }
 .matrix-page .history-heading :is(p, .history-emblem) { display: none; }
 .matrix-page .history-filter-menu { max-width: calc(100vw - 30px); }
-.matrix-page #history-list { width: min(660px, calc(100vw - 16px)); max-height: min(85dvh, 85vh); }
+.matrix-page #history-list { width: min(660px, calc(100vw - 16px)); max-height: min(calc(var(--vz2-vh, 1vh) * 85), 85vh); }
 #history-list #history-plays .vz2-plays-toolbar { display: none; }
 #history-download-status, #history-multitracks-heading { margin: 8px 0 4px; font-size: 13px; }
 .matrix-page #history-list .history-attempts { padding: 0; }

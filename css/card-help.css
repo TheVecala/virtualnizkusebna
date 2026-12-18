@@ -15,7 +15,7 @@ dialog.card-help-dialog {
     width: min(440px, calc(100vw - 24px));
     max-width: none;
     max-height: calc(100vh - 24px);
-    max-height: calc(100dvh - 24px);
+    max-height: calc(var(--vz2-vh, 1vh) * 100 - 24px);
     overflow: auto;
     overscroll-behavior: contain;
     padding: 14px;

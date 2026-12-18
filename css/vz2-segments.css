@@ -220,7 +220,7 @@ body.segments-page:has(.standalone-layout) .segments-collection-lists label {
     #segments-workspace #segments-plays { max-height:28vh; }
 }
 @media (max-width:767px) {
-    #segments-panel .segment-scroll { max-height:40dvh; overflow-y:auto; }
+    #segments-panel .segment-scroll { max-height:calc(var(--vz2-vh, 1vh) * 40); overflow-y:auto; }
     #segments-panel .segment-recording-header button { min-height:36px; }
     #segments-selection { margin-top:6px; padding:8px; }
     #segments-selection .segments-player-actions { gap:6px; margin-top:6px; }

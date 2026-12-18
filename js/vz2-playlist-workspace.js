@@ -220,7 +220,7 @@
         }
         async function showPicker() {
             if (usesPicker()) { $('picker').showModal(); $('menu-open').setAttribute('aria-expanded', 'true'); }
-            else if (embedded && mobileMenu.matches) document.getElementById('sidebar-open').click();
+            else if (embedded && mobileMenu.matches && !sidePanel()) document.getElementById('sidebar-open').click();
             else sidebar.querySelector('button')?.focus();
             await refreshList();
         }
@@ -465,17 +465,19 @@
         const mobileMenu = matchMedia(embedded ? '(max-width: 767px)' : '(max-width: 700px)');
         const desktop = matchMedia('(min-width: 1200px)');
         const sidebar = document.getElementById('pl-sidebar');
-        const usesPicker = () => embedded ? !mobileMenu.matches && !desktop.matches : mobileMenu.matches;
+        const sidePanel = () => embedded && root.Vz2Layout?.usesSidePanel?.();
+        const usesPicker = () => embedded ? !sidePanel() && !mobileMenu.matches && !desktop.matches : mobileMenu.matches;
         function placeMenu() {
             if (!usesPicker() && $('picker').open) $('picker').close();
-            (usesPicker() ? $('picker-slot') : sidebar).append($('picker-content'));
+            const slot = usesPicker() ? $('picker-slot') : sidebar;
+            if ($('picker-content').parentElement !== slot) slot.append($('picker-content'));
             $('menu-open').setAttribute('aria-controls', usesPicker() ? 'pl-picker' :
-                embedded && mobileMenu.matches ? 'catalog-dialog' : 'pl-sidebar');
+                embedded && !sidePanel() && mobileMenu.matches ? 'catalog-dialog' : 'pl-sidebar');
         }
         $('menu-open').onclick = showPicker;
         $('picker').addEventListener('close', () => $('menu-open').setAttribute('aria-expanded', 'false'));
         mobileMenu.addEventListener('change', placeMenu);
-        if (embedded) desktop.addEventListener('change', placeMenu);
+        if (embedded) document.addEventListener('vz2:layout-changed', placeMenu);
         placeMenu();
         if (!embedded) new ResizeObserver(([entry]) =>
             document.documentElement.style.setProperty('--pl-topbar-height', entry.target.offsetHeight + 'px')

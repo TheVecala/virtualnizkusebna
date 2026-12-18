@@ -73,10 +73,8 @@ module.exports = async ({ base, clients, good, request, check, temp, upload, wav
         await page.locator('[data-workspace-target=songs]:visible').click(); assert(await page.locator('#panel-tablature').isVisible());
         check(true, 'ideas: all 10 widths fit, independent scroll, mobile navigation and short-height editing preserve workspace state');
         await page.setViewportSize({ width: 1024, height: 800 });
-        await page.getByRole('button', { name: /^Levý panel:/ }).click();
-        await page.getByRole('option', { name: 'Diskuse', exact: true }).click();
-        await page.getByRole('button', { name: /^Pravý panel:/ }).click();
-        await page.getByRole('option', { name: 'Mapa skladby', exact: true }).click();
+        await page.locator('[data-desktop-panel=discussion]').click();
+        await page.locator('[data-desktop-panel=tablature]').click();
         await openIdeas(); await page.locator('[data-workspace-target=songs]:visible').click();
         assert(await page.locator('#panel-discussion').isVisible()); assert(await page.locator('#panel-tablature').isVisible());
         await page.setViewportSize({ width: 1440, height: 900 });

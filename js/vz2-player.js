@@ -191,7 +191,12 @@
             if (looperView === 'segments') looper.segments?.setPlayhead(id, a.currentTime * 1000);
         }
     }
+    const sidePanel = () => window.Vz2Layout.usesSidePanel?.();
     function layout() {
+        if (mode === 'looper' && !collapsed && !fullscreen && sidePanel()) {
+            window.Vz2Layout.maximizePlayer();
+            return;
+        }
         shell.dataset.mode = mode; shell.classList.toggle('player-collapsed', collapsed);
         const timestampsOnly = mode === 'looper' && !looper?.file;
         shell.querySelector('.looper-header-controls').hidden = timestampsOnly;
@@ -237,7 +242,7 @@
     function restoreFullscreen() {
         if (!fullscreen) return;
         const previous = fullscreen; fullscreen = null;
-        shell.classList.remove('player-fullscreen'); collapsed = previous.collapsed;
+        shell.classList.remove('player-fullscreen'); collapsed = sidePanel() || previous.collapsed;
         layout(); body.scrollTop = previous.scroll; $('looper-wave-scroll').scrollLeft = previous.waveScroll;
     }
     function resetShell() {
@@ -632,7 +637,7 @@
     }
     function draw() {
         if (!$('looper-wave-scroll').clientWidth) return;
-        const canvas = $('looper-wave'), width = Math.max(1, $('looper-wave-scroll').clientWidth), height = fullscreen && !matchMedia('(max-width: 767px)').matches ? 180 : 90;
+        const canvas = $('looper-wave'), width = Math.max(1, $('looper-wave-scroll').clientWidth), height = fullscreen && innerHeight >= 520 && innerWidth >= 768 ? 180 : 90;
         if (!looper || !width) return;
         $('looper-wave-track').style.width = width + 'px'; $('looper-wave-track').style.height = height + 'px';
         canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
@@ -665,10 +670,19 @@
         e.preventDefault(); e.stopImmediatePropagation();
         window.Vz2CardHelp?.openContext('recordings');
     }, true);
+    document.addEventListener('vz2:layout-changed', () => {
+        if (mode !== 'looper') return;
+        if (fullscreen?.side && !sidePanel()) exitFullscreen();
+        else if (!fullscreen && sidePanel() && !collapsed) {
+            // A maximized content panel has priority over the editor beneath it.
+            if (document.querySelector('.panel-fullscreen')) collapsed = true;
+            layout();
+        }
+    });
     $('player-collapse').onclick = () => { collapsed = !collapsed; layout(); };
     window.Vz2Layout.registerFullscreen(shell, {
         enter() {
-            fullscreen = { collapsed, scroll: body.scrollTop, waveScroll: $('looper-wave-scroll').scrollLeft };
+            fullscreen = { side: sidePanel(), collapsed, scroll: body.scrollTop, waveScroll: $('looper-wave-scroll').scrollLeft };
             collapsed = false; shell.classList.add('player-fullscreen');
             layout();
         },

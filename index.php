@@ -28,7 +28,7 @@ $config=['userId'=>(int)($_SESSION['user_id']??0),'csrf'=>auth_csrf_token(),'wri
 ?>
 <!doctype html>
 <html lang="cs" data-theme="<?= site_theme() ?>" class="vz2-booting"><head><meta charset="utf-8">
-<?php require __DIR__.'/php/inc/browser_compat.php'; ?><meta name="viewport" content="width=device-width, initial-scale=1">
+<?php require __DIR__.'/php/inc/browser_compat.php'; ?><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zkušebna DK!</title>
 <style><?php readfile(__DIR__ . '/css/themes.css'); ?></style>
 <!-- Critical startup UI stays inline: it must paint before external CSS and JS arrive. -->
@@ -97,7 +97,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
             splash.classList.add('is-leaving');
             if (hadFocus) {
                 const picker = $('catalog-picker');
-                const target = matchMedia('(max-width: 767px)').matches
+                const target = document.body.dataset.layout === 'mobile' && !document.body.hasAttribute('data-side')
                     ? ($('sidebar-open').hidden ? document.querySelector('.shell-menu > summary') : $('sidebar-open'))
                     : picker.hidden ? document.querySelector('#collections button[aria-pressed=true]')
                         || document.querySelector('#workspace-navigation button[aria-pressed=true]') : picker;
@@ -185,8 +185,9 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <h2 id="catalog-heading">Skladby</h2>
 <div id="collections"></div>
 </aside><aside id="pl-sidebar" aria-label="Playlisty" hidden></aside><div id="history-sidebar-slot" hidden></div><div id="tool-sidebar-slot" hidden></div></div><div id="workspace" role="region" aria-label="Hlavní panel" data-player-position="bottom">
-<p id="message" role="status" aria-live="polite"></p><p id="connection-status" class="notice" role="status" aria-live="polite" hidden></p>
+<div id="workspace-notices"><p id="message" role="status" aria-live="polite"></p><p id="connection-status" class="notice" role="status" aria-live="polite" hidden></p>
 <?php if(!$write):?><p class="notice">Režim pouze pro čtení.</p><?php endif;?>
+</div>
 <section id="player-shell" aria-label="Looper" data-mode="empty">
 <div class="player-header"><div class="player-ident"><svg class="player-emblem" viewBox="0 0 36 36" aria-hidden="true"><path d="M4 18c5 0 5-10 10-10s5 20 10 20 5-10 8-10"/></svg><span class="player-mode-label"><strong id="player-mode">Přehrávač</strong></span><button id="player-title" type="button" title="Přejít ke zdroji nahrávky" disabled><span id="player-title-full"></span><span id="player-title-mobile"></span></button></div>
 <div class="looper-header-controls" role="group" aria-label="Ovládání přehrávání">

@@ -273,7 +273,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         for (const width of [1440, 1024, 768, 390, 320]) {
             await page.setViewportSize({ width, height: 900 });
             if (width < 768) await page.locator('[data-mobile-panel=tablature]').click();
-            if (width >= 768 && width < 1200) await page.getByLabel('Levý panel', { exact: true }).selectOption('tablature');
+            if (width >= 768 && width < 1200 && !await host.isVisible()) await page.locator('[data-desktop-panel=tablature]').click();
             const row = await host.locator('.song-map-row').first().evaluate(n => {
                 const cells = [...n.children].map(b => b.getBoundingClientRect());
                 return { count: cells.length, positions: cells.map(b => b.top), overflow: n.scrollWidth > n.clientWidth + 1, groupGap: cells[4].left - cells[3].right, cellGap: cells[1].left - cells[0].right };
