@@ -400,7 +400,7 @@
       "paragraph_1_runs_2_strong": "Skladby",
       "paragraph_1_runs_3": ", vyber skladbu a zobraz ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": ". V části Poslech stiskni trojúhelník u vybrané položky. Na telefonu na šířku najdeš hledání a seskupení pod tlačítkem Filtry a hledání. V nabídce nahrávky můžeš podle oprávnění zvolit Přidat do playlistu. Pro práci s původními soubory a jejich pořadím zvol Soubory a správa.",
+      "paragraph_1_runs_5": ". V části Poslech jsou nahrávky seskupené podle zkoušek. Přehrávání spustíš trojúhelníkem. Na telefonu na šířku najdeš hledání pod tlačítkem Filtry a hledání. V nabídce nahrávky můžeš podle oprávnění zvolit Přidat do playlistu. Pro práci s původními soubory a jejich pořadím zvol Soubory a správa.",
       "paragraph_2_runs_1": "U propojených úseků můžeš vybírat z více pokusů a přes ",
       "paragraph_2_runs_2_strong": "Najít ve zkoušce",
       "paragraph_2_runs_3": " přejít k původní nahrávce."
@@ -447,7 +447,7 @@
       "link_1": "Procházení zkoušek",
       "link_2": "Přiřazení úseku",
       "link_3": "Matice",
-      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku i její panely vlevo. Nahrávky se ve Zkouškách seskupují pod jednotlivé zkoušky. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
+      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku i její panely vlevo. Nahrávky vybrané zkoušky jsou seskupené podle skladeb. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
     },
     "rehearsals_browse": {
       "title": "Jak najít nahrávku ze zkoušky?",
@@ -458,7 +458,7 @@
       "paragraph_1_runs_2_strong": "Zkoušky",
       "paragraph_1_runs_3": ", vyber zkoušku ze seznamu a v panelu ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": " zvol Poslech a seskupení Podle zkoušek. Na telefonu na šířku otevři seskupení tlačítkem Filtry a hledání. Bez filtru skladeb tu uvidíš i celé záznamy. Název otevře detail a trojúhelník spustí poslech. V nabídce dostupných nahrávek můžeš podle oprávnění zvolit Přidat do playlistu bez přerušení poslechu.",
+      "paragraph_1_runs_5": " zvol Poslech. Nahoře najdeš celé záznamy zkoušky, pod nimi jednotlivá zahrání podle skladeb. Když ve filtru vybereš skladbu, celé záznamy se skryjí. Na telefonu na šířku otevřeš filtr tlačítkem Filtry a hledání. Název otevře detail a trojúhelník spustí poslech. V nabídce dostupných nahrávek můžeš podle oprávnění zvolit Přidat do playlistu bez přerušení poslechu.",
       "paragraph_2_runs_1": "Celý záznam můžeš stáhnout předem a poslouchat ho ze zařízení."
     },
     "rehearsals_assign": {

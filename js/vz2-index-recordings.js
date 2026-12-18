@@ -141,6 +141,7 @@
             if (owner && listKind !== owner.kind) {
                 listKind = owner.kind;
                 const options = { preferenceKey:'index:' + listKind, initialView:listKind,
+                    fixedView:listKind === 'song' ? 'rehearsal' : 'song',
                     controls:{ songs:listKind === 'rehearsal' }, restrict:belongs };
                 if (list) list.configure(options);
                 else {

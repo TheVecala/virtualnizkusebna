@@ -737,7 +737,7 @@ body[data-side][data-layout=mobile] #recordings-views:has(+ #index-plays .vz2-pl
     border-color: var(--color-primary); font-weight: 700;
 }
 body[data-side][data-layout=mobile] #index-plays:not(.filters-open) .vz2-plays-toolbar { display: none; }
-body[data-side][data-layout=mobile] #index-plays .is-full + .vz2-plays-row:not(.is-full) { margin-top: 0; padding-top: 0; }
+body[data-side][data-layout=mobile] #index-plays .vz2-plays-rows { padding-bottom: 0; }
 body[data-side][data-layout=mobile] #index-plays .vz2-plays-group-toggle { min-height: 28px; padding: 2px 5px; font-size: 12px; }
 body[data-side][data-layout=mobile] #index-plays .vz2-plays-row.is-full .vz2-plays-main { color: var(--color-recording-title); }
 @media (max-width: 539px) {

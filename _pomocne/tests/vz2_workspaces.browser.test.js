@@ -1195,8 +1195,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await filters.tap();
         await filters.tap();
         assert(await available.isChecked());
-        await page.locator('#index-plays [data-view=song]').tap();
-        assert.equal(await page.locator('#index-plays [data-view=song]').getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('#index-plays [data-view]').count(), 0);
+        assert(await page.locator('#recordings-browse').isVisible());
+        assert(await page.locator('#recordings-manage').isVisible());
         assert.deepEqual(errors, []);
         console.log('PASS: compact landscape recordings, filters, keyboard, search and read-only state across rotation');
     }

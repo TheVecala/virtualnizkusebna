@@ -72,6 +72,8 @@
         const details = new Map();
         const groups = new Map();
         const watches = new Map();
+        // Keep the displayed grouping separate from the user's saved choice.
+        const currentView = () => config.fixedView ?? pref.view;
         const getKey = () => 'vz2:plays:v1:' + encodeURIComponent(config.environment ?? root.VZ2?.cachePrefix ?? 'default') + ':' + config.preferenceKey;
         function readPreferences() {
             try { return JSON.parse(root.localStorage.getItem(getKey())); } catch (_) { return null; }
@@ -139,7 +141,8 @@
             search.addEventListener('keydown', event => {
                 if (event.key === 'Escape' && query) { query = search.value = ''; render(); }
             });
-            toolbar.append(view, filter, available, search);
+            if (!config.fixedView) toolbar.append(view);
+            toolbar.append(filter, available, search);
             const controls = config.controls || {};
             view.hidden = controls.view === false || !config.grouped;
             filter.hidden = controls.songs === false;
@@ -333,7 +336,7 @@
                 mark.setAttribute('aria-hidden', 'true');
                 top.append(mark, node('span', 'vz2-plays-label', tech || 'Celá nahrávka zkoušky'));
             } else {
-                top.append(pref.view === 'song'
+                top.append(currentView() === 'song'
                     ? badge(item.rehearsal_title || 'Bez zkoušky', null, item.rehearsal_id ? 'rehearsal' : 'neutral')
                     : badge(item.song_title || 'Nepřiřazeno', item.song_id, item.song_id ? 'song' : 'neutral'));
                 const label = node('span', 'vz2-plays-label', item.label || '…');
@@ -520,12 +523,13 @@
             const section = node('section', 'vz2-plays-group');
             const ul = node('ul', 'vz2-plays-rows');
             ul.id = prefix + group.id;
+            if (group.fullRecordings) attr(ul, 'aria-label', 'Celé nahrávky zkoušky');
             let toggle;
             if (!flat) {
                 const heading = node('h3');
                 toggle = button(group.title, () => {
                     if (M.normalize(query)) return;
-                    const set = expanded[pref.view];
+                    const set = expanded[currentView()];
                     if (set.has(group.id)) set.delete(group.id); else set.add(group.id);
                     render();
                 }, 'vz2-plays-group-toggle');
@@ -542,7 +546,8 @@
             if (!data) return;
             const flat = !config.grouped;
             const searching = Boolean(M.normalize(query));
-            let model = M.groups(data, index, { ...pref, query }, config.restrict);
+            let model = M.groups(data, index, { ...pref, query, view: currentView(),
+                prependFull: config.fixedView === 'song' }, config.restrict);
             if (flat && model.length) model = [{ id: 'flat', item_ids: model.flatMap(group => group.item_ids) }];
             // A physical deep link must remain reachable even with saved filters.
             if (revealed && data.items[revealed] && (!config.restrict || config.restrict(data.items[revealed]))
@@ -554,12 +559,12 @@
             for (const group of model) {
                 let current = groups.get(group.id);
                 if (!current) {
-                    current = makeGroup(group, flat);
+                    current = makeGroup(group, flat || group.fullRecordings);
                     groups.set(group.id, current);
                     list.append(current.section);
                 }
-                const toggled = expanded[pref.view].has(group.id);
-                const open = flat || searching || group.item_ids.includes(revealed) || (config.expandGroups ? !toggled : toggled);
+                const toggled = expanded[currentView()].has(group.id);
+                const open = !current.toggle || searching || group.item_ids.includes(revealed) || (config.expandGroups ? !toggled : toggled);
                 if (current.toggle) {
                     attr(current.toggle, 'aria-expanded', open);
                     attr(current.toggle, 'aria-disabled', searching);
@@ -707,12 +712,12 @@
         configure(options);
         function reveal(id, refreshRow = false) {
             if (!data?.items[id] || config.restrict && !config.restrict(data.items[id])) return;
-            const group = data.groups[pref.view].find(g => g.item_ids.includes(id));
+            const group = data.groups[currentView()].find(g => g.item_ids.includes(id));
             if (group) {
-                if (config.expandGroups) expanded[pref.view].delete(group.id);
-                else expanded[pref.view].add(group.id);
+                if (config.expandGroups) expanded[currentView()].delete(group.id);
+                else expanded[currentView()].add(group.id);
             }
-            expanded[pref.view].delete('target');
+            expanded[currentView()].delete('target');
             if (refreshRow) for (const group of groups.values()) if (group.rows.has(id)) removeRow(group,id);
             render(id);
             for (const value of groups.values()) {

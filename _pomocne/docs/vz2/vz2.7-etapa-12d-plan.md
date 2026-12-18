@@ -1,6 +1,6 @@
 # VZ2.7 · Etapa 12D · Grafické sjednocení, ergonomie a vizuální identita
 
-**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Odstranění přepínače seskupení umožní posoudit využití místa v seznamu dříve než úpravy smyček.
+**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. [Kontext nahrávek 12D.4 a snímky](vz2.7-etapa-12d-4.md) čekají na kontrolu před zahájením 12D.3.
 
 [Hlavní plán](vz2.7-plan.md) · [Specifikace](vz2.7-specifikace.md) · [Akce přehrávačů](vz2.7-akce-prehravacu.md) · [Testovací plán](vz2.7-testovaci-plan.md) · [12B](vz2.7-etapa-12b-zprava.md) · [12C](vz2.7-etapa-12c-zprava.md) · [Nápověda](../HELP.md)
 
@@ -89,9 +89,9 @@ V `css/vz2.css` má kompaktní rozhraní základ 13 px system-ui. Vnořené `#in
 | Samostatné Nahrávky | Oba směry | Zachovat |
 | Výběr do playlistu | Oba směry | Zachovat |
 
-`js/vz2-index-recordings.js` dnes nastavuje `initialView` podle typu kolekce a `Vz2PlaysList` dává přednost uložené hodnotě. Pouhé skrytí přepínače nestačí. Využít jediný model `Vz2PlaysModel` a seznam `Vz2PlaysList`. Oddělit vynucený pohled od uloženého i při uložení filtru. Zachovat pořadí, vyhledávání, filtry, rozbalení, dostupnost, nepřiřazené položky, vícestopy, správu, lokální přehrávání, přenos do Looperu a sdílení.
+`js/vz2-index-recordings.js` před 12D.4 nastavoval `initialView` podle typu kolekce a `Vz2PlaysList` dával přednost uložené hodnotě. Pouhé skrytí přepínače nestačí. Využít jediný model `Vz2PlaysModel` a seznam `Vz2PlaysList`. Oddělit vynucený pohled od uloženého i při uložení filtru. Zachovat pořadí, vyhledávání, filtry, rozbalení, dostupnost, nepřiřazené položky, vícestopy, správu, lokální přehrávání, přenos do Looperu a sdílení.
 
-**Rozhodnutí před 12D.4.** Podle [etapy 6](vz2.7-etapa-6-zprava.md) vynechávají `php/inc/vz2_plays.php` i `js/vz2-plays-model.js` celé záznamy zkoušek v seskupení podle skladeb. Po odebrání přepínače by se k nim uživatel běžně nedostal v seznamu Zahrání vybrané zkoušky. Doporučení k odsouhlasení je zobrazit je jen v tomto kontextu před skupinami skladeb ze stávajících dat téže komponenty, při aktivním filtru skladeb je nadále skrýt. Alternativou je doslovně zachovat skrytí a dostupnost přes Soubory a správu. Výjimku nerozšiřovat na jiné seznamy. Ověřit i přímý odkaz na celou zkoušku přes uložený filtr, F01, F03, F08 a obě stránky Playlistů.
+**Rozhodnutí vlastníka před 12D.4.** Ve vybrané zkoušce zobrazit celé záznamy nahoře před skupinami skladeb. Aktivní filtr skladeb je skryje. Ponechat Poslech i Soubory a správu. Výjimku nerozšiřovat na jiné seznamy. Ověřit i přímý odkaz na celou zkoušku přes uložený filtr, F01, F03, F08 a obě stránky Playlistů.
 
 ## 12D.5 · Hlášení · G06
 

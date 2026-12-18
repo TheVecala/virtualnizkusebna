@@ -30,7 +30,8 @@ module.exports = function plays(url, catalog, config) {
             const collection_id = items[id][mode + '_id'];
             let group = groups[mode].find(g => g.collection_id === collection_id);
             if (!group) {
-                group = {id:mode + ':' + collection_id, collection_id, title:title(collection_id), item_ids:[]};
+                group = {id:mode + ':' + collection_id, collection_id, title:title(collection_id)
+                    ?? (mode === 'song' ? 'Bez přiřazené skladby' : 'Bez přiřazené zkoušky'), item_ids:[]};
                 groups[mode].push(group);
             }
             group.item_ids.push(id);
