@@ -1,6 +1,6 @@
 # VZ2.7 · 12D.4 · Kontext nahrávek
 
-**N01 čeká na vizuální kontrolu.** Vlastník schválil přesun před 12D.3 a zobrazení celých záznamů nad skladbami vybrané zkoušky. [Plán 12D](vz2.7-etapa-12d-plan.md) · [Původní velikosti písma](vz2.7-etapa-12d-2.md)
+**Po kontrole N01 a navigace vlastník schválil pokračování krokem 12D.3.** Vlastník schválil přesun před 12D.3 a zobrazení celých záznamů nad skladbami vybrané zkoušky. [Plán 12D](vz2.7-etapa-12d-plan.md) · [Původní velikosti písma](vz2.7-etapa-12d-2.md)
 
 ## Úprava po kontrole · navigace telefonu na šířku
 

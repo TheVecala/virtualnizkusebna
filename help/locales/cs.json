@@ -185,7 +185,7 @@
       "paragraph_1_runs_2_strong": "Smyčka",
       "paragraph_1_runs_3": ". Po dosažení konce začne hrát znovu od začátku úseku.",
       "example_1_controls_1_label": "Smyčka",
-      "paragraph_2_runs_1": "Kliknutím na křivku nastav čas a tlačítky A a B označ začátek a konec. Funguje to i bez práva zápisu. Ikona opakování v horní liště zapne nebo vypne smyčku. Hranice zůstanou i po přechodu do Poslechu. Tlačítkem × vedle B je zrušíš. Bez hranic se opakuje celá nahrávka."
+      "paragraph_2_runs_1": "Kliknutím na křivku nastav čas a tlačítky A a B označ začátek a konec. Funguje to i bez práva zápisu. Tlačítka − a + posunou nastavenou hranici ve výchozím nastavení o 50 ms. Podržením posun opakuješ i při přehrávání. Tlačítkem Smyčka se symbolem opakování ji zapneš nebo vypneš. Hranice zůstanou i po přechodu do Poslechu. Tlačítkem × je zrušíš. Bez hranic se opakuje celá nahrávka."
     },
     "multitrack_intro": {
       "title": "Co je vícestopá nahrávka?",

@@ -714,7 +714,7 @@ body[data-side][data-layout=mobile] #panel-recordings .panel-header-actions { gr
 body[data-side][data-layout=mobile] #panel-recordings .panel-header :is(#upload-open, #collection-help, .vz2-share-button) {
     flex: none; width: var(--bar-size); min-height: var(--bar-size); padding: 0; margin: 0;
 }
-body[data-side][data-layout=mobile] #panel-recordings .panel-header button:not([data-desktop-panel]) { border-color: transparent; background: transparent; }
+body[data-side][data-layout=mobile] #panel-recordings .panel-header button:not([data-desktop-panel], .workspace-back) { border-color: transparent; background: transparent; }
 body[data-side][data-layout=mobile] #panel-recordings .panel-header button:active { background: var(--color-surface-expanded); }
 body[data-side][data-layout=mobile] #upload-open > i { display: inline; font-size: 17px; }
 body[data-side][data-layout=mobile] #upload-open > span { display: none; }
@@ -809,4 +809,47 @@ body[data-side][data-layout=mobile] #collection-header .workspace-heading { over
     body[data-side][data-layout=mobile] #panel-recordings:not(.panel-fullscreen) .panel-view-controls {
         grid-area: 2 / 2 / 3 / 4;
     }
+}
+
+/* The existing maximize control becomes the return action in its own header. */
+:root { --workspace-back-size: 34px; }
+body[data-touch] { --workspace-back-size: 40px; }
+body #app-shell .panel-fullscreen > .panel-header,
+#player-shell.player-fullscreen .player-header,
+#playlists-workspace.panel-fullscreen .pl-playlist-heading {
+    position: relative;
+    min-height: calc(var(--workspace-back-size) + 6px);
+    padding-inline-start: calc(var(--workspace-back-size) + 10px);
+}
+.panel-fullscreen .workspace-back {
+    position: absolute;
+    inset: 3px auto auto 4px;
+    z-index: 1;
+}
+#app-shell .panel-fullscreen button.workspace-back, #mixer-panel button.workspace-back {
+    display: inline-grid; place-items: center;
+    width: var(--workspace-back-size); height: var(--workspace-back-size);
+    min-width: var(--workspace-back-size); min-height: var(--workspace-back-size);
+    flex: none; margin: 0; padding: 0; font-size: 22px;
+    color: var(--color-primary-text); background: var(--color-primary-bg);
+    border: 1px solid var(--color-border); border-radius: 7px;
+}
+#player-shell.player-fullscreen #player-collapse { display: none; }
+@media (max-width: 767px) {
+    #player-shell.player-fullscreen .looper-header-controls {
+        margin-inline-start: calc(0px - var(--workspace-back-size) - 2px);
+        width: calc(100% + var(--workspace-back-size) + 2px);
+    }
+}
+@media (max-width: 360px) {
+    /* Leave room for the name alongside share, help and the return arrow. */
+    #panel-recordings #collection-kind-icon { display: none; }
+    #panel-recordings #catalog-picker { gap: 2px; padding-inline: 3px; }
+    #player-shell.player-fullscreen .looper-header-controls { flex-wrap: nowrap; gap: 2px; }
+    #player-shell.player-fullscreen .looper-volume-control { gap: 3px; padding-left: 3px; }
+    #player-shell.player-fullscreen #looper-volume { width: 48px; }
+}
+body[data-layout] #content-area > .panel.panel-fullscreen > .panel-header {
+    padding-inline-start: calc(var(--workspace-back-size) + 10px);
+    min-height: calc(var(--workspace-back-size) + 6px);
 }

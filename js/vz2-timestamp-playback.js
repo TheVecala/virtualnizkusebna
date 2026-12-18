@@ -15,6 +15,18 @@
             if (owner && (active?.owner === owner || pendingOwner === owner)) api.stop();
             else notify();
         },
+        // Detach a live edit from its stored timestamp. Keep the existing transport,
+        // playback ticket and EOF callback (which closes over the state object).
+        adjustLoop(owner, range) {
+            if (!owner?.loop || owner.dead) return;
+            const item = { recording_id:owner.loop.recording_id, sharedRange:true,
+                start_ms:range.start, end_ms:range.end };
+            owner.loop = item;
+            if (active?.owner === owner && active.repeat) active.item = item;
+            const at = owner.adapter.currentTimeMs();
+            if (owner.adapter.isPlaying() && (at < range.start || at >= range.end)) owner.adapter.seek(range.start);
+            notify();
+        },
         resume(owner) {
             const item = owner?.loop;
             if (!item || owner.dead) return false;
@@ -29,6 +41,7 @@
             api.stop(); const token = serial;
             if (!adapter.privateSelection && !item.sharedRange) root.Vz2TimestampStore.select({ recording_id: item.recording_id, item_id: item.id });
             const end = bounds(adapter, item);
+            const originalLoop = owner?.loop;
             pendingOwner = owner;
             try {
                 const start = adapter.playRange(position, end, ticket);
@@ -39,6 +52,8 @@
             }
             if (ticket && !ticket.current()) return;
             if (token !== serial || owner?.dead) return;
+            // A correction may arrive while resuming a paused loop.
+            if (repeat && originalLoop === item && owner?.loop?.sharedRange) item = owner.loop;
             if (owner?.editorHost) owner.loop = repeat ? item : null;
             const state = active = { adapter, item, owner, repeat, onError, ticket };
             // EOF can arrive before the next range timer tick.

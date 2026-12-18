@@ -82,7 +82,8 @@
         control.setAttribute('aria-label', name ? label + ': ' + name : label);
         control.setAttribute('aria-pressed', String(active));
         control.title = label;
-        control.firstElementChild.className = active ? 'ti ti-minimize' : 'ti ti-maximize';
+        control.firstElementChild.className = active ? 'ti ti-arrow-left' : 'ti ti-maximize';
+        control.classList.toggle('workspace-back', active);
     }
     function addFullscreenButton(panel) {
         const header = panel.querySelector(':scope > .panel-header, :scope > .player-header, :scope > #pl-player .pl-playlist-heading');
@@ -94,7 +95,10 @@
         const icon = document.createElement('i'); icon.className = 'ti ti-maximize'; icon.setAttribute('aria-hidden', 'true');
         if (!existing) control.append(icon);
         control.dataset.fullscreenBound = 'true';
-        control.addEventListener('click', () => setPanelFullscreen(panel));
+        control.addEventListener('click', () => {
+            setPanelFullscreen(panel);
+            if (control.getClientRects().length) control.focus({ preventScroll:true });
+        });
         if (!existing) {
             header.append(control);
         }

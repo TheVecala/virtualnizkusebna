@@ -195,7 +195,6 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button id="looper-back" type="button" title="Zpět o 5 sekund" aria-label="Zpět o 5 sekund"><i class="ti ti-player-skip-back" aria-hidden="true"></i></button>
 <button id="looper-play" type="button" title="Přehrát" aria-label="Přehrát"><i class="ti ti-player-play-filled" aria-hidden="true"></i></button>
 <button id="looper-forward" type="button" title="Vpřed o 5 sekund" aria-label="Vpřed o 5 sekund"><i class="ti ti-player-skip-forward" aria-hidden="true"></i></button>
-<button id="looper-loop" type="button" title="Opakovat smyčku" aria-label="Opakovat smyčku" aria-pressed="false"><i class="ti ti-repeat" aria-hidden="true"></i></button>
 <div class="looper-volume-control"><button id="looper-mute" type="button" title="Ztlumit zvuk" aria-label="Ztlumit zvuk" aria-pressed="false"><i class="ti ti-volume" aria-hidden="true"></i></button><input id="looper-volume" aria-label="Hlasitost" type="range" min="0" max="1" step="0.01" value="1"><output id="looper-volume-value">100%</output></div>
 </div>
 <button id="player-play" type="button" aria-label="Přehrát" disabled>▶</button>
@@ -217,9 +216,16 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="looper-wave-scroll" hidden><div id="looper-wave-track"><canvas id="looper-wave" aria-label="Průběh nahrávky; kliknutím lze nastavit čas"></canvas><div id="looper-wave-markers"></div></div><span id="looper-wave-name" aria-hidden="true"></span></div>
 <div id="looper-segments" hidden></div>
 <div id="looper-view-controls">
-<div class="looper-view-switch" role="group" aria-label="Hranice smyčky">
+<div id="looper-range" role="group" aria-label="Smyčka">
+<div class="loop-boundary">
+<button type="button" data-edge="start" data-direction="-1" aria-label="Posunout A zpět">−</button>
 <button type="button" id="looper-a" title="Nastavit začátek smyčky v aktuálním čase">A</button>
+<button type="button" data-edge="start" data-direction="1" aria-label="Posunout A dopředu">+</button></div>
+<div class="loop-boundary">
+<button type="button" data-edge="end" data-direction="-1" aria-label="Posunout B zpět">−</button>
 <button type="button" id="looper-b" title="Nastavit konec smyčky v aktuálním čase">B</button>
+<button type="button" data-edge="end" data-direction="1" aria-label="Posunout B dopředu">+</button></div>
+<button id="looper-loop" type="button" title="Opakovat smyčku" aria-label="Opakovat smyčku" aria-pressed="false"><i class="ti ti-repeat" aria-hidden="true"></i><span>Smyčka</span></button>
 <button type="button" id="looper-clear" aria-label="Zrušit hranice smyčky" title="Zrušit hranice smyčky">×</button></div>
 <div id="looper-zoom-controls" class="timeline-zoom-controls" role="group" aria-label="Přiblížení časové osy" hidden><button id="looper-zoom-out" type="button" title="Oddálit" aria-label="Oddálit">−</button><button id="looper-zoom-in" type="button" title="Přiblížit" aria-label="Přiblížit">+</button><button id="looper-zoom-reset" type="button">Celá nahrávka</button></div>
 <div class="looper-view-switch" role="group" aria-label="Zobrazení nahrávky"><button id="looper-view-slider" type="button" aria-pressed="true">posuvník</button><button id="looper-view-wave" type="button" aria-pressed="false">značky</button><button id="looper-view-segments" type="button" aria-pressed="false">úseky</button><button id="looper-compare-segments" type="button">Porovnat úseky</button><label id="looper-wave-option" hidden><input id="looper-show-wave" type="checkbox"> wave</label></div>
@@ -279,10 +285,11 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2><button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div><div class="log-entries"></div><button id="log-more">Starší změny</button></section>
 <section id="offline-files" class="utility-panel" hidden aria-label="Správa souborů v zařízení"><div class="dialog-header"><h2>Správa souborů v zařízení</h2><button class="card-help-trigger" type="button" data-card-help="offline" aria-haspopup="dialog" aria-label="Nápověda offline úložiště" title="Nápověda offline úložiště"><i class="ti ti-help-circle" aria-hidden="true"></i></button><button class="modal-close" type="button" data-close-utility="offline-files" aria-label="Zavřít správu souborů" title="Zavřít správu souborů">×</button></div><div class="offline-files-list"></div><div class="offline-footer"><button id="offline-clear" class="danger">Odebrat vše</button></div></section>
 <section id="mixer-panel" class="mt-shell" hidden aria-label="Mixér vybrané nahrávky">
-<div class="toolbar mixer-selection"><strong>Mixér</strong><small class="beta-badge">beta</small>
+<div class="toolbar mixer-selection">
+<button type="button" id="mixer-back" class="workspace-back" aria-label="Zpět z Mixéru" title="Zpět z Mixéru"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+<strong>Mixér</strong><small class="beta-badge">beta</small>
 <select id="mixer-recording" aria-label="Vícestopá nahrávka"></select>
 <button type="button" id="mixer-load">Načíst</button>
-<button type="button" id="mixer-back">Zpět</button>
 <button type="button" data-card-help="mixer" aria-label="Nápověda Mixéru">?</button></div>
 <div id="mixer-storage" role="status"></div>
 <details id="mixer-options"><summary>Možnosti</summary><div class="toolbar"><button id="mixer-export" type="button" disabled><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></button>

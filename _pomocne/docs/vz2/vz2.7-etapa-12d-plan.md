@@ -1,6 +1,8 @@
 # VZ2.7 · Etapa 12D · Grafické sjednocení, ergonomie a vizuální identita
 
-**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. [Kontext nahrávek 12D.4 a snímky](vz2.7-etapa-12d-4.md) čekají na kontrolu před zahájením 12D.3.
+**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Po kontrole [12D.4](vz2.7-etapa-12d-4.md) vlastník schválil pokračování. [Návrat a smyčky 12D.3](vz2.7-etapa-12d-3.md) čekají na kontrolu před zahájením 12D.5.
+
+**Preference vlastníka pro další kroky** – v nových náhledech ukazovat pouze tmavou variantu, testovat obě. Úzký sloupec šesti ikon vlevo na telefonu na šířku se osvědčil. Na menších telefonech ponechat rozbalovací nabídku. Stejný sloupec zvážit později i pro tablet, změnu nejprve schválit.
 
 [Hlavní plán](vz2.7-plan.md) · [Specifikace](vz2.7-specifikace.md) · [Akce přehrávačů](vz2.7-akce-prehravacu.md) · [Testovací plán](vz2.7-testovaci-plan.md) · [12B](vz2.7-etapa-12b-zprava.md) · [12C](vz2.7-etapa-12c-zprava.md) · [Nápověda](../HELP.md)
 

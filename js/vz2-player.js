@@ -2,6 +2,9 @@
     'use strict';
     const $ = id => document.getElementById(id), shell = $('player-shell'), body = $('player-body');
     let mode = 'empty', id = null, looper = null, collapsed = false, fullscreen = null;
+    const stepMs = Number.isSafeInteger(window.VZ2.loopStepMs) && window.VZ2.loopStepMs > 0
+        ? window.VZ2.loopStepMs : 50;
+    const nudges = [...$('looper-range').querySelectorAll('[data-edge]')];
     let waveColors;
     let looperView = 'slider';
     const showWave = { wave: true, segments: false };
@@ -173,13 +176,17 @@
         $('looper-time').textContent = clock(a.currentTime); $('looper-duration').textContent = clock(a.duration);
         $('looper-loop').setAttribute('aria-pressed', String(a.loop || !!looper.notes?.loop));
         const bounds = looper.transferRange;
-        $('looper-a').disabled = !ready || a.currentTime >= a.duration;
+        $('looper-a').disabled = !ready || Math.round(a.currentTime * 1000) >= Math.round(a.duration * 1000);
+        for (const button of nudges) button.disabled = !adjustedRange(button);
         $('looper-b').disabled = !ready || Math.round(a.currentTime * 1000) <= (bounds?.start ?? 0);
         $('looper-clear').disabled = !bounds;
         for (const [key, ms] of [['A', bounds?.start], ['B', bounds?.end]]) {
             const button = $('looper-' + key.toLowerCase());
-            const text = ms == null ? key : key + ' ' + clock(ms / 1000);
-            if (button.textContent !== text) button.textContent = text;
+            const text = ms == null ? '' : clock(ms / 1000) + '.' + String(ms % 1000).padStart(3, '0');
+            if (button.dataset.time !== text) {
+                button.dataset.time = text;
+                button.setAttribute('aria-label', button.title + (text ? ', ' + key + ' ' + text : ', ' + key));
+            }
         }
         $('looper-mute').setAttribute('aria-pressed', String(a.muted));
         $('looper-mute').firstElementChild.className = a.muted || a.volume === 0 ? 'ti ti-volume-off' : 'ti ti-volume';
@@ -252,6 +259,7 @@
     }
     let pending;
     function closeLooper() {
+        stopNudge();
         pending?.abort();
         pending = null;
         remember(looper, true);
@@ -743,6 +751,54 @@
         looper.segments?.setDraftRange(looper.annotationRange || range);
         update();
     }
+    function adjustedRange(button) {
+        const range = looper?.transferRange, edge = button.dataset.edge;
+        if (looper?.phase !== 'ready' || range?.[edge] == null) return null;
+        const duration = looper.notes?.adapter.durationMs();
+        if (!Number.isSafeInteger(duration) || duration <= 0) return null;
+        const next = { ...range, [edge]:range[edge] + Number(button.dataset.direction) * stepMs };
+        return next.start >= 0 && next.start < (next.end ?? duration) && (next.end ?? duration) <= duration
+            ? next : null;
+    }
+    function nudge(button) {
+        const range = adjustedRange(button);
+        if (!range) return false;
+        window.Vz2TimestampPlayback.adjustLoop(looper.notes, range);
+        markRange(range);
+        return true;
+    }
+    let holdTimer, heldButton;
+    function stopNudge() {
+        clearTimeout(holdTimer);
+        heldButton = null;
+    }
+    for (const button of nudges) {
+        button.title = button.getAttribute('aria-label') + ' o ' + stepMs + ' ms';
+        button.setAttribute('aria-label', button.title);
+        let repeated = false;
+        button.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0 || button.disabled) return;
+            stopNudge();
+            repeated = false;
+            heldButton = button;
+            const source = looper;
+            button.setPointerCapture(event.pointerId);
+            holdTimer = setTimeout(function repeat() {
+                if (looper !== source || !button.getClientRects().length || button.disabled) return;
+                repeated = true;
+                if (nudge(button) && !button.disabled) holdTimer = setTimeout(repeat, 100);
+            }, 400);
+        });
+        button.addEventListener('click', event => {
+            if (!repeated || !event.detail) nudge(button);
+            repeated = false;
+        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'])
+            button.addEventListener(type, () => { if (heldButton === button) stopNudge(); });
+    }
+    window.addEventListener('blur', stopNudge);
+    window.addEventListener('pagehide', stopNudge);
+    document.addEventListener('visibilitychange', stopNudge);
     function editBoundary(edge) {
         if (looper?.phase !== 'ready') return;
         looper.audio.loop = false;

@@ -11,6 +11,7 @@ const help = JSON.parse(execFileSync(process.env.PHP_BIN || 'php', [
     '-r', 'require "php/inc/card_help.php"; echo card_help_json_for_page();',
 ], { cwd: root, encoding: 'utf8' }));
 const config = { userId: 17, csrf: 'test', write: true, admin: true, canCreate: true, canUpload: true, canReorder: true, cachePrefix: 'workspaces-test:' };
+if (process.argv.includes('--mobile-looper')) config.loopStepMs = 25;
 const mobileRecordings = process.argv.includes('--mobile-recordings');
 if (mobileRecordings) Object.assign(config, {write:false, admin:false, canCreate:false, canUpload:false, canReorder:false});
 const share = execFileSync(process.env.PHP_BIN || 'php', [
@@ -234,9 +235,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             const header = group.parentElement.getBoundingClientRect();
             const reload = group.querySelector('.panel-refresh-button').getBoundingClientRect();
             const fullscreen = group.querySelector('.panel-fullscreen-button').getBoundingClientRect();
+            if (group.querySelector('.workspace-back')) {
+                return fullscreen.left - header.left <= 10 && fullscreen.top - header.top <= 10
+                    && fullscreen.right < reload.left && reload.right <= header.right;
+            }
             return reload.right <= fullscreen.left && reload.top === fullscreen.top
                 && fullscreen.right <= header.right && header.right - fullscreen.right <= 14;
-        }), `The refresh and maximize buttons sit at the right of #${await panel.getAttribute('id')}`);
+        }), `The refresh and maximize/return controls fit in #${await panel.getAttribute('id')}`);
         return reload;
     }
     const verifySegmentsReload = () => verifyPanelControls(page.locator('#segments-workspace'));
@@ -1300,6 +1305,99 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(errors, []);
         console.log('PASS: touch panel layout, rotation, maximize, panel choices, Mixer return and draft selection');
     }
+    async function verifyLoopAdjustment() {
+        page.setDefaultTimeout(7500);
+        const base = 'http://vz2-workspaces.test/index.php?v=2&recording_id=11&view=looper';
+        const range = () => page.evaluate(() => Vz2Player.getState().range);
+        const loop = page.locator('#looper-loop');
+        const adjust = (edge, direction) => page.locator(`#looper-range [data-edge="${edge}"][data-direction="${direction}"]`);
+        const earlier = adjust('start', -1), later = adjust('start', 1);
+        const shorten = adjust('end', -1), extend = adjust('end', 1);
+        const mark = (seconds, edge) => page.evaluate(([seconds, edge]) => {
+            Vz2Player.seek(seconds);
+            document.getElementById('looper-' + edge).click();
+        }, [seconds, edge]);
+        await page.goto(base);
+        await ready();
+        await page.waitForFunction(() => window.Vz2Player?.getState()?.phase === 'ready');
+        assert.equal(await page.locator('#looper-range [data-edge]:disabled').count(), 4);
+        await loop.click();
+        assert(await page.locator('#looper-audio').evaluate(a => a.loop));
+        await loop.click();
+        await mark(.05, 'b');
+        assert.deepEqual(await range(), {start:0,end:50});
+        assert(await earlier.isDisabled() && later.isDisabled() && shorten.isDisabled());
+        await extend.press('Enter');
+        assert.deepEqual(await range(), {start:0,end:100});
+        await page.click('#looper-clear');
+        await mark(1, 'a');
+        assert(await shorten.isDisabled() && extend.isDisabled());
+        await later.click();
+        assert.deepEqual(await range(), {start:1050,end:null});
+        await mark(180, 'b');
+        assert(await extend.isDisabled());
+        await mark(12, 'b');
+        await page.click('#looper-view-wave');
+        await page.locator('#looper-wave').waitFor();
+        await loop.click();
+        await shorten.click();
+        assert.deepEqual(await range(), {start:1050,end:11950});
+        assert(await page.locator('#looper-audio').evaluate(a => a.paused));
+        await page.click('#looper-play');
+        await page.waitForFunction(() => Vz2TimestampPlayback.state()?.repeat);
+        const audio = await page.locator('#looper-audio').elementHandle();
+        await audio.evaluate(a => {
+            window.loopState = Vz2TimestampPlayback.state();
+            a.addEventListener('pause', () => a.dataset.paused = 'yes', {once:true});
+        });
+        const edge = page.locator('#looper-wave-markers .looper-draft-edge').first();
+        const old = await edge.evaluate(n => n.style.left);
+        await earlier.click();
+        assert.notEqual(await edge.evaluate(n => n.style.left), old);
+        await page.click('#looper-zoom-in');
+        await extend.click();
+        assert.deepEqual(await range(), {start:1000,end:12000});
+        const link = await page.evaluate(() => {
+            const item = Vz2Player.shareOptions().find(choice => choice.target.target === 'loop');
+            return Vz2Share.encode(item.target,true);
+        });
+        await later.hover();
+        const box = await later.boundingBox();
+        await page.mouse.move(box.x + box.width/2, box.y + box.height/2);
+        await page.mouse.down();
+        await page.waitForFunction(() => Vz2Player.getState().range.start >= 1150);
+        await page.mouse.up();
+        const held = await range();
+        await page.waitForTimeout(300);
+        assert.deepEqual(await range(), held);
+        assert(await audio.evaluate(a => a === document.querySelector('#looper-audio') && !a.paused && !a.dataset.paused &&
+            window.loopState === Vz2TimestampPlayback.state() && loopState.item.start_ms === Vz2Player.getState().range.start));
+        await loop.click();
+        assert.deepEqual(await range(), held);
+        await page.goto(link);
+        await ready();
+        await page.waitForFunction(() => window.Vz2Player?.getState()?.range?.end === 12000);
+        assert.deepEqual(await range(), {start:1000,end:12000});
+        assert.equal(await loop.getAttribute('aria-pressed'), 'true');
+        await page.click('#looper-clear');
+        assert.equal(await range(), null);
+        assert.equal(await loop.getAttribute('aria-pressed'), 'false');
+        const saved = page.locator('#looper-timestamps .ts-song_start').getByRole('button', { name:'Smyčka' });
+        if (!await saved.isVisible()) await page.click('#player-shell button[aria-controls="looper-timestamps"]');
+        await saved.click();
+        await page.waitForFunction(() => window.Vz2TimestampPlayback.state()?.repeat);
+        const marker = await page.evaluateHandle(() => Vz2TimestampPlayback.state().item);
+        const start = await marker.evaluate(item => item.start_ms);
+        await later.click();
+        assert.equal(await marker.evaluate(item => item.start_ms), start);
+        assert(await marker.evaluate(item => {
+            const state = Vz2TimestampPlayback.state();
+            return state.repeat && state.item !== item && state.item.sharedRange &&
+                state.item.start_ms === item.start_ms + 50 && state.item.end_ms === item.end_ms;
+        }));
+        assert.deepEqual(errors, []);
+        console.log('PASS: loop limits, keyboard, mouse, hold, waveform, zoom, active audio and shared loop');
+    }
     async function verifyMobileLooper() {
         page.setDefaultTimeout(8000);
         const player = page.locator('#player-shell'), collapse = player.locator('#player-collapse');
@@ -1323,8 +1421,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             Vz2Player.seek(4);
             document.querySelector('#looper-loop').click();
         });
+        await player.locator('[data-edge=start][data-direction="1"]').tap();
+        await player.locator('[data-edge=end][data-direction="-1"]').tap();
         const range = await page.evaluate(() => Vz2Player.getState().range);
-        assert(range && range.end > range.start);
+        assert.deepEqual(range, { start:2025, end:41975 });
         await player.locator('#looper-play').click();
         await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
         const audio = await page.locator('#looper-audio').elementHandle();
@@ -1619,6 +1719,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         console.log('PASS: audio-free rehearsal preview, only Edit per recording, active Looper handoff without seeking, and manual editing in Looper');
     }
     try {
+        if (process.argv.includes('--loop-adjust')) { await verifyLoopAdjustment(); return; }
         if (mobileScroll) { await verifyMobileScroll(); return; }
         if (mobileLooper) { await verifyMobileLooper(); return; }
         if (mobileRecordings) { await verifyMobileRecordings(); return; }
