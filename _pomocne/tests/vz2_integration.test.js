@@ -159,6 +159,11 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             server = spawn(php, ['-d', 'opcache.enable=0', '-d', 'disable_functions=link', '-d', 'session.save_path=' + temp, '-d', 'upload_max_filesize=8M', '-d', 'post_max_size=32M', '-S', '127.0.0.1:' + port, '-t', web, router], { cwd: web, windowsHide: true, stdio: ['ignore', log, log] });
         } finally { fs.closeSync(log); }
         for (let i = 0; i < 50; i++) { try { await request(clients.anon, 'index.php?v=2'); break; } catch (_) { await new Promise(r => setTimeout(r, 100)); } }
+        if (process.env.VZ2_TEST_SUITE === 'remember') {
+            await require('./remember.integration')({ web, temp, db, check, base, php });
+            console.log('PASS ' + checks + ' checks');
+            return;
+        }
         for (const name of ['admin', 'alice', 'bob', 'guest']) await login(name);
         for (const name of ['anon', 'alice', 'guest']) {
             check((await request(clients[name], 'admin-help.php')).status === 403, 'help overview denies ' + name);

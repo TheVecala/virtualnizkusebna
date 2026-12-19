@@ -44,4 +44,25 @@ Nadále platí G01 (velikost informačního písma), G02 (umístění tlačítka
 - **G05 – Sjednocení ovládání smyčky v Looperu.** Seskupit prvky smyčky, sjednotit vzhled, velikost a rozestupy. Na mobilu i desktopu zřetelně odlišit nastavení hranic od aktivace smyčky.
 - **G06 – Duplicitní hlášení nedostupnosti nahrávky.** Stejný text se zobrazuje na dvou místech. Odstranit duplicitu a zachovat všechny důležité informace.
 
-[Zadání, vstupní kontrola a plán 12D](vz2.7-etapa-12d-plan.md) rozdělují práci do sedmi samostatně schvalovaných kroků. Vlastník schválil [rozvržení 12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Po kontrole [12D.4](vz2.7-etapa-12d-4.md) vlastník schválil pokračování. [Návrat a smyčky 12D.3](vz2.7-etapa-12d-3.md) vlastník předběžně schválil, praktické hodnocení doplní později. [Hlášení 12D.5](vz2.7-etapa-12d-5.md) jsou na větvi beta. Vlastník schválil pokračování. [Vizuální identita 12D.6](vz2.7-etapa-12d-6.md) je na větvi beta. Vlastník odložil vizuální kontrolu a povolil [12D.7](vz2.7-etapa-12d-7.md). [Výsledek celé etapy](vz2.7-etapa-12d-zprava.md) čeká na praktické ověření a souhlas.
+[Zadání, vstupní kontrola a plán 12D](vz2.7-etapa-12d-plan.md) rozdělují práci do sedmi samostatně schvalovaných kroků. Vlastník schválil [rozvržení 12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Po kontrole [12D.4](vz2.7-etapa-12d-4.md) vlastník schválil pokračování. [Návrat a smyčky 12D.3](vz2.7-etapa-12d-3.md) vlastník předběžně schválil, praktické hodnocení doplní později. [Hlášení 12D.5](vz2.7-etapa-12d-5.md) jsou na větvi beta. Vlastník schválil pokračování. [Vizuální identita 12D.6](vz2.7-etapa-12d-6.md) je na větvi beta. Vlastník odložil vizuální kontrolu a povolil [12D.7](vz2.7-etapa-12d-7.md). [Výsledek celé etapy](vz2.7-etapa-12d-zprava.md) je po implementační stránce uzavřen s výhradami. Praktická vizuální přejímka zůstává otevřená.
+
+## Odložené práce po 12D
+
+Další grafické úpravy jsou pozastavené. Zbývá:
+
+- Přepracovat vzhled a ergonomii ovládání smyček v Looperu.
+- Doladit poměr velikostí zobrazovaných ploch a ovládacích prvků uvnitř jednotlivých sekcí na mobilu a tabletu na šířku.
+- Dokončit praktickou vizuální kontrolu a hodnocení ikon.
+
+Všechny neprovedené funkční a praktické testy zůstávají otevřené podle [testovacího plánu](vz2.7-testovaci-plan.md) a zpráv jednotlivých etap. Přesun závěrečných zápisových testů a zbývajících praktických kontrol do 12E platí dál.
+
+## Mezietapa mezi 12D a 12E · trvalé přihlášení
+
+Před 12E má přednost trvalé přihlášení podle samostatně schváleného zadání. Vstupní kontrola zdrojů Bety na `8057bcd` ukázala dva body k ověření:
+
+- `php/inc/session.php` přebírá název relační cookie z PHP. Ověřit rozsah a oddělení relačních i trvalých cookies Alfy a Bety včetně souběžného přihlášení a nezávislého odhlášení.
+- Verzovaný `config.vz2.php` má `VZ2_WRITES_ENABLED=true`. Ověřit skutečnou ochranu Bety na hostingu. Izolovaně otestovat přihlášení, obnovu relace a odhlášení při zakázaném zápisu uživatelských dat a potvrdit, že zákaz zůstává účinný.
+
+Ověřit kompatibilitu s doloženou nasazenou verzí Alfy nad společnou databází. Případnou migraci připravit a otestovat izolovaně. Produkční migrace vyžaduje výslovné schválení. Po implementaci předložit výsledky automatizovaných testů a návrh bezpečného nasazení včetně návratu k předchozí verzi.
+
+**Rozhodnutí.** Zařazeno po uzavření implementace 12D a před 12E. Přihlášení ovlivňuje vstup na všechny stránky, sdílené odkazy i zápisy z otevřených záložek. Závěrečné regrese 12E tak proběhnou už s novou autentizací. Pořadí ani podmínky schválení ostatních etap se nemění. [Zpráva, omezení a postup nasazení](vz2.7-prihlaseni.md).

@@ -104,3 +104,12 @@ Použít izolovaný dataset, účty host, čtenář a oprávněný editor podle 
 | T11b P0 · A45 | Ověřit pozastavený range a loop, časovou osu originálu, klipu a playlistu, neshodu verze a manifestu, ztracené zahrání, značku a výskyt. Přesná alternativa pouze s důkazem a oznámením, jinak ruční širší kontext. Odmítnout konfliktní klíče, neznámou verzi a neplatnou cestu. Prověřit práva, síť, odebrání přístupu i zneplatnění čekání. Dotčené koncepty a souběžné navigace testovat s pozdní odpovědí. Kopie, odmítnutí schránky a zrušení systémové nabídky bez nového Play. |
 | T12a P1 | 100 cyklů otevření, přepnutí, skrytí a zavření, bfcache a opakovaný refresh, 2500+ položek, dlouhé audio a mix na mobilu s omezenou RAM. Měřit síť, heap i nativní paměť, čas odezvy a zdroje před a po úklidu. Bez násobení posluchačů, trvalého růstu živých relací, implicitních plných downloadů a ztráty konceptu. |
 | T12b P1 | Chrome, Edge, Firefox, Safari na podporovaných desktopech, fyzický Android Chrome, iOS Safari a tablet. 320/390/767/960/1440 px, obě témata, dotyk, klávesnice, čtečka, otočení, krátké okno. Porovnat snímky s výchozím indexem, ověřit nápovědu, manifest, návratovou verzi a po schválení nasazení základní čtení a přehrání. |
+
+## Trvalé přihlášení před 12E
+
+Automatizované scénáře a postup jsou ve [zprávě](vz2.7-prihlaseni.md). Praktické kontroly zůstávají otevřené.
+
+- [ ] Na skutečné Betě přes HTTPS ověřit oddělené přihlášení a odhlášení vedle stávající Alfy, včetně společné domény a odkazů do obou instalací.
+- [ ] Telefon a tablet včetně spuštění z domovské obrazovky, ukončení prohlížeče, restartu zařízení, více záložek, opětovného otevření sdíleného odkazu a ručního odhlášení.
+- [ ] Na testovacím účtu ověřit volbu krátké relace, informace o cookies, zamítnutí zápisu na Betě a přístup podle rolí. Změny účtů a testy expirace provádět izolovaně.
+- [ ] V 12E zopakovat dotčené regrese, skutečné zápisové testy jen ve schváleném prostředí. Předchozí neprovedené kontroly zůstávají v platnosti.

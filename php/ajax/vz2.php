@@ -26,6 +26,8 @@ try {
         try{auth_check_csrf(['csrf'=>$_SERVER['HTTP_X_CSRF_TOKEN']??($in['csrf']??null)]);}catch(InvalidArgumentException $e){throw new Vz2Error('Neplatný bezpečnostní token.',403);}
         $action=$in['action']??'';
         if($action==='logout'){
+            auth_device_revoke(auth_db());
+            if (auth_device_enabled()) auth_device_cookie('', 1);
             auth_forget_identity();session_regenerate_id(true);
             echo '{"ok":true}';exit;
         }

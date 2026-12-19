@@ -771,6 +771,12 @@
             ]
           }
         ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@login_cookie"
+        ]
       }
     ],
     "links": [

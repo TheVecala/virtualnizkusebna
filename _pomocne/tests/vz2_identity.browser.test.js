@@ -11,6 +11,7 @@ const markup = execFileSync(process.env.PHP_BIN || 'php', ['-r', `
     $wrong_credentials = $badLink = false;
     $login_username = $login_error = '';
     $login_action = '/beta/index.php';
+    $offerRemember = true;
     $token = 'return-token';
     $s = file_get_contents('loginbox4.php');
     eval('?>'.substr($s,stripos($s,'<!doctype html>')));

@@ -762,6 +762,7 @@
       "link_3": "Souborové operace"
     },
     "collaboration_roles": {
+      "login_cookie": "Přihlašovací cookies slouží jen k přihlášení. Na vlastním zařízení se můžeš přihlásit na 90 dní od posledního použití. Pak tě Zkušebna pozná i po restartu. Volbou Odhlásit zrušíš přihlášení v tomto prohlížeči. Na sdíleném zařízení zvol jen aktuální relaci. Host má vždy jen tuto možnost.",
       "title": "Host, muzikant a administrátor",
       "block_1_1_title": "Host",
       "block_1_1_text": "Pokud je vstup hosta povolený, může prohlížet obsah a poslouchat nahrávky.",

@@ -36,10 +36,17 @@ $_SESSION['vz2_login_returns'] = $pending;
 $login_username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
 $wrong_credentials = false;
 $login_error = '';
+$offerRemember = auth_device_enabled();
 if (isset($_POST['submit_single'])) {
     try {
         $zadani_hesla = is_string($_POST['heslo'] ?? null) ? $_POST['heslo'] : '';
-        if (auth_login($login_username, $zadani_hesla)) {
+        $remember = $_POST['submit_single'] === 'remember';
+        if ($remember && !isset($pending[$token])) {
+            $login_error = 'Platnost formuláře vypršela. Zadej heslo znovu.';
+            $token = bin2hex(random_bytes(16));
+            $_SESSION['vz2_login_returns'] = array_slice($pending, -15, null, true);
+            $_SESSION['vz2_login_returns'][$token] = ['expires'=>$now + 1800, 'url'=>$legacyReturn];
+        } elseif (auth_login($login_username, $zadani_hesla, $remember)) {
             unset($_SESSION['chyba_prihlaseni_single']);
             $after_login = $pending[$token]['url'] ?? $indexPath;
             if ($token === '' && !isset($returnParams['share_v'])) {
@@ -48,9 +55,10 @@ if (isset($_POST['submit_single'])) {
             unset($_SESSION['vz2_login_returns'][$token], $_SESSION['vz2_legacy_return']);
             header('Location: ' . $after_login);
             exit;
+        } else {
+            $wrong_credentials = true;
+            $login_error = 'Nesprávné uživatelské jméno nebo heslo.';
         }
-        $wrong_credentials = true;
-        $login_error = 'Nesprávné uživatelské jméno nebo heslo.';
     } catch (AuthLoginRateLimited $e) {
         http_response_code(429);
         header('Retry-After: ' . $e->retryAfter);
@@ -101,6 +109,16 @@ if (isset($_POST['submit_single'])) {
             h1 { font-size: 24px; }
             form { margin-top: 0; }
         }
+        <?php if (!empty($offerRemember)): ?>
+        @media (max-height: 740px) {
+            body { padding-block: 8px; }
+            .login-shell { min-height: calc(100dvh - 16px); }
+            .login-logo { width: min(100%, 16vh); }
+            .login-subtitle { line-height: 1.3; }
+            form, input + label, button { margin-top: 8px; }
+            label { margin-bottom: 4px; }
+        }
+        <?php endif; ?>
     </style>
 </head>
 <body>
@@ -109,7 +127,11 @@ if (isset($_POST['submit_single'])) {
         <div>
             <img class="login-logo" src="meat/vz-punk/logo.png" width="512" height="512" alt="">
             <h1 id="login-title">Virtuální <span>zkušebna</span></h1>
+            <?php if (!empty($offerRemember)): ?>
+            <p class="login-subtitle">Přihlašovací cookie platí 90 dní od posledního použití nebo do odhlášení. Host má jen běžnou relaci.</p>
+            <?php else: ?>
             <p class="login-subtitle">Vstup pro kapelu DK!</p>
+            <?php endif; ?>
         </div>
         <form action="<?= auth_h($login_action) ?>" method="post">
             <input type="hidden" name="share_return" value="<?= auth_h($token) ?>">
@@ -121,7 +143,12 @@ if (isset($_POST['submit_single'])) {
             <?php if ($login_error !== ''): ?>
             <p id="login-error" class="login-error" role="alert"><?php echo htmlspecialchars($login_error, ENT_QUOTES, 'UTF-8'); ?></p>
             <?php endif; ?>
+            <?php if (!empty($offerRemember)): ?>
+            <button type="submit" name="submit_single" value="remember">Přihlásit se na 90 dní</button>
+            <button type="submit" name="submit_single" value="1">Přihlásit se jen pro tuto relaci</button>
+            <?php else: ?>
             <button type="submit" name="submit_single" value="1">Vstoupit do zkušebny</button>
+            <?php endif; ?>
         </form>
     </section>
 </main>
