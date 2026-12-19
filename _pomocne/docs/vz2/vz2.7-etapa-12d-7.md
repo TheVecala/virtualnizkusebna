@@ -30,7 +30,9 @@ V Chromiu vyšla pro tmavý i světlý motiv stejná výška záhlaví nahrávek
 - Prošel vz2_workspaces.browser.test.js bez přepínače a s přepínači --section-controls, --desktop-panels, --mobile-recordings, --touch-layout, --mobile-looper, --loop-adjust, --notices a novým --dialog-focus. Nový test ověřuje v obou motivech otevření vnořené nápovědy klávesnicí, její šířku, Escape a návrat fokusu.
 - Prošly prohlížečové testy vz2_plays_list, vz2_local_player, vz2_segments, vz2_index_playlists, vz2_matrix_cell a vz2_offline. Test lokálního přehrávače nově porovnává vzhled vyhledávání mezi Nahrávkami a indexem v obou motivech a kontroluje zvýraznění výběru a fokusu.
 
-### Dva neúspěšné scénáře
+### Původní neúspěšné scénáře před doplňkovou kontrolou
+
+**Aktualizace** · Oba scénáře i starší --desktop-layout po opravě navigace a aktualizaci testů prošly. [Výsledky doplňkové kontroly](#doplňková-kontrola-12d7).
 
 Oba skončily na stejném místě i v oddělené kopii výchozího commitu 95ab06a.
 
@@ -38,3 +40,28 @@ Oba skončily na stejném místě i v oddělené kopii výchozího commitu 95ab0
 2. --embedded-workspaces očekává automatické sbalení Looperu při přechodu do Úseků. V tomto scénáři zůstal rozbalený. Před změnou pravidel ověřit očekávání s vlastníkem a zopakovat průchod včetně kontinuity smyčky. Chování přehrávače se v 12D.7 neměnilo.
 
 Testy proběhly izolovaně s náhradními daty. Praktický dotyk, Safari, iOS, skutečné účty, úplné ověření samostatných stránek a integrace PHP 8.1.32 s MariaDB 11.4.12 zůstávají otevřené. Bez nasazení, migrace a zápisu do uživatelských dat.
+
+## Doplňková kontrola 12D.7
+
+Před kontrolou byla větev work čistá a shodná s čerstvě načtenou origin/beta na `380cfb42f1679fc11a92ed3d8cc64f132e556d5d`. Kontrola zůstává součástí 12D.7. Níže uvedené výsledky nahrazují stav původních průchodů výše a záznam o --desktop-layout v [12D.1](vz2.7-etapa-12d-1.md).
+
+### Úzké okno s myší
+
+Na šířce 768 CSS px měla horní lišta šířku obsahu 954 px. Účet, Poslech a nabídka přesahovaly vpravo. V css/vz2-workspaces.css se při umístění hlavní navigace v horní liště od 768 do 1120 px skládají ikony o velikosti 28 px nad popisky. Na 1121 px jsou opět vedle sebe. Dlouhé jméno účtu se může zkrátit. Levý panel tabletu, sloupec telefonu a široký desktop zůstaly beze změny.
+
+- [768 × 650](12d-7/mouse-768.png) · [1051 × 650](12d-7/mouse-1051.png) · [1121 × 650](12d-7/mouse-1121.png)
+- Měření v tmavém motivu s testovacím jménem a načteným písmem Tabler ověřilo šířky 768, 800, 860, 900, 960, 1024, 1050, 1051, 1100, 1120, 1121 a 1199 px. Šířka obsahu lišty se vždy vešla do okna. Nové kontroly v --desktop-panels ověřují také jednotlivá tlačítka, obě strany zlomů a nepřerušené audio.
+
+### Ověření v Chromiu
+
+Testy v souboru `_pomocne/tests/vz2_workspaces.browser.test.js` používají izolované odpovědi. Změny testů vycházejí z oddělení přehrávačů v [etapě 4](vz2.7-etapa-4-zprava.md) a pravidel předání v [9B](vz2.7-etapa-9b-zprava.md). Změna aplikace se týká pouze CSS.
+
+| Scénář | Ověřený výsledek |
+|---|---|
+| --card-help | Prošel. Zpřístupnění správy přes Soubory a správa, návrat fokusu, průchod nápovědou Looperu a samostatného Mixéru při aktivním přehrávání bez dalších audio požadavků. |
+| --embedded-workspaces | Prošel. Změna sekce zachová rozbalený Looper, audio a smyčku. Sbalení je výslovný krok. Test rozbaluje hromadný výběr Úseků, volí soubor, kontroluje současné výchozí měřítko, práva testovacího editora a údaje odkazu. |
+| Předání uvnitř --embedded-workspaces | Prošlo. Ověřen přenos právě přehrávané pozice a mezí 1–2 s, pozastavení po převzetí, druhá volba během čekání na audio a obnovení po načtení. Enter vybere přesně značku v 8 s, kliknutí myší vybírá čas podle souřadnice. |
+| --desktop-layout | Prošel. Přístupný nadpis se sdílením, dokování Looperu, časové značky, překryvy a Matice. Staré předpoklady o společném přehrávači nahrazuje kontrola odděleného Mixéru včetně kanálů, ztlumení, trvání přehrávání při ovládání mixu a pauzy po návratu. |
+| --desktop-panels, --touch-layout | Prošly. Zlomové šířky pro myš, rozvržení dotyku, maximalizace, volba panelů, návrat z Mixéru a zachování konceptu. |
+
+Prošel i výchozí běh pracovních prostorů bez přepínače a opakovaný běh --embedded-workspaces. Prošly také kontrola kompatibility JS a stránek, kontrola 91 kartiček a izolovaný test zákazu zápisu (27 odmítnutých zápisů a 3 odmítnutí neplatného CSRF). Předchozí neúspěchy jsou zachované jako historie. Praktická přejímka a otevřené funkční testy pro 12E zůstávají na seznamu.

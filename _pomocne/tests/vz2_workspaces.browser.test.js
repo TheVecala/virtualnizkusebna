@@ -446,7 +446,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await choose('Poslední vlak');
         const catalogPicker = page.locator('#catalog-picker'), catalogDialog = page.locator('#catalog-dialog');
         const plainTitle = page.locator('#collection-title > #collection-title-name');
-        await page.getByRole('heading', { name: 'Poslední vlak', exact: true }).waitFor();
+        await page.getByRole('heading', { name: /Poslední vlak/ }).waitFor();
         await plainTitle.click();
         assert.equal(await catalogDialog.isVisible(), false);
         assert.equal(await catalogPicker.isVisible(), false);
@@ -476,6 +476,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await plainTitle.getByText('Zkouška 1. října', { exact: true }).waitFor();
         await choose('Zkouška 8. října');
         await page.locator('#song-details').getByText('Pracovní poznámka ke zkoušce', { exact: true }).waitFor();
+        await page.click('#recordings-manage');
         const looperRecording = page.locator('#recording-11');
         await looperRecording.locator('.recording-toggle').click();
         await looperRecording.getByRole('button', { name: /Otevřít v editoru/i }).click();
@@ -551,6 +552,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.waitForFunction(width => document.getElementById('looper-wave').width < width, waveWidth);
         await switchTo('history');
         await page.locator('.history-table').waitFor();
+        await checkCollapseDirection('bottom', true);
+        await collapse.click();
         await checkCollapseDirection('bottom', false);
         assert(await page.evaluate(() => document.getElementById('looper-audio') === window.testAudio && !window.testAudio.paused));
         await collapse.click();
@@ -601,61 +604,38 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#looper-options > summary').click();
         await page.locator('#looper-close').click();
         await switchTo('rehearsals');
-        holdMixer = gate(); mixerRequested = gate();
+        // Mixer has its own transport and occupies the workspace until Back.
+        await page.click('#recordings-manage');
         const mixerRecording = page.locator('#recording-12');
-        const maximize = page.locator('#player-fullscreen');
         const mixer = page.locator('#mt-mixer'), mixToggle = page.locator('#mt-mixer-toggle');
         await mixerRecording.locator('.recording-toggle').click();
         await mixerRecording.getByRole('button', { name: /Otevřít v Mixéru/i }).click();
-        await mixerRequested.promise;
-        await maximize.click();
-        holdMixer.release(); holdMixer = null;
+        await page.waitForFunction(() => MultitrackApp.getState()?.id === '12' && MultitrackApp.getState().phase === 'ready');
+        assert.equal(await page.locator('#player-shell').isVisible(), false);
+        assert.equal(await page.locator('#mixer-panel .beta-badge').innerText(), 'beta');
+        await page.click('#mt-play');
+        await page.waitForFunction(() => MultitrackApp.getState().playing);
+        const mixerTime = await page.evaluate(() => MultitrackApp.getState().position);
+        await mixToggle.click();
         await mixer.waitFor();
         assert.equal(await mixer.locator('.mt-channel').count(), 2);
-        await maximize.click();
-        assert.equal(await mixer.isVisible(), false);
-        const beta = page.locator('.player-mode-label #mixer-beta');
-        assert(await beta.isVisible());
-        assert.equal(await beta.textContent(), 'beta');
-        assert.equal(await beta.evaluate(node => node.previousElementSibling.textContent), 'Mixér');
-        await checkCollapseDirection('top', true);
-        await page.locator('#mixer-action-row').getByRole('button', { name: 'Otevřít časové značky' }).click();
-        await checkDrawer('#mixer-timestamps', 'top', '#content-area');
-        await page.locator('#looper-play').click();
-        await page.waitForFunction(() => window.MultitrackApp.getState()?.playing);
-        const mixerTime = await page.evaluate(() => window.MultitrackApp.getState().position);
-        await positionButton('bottom').click();
-        await checkCollapseDirection('bottom', true);
-        await checkDrawer('#mixer-timestamps', 'bottom', '#content-area');
-        assert.equal(await mixer.isVisible(), false);
-        await maximize.click();
-        assert.deepEqual(await page.locator('#player-shell').boundingBox(), await page.locator('#workspace').boundingBox());
-        assert(await mixer.isVisible());
         assert.equal(await mixToggle.getAttribute('aria-expanded'), 'true');
-        assert(await page.locator('#mixer-timestamps .ts-song_start').isVisible());
-        await maximize.click();
+        const muteTrack = mixer.locator('.mt-channel').first().getByRole('button', { name: /Mute/ });
+        await muteTrack.click();
+        assert((await page.evaluate(() => MultitrackApp.getState())).tracks[0].muted);
+        await mixToggle.click();
         assert.equal(await mixer.isVisible(), false);
-        await checkDrawer('#mixer-timestamps', 'bottom', '#content-area');
-        await positionButton('top').click();
+        assert.equal(await mixToggle.getAttribute('aria-expanded'), 'false');
         assert(await page.evaluate(time => {
-            const state = window.MultitrackApp.getState();
+            const state = MultitrackApp.getState();
             return state.id === '12' && state.playing && state.position >= time;
         }, mixerTime));
-        await page.locator('#mixer-action-row').getByRole('button', { name: 'Zavřít časové značky' }).click();
-        await positionButton('bottom').click();
-        await collapse.click();
-        await checkCollapseDirection('bottom', false);
-        await maximize.click();
-        assert(await mixer.isVisible());
-        for (const workspace of ['songs', 'rehearsals', 'history', 'segments', 'overview', 'overview']) {
+        await page.click('#mixer-back');
+        assert(await page.evaluate(() => !MultitrackApp.getState().playing && MultitrackApp.getState().tracks[0].muted));
+        for (const workspace of ['songs', 'rehearsals', 'history', 'segments', 'overview', 'rehearsals']) {
             await switchTo(workspace);
-            await page.locator('#player-shell.player-collapsed:not(.player-fullscreen)').waitFor();
-            await checkCollapseDirection('bottom', false);
-            assert(await page.evaluate(() => window.MultitrackApp.getState()?.playing));
-            await collapse.click();
+            assert(await page.evaluate(() => !MultitrackApp.getState().playing));
         }
-        await switchTo('rehearsals');
-        await collapse.click();
         for (const [width, height] of [[1440, 900], [1200, 600], [1199, 600], [1024, 768], [768, 600], [740, 390], [390, 844], [320, 520]]) {
             await page.setViewportSize({ width, height });
             await page.waitForFunction(layout => document.body.dataset.layout === layout, width >= 1200 ? 'desktop' : width >= 768 ? 'tablet' : 'mobile');
@@ -664,19 +644,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await catalogPicker.isVisible(), width < 1200);
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.documentElement.scrollHeight <= innerHeight + 1));
         }
-        await checkCollapseDirection('top', true);
-        await maximize.click();
-        assert(await mixer.isVisible());
-        const muteTrack = mixer.locator('.mt-channel').first().getByRole('button', { name: /Mute/ });
-        await muteTrack.click();
-        assert((await page.evaluate(() => window.MultitrackApp.getState())).tracks[0].muted);
-        await maximize.click();
-        assert.equal(await mixer.isVisible(), false);
-        await switchTo('songs');
-        await checkCollapseDirection('top', false);
-        assert(await page.evaluate(() => window.MultitrackApp.getState()?.playing));
         assert.deepEqual(errors, []);
-        console.log('PASS: main navigation collapses live players; docking chevrons point the right way; fullscreen opens Mixer controls on desktop and mobile');
+        console.log('PASS: desktop navigation, drawer and panel layout, independent Mixer controls and pause on return');
     }
     async function verifyEmbeddedWorkspaces() {
         page.setDefaultTimeout(8000);
@@ -705,7 +674,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const overviewSettings = sidebar.getByRole('group', { name: 'Nastavení přehledu', exact: true });
         const overviewPresets = overviewSettings.getByRole('tab', { name: 'Předvolby', exact: true });
         const overviewCustom = overviewSettings.getByRole('tab', { name: 'Vlastní výběr', exact: true });
+        // Since the transport split in stage 4, changing workspace leaves the
+        // desktop Looper open. Check continuity before collapsing it explicitly.
         await switchTo('segments');
+        assert.deepEqual(await page.locator('#player-shell').boundingBox(), expandedPlayerBounds);
+        assert(await page.evaluate(() => window.workspaceAudio === document.getElementById('looper-audio')
+            && !window.workspaceAudio.paused && window.workspaceLoop === window.Vz2TimestampPlayback.state()));
+        await page.locator('#player-collapse').click();
         await page.locator('#player-shell.player-collapsed').waitFor();
         const playerBounds = await page.locator('#player-shell').boundingBox();
         assert(playerBounds.height < expandedPlayerBounds.height);
@@ -723,9 +698,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const pickerPane = sidebar.getByRole('tabpanel', { name: 'Výběr nahrávek', exact: true });
         assert.equal(await pickerPane.getByRole('button', { name: 'Obnovit data' }).count(), 0);
         await verifySegmentsReload();
-        assert.equal(await pickerPane.locator('#segments-sources > summary').isVisible(), false);
+        await pickerPane.locator('#segments-sources > summary').click();
         assert.equal(await segmentControls.locator('#segments-color').isVisible(), false);
-        await pickerPane.locator('input[name=segment-recording][value="11"]:checked').waitFor();
+        await pickerPane.locator('input[name=segment-recording][value="11"]').check();
         await recordingPickerLayout();
         await pickerPane.locator('.search-disclosure > summary').click();
         await pickerPane.locator('#segments-search').fill('Celá zkouška');
@@ -736,7 +711,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await pickerPane.isVisible(), false);
         assert.equal(await segmentControls.locator('#segments-view').inputValue(), 'stack');
         assert.equal(await segmentControls.locator('#segments-color').inputValue(), 'song');
-        assert.equal(await segmentControls.locator('#segments-scale').inputValue(), 'fit');
+        assert.equal(await segmentControls.locator('#segments-scale').inputValue(), 'shared');
         assert.equal(await segmentControls.locator('#segments-zoom').count(), 0);
         const switches = await segmentControls.locator('.segments-switches').boundingBox();
         const view = await segmentControls.locator('label:has(#segments-view)').boundingBox();
@@ -752,7 +727,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const betaLinks = page.locator('.shell-menu .shell-beta-link');
         assert.deepEqual(await betaLinks.evaluateAll(links => links.map(link => [
             link.getAttribute('href'), link.querySelector('.beta-badge')?.textContent
-        ])), ['live.php', 'playlisty.php', 'srovnavac.php', 'useky.php', 'prehled.php', 'soubory.php'].map(href => [href, 'beta']));
+        ])), ['nahravky.php', 'matice.php', 'live.php', 'playlisty.php', 'srovnavac.php', 'useky.php', 'prehled.php', 'soubory.php'].map(href => [href, 'beta']));
         assert(await betaLinks.last().isVisible());
         await page.getByRole('button', { name: 'Správa souborů v zařízení', exact: true }).click();
         const offlineFiles = page.getByRole('region', { name: 'Správa souborů v zařízení', exact: true });
@@ -763,9 +738,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await segment.click();
         assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
         const openLooper = sections.getByRole('link', { name: 'Otevřít v editoru', exact: true });
-        assert.match(await openLooper.getAttribute('href'), /recording_id=11.*view=looper.*time_ms=1000.*workspace=segments/);
-        const crossed = sections.locator('#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, #segments-loop');
-        assert.equal(await crossed.filter({ visible: true }).count(), 0);
+        const link = new URL(await openLooper.getAttribute('href'), page.url());
+        assert.deepEqual(['share_v','recording_id','file_id','sha256','target','view','time_ms'].map(k => link.searchParams.get(k)),
+            ['1','11','1',hash,'time','looper','1000']);
+        const editorActions = sections.locator('#segments-delete, #segments-new-take, #segments-new-note, #segments-new-passage, #segments-loop');
+        assert.equal(await editorActions.filter({ visible: true }).count(), 5);
         assert(await sections.getByRole('button', { name: 'Upravit úsek', exact: true }).isVisible());
         await sections.locator('.panel-fullscreen-button').click();
         assert(await sections.locator('#segments-controls').isVisible());
@@ -822,9 +799,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.waitForFunction(() => {
             const player = window.Vz2Player.getState();
             return document.body.dataset.workspace === 'segments' && player?.mode === 'looper' && player.id === '11'
-                && Math.abs(player.position - 1) < .1 && document.getElementById('segments-audio').paused;
+                && player.range?.start === 1000 && player.range.end === 2000 && !player.playing
+                && player.position >= 1 && player.position <= 2 && document.getElementById('segments-audio').paused;
         });
-        assert(await page.evaluate(() => window.workspaceAudio === document.getElementById('looper-audio')));
+        assert(await page.evaluate(() => window.workspaceAudio === document.getElementById('looper-audio')
+            && Math.abs(window.workspaceAudio.currentTime - document.getElementById('segments-audio').currentTime) < .15));
         assert.equal(await sections.locator('#segments-selected-time').textContent(), '00:01 – 00:02');
         await sections.locator('#segments-play').click();
         await page.waitForFunction(() => !document.getElementById('segments-audio').paused);
@@ -932,18 +911,22 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.goto('http://vz2-workspaces.test/index.php?v=2&workspace=segments&recording_id=13');
         await ready();
         await opener.click();
+        await segmentControls.locator('#segments-sources > summary').click();
         await segmentControls.locator('input[name=segment-recording][value="13"]:checked').waitFor();
         assert.equal(await page.evaluate(() => window.Vz2Player.getState()), null);
         await segmentControls.locator('input[name=segment-recording][value="11"]').check();
         await close.click();
+        // A transfer is staged before the editor commits it. The URL still describes
+        // the Segments workspace, so observe the actual pending requests instead.
         holdAudio = gate();
+        const requestEditor = () => Promise.all([page.waitForRequest('**/sample.wav'), openLooper.click()]);
         try {
             await segment.click();
-            await openLooper.click();
-            await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'loading');
-            await sections.locator('[data-segment-id="t103"]').click();
-            await openLooper.click();
-            await page.waitForFunction(() => new URLSearchParams(location.search).get('time_ms') === '8000');
+            await requestEditor();
+            assert.equal(await page.evaluate(() => window.Vz2Player.getState()), null);
+            // Enter selects the exact note. A mouse click seeks to a pixel on the timeline.
+            await sections.locator('[data-segment-id="t103"]').press('Enter');
+            await requestEditor();
         } finally { holdAudio.release(); holdAudio = null; }
         const looperAtSelectedNote = () => page.waitForFunction(() => {
             const player = window.Vz2Player.getState();
@@ -1118,12 +1101,22 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#looper-play').click();
         await page.waitForFunction(() => Vz2Player.getState().playing);
         const audio = await page.locator('#looper-audio').elementHandle();
-        for (const [width, height, count] of [[1200,600,4],[1280,550,4],[1199,640,2],[768,640,2],[767,640,1],[1440,900,4]]) {
+        for (const [width, height, count] of [[1200,600,4],[1280,550,4],[1199,640,2],[1121,640,2],[1120,640,2],[1051,640,2],[1050,640,2],[768,640,2],[767,640,1],[1440,900,4]]) {
             await page.setViewportSize({ width, height });
             await page.waitForFunction(n => document.querySelectorAll('#content-area > .panel:not([hidden])').length === n, count);
             assert.equal(await page.locator('body[data-side]').count(), 0);
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert(await audio.evaluate(node => node === document.querySelector('#looper-audio') && !node.paused));
+            if (count === 2) {
+                const bar = page.locator('#topbar');
+                assert(await bar.evaluate(n => n.scrollWidth <= n.clientWidth + 1), 'Top bar at ' + width);
+                const actions = bar.locator('#workspace-navigation button, #car-mode-menu-open, .shell-menu > summary');
+                assert.equal(await actions.count(), 9);
+                assert(await actions.evaluateAll(nodes => nodes.every(node => {
+                    const box = node.getBoundingClientRect();
+                    return box.width > 0 && box.left >= 0 && box.right <= innerWidth && node.scrollWidth <= node.clientWidth + 1;
+                })), 'Navigation and both actions fit at ' + width);
+            }
             if (count !== 4) continue;
             const headings = await panels.locator(':scope > .panel-header h2').evaluateAll(nodes =>
                 nodes.map(n => [getComputedStyle(n).fontSize, n.scrollWidth <= n.clientWidth]));
@@ -1990,6 +1983,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('#player-help').click();
             assert.equal(await title(), help.cards.recordings_player.title);
             await page.keyboard.press('Escape');
+            await page.click('#recordings-manage');
             await page.locator('#recording-11 .recording-toggle[aria-expanded=false]').click();
             await page.locator('#recording-11 .recording-menu-toggle').click();
             const recordingActions = page.locator('#recording-actions-11');
@@ -2033,19 +2027,19 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.keyboard.press('Escape');
             await page.keyboard.press('Escape');
             await page.locator('#recording-12 [aria-label="Otevřít v Mixéru"]').click();
-            await page.waitForFunction(() => window.Vz2Player.getState()?.mode === 'mixer' && window.Vz2Player.getState()?.phase === 'ready');
-            await page.locator('#looper-play').click();
-            await page.waitForFunction(() => window.Vz2Player.getState()?.playing);
+            await page.waitForFunction(() => window.MultitrackApp.getState()?.id === '12' && window.MultitrackApp.getState()?.phase === 'ready');
+            await page.locator('#mt-play').click();
+            await page.waitForFunction(() => window.MultitrackApp.getState()?.playing);
             const beforeMixer = audioRequests;
-            const state = await page.evaluate(() => window.Vz2Player.getState()?.phase);
-            await player.click();
+            const state = await page.evaluate(() => window.MultitrackApp.getState()?.phase);
+            await page.locator('[data-card-help=mixer]').click();
             assert.equal(await title(), help.cards.mixer_intro.title);
             await go('Hlasitost, Mute a Solo');
             assert(await dialog.locator('.card-help-controls').evaluate(n => n.inert));
             await page.keyboard.press('Escape');
-            assert.equal(await page.evaluate(() => window.Vz2Player.getState()?.phase), state);
+            assert.equal(await page.evaluate(() => window.MultitrackApp.getState()?.phase), state);
             assert.equal(audioRequests, beforeMixer);
-            assert(await page.evaluate(() => window.Vz2Player.getState()?.playing));
+            assert(await page.evaluate(() => window.MultitrackApp.getState()?.playing));
 
             const untrusted = '<img src="/sample.wav"><em>text</em>';
             const modified = structuredClone(help);

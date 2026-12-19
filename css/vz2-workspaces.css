@@ -539,7 +539,19 @@ body.mix-workspace #car-mode-menu-open { display: none !important; }
 #sidebar-slot #workspace-navigation > button { flex-direction: column; gap: 2px; padding-inline: 1px; }
 @media (min-width:768px) and (max-width:1050px) {
     #workspace-navigation button { font-size:12px; padding-inline:4px; }
-    #workspace-navigation button .workspace-nav-icon { display:none; }
+}
+@media (min-width: 768px) and (max-width: 1120px) {
+    /* Keep the account, Listen and menu in reach in narrow mouse windows. */
+    #topbar #workspace-navigation { --nav-art: 28px; }
+    #topbar #workspace-navigation #show-ideas .punk { width: var(--nav-art); height: var(--nav-art); }
+    #topbar #workspace-navigation button {
+        flex-direction: column;
+        gap: 0;
+        padding-block: 0;
+        min-width: 62px;
+        padding-inline: 4px;
+        line-height: 1.25;
+    }
 }
 @media (max-width:360px) {
     #mobile-dock #workspace-navigation button { font-size:10px; padding-inline:0; }
