@@ -1,6 +1,6 @@
 # VZ2.7 · Etapa 12D · Grafické sjednocení, ergonomie a vizuální identita
 
-**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Po kontrole [12D.4](vz2.7-etapa-12d-4.md) vlastník schválil pokračování. [Návrat a smyčky 12D.3](vz2.7-etapa-12d-3.md) vlastník předběžně schválil, praktické hodnocení doplní později. [Hlášení 12D.5](vz2.7-etapa-12d-5.md) čekají na kontrolu před zahájením 12D.6.
+**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Po kontrole [12D.4](vz2.7-etapa-12d-4.md) vlastník schválil pokračování. [Návrat a smyčky 12D.3](vz2.7-etapa-12d-3.md) vlastník předběžně schválil, praktické hodnocení doplní později. [Hlášení 12D.5](vz2.7-etapa-12d-5.md) jsou na větvi beta. Vlastník schválil pokračování. [Vizuální identita 12D.6](vz2.7-etapa-12d-6.md) čeká na kontrolu před zahájením 12D.7.
 
 **Preference vlastníka pro další kroky** – v nových náhledech ukazovat pouze tmavou variantu, testovat obě. Úzký sloupec šesti ikon vlevo na telefonu na šířku se osvědčil. Na menších telefonech ponechat rozbalovací nabídku. Stejný sloupec zvážit později i pro tablet, změnu nejprve schválit.
 
@@ -103,7 +103,7 @@ Překryv uvnitř příslušného panelu nesmí měnit rozměry, odsouvat prvky n
 
 ## 12D.6 · VZ Punk a Tabelatura
 
-Archiv `vz-punk.zip` má SHA-256 `52b2c0901d486d6f697fe12cb4e40812ddd77e96ac11b486671157db17961a30`. Kontrola dekódování potvrdila 17 souborů s průhlednými i plně krycími pixely. Třináct identifikačních PNG má 256 × 256 px. `logo.png` a `app-512.png` jsou bajtově shodné 512 × 512 px, `app-192.png` má 192 × 192 px, načtená ikona `favicon.ico` má 48 × 48 px. V přípravě se do repozitáře žádný obrázek nekopíruje.
+Archiv `vz-punk.zip` má SHA-256 `52b2c0901d486d6f697fe12cb4e40812ddd77e96ac11b486671157db17961a30`. Kontrola dekódování potvrdila 17 souborů s průhlednými i plně krycími pixely. Třináct identifikačních PNG má 256 × 256 px. `logo.png` a `app-512.png` jsou bajtově shodné 512 × 512 px, `app-192.png` má 192 × 192 px, načtená ikona `favicon.ico` má 48 × 48 px. Soubory byly přidány v [12D.6](vz2.7-etapa-12d-6.md).
 
 | Soubory | Použití ve stejném pořadí |
 |---|---|

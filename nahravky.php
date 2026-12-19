@@ -21,6 +21,8 @@ $config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token()
 <head>
 <meta charset="utf-8">
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Nahrávky · Zkušebna DK!</title>
@@ -32,6 +34,7 @@ $config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token()
 <?php foreach (['vz2-playback','vz2-notices','vz2-cache','vz2-downloads','vz2-song-colors','vz2-plays-model','vz2-plays-list','vz2-playlist-store','vz2-play-preview','vz2-play-source','vz2-local-player','vz2-recordings-page'] as $name): ?>
 <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
 <?php endforeach; ?>
+<link rel="stylesheet" href="css/vz2-punk.css?v=<?=filemtime(__DIR__.'/css/vz2-punk.css')?>">
 </head>
 <body class="recordings-page">
 <header class="recordings-nav">
@@ -39,7 +42,7 @@ $config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token()
     <?php $standalonePage = 'nahravky.php'; require __DIR__.'/php/inc/vz2_page_menu.php'; ?>
 </header>
 <main class="recordings-main">
-    <h1>Nahrávky</h1>
+    <h1><i class="punk punk-nahravky" aria-hidden="true"></i> Nahrávky</h1>
     <div id="recordings-header"></div>
     <p id="recordings-status" role="status" hidden></p>
     <div id="recordings-list"></div>

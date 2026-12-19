@@ -40,6 +40,8 @@ $config = isset($tree) ? ['cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONM
 <head>
 <meta charset="utf-8">
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Soubory · Zkušebna DK!</title>

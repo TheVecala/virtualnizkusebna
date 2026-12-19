@@ -1,6 +1,6 @@
 # VZ2.7 · 12D.5 · Hlášení
 
-**G06 čeká na kontrolu vlastníkem.** [Plán etapy](vz2.7-etapa-12d-plan.md) · [Předběžně schválený krok 12D.3](vz2.7-etapa-12d-3.md)
+**Po odeslání G06 na beta vlastník povolil pokračovat krokem 12D.6. Praktická kontrola zůstává otevřená.** [Plán etapy](vz2.7-etapa-12d-plan.md) · [Předběžně schválený krok 12D.3](vz2.7-etapa-12d-3.md)
 
 Výchozí commit `dcf73c4306961a2af04c87404560856a60426c29` na lokální větvi `work` odpovídal po načtení vzdálené větve `origin/beta` (0/0). Pracovní strom byl čistý. Bez nasazení, migrace a zásahu do uživatelských dat. Omezení zápisu na Betě zůstává zachované.
 

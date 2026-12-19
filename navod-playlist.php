@@ -7,6 +7,8 @@ require_once __DIR__.'/config.theme.php';
 <head>
     <meta charset="utf-8">
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Jak porovnávat nahrávky · Zkušebna DK!</title>
     <?php foreach (['themes', 'vz2-segments', 'playlist-guide'] as $name): ?>

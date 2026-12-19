@@ -16,6 +16,8 @@ $label = static fn(string $key): string => auth_h($help['admin']->$key ?? $key);
 <head>
   <meta charset="utf-8">
   <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= $label('title') ?> · Zkušebna DK!</title>
   <link rel="stylesheet" href="css/themes.css?v=<?= filemtime(__DIR__ . '/css/themes.css') ?>">

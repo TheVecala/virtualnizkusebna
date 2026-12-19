@@ -4,6 +4,8 @@
 <head>
   <meta charset="utf-8">
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Kompletní nápověda k aplikaci Virtuální zkušebna.">
   <title>Nápověda · Virtuální zkušebna</title>
@@ -30,7 +32,7 @@
         <a href="#nahravky">Nahrávky</a>
         <a href="#looper">Editor</a>
         <a href="#multitracky">Multitracky</a>
-        <a href="#materialy">Text a mapa skladby</a>
+        <a href="#materialy">Text a tabelatura</a>
         <a href="#spoluprace">Spolupráce</a>
         <a href="#offline">Offline režim</a>
         <a href="#zarizeni">Mobil a tablet</a>
@@ -44,10 +46,10 @@
 
       <section id="zacatek" class="help-section searchable">
         <div class="section-heading"><span class="section-icon"><i class="ti ti-rocket"></i></span><div><p>01</p><h2>Začínáme</h2></div></div>
-        <p class="lead">Zkušebna drží na jednom místě vály, nahrávky, texty, mapy skladeb i domluvu kapely.</p>
+        <p class="lead">Zkušebna drží na jednom místě vály, nahrávky, texty, tabelatury skladeb i domluvu kapely.</p>
         <div class="steps">
           <article><span>1</span><div><h3>Vyberte vál</h3><p>Kliknutím na název v horní liště otevřete katalog. Přepněte mezi Skladbami a Zkouškami; na telefonu slouží i tlačítko <b>Skladby</b> dole.</p></div></article>
-          <article><span>2</span><div><h3>Otevřete panel</h3><p>Zvolte Nahrávky, Text, Mapu nebo Diskusi. Obsah patří k vybrané skladbě či zkoušce; Nápady jsou společné pro celou kapelu.</p></div></article>
+          <article><span>2</span><div><h3>Otevřete panel</h3><p>Zvolte Nahrávky, Text, Tabelaturu nebo Diskusi. Obsah patří k vybrané skladbě či zkoušce; Nápady jsou společné pro celou kapelu.</p></div></article>
           <article><span>3</span><div><h3>Začněte poslouchat</h3><p>Spusťte nahrávku běžným přehrávačem, nebo ji otevřete v looperu pro detailní práci s pasážemi.</p></div></article>
         </div>
         <div class="callout"><i class="ti ti-info-circle"></i><p><b>Nevidíte některé tlačítko aktivní?</b> Dostupné akce závisejí na vaší roli. Zamčené tlačítko označuje, že danou změnu může provést člen s vyšším oprávněním, tedy Vecala.</p></div>
@@ -107,8 +109,8 @@
       </section>
 
       <section id="materialy" class="help-section searchable">
-        <div class="section-heading"><span class="section-icon"><i class="ti ti-file-music"></i></span><div><p>06</p><h2>Text a mapa skladby</h2></div></div>
-        <div class="split-copy"><div><h3>Text / akordy</h3><p>Panel Text obsahuje společný dokument k vybrané skladbě či zkoušce. Uložení vytváří verzi se jménem autora; dostupná je také historie dokumentu.</p></div><div><h3>Mapa skladby</h3><p>U skladeb slouží panel Mapa pro strukturu, sekce, takty a tabulaturu. Mapu upravujte jejím editorem a změny uložte.</p></div></div>
+        <div class="section-heading"><span class="section-icon"><i class="ti ti-file-music"></i></span><div><p>06</p><h2>Text a tabelatura</h2></div></div>
+        <div class="split-copy"><div><h3>Text / akordy</h3><p>Panel Text obsahuje společný dokument k vybrané skladbě či zkoušce. Uložení vytváří verzi se jménem autora; dostupná je také historie dokumentu.</p></div><div><h3>Tabelatura</h3><p>U skladeb slouží panel Tabelatura pro strukturu, sekce, takty a tabulaturu. Tabelaturu upravujte jejím editorem a změny uložte.</p></div></div>
       </section>
 
       <section id="spoluprace" class="help-section searchable">

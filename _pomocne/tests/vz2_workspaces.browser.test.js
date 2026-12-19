@@ -984,7 +984,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1'); await ready();
             await page.locator('[data-mobile-panel=tablature]').click();
             await page.locator('#song-map-content .song-map-bar').waitFor();
-            const toggle = page.getByRole('button', { name: 'Nabídka mapy', exact: true });
+            const toggle = page.getByRole('button', { name: 'Nabídka tabelatury', exact: true });
             const menu = page.locator('#song-map-actions-menu');
             assert.equal(await menu.evaluate(element => element.hasAttribute('data-menu-fallback')), fallback);
             assert(await menu.isHidden());
@@ -1033,11 +1033,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await createMap.click();
         await map.getByRole('button', { name: 'Úprava pasáží', exact: true }).click();
         await map.getByRole('button', { name: '+ Sekce', exact: true }).click();
-        await page.getByRole('textbox', { name: 'Název sekce' }).fill('Test rozpracované mapy');
+        await page.getByRole('textbox', { name: 'Název sekce' }).fill('Test rozpracované tabelatury');
         await page.getByRole('button', { name: 'Vytvořit sekci' }).click();
         await page.locator('#tablature-reload').click();
         await page.getByRole('button', { name: 'Zůstat', exact: true }).click();
-        assert(await map.getByText('Test rozpracované mapy', { exact: true }).isVisible());
+        assert(await map.getByText('Test rozpracované tabelatury', { exact: true }).isVisible());
         await Promise.all([
             page.waitForResponse(response => response.url().includes('kind=song_map') && response.ok()),
             (async () => {
@@ -1784,7 +1784,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await drawer.waitFor({ state: 'hidden' });
         await switchTo('songs');
         assert.equal(await page.locator('#rehearsal-timestamps .vz2-timestamps').count(), 0);
-        assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Mapa skladby');
+        assert.equal(await page.locator('#panel-tablature h2').textContent(), 'Tabelatura');
         assert.deepEqual(errors, []);
         console.log('PASS: audio-free rehearsal preview, only Edit per recording, active Looper handoff without seeking, and manual editing in Looper');
     }
@@ -2099,8 +2099,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.locator('#collections .collection > button').filter({ hasText: 'Poslední vlak' }).click();
         await page.getByRole('dialog', { name: 'Neuložené změny', exact: true }).getByRole('button', { name: 'Zůstat', exact: true }).click();
         assert.equal(await page.locator('#collection-title-name').textContent(), 'Nová skladba');
-        await page.locator('#song-map-content').getByRole('button', { name: 'Uložit mapu', exact: true }).click();
-        await page.getByText('Mapa uložena · verze 1', { exact: true }).waitFor();
+        await page.locator('#song-map-content').getByRole('button', { name: 'Uložit tabelaturu', exact: true }).click();
+        await page.getByText('Tabelatura uložena · verze 1', { exact: true }).waitFor();
         console.log('PASS: existing map editor and save; rehearsal has its own panels; draft survives workspace changes, collection guard remains');
 
         for (const width of [320, 390, 767, 768, 1024, 1199, 1200, 1440]) {
@@ -2283,7 +2283,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.setViewportSize({ width: 390, height: 844 });
         await switchTo('songs');
         assert.equal(await page.locator('#mobile-panels button:visible').count(), 4);
-        assert.deepEqual(await page.locator('#mobile-panels .section-button-label').allTextContents(), ['Nahrávky', 'Text', 'Mapa', 'Diskuse']);
+        assert.deepEqual(await page.locator('#mobile-panels .section-button-label').allTextContents(), ['Nahrávky', 'Text', 'Tabelatura', 'Diskuse']);
         await page.locator('[data-mobile-panel=tablature]').click();
         assert(await page.locator('#panel-tablature').isVisible());
         assert.equal(await page.locator('#mobile-panels').evaluate(node => node.parentElement.id), 'mobile-sections-dock');
@@ -2333,7 +2333,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     return { ordered: rect('#workspace-navigation').bottom <= rect('#collections').top,
                         sameRow: Math.abs(center('#collection-header .workspace-heading') - center('#desktop-panels')) < 2 &&
                             rect('#collection-title-name').right <= rect('#desktop-panels').left,
-                        sameIcon: document.querySelector('#desktop-panels [data-desktop-panel=recordings] use').getAttribute('href') === document.querySelector('#panel-recordings .panel-header use').getAttribute('href') };
+                        sameIcon: ['recordings','lyrics','tablature','discussion'].every(id => {
+                            const art = selector => getComputedStyle(document.querySelector(selector + ' .punk')).maskImage;
+                            const icon = art('#desktop-panels [data-desktop-panel=' + id + ']');
+                            return icon.includes('/meat/vz-punk/') && icon === art('#panel-' + id + ' .panel-header');
+                        }) };
                 });
                 assert(header.ordered && header.sameRow && header.sameIcon, `${workspace} panel controls share the information row: ${JSON.stringify(header)}`);
             }

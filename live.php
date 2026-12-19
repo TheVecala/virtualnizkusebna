@@ -64,6 +64,8 @@ try {
 <head>
   <meta charset="utf-8">
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10171d">
   <title>zkušebna live!</title>
@@ -88,7 +90,7 @@ try {
     <?php require __DIR__.'/php/inc/vz2_options_button.php'; ?>
     <a class="brand" href="live.php" aria-label="zkušebna live! – seznam skladeb">zkušebna<span class="brand-live" aria-hidden="true">live!</span></a>
     <div id="song-view-controls" class="segmented content-control" role="group" aria-label="Obsah skladby" hidden>
-      <button type="button" data-song-view="map" aria-pressed="true">Mapa</button>
+      <button type="button" data-song-view="map" aria-pressed="true">Tabelatura</button>
       <button type="button" data-song-view="info" aria-pressed="false">Nahrávky</button>
       <button type="button" data-song-view="default" aria-pressed="false">Text</button>
     </div>
@@ -125,7 +127,7 @@ try {
         </div>
         <div id="song-overview"></div>
       </section>
-      <section id="song-extra" aria-label="Mapa skladby" hidden></section>
+      <section id="song-extra" aria-label="Tabelatura" hidden></section>
       <nav class="song-navigation" aria-label="Přechod mezi skladbami"><button type="button" id="previous-song">Předchozí skladba<span></span></button><button type="button" id="next-song">Další skladba<span></span></button></nav>
     </section>
     <noscript><p class="empty-state">Pro hráčské zobrazení zapněte JavaScript. <a href="index.php">Otevřít běžnou zkušebnu</a></p></noscript>

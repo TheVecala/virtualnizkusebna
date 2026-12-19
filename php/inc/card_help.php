@@ -83,14 +83,14 @@ function card_help_block_error($block, array $art): ?string {
             return null;
         case 'song_map':
             if (!card_help_text($block->alt ?? null) || !is_array($block->sections ?? null) || !$block->sections) {
-                return 'Neplatná ukázka Mapy skladby.';
+                return 'Neplatná ukázka Tabelatury.';
             }
             $symbols = ['hihat', 'ride', 'fill', 'pause', 'crash', 'stop', 'rest'];
             foreach ($block->sections as $section) {
                 if (!$section instanceof stdClass || !card_help_text($section->title ?? null)
                     || !is_array($section->bars ?? null) || !$section->bars || count($section->bars) > 8
                     || array_filter($section->bars, static fn($bar) => !in_array($bar, $symbols, true))) {
-                    return 'Neplatná sekce nebo symbol Mapy skladby.';
+                    return 'Neplatná sekce nebo symbol Tabelatury.';
                 }
             }
             return null;

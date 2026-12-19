@@ -1,7 +1,7 @@
 (function () {
     'use strict';
     const $ = id => document.getElementById(id);
-    const names = { recordings: 'Nahrávky', lyrics: 'Text a akordy', tablature: 'Mapa skladby', discussion: 'Diskuse' };
+    const names = { recordings: 'Nahrávky', lyrics: 'Text a akordy', tablature: 'Tabelatura', discussion: 'Diskuse' };
     const ids = Object.keys(names), prefix = window.VZ2.cachePrefix + 'layout:';
     const coarse = matchMedia('(pointer: coarse)'), hover = matchMedia('(hover: hover)');
     const touchAvailable = matchMedia('(any-pointer: coarse)');
@@ -295,7 +295,7 @@
             control.title = panelName('lyrics');
         });
         document.querySelectorAll('[data-desktop-panel="tablature"], [data-mobile-panel="tablature"]').forEach(control => {
-            const label = collectionKind === 'rehearsal' ? 'Značky' : 'Mapa';
+            const label = collectionKind === 'rehearsal' ? 'Značky' : 'Tabelatura';
             const text = control.querySelector('.section-button-label');
             if (text) text.textContent = label;
             control.setAttribute('aria-label', panelName('tablature'));
@@ -329,7 +329,7 @@
         if (create) create.hidden = !collection;
         $('sidebar-open').hidden = ideasOpen;
         $('collection-kind-inline').textContent = collectionKind === 'rehearsal' ? 'Zkouška:' : 'Skladba:';
-        $('collection-kind-icon').className = 'ti ' + (collectionKind === 'rehearsal' ? 'ti-microphone' : 'ti-music');
+        $('collection-kind-icon').className = 'punk ' + (collectionKind === 'rehearsal' ? 'punk-zkousky' : 'punk-skladby');
         catalogDialog.setAttribute('aria-label', drawer() ? 'Levý panel' : label);
         const picker = $('catalog-picker'), titleName = $('collection-title-name');
         picker.title = collectionKind === 'rehearsal' ? 'Vybrat zkoušku' : 'Vybrat skladbu';

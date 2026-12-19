@@ -12,7 +12,7 @@
     "rehearsals": "Zkoušky",
     "matrix": "Matice",
     "play_history": "Historie hraní",
-    "songmap": "Mapa skladby",
+    "songmap": "Tabelatura",
     "collaboration": "Spolupráce členů kapely",
     "management": "Správa nahrávek a souborů",
     "management_removal": "Odstraňování nahrávek a souborů",
@@ -28,7 +28,7 @@
     "lyrics": "Text a akordy",
     "rehearsals": "Zkoušky",
     "matrix": "Matice",
-    "songmap": "Mapa skladby",
+    "songmap": "Tabelatura",
     "discussion": "Diskuse",
     "comments": "Poznámky k nahrávce",
     "ideas": "Nápady",
@@ -374,7 +374,7 @@
       "title": "Jedna skladba, více nahrávek",
       "link_1": "Nahrávky skladby",
       "link_2": "Text a akordy",
-      "link_3": "Mapa skladby",
+      "link_3": "Tabelatura",
       "paragraph_1_runs_1": "Každá skladba může mít několik nahrávek z různých zkoušek. Díky tomu můžeš porovnávat, jak se skladba postupně vyvíjí.",
       "image_1_alt": "Jedna skladba je propojená s nahrávkami ze tří zkoušek."
     },
@@ -382,12 +382,12 @@
       "title": "Vše ke skladbě na jednom místě",
       "link_1": "Nahrávky",
       "link_2": "Text a akordy",
-      "link_3": "Mapa skladby",
+      "link_3": "Tabelatura",
       "icon_rows_1_items_1_title": "Nahrávky",
       "icon_rows_1_items_1_runs_1": "Poslech různých verzí skladby.",
       "icon_rows_1_items_2_title": "Text a akordy",
       "icon_rows_1_items_2_runs_1": "Text skladby a harmonický doprovod.",
-      "icon_rows_1_items_3_title": "Mapa skladby",
+      "icon_rows_1_items_3_title": "Tabelatura",
       "icon_rows_1_items_3_runs_1": "Grafický přehled průběhu skladby.",
       "paragraph_1_runs_1": "Na telefonu na šířku přepínáš panely čtyřmi ikonami nad obsahem. Šest hlavních sekcí najdeš úplně vlevo nebo na menším displeji v horní nabídce ☰. Na tabletu vybíráš panely vlevo. Na tabletu na šířku se vedle sebe vejdou až dva. Klepnutím na jeden ze dvou zapnutých panelů ho skryješ. Při otočení na výšku uvidíš naposledy použitý panel."
     },
@@ -435,7 +435,7 @@
     "lyrics_edit": {
       "title": "Jak upravit text a akordy?",
       "link_1": "Zobrazení textu",
-      "link_2": "Mapa skladby",
+      "link_2": "Tabelatura",
       "paragraph_1_runs_1": "Pokud máš oprávnění k úpravám, v panelu ",
       "paragraph_1_runs_2_strong": "Text a akordy",
       "paragraph_1_runs_3": " zvol ",
@@ -531,9 +531,9 @@
     "songmap_intro": {
       "title": "Neztrať se ve skladbě",
       "link_1": "Význam symbolů",
-      "link_2": "Hraní podle mapy",
-      "link_3": "Vytváření mapy",
-      "paragraph_1_runs_1": "Mapa skladby znázorňuje její průběh po jednotlivých taktech. Pomáhá ti orientovat se v částech skladby, přechodech a pauzách.",
+      "link_2": "Hraní podle tabelatury",
+      "link_3": "Vytváření tabelatury",
+      "paragraph_1_runs_1": "Tabelatura znázorňuje průběh skladby po jednotlivých taktech. Pomáhá ti orientovat se v částech skladby, přechodech a pauzách.",
       "song_map_1_alt": "Tři sekce po osmi taktech se symboly hi-hat, ride, přechodů, pauzy a stopu.",
       "song_map_1_sections_1_title": "INTRO",
       "song_map_1_sections_2_title": "SLOKA",
@@ -541,9 +541,9 @@
       "paragraph_2_runs_1": "Místo dlouhého slovního popisu máš před sebou stručný grafický zápis."
     },
     "songmap_symbols": {
-      "title": "Jak číst symboly Mapy skladby?",
+      "title": "Jak číst symboly Tabelatury?",
       "link_1": "Pauza a stop",
-      "link_2": "Hraní podle mapy",
+      "link_2": "Hraní podle tabelatury",
       "link_3": "Úprava taktů",
       "paragraph_1_runs_1": "Hranatý obrys značí takt s hi-hat, zaoblený takt s ride. Tečka označuje přechod v příslušné pozici, křížek pauzu a hvězdička úder na crash.",
       "song_map_1_alt": "Ukázka šesti symbolů v pořadí uvedeném v textu.",
@@ -552,26 +552,26 @@
     "songmap_pauses": {
       "title": "Pauza v taktu, celý takt a stop",
       "link_1": "Význam symbolů",
-      "link_2": "Mapa skladby",
+      "link_2": "Tabelatura",
       "paragraph_1_runs_1": "Křížek uvnitř taktu vyznačuje pauzu v jedné pozici. Pomlčka představuje celý takt pauzy. Plný čtverec označuje stop.",
       "song_map_1_alt": "Tři příklady v pořadí uvedeném v textu.",
       "song_map_1_sections_1_title": "Pauza v taktu, celý takt, stop"
     },
     "songmap_play": {
-      "title": "Jak se při hraní orientovat v mapě?",
+      "title": "Jak se při hraní orientovat v tabelatuře?",
       "link_1": "Význam symbolů",
       "link_2": "Procvičování v Looperu",
-      "link_3": "Úprava mapy",
+      "link_3": "Úprava tabelatury",
       "paragraph_1_runs_1": "V panelu ",
-      "paragraph_1_runs_2_strong": "Mapa skladby",
+      "paragraph_1_runs_2_strong": "Tabelatura",
       "paragraph_1_runs_3": " se řiď názvy sekcí a čti takty zleva doprava. Kliknutím na takt otevřeš jeho detail, kde si přečteš případnou poznámku.",
       "paragraph_2_runs_1": "Při procvičování si můžeš pustit odpovídající úsek nahrávky v Looperu."
     },
     "songmap_edit": {
-      "title": "Jak vytvořit nebo upravit mapu?",
+      "title": "Jak vytvořit nebo upravit tabelaturu?",
       "link_1": "Zápis poslechem",
       "link_2": "Význam symbolů",
-      "paragraph_1_runs_1": "V Mapě skladby klikni na Edit. V ",
+      "paragraph_1_runs_1": "V Tabelatuře klikni na Edit. V ",
       "paragraph_1_runs_2_strong": "Úpravě pasáží",
       "paragraph_1_runs_3": " přidej ",
       "paragraph_1_runs_4_strong": "+ Sekce",
@@ -579,20 +579,20 @@
       "paragraph_1_runs_6_strong": "Úpravě detailu taktů",
       "paragraph_1_runs_7": " vyber takt a uprav jeho symbol nebo poznámku.",
       "paragraph_2_runs_1": "Změny potvrď tlačítkem ",
-      "paragraph_2_runs_2_strong": "Uložit mapu",
+      "paragraph_2_runs_2_strong": "Uložit tabelaturu",
       "paragraph_2_runs_3": ". K úpravám potřebuješ oprávnění.",
       "link_3": "Historie verzí"
     },
     "songmap_listen": {
       "title": "Jak zapsat takty při poslechu?",
-      "link_1": "Vytváření mapy",
-      "link_2": "Hraní podle mapy",
+      "link_1": "Vytváření tabelatury",
+      "link_2": "Hraní podle tabelatury",
       "paragraph_1_runs_1": "V režimu ",
       "paragraph_1_runs_2_strong": "Zápis poslechem",
       "paragraph_1_runs_3": " přidávej podle nahrávky tlačítky takty hi-hat nebo ride. Volbou ",
       "paragraph_1_runs_4_strong": "+ nová pasáž a takt",
       "paragraph_1_runs_5": " založíš další pasáž i s prvním taktem.",
-      "paragraph_2_runs_1": "Podrobnosti můžeš doplnit později v editoru taktů. Hotovou mapu ulož."
+      "paragraph_2_runs_1": "Podrobnosti můžeš doplnit později v editoru taktů. Hotovou tabelaturu ulož."
     },
     "history_records": {
       "title": "Co najdeš v historii hraní?",
@@ -614,7 +614,7 @@
       "title": "Co je společné a co je tvoje?",
       "block_1": "Společný zápis může postupně doplňovat více lidí. U vlastního příspěvku zůstává uvedený jeho autor, i když ho později upraví správce.",
       "block_2_1_title": "Společný obsah",
-      "block_2_1_text": "Popisek skladby a zkoušky, text a akordy, Mapa skladby.",
+      "block_2_1_text": "Popisek skladby a zkoušky, text a akordy, Tabelatura.",
       "block_2_2_title": "Vlastní příspěvky",
       "block_2_2_text": "Diskusní příspěvky, textové nápady a poznámky v čase nahrávky.",
       "link_1": "Kdo může upravovat?",
@@ -643,9 +643,9 @@
     },
     "collaboration_shared_documents": {
       "title": "Společný zápis ke skladbě",
-      "block_1": "Muzikanti s oprávněním upravovat text mohou přidat novou verzi Textu a akordů i Mapy skladby. Ke stejné práci se může vrátit jiný člen. Pokud mezitím uložil změnu někdo jiný, aplikace tě upozorní na novější revizi.",
+      "block_1": "Muzikanti s oprávněním upravovat text mohou přidat novou verzi Textu a akordů i Tabelatury. Ke stejné práci se může vrátit jiný člen. Pokud mezitím uložil změnu někdo jiný, aplikace tě upozorní na novější revizi.",
       "link_1": "Text a akordy",
-      "link_2": "Mapa skladby",
+      "link_2": "Tabelatura",
       "link_3": "Historie verzí"
     },
     "collaboration_comments": {
@@ -743,14 +743,14 @@
     },
     "collaboration_versions": {
       "title": "Jak najít starší verzi dokumentu?",
-      "block_1": "V otevřeném Textu a akordech zvol Historie verzí. V Mapě skladby otevři Historie mapy a u verze stiskni Zobrazit. Podle data, jména a čísla najdeš verzi, kterou hledáš.",
+      "block_1": "V otevřeném Textu a akordech zvol Historie verzí. V Tabelatuře otevři Historie tabelatury a u verze stiskni Zobrazit. Podle data, jména a čísla najdeš verzi, kterou hledáš.",
       "link_1": "Obnovení verze",
       "link_2": "Přehled historií",
       "link_3": "Společný dokument"
     },
     "collaboration_restore": {
       "title": "Jak obnovit starší verzi?",
-      "block_1": "Pokud můžeš dokument upravovat, vyber starší verzi a použij Obnovit jako novou verzi. V Mapě skladby použij Obnovit tuto verzi a potvrď výběr. Obnovený obsah se uloží jako další verze a dřívější verze zůstanou v historii.",
+      "block_1": "Pokud můžeš dokument upravovat, vyber starší verzi a použij Obnovit jako novou verzi. V Tabelatuře použij Obnovit tuto verzi a potvrď výběr. Obnovený obsah se uloží jako další verze a dřívější verze zůstanou v historii.",
       "link_1": "Najít starší verzi",
       "link_2": "Kdo má oprávnění?"
     },

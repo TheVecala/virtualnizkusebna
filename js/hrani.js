@@ -207,13 +207,13 @@
     if (info.length) host.append(renderSongEntries(snapshot, info));
     const map = snapshot.entries.find(entry => entry.type === 'map');
     if (!map) {
-      host.append(element('p', 'empty-state', 'Skladba zatím nemá mapu.'));
+      host.append(element('p', 'empty-state', 'Skladba zatím nemá tabelaturu.'));
       return host;
     }
     const details = new Map(snapshot.entries.filter(entry => entry.type === 'map_detail').map(entry => [entry.bar_number, entry]));
     const controls = element('div', 'simple-map-options');
     controls.setAttribute('role', 'group');
-    controls.setAttribute('aria-label', 'Zobrazení mapy skladby');
+    controls.setAttribute('aria-label', 'Zobrazení tabelatury');
     for (const [key, text] of [['bars', 'Zobrazit takty'], ['details', 'Zobrazit detaily taktů']]) {
       const label = element('label');
       const input = element('input');

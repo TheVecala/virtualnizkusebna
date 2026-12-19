@@ -106,10 +106,12 @@
   --color-timestamp-note: #A9C7CF;
   --color-timestamp-editor-border: #83936B;
   --color-timestamp-editor-ring: #A8B87940;
-  --color-source-offline: #6BF389;
-  --color-source-offline-bg: #183923;
-  --color-source-web: #FF8F94;
-  --color-source-web-bg: #4C2027;
+  --color-dot-offline: #80B781;
+  --color-dot-web: #D0807C;
+  --color-source-offline: #99CE9A;
+  --color-source-offline-bg: #263D2D;
+  --color-source-web: #E1A19B;
+  --color-source-web-bg: #472C2E;
 
   /* Mixer */
   --color-mixer-notice-bg: #2C3B2E;
@@ -255,10 +257,12 @@
   --color-timestamp-note: #356274;
   --color-timestamp-editor-border: #9CAC91;
   --color-timestamp-editor-ring: #5E722B40;
-  --color-source-offline: #16632C;
-  --color-source-offline-bg: #D9F7DF;
-  --color-source-web: #A3182A;
-  --color-source-web-bg: #FCE0E3;
+  --color-dot-offline: #518156;
+  --color-dot-web: #B45B58;
+  --color-source-offline: #33633D;
+  --color-source-offline-bg: #E1EFE0;
+  --color-source-web: #944344;
+  --color-source-web-bg: #F5E5E3;
 
   /* Mixer */
   --color-mixer-notice-bg: #EEF4E9;
@@ -301,12 +305,12 @@
 [data-device-source=offline], [data-play-source=offline] {
     --audio-source-color: var(--color-source-offline);
     --audio-source-bg: var(--color-source-offline-bg);
-    --audio-source-dot: #12ce4c;
+    --audio-source-dot: var(--color-dot-offline);
 }
 [data-device-source=web], [data-play-source=web] {
     --audio-source-color: var(--color-source-web);
     --audio-source-bg: var(--color-source-web-bg);
-    --audio-source-dot: #ee3b50;
+    --audio-source-dot: var(--color-dot-web);
 }
 [data-device-source]:not(button) {
     color: var(--color-text);

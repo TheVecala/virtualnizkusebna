@@ -8,6 +8,7 @@ module.exports = function indexFixture(config, { theme = '', compat = '', help, 
     const php = read('index.php');
     const html = php.slice(php.indexOf('<!doctype html>'))
         .replace('<?= site_theme() ?>', theme)
+        .replace("<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>", () => read('php/inc/vz2_identity.php'))
         .replace("<?php require __DIR__.'/php/inc/browser_compat.php'; ?>", () => compat)
         .replace('<?=card_help_json_for_page()?>', () => !help ? '' : JSON.stringify(help).replaceAll('<', '\\u003c'))
         .replace('<?php vz2_share_assets(); ?>', () => share || '')

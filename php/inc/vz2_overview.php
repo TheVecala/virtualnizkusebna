@@ -65,7 +65,7 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
             if ($mapSections) {
                 $totalBars = $barNumber - 1;
                 $barLabel = $totalBars === 1 ? 'takt' : ($totalBars >= 2 && $totalBars <= 4 ? 'takty' : 'taktů');
-                $append((int)$document['collection_id'], ['type'=>'map','label'=>'Mapa',
+                $append((int)$document['collection_id'], ['type'=>'map','label'=>'Tabelatura',
                     'body'=>$totalBars.' '.$barLabel, 'sections'=>$mapSections,
                     'at'=>$document['updated_at'], 'author'=>$document['author']]);
             }

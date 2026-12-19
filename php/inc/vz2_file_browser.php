@@ -66,7 +66,7 @@ function vz2_file_browser_tree(mysqli $db): array {
     }
 
     $documentTypes = ['lyrics_chords'=>'Text a akordy', 'tablature'=>'Tabulatura',
-        'rehearsal_starts'=>'Začátky skladeb', 'song_map'=>'Mapa skladby'];
+        'rehearsal_starts'=>'Začátky skladeb', 'song_map'=>'Tabelatura'];
     $documents = vz2_rows($db, "SELECT d.collection_id,d.kind,d.title,OCTET_LENGTH(v.body) byte_size
         FROM vz2_documents d JOIN vz2_collections c ON c.id=d.collection_id
         JOIN vz2_document_versions v ON v.document_id=d.id AND v.revision=d.current_revision
@@ -74,7 +74,8 @@ function vz2_file_browser_tree(mysqli $db): array {
         ORDER BY d.collection_id,d.title,d.id");
     foreach ($documents as $doc) {
         $collections[(int)$doc['collection_id']][] = [
-            'name'=>$doc['title'], 'kind'=>$doc['kind'] === 'song_map' ? 'other' : 'text',
+            'name'=>$doc['kind'] === 'song_map' && $doc['title'] === 'Mapa skladby' ? 'Tabelatura' : $doc['title'],
+            'kind'=>$doc['kind'] === 'song_map' ? 'other' : 'text',
             'type'=>$documentTypes[$doc['kind']], 'byte_size'=>(int)$doc['byte_size'],
             'document'=>'php/ajax/vz2_content.php?'.http_build_query([
                 'action'=>'document', 'collection_id'=>$doc['collection_id'], 'kind'=>$doc['kind'],

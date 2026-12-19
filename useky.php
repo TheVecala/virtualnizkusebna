@@ -20,7 +20,9 @@ $config = ['userId'=>(int)($_SESSION['user_id']??0),'csrf'=>auth_csrf_token(),'w
 <html lang="cs" data-theme="<?=site_theme()?>">
 <head>
 <meta charset="utf-8">
-<?php require __DIR__.'/php/inc/browser_compat.php'; ?><meta name="viewport" content="width=device-width, initial-scale=1">
+<?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Úseky nahrávek · Zkušebna DK!</title>
 <link rel="stylesheet" href="css/themes.css?v=<?=filemtime(__DIR__.'/css/themes.css')?>">
@@ -43,13 +45,14 @@ $config = ['userId'=>(int)($_SESSION['user_id']??0),'csrf'=>auth_csrf_token(),'w
 <script src="js/vz2-segments.js?v=<?=filemtime(__DIR__.'/js/vz2-segments.js')?>" defer></script>
 <link rel="stylesheet" href="css/vz2-timestamp-editor.css?v=<?=filemtime(__DIR__.'/css/vz2-timestamp-editor.css')?>">
 <?php $optionsPage = 'segments'; require __DIR__.'/php/inc/vz2_options_assets.php'; ?>
+<link rel="stylesheet" href="css/vz2-punk.css?v=<?=filemtime(__DIR__.'/css/vz2-punk.css')?>">
 </head>
 <body class="segments-page">
 <header class="segments-topbar"><?php require __DIR__.'/php/inc/vz2_options_button.php'; ?><a class="segments-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'useky.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>
 <div class="standalone-layout segments-standalone-layout">
 <?php $segmentsStandalone = true; require __DIR__.'/php/inc/vz2_options_panel.php'; ?>
 <main>
-<header class="segments-intro"><div><h1>Úseky nahrávek</h1></div><button id="segments-reload" type="button">Obnovit data</button></header>
+<header class="segments-intro"><div><h1><i class="punk punk-useky" aria-hidden="true"></i> Úseky nahrávek</h1></div><button id="segments-reload" type="button">Obnovit data</button></header>
 <?php require __DIR__ . '/php/inc/vz2_segments_view.php'; ?>
 </main>
 </div>

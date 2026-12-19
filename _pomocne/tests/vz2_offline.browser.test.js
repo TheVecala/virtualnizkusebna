@@ -124,20 +124,20 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
             assert(await localDot.isVisible());
             assert.equal(await localDot.evaluate(dot => getComputedStyle(dot).backgroundColor), color);
         };
-        await assertSource('web', 'rgb(238, 59, 80)');
+        await assertSource('web', 'rgb(208, 128, 124)');
         const sibling = process.argv.includes('--device-indicator') ? await context.newPage() : null;
         if (sibling) {
             await sibling.goto('http://offline.test/index.php?v=2&collection_id=1');
             await sibling.locator('#index-plays [data-item="recording:2"] .vz2-plays-dot-host[data-device-source=web]').waitFor();
         }
         await page.evaluate(file => Vz2Downloads.enqueue(file), recordings[1].files[0]);
-        await assertSource('offline', 'rgb(18, 206, 76)');
+        await assertSource('offline', 'rgb(128, 183, 129)');
         if (sibling) {
             await sibling.locator('#index-plays [data-item="recording:2"] .vz2-plays-dot-host[data-device-source=offline]').waitFor();
             await sibling.close();
         }
         await page.reload();
-        await assertSource('offline', 'rgb(18, 206, 76)');
+        await assertSource('offline', 'rgb(128, 183, 129)');
         assert.equal(await localDot.getAttribute('aria-label'), 'V zařízení');
         assert.equal(await page.locator(single).count(), 0);
         if (process.argv.includes('--device-indicator')) {
@@ -156,7 +156,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         assert.equal(await localDot.getAttribute('aria-label'), 'Ze sítě');
         if (process.argv.includes('--device-indicator')) {
             await page.goto('http://offline.test/index.php?v=2&collection_id=1');
-            await assertSource('web', 'rgb(238, 59, 80)');
+            await assertSource('web', 'rgb(208, 128, 124)');
             assert.deepEqual(errors, []);
             console.log('PASS: web and local colors before playback, after reload, in Editor and Segments, and after removal');
             return;

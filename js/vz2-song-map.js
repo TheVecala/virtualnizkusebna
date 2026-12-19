@@ -142,7 +142,7 @@
     }
     async function finishEdit(ctx) {
         if (ctx.draft.dirty) {
-            const choice = await unsavedChoice('Mapa obsahuje neuložené změny.');
+            const choice = await unsavedChoice('Tabelatura obsahuje neuložené změny.');
             if (!live(ctx) || choice === 'stay') return;
             if (choice === 'save' && !await saveMap(ctx)) return;
         }
@@ -163,7 +163,7 @@
         }
         const modes = make('div', undefined, 'song-map-edit-modes');
         modes.setAttribute('role', 'group');
-        modes.setAttribute('aria-label', 'Režim úprav mapy');
+        modes.setAttribute('aria-label', 'Režim úprav tabelatury');
         for (const [mode, title, caption] of editModes) {
             const control = button(caption || title, () => changeMode(ctx, mode));
             control.dataset.editMode = mode;
@@ -186,7 +186,7 @@
         }, 'song-map-undo');
         undo.disabled = !ctx.draft.history.length;
         const save = button('Uložit', () => saveMap(ctx));
-        save.setAttribute('aria-label', 'Uložit mapu');
+        save.setAttribute('aria-label', 'Uložit tabelaturu');
         save.disabled = !ctx.draft.dirty;
         const state = make('span', ctx.draft.dirty ? 'Neuloženo' : 'Uloženo', 'song-map-save-state');
         state.dataset.dirty = String(ctx.draft.dirty);
@@ -198,7 +198,7 @@
         const text = ctx.mode === 'listen'
             ? 'Pusť skladbu a během poslechu klepej na tlačítka odpovídající taktům.'
             : ctx.mode === 'edit' ? 'První takt přidáte v Úpravě pasáží nebo v Zápisu poslechem.'
-            : 'Mapa zatím neobsahuje žádné takty.';
+            : 'Tabelatura zatím neobsahuje žádné takty.';
         return make('p', text, 'song-map-empty muted');
     }
 
@@ -219,7 +219,7 @@
                 menuButton.setAttribute('aria-expanded', 'true');
             }
         }, 'song-map-menu-button');
-        menuButton.setAttribute('aria-label', 'Nabídka mapy');
+        menuButton.setAttribute('aria-label', 'Nabídka tabelatury');
         menuButton.setAttribute('aria-expanded', 'false');
         menu.id = 'song-map-actions-menu';
         menu.setAttribute('popover', 'auto');
@@ -236,7 +236,7 @@
                 closeMenu(ctx);
                 history(ctx);
             });
-            versions.setAttribute('aria-label', 'Historie mapy');
+            versions.setAttribute('aria-label', 'Historie tabelatury');
             menu.append(versions);
         }
         if (ctx.conflict) menu.append(button('Porovnat aktuální verzi', () => {
@@ -297,7 +297,7 @@
         }
         if (!ctx.preview && ctx.response.can_edit) ctx.host.append(editControls(ctx));
         if (!map) {
-            ctx.host.append(make('p', 'Tato skladba zatím nemá mapu.', 'muted'));
+            ctx.host.append(make('p', 'Tato skladba zatím nemá tabelaturu.', 'muted'));
             return;
         }
         const selection = ctx.mode === 'passages' ? passageSelection(ctx) : null;
@@ -614,13 +614,13 @@
     async function write(ctx, fields) {
         if (ctx.busy || !live(ctx)) return false;
         ctx.noticeLevel = 'info';
-        ctx.busy = true; ctx.notice = 'Ukládám mapu…'; render(ctx);
+        ctx.busy = true; ctx.notice = 'Ukládám tabelaturu…'; render(ctx);
         try {
             const response = await api(null, fields);
             if (!live(ctx)) return false;
             ctx.response = response; ctx.draft.reset(JSON.parse(response.version.body)); ctx.conflict = false; ctx.copy = null; ctx.transfer = null; ctx.passageSelection = null;
             ctx.noticeLevel = 'success';
-            ctx.notice = 'Mapa uložena · verze ' + response.document.current_revision;
+            ctx.notice = 'Tabelatura uložena · verze ' + response.document.current_revision;
             return true;
         } catch (e) {
             if (live(ctx)) { ctx.noticeLevel = 'error'; ctx.notice = e.message; ctx.conflict = e.status === 409; }
@@ -633,20 +633,20 @@
         try {
             const latest = await api({ action: 'document', kind: 'song_map', collection_id: ctx.collection.id });
             if (!live(ctx)) return;
-            const dialog = modal('Porovnání Mapy');
-            dialog.append(make('p', 'Rozpracovaná Mapa zůstává zachovaná. Aktuálně na serveru: verze ' + (latest.document?.current_revision || 0)));
-            const text = make('pre', latest.version ? JSON.stringify(JSON.parse(latest.version.body), null, 2) : 'Mapa zatím neexistuje.', 'content-preview'); dialog.append(text);
+            const dialog = modal('Porovnání Tabelatury');
+            dialog.append(make('p', 'Rozpracovaná Tabelatura zůstává zachovaná. Aktuálně na serveru: verze ' + (latest.document?.current_revision || 0)));
+            const text = make('pre', latest.version ? JSON.stringify(JSON.parse(latest.version.body), null, 2) : 'Tabelatura zatím neexistuje.', 'content-preview'); dialog.append(text);
             if (latest.can_edit) dialog.append(button('Použít aktuální revizi pro další uložení', async () => {
-                if (!await ask('Dalším uložením vytvoříte novou verzi ze své rozpracované Mapy nad touto serverovou verzí. Pokračovat?', 'Použít aktuální revizi', 'Použít revizi')) return;
+                if (!await ask('Dalším uložením vytvoříte novou verzi ze své rozpracované Tabelatury nad touto serverovou verzí. Pokračovat?', 'Použít aktuální revizi', 'Použít revizi')) return;
                 if (!live(ctx)) return;
-                ctx.response = latest; ctx.conflict = false; ctx.noticeLevel = 'info'; ctx.notice = 'Zkontrolujte změny a použijte Uložit mapu.'; dialog.close(); render(ctx);
+                ctx.response = latest; ctx.conflict = false; ctx.noticeLevel = 'info'; ctx.notice = 'Zkontrolujte změny a použijte Uložit tabelaturu.'; dialog.close(); render(ctx);
             }));
             dialog.addEventListener('cancel', e => { e.preventDefault(); dialog.close(); }); dialog.showModal();
         } catch (e) { ctx.noticeLevel = 'error'; ctx.notice = e.message; render(ctx); }
     }
     function history(ctx) {
         if (ctx.busy) return;
-        const dialog = modal('Historie mapy'), status = make('p', 'Načítám…'), list = make('div');
+        const dialog = modal('Historie tabelatury'), status = make('p', 'Načítám…'), list = make('div');
         const help = window.Vz2CardHelp?.createTrigger('document_history');
         if (help) dialog.querySelector('.modal-close').before(help);
         const older = button('Starší verze', () => load(before)); let before, loading = false; older.hidden = true;
@@ -673,7 +673,7 @@
                 const viewer = modal('Verze ' + revision), host = make('div'), actions = make('div', undefined, 'toolbar');
                 viewer.append(actions, host); render({ ...ctx, host, actions, draft: new Draft(JSON.parse(result.version.body)), response: result, mode: 'map', preview: true, notice: '', copy: null, transfer: null, passageSelection: null, conflict: false });
                 if (ctx.response.can_edit) viewer.append(button('Obnovit tuto verzi', async () => {
-                    if (!await ask('Obnovit verzi ' + revision + ' jako novou verzi Mapy?' + (ctx.draft.dirty ? ' Rozpracované změny se nahradí.' : ''), 'Obnovit Mapu', 'Obnovit tuto verzi')) return;
+                    if (!await ask('Obnovit verzi ' + revision + ' jako novou verzi Tabelatury?' + (ctx.draft.dirty ? ' Rozpracované změny se nahradí.' : ''), 'Obnovit Tabelaturu', 'Obnovit tuto verzi')) return;
                     viewer.close(); dialog.close(); await write(ctx, { ...fields(ctx, 'document_restore'), source_revision: Number(revision) });
                 }));
                 viewer.addEventListener('cancel', e => { e.preventDefault(); viewer.close(); }); viewer.showModal();
@@ -734,11 +734,11 @@
         const host = document.getElementById('song-map-content'), actions = document.getElementById('tablature-actions');
         menuResize.disconnect();
         current = null; syncWarning(); host.replaceChildren(); actions.replaceChildren();
-        if (!collection || collection.kind !== 'song') { host.append(make('p', collection ? 'Mapa skladby je dostupná u skladeb.' : 'Vyberte skladbu.', 'muted')); return; }
+        if (!collection || collection.kind !== 'song') { host.append(make('p', collection ? 'Tabelatura je dostupná u skladeb.' : 'Vyberte skladbu.', 'muted')); return; }
         const ctx = { collection, host, actions, draft: new Draft(), response: null, mode: 'map', copy: null, notice: '', busy: false }; current = ctx;
         menuResize.observe(actions.parentElement);
         menuResize.observe(host);
-        host.append(make('p', 'Načítám mapu…', 'muted'));
+        host.append(make('p', 'Načítám tabelaturu…', 'muted'));
         try {
             ctx.response = await api({ action: 'document', collection_id: collection.id, kind: 'song_map' });
             if (ticket !== serial) return;
@@ -756,7 +756,7 @@
         if (ctx.busy || ctx.editor) return false;
         if (!ctx.draft.dirty) { ctx.detailDialog?.close(); return true; }
         if (leaving) return false;
-        leaving = ask('Mapa obsahuje neuložené změny. Chcete je zahodit?', 'Neuložené změny', 'Zahodit změny', 'Zůstat');
+        leaving = ask('Tabelatura obsahuje neuložené změny. Chcete je zahodit?', 'Neuložené změny', 'Zahodit změny', 'Zůstat');
         let discard; try { discard = await leaving; } finally { leaving = null; }
         if (!discard) return false;
         if (live(ctx)) {

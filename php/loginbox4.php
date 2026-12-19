@@ -68,6 +68,8 @@ if (isset($_POST['submit_single'])) {
 <head>
     <meta charset="utf-8">
 <?php require __DIR__.'/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/inc/vz2_identity.php'; ?>
+
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Zkušebna DK!</title>
     <style><?php readfile(__DIR__ . '/../css/themes.css'); ?></style>
@@ -75,20 +77,14 @@ if (isset($_POST['submit_single'])) {
         :root { background: var(--color-background); color: var(--color-text); font: 14px/1.6 system-ui, sans-serif; }
         * { box-sizing: border-box; }
         body { margin: 0; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
-        .login-shell { display: flex; flex-direction: column; width: min(100%, 420px); min-height: calc(100vh - 56px); min-height: calc(100dvh - 56px); margin: auto; }
-        .login-brand { display: flex; align-items: center; gap: 10px; color: var(--color-text-muted); font-size: 11px; font-weight: 650; letter-spacing: .12em; }
-        .login-brand b { color: var(--color-primary); font-size: 13px; letter-spacing: .03em; }
-        .login-brand span { border-left: 1px solid var(--color-divider); padding-left: 10px; }
-        .login-content { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 40px 0; text-align: center; }
-        .login-wave { display: flex; align-items: center; gap: 6px; height: 52px; margin-bottom: 29px; }
-        .login-wave span { width: 5px; height: 12px; border-radius: 4px; background: var(--color-primary); }
-        .login-wave span:nth-child(2), .login-wave span:nth-child(6) { height: 24px; }
-        .login-wave span:nth-child(3), .login-wave span:nth-child(5) { height: 38px; }
-        .login-wave span:nth-child(4) { height: 50px; }
-        h1 { margin: 0; font: 700 clamp(36px, 10vw, 54px)/1.12 system-ui, sans-serif; letter-spacing: -.045em; }
+        .login-shell { display: grid; place-items: center; min-height: calc(100vh - 56px); min-height: calc(100dvh - 56px); }
+        .login-content { width: min(100%, 340px); min-width: 0; text-align: center; }
+        .login-logo { display: block; width: clamp(120px, 26vh, 256px); height: auto; margin: auto; }
+        [data-theme="light"] .login-logo { background: #292f2b; border-radius: 50%; }
+        h1 { margin: 8px 0 0; font: 700 clamp(25px, 7vw, 36px)/1.12 system-ui, sans-serif; letter-spacing: -.04em; }
         h1 span { color: var(--color-primary); }
-        .login-subtitle { margin: 20px 0 0; color: var(--color-text-muted); }
-        form { width: min(100%, 320px); margin-top: 32px; text-align: left; }
+        .login-subtitle { margin: 8px 0 0; color: var(--color-text-muted); }
+        form { margin-top: 24px; text-align: left; }
         label { display: block; margin-bottom: 8px; font-weight: 600; }
         input + label { margin-top: 18px; }
         input { width: 100%; min-width: 0; min-height: 48px; padding: 11px 14px; border: 1px solid var(--color-divider); border-radius: 6px; background: var(--color-login-input-bg); color: var(--color-text); font: 16px/1.5 system-ui, sans-serif; }
@@ -97,16 +93,24 @@ if (isset($_POST['submit_single'])) {
         button { display: block; width: 100%; min-height: 48px; margin-top: 18px; padding: 12px 16px; border: 1px solid var(--color-primary); border-radius: 6px; background: var(--color-primary); color: var(--color-on-primary); font: 650 14px/1.5 system-ui, sans-serif; cursor: pointer; }
         button:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
         :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
-        @media (max-height: 600px) { .login-content { padding: 28px 0; } .login-wave { height: 38px; margin-bottom: 20px; } .login-wave span { max-height: 38px; } h1 { font-size: 36px; } form { margin-top: 24px; } }
+        @media (max-height: 540px) and (min-width: 540px) {
+            body { padding-block: 12px; }
+            .login-shell { min-height: calc(100dvh - 24px); }
+            .login-content { width: min(100%, 690px); display: grid; grid-template-columns: 2fr 3fr; align-items: center; gap: 6%; }
+            .login-logo { width: min(100%, 46vh); }
+            h1 { font-size: 24px; }
+            form { margin-top: 0; }
+        }
     </style>
 </head>
 <body>
 <main class="login-shell">
-    <div class="login-brand"><b>DK</b><span>VIRTUÁLNÍ ZKUŠEBNA</span></div>
     <section id="formular_prihlaseni" class="login-content" aria-labelledby="login-title">
-        <div class="login-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <h1 id="login-title">Zkušebna<br><span>DK!</span></h1>
-        <p class="login-subtitle">Vstup pro kapelu</p>
+        <div>
+            <img class="login-logo" src="meat/vz-punk/logo.png" width="512" height="512" alt="">
+            <h1 id="login-title">Virtuální <span>zkušebna</span></h1>
+            <p class="login-subtitle">Vstup pro kapelu DK!</p>
+        </div>
         <form action="<?= auth_h($login_action) ?>" method="post">
             <input type="hidden" name="share_return" value="<?= auth_h($token) ?>">
             <?php if ($badLink): ?><p role="alert">Odkaz není platný nebo odkazuje na jiné prostředí.</p><?php endif; ?>

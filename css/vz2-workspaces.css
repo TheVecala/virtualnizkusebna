@@ -37,7 +37,6 @@
 #player-title:disabled { opacity: 1; cursor: default; }
 #player-shell[data-mode=empty] #player-title { display: none; }
 #player-shell[data-mode=empty] { cursor: pointer; }
-.player-emblem path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .workspace-header { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; padding: 8px 10px; flex-wrap: nowrap; }
 /* Prefer a second line for actions over clipping the title in a narrow pane. */
 @media (min-width: 768px) {
@@ -649,7 +648,7 @@ body[data-side] #player-shell:not(.player-fullscreen) .looper-header-controls {
     order: 3; width: 100%; justify-content: space-between; gap: 2px; flex-wrap: nowrap; padding: 0; border: 0;
 }
 body[data-side] #player-shell:not(.player-fullscreen) .looper-header-controls > button { flex: 1 1 0; width: auto; min-width: 0; padding: 0; height: 40px; min-height: 40px; }
-body[data-side] #player-shell:not(.player-fullscreen) :is(.player-emblem, .looper-volume-control, #player-fullscreen),
+body[data-side] #player-shell:not(.player-fullscreen) :is(.looper-volume-control, #player-fullscreen),
 body[data-side] #player-shell[data-mode=empty] .looper-header-controls,
 body[data-side] #player-shell .player-position-button, body[data-side] #player-shell.player-fullscreen #player-collapse { display: none; }
 body[data-side] #player-shell .player-layout-controls { gap: 2px; }

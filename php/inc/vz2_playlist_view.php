@@ -2,7 +2,7 @@
     <div class="pl-player-body">
     <div class="pl-playlist-heading"><h1 id="pl-title">Playlisty</h1><button id="pl-menu-open" type="button" aria-controls="pl-picker" aria-haspopup="dialog" aria-expanded="false">Playlisty</button></div>
     <p id="pl-description" class="pl-muted" hidden></p>
-    <div class="pl-now"><span class="pl-player-mark" aria-hidden="true">♫</span><div><small id="pl-position">PŘEHRÁVAČ</small><strong id="pl-now-title">Žádná vybraná nahrávka</strong><span id="pl-now-source" class="pl-muted">Vyber playlist nahoře</span></div></div>
+    <div class="pl-now"><i class="punk punk-playlisty pl-player-mark" aria-hidden="true"></i><div><small id="pl-position">PŘEHRÁVAČ</small><strong id="pl-now-title">Žádná vybraná nahrávka</strong><span id="pl-now-source" class="pl-muted">Vyber playlist nahoře</span></div></div>
     <div class="pl-transport"><button id="pl-prev" type="button" aria-label="Předchozí nahrávka" disabled>❮❮</button><button id="pl-back" type="button" aria-label="Zpět o 10 sekund" disabled>−10</button><button id="pl-play" class="pl-primary pl-play" type="button" aria-label="Přehrát" disabled>▶︎</button><button id="pl-forward" type="button" aria-label="Vpřed o 10 sekund" disabled>+10</button><button id="pl-next" type="button" aria-label="Další nahrávka" disabled>❯❯</button></div>
     <div class="pl-timeline"><output id="pl-time">0:00</output><input id="pl-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Pozice přehrávání" disabled><output id="pl-duration">0:00</output></div>
     <button id="pl-looper" type="button" hidden>Otevřít v editoru</button>

@@ -18,7 +18,9 @@ $config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token()
 <html lang="cs" data-theme="<?=site_theme()?>">
 <head>
 <meta charset="utf-8">
-<?php require __DIR__.'/php/inc/browser_compat.php'; ?><meta name="viewport" content="width=device-width, initial-scale=1">
+<?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Playlisty · Zkušebna DK!</title>
 <?php foreach (['themes','vz2-playlists','vz2-plays-list'] as $name): ?>
 <link rel="stylesheet" href="css/<?=$name?>.css?v=<?=filemtime(__DIR__.'/css/'.$name.'.css')?>">
@@ -28,6 +30,7 @@ $config = ['userId'=>(int)($_SESSION['user_id'] ?? 0), 'csrf'=>auth_csrf_token()
 <?php foreach (['vz2-playback','vz2-notices','vz2-cache','vz2-downloads','vz2-playlist-store','vz2-playlist-queue','vz2-song-colors','vz2-plays-model','vz2-plays-list','vz2-play-preview','vz2-play-source','vz2-local-player','vz2-playlist-workspace','vz2-playlists'] as $name): ?>
 <script defer src="js/<?=$name?>.js?v=<?=filemtime(__DIR__.'/js/'.$name.'.js')?>"></script>
 <?php endforeach; ?>
+<link rel="stylesheet" href="css/vz2-punk.css?v=<?=filemtime(__DIR__.'/css/vz2-punk.css')?>">
 </head>
 <body class="pl-page pl-scope">
 <header class="pl-topbar"><a class="pl-brand" href="index.php?v=2">ZKUŠEBNA DK!</a><?php $standalonePage = 'playlisty.php'; require __DIR__ . '/php/inc/vz2_page_menu.php'; ?></header>

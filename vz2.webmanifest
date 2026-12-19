@@ -1,0 +1,12 @@
+{
+  "name": "Virtuální zkušebna",
+  "short_name": "Zkušebna",
+  "lang": "cs",
+  "start_url": "./index.php?v=2",
+  "scope": "./",
+  "display": "standalone",
+  "icons": [
+    { "src": "meat/vz-punk/app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "meat/vz-punk/app-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
