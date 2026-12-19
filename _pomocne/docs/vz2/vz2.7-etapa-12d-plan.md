@@ -1,6 +1,6 @@
 # VZ2.7 · Etapa 12D · Grafické sjednocení, ergonomie a vizuální identita
 
-**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Po kontrole [12D.4](vz2.7-etapa-12d-4.md) vlastník schválil pokračování. [Návrat a smyčky 12D.3](vz2.7-etapa-12d-3.md) vlastník předběžně schválil, praktické hodnocení doplní později. [Hlášení 12D.5](vz2.7-etapa-12d-5.md) jsou na větvi beta. Vlastník schválil pokračování. [Vizuální identita 12D.6](vz2.7-etapa-12d-6.md) čeká na kontrolu před zahájením 12D.7.
+**Stav** – vlastník schválil [12D.1](vz2.7-etapa-12d-1.md) podle náhledu. Po kontrole [12D.2](vz2.7-etapa-12d-2.md) vlastník rozhodl vrátit původní velikosti písma a přesunout 12D.4 před 12D.3. Po kontrole [12D.4](vz2.7-etapa-12d-4.md) vlastník schválil pokračování. [Návrat a smyčky 12D.3](vz2.7-etapa-12d-3.md) vlastník předběžně schválil, praktické hodnocení doplní později. [Hlášení 12D.5](vz2.7-etapa-12d-5.md) jsou na větvi beta. Vlastník schválil pokračování. [Vizuální identita 12D.6](vz2.7-etapa-12d-6.md) je na větvi beta. Vlastník odložil vizuální kontrolu a povolil [12D.7](vz2.7-etapa-12d-7.md). Výsledek celé etapy čeká na praktické ověření a souhlas.
 
 **Preference vlastníka pro další kroky** – v nových náhledech ukazovat pouze tmavou variantu, testovat obě. Úzký sloupec šesti ikon vlevo na telefonu na šířku se osvědčil. Na menších telefonech ponechat rozbalovací nabídku. Stejný sloupec zvážit později i pro tablet, změnu nejprve schválit.
 
@@ -120,6 +120,8 @@ Archiv `vz-punk.zip` má SHA-256 `52b2c0901d486d6f697fe12cb4e40812ddd77e96ac11b4
 ## 12D.7 · Závěrečné sjednocení
 
 Sjednotit tlačítka, funkční ikony, odsazení, okraje, zaoblení, záhlaví, formuláře, dialogy, fokus a aktivní, neaktivní i nedostupné stavy společnými proměnnými. Odstranit nadbytečné rámečky, mezery a duplicity. Poslechu ponechat jednoduchost a velké ovladače. V obou motivech porovnat index se samostatnými stránkami a výsledky s výchozími snímky.
+
+Požadavek na barvy zdrojů byl proveden již v [12D.6](vz2.7-etapa-12d-6.md). Původní stav a zadání jsou uvedeny níže.
 
 V `css/themes.css` mají oba motivy vlastní `--color-source-offline`, `--color-source-web` a odpovídající pozadí. Tečky používají pevné barvy `#12ce4c` a `#ee3b50` napříč motivy. Převést i tyto odstíny na proměnné motivu a mírně snížit sytost s kontrolou kontrastu. Neměnit význam barev, jiné chybové stavy ani pravidla `Vz2Downloads`. Zelená značí kopii v zařízení, červená web a dutá červená částečnou sadu. Play/Pauza před načtením ukazuje dostupnost a po načtení skutečný zdroj včetně mixu s webovou stopou. Ověřit přístupné popisy, plnou, částečnou a chybějící kopii i změnu zdroje při přehrávání.
 

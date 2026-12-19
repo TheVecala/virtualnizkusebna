@@ -91,7 +91,36 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         const seek = ms => p.locator('#recordings-list .vz2-local-controls input').evaluate((el,n) => {
             el.value = n; el.dispatchEvent(new Event('input'));
         },ms);
+        // Compare the same list controls in both documents, including keyboard focus.
+        async function listStyles(page, selector) {
+            const search = page.locator(selector + ' .vz2-plays-search').first();
+            await search.waitFor();
+            await page.keyboard.press('Tab');
+            await search.focus();
+            return search.evaluate(input => {
+                const html = document.documentElement, previous = html.dataset.theme;
+                const styles = ['light', 'dark'].map(theme => {
+                    html.dataset.theme = theme;
+                    const css = getComputedStyle(input);
+                    const expected = name => css.getPropertyValue(name).trim().toLowerCase();
+                    const hex = rgb => '#' + rgb.match(/\d+/g).map(n => (+n).toString(16).padStart(2,'0')).join('');
+                    if (hex(css.backgroundColor) !== expected('--color-control-bg') ||
+                        !input.matches(':focus-visible') || hex(css.outlineColor) !== expected('--color-focus') ||
+                        css.borderRadius !== expected('--vz-control-radius')) throw Error(theme + ' search style');
+                    const active = input.closest('.vz2-plays').querySelector('.vz2-plays-views button[aria-pressed=true]');
+                    if (active && hex(getComputedStyle(active).backgroundColor) !== expected('--color-control-selected-bg'))
+                        throw Error(theme + ' grouping style');
+                    return [css.backgroundColor, css.outlineColor, css.borderRadius];
+                });
+                if (previous === undefined) delete html.dataset.theme;
+                else html.dataset.theme = previous;
+                input.blur();
+                return styles;
+            });
+        }
         await p.goto('http://local.test/nahravky.php');
+        const standaloneStyles = await listStyles(p, '#recordings-list');
+        assert.notDeepEqual(standaloneStyles[0], standaloneStyles[1]);
         await p.locator('.vz2-plays-group-toggle').click();
         await row(1).locator('.vz2-plays-main').press('Enter');
         await row(1).locator('.vz2-plays-detail').waitFor();
@@ -207,6 +236,7 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         const state = () => editor.evaluate(() => Vz2Player.getState());
         await editor.waitForFunction(() => window.Vz2Player?.getState()?.phase === 'ready');
         await p.waitForFunction(() => document.querySelector('audio').paused);
+        assert.deepEqual(await listStyles(editor, '#index-plays'), standaloneStyles);
         assert.equal((await state()).id,'12');
         assert.equal((await state()).playing,false);
         assert(Math.abs((await state()).position - await audio.evaluate(a => a.currentTime)) < .35);

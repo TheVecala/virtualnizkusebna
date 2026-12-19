@@ -37,7 +37,7 @@
 #player-title:disabled { opacity: 1; cursor: default; }
 #player-shell[data-mode=empty] #player-title { display: none; }
 #player-shell[data-mode=empty] { cursor: pointer; }
-.workspace-header { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; padding: 8px 10px; flex-wrap: nowrap; }
+.workspace-header { display: flex; flex: 0 0 auto; align-items: center; gap: var(--vz-inset); padding: var(--vz-gap) var(--vz-inset); flex-wrap: nowrap; }
 /* Prefer a second line for actions over clipping the title in a narrow pane. */
 @media (min-width: 768px) {
     #content-area > .panel { container: content-panel / inline-size; }
@@ -54,10 +54,10 @@
         .panel-header .panel-view-controls { grid-area: 2 / 3 / 3 / 5; }
     }
 }
-.panel-view-controls { --panel-control-size: 28px; display: flex; flex: none; align-items: center; gap: 4px; margin-inline-start: auto; }
+.panel-view-controls { --panel-control-size: var(--vz-control-size); display: flex; flex: none; align-items: center; gap: 4px; margin-inline-start: auto; }
 .panel-view-controls > button { display: inline-grid; place-items: center; flex: 0 0 var(--panel-control-size); width: var(--panel-control-size); min-height: var(--panel-control-size); margin: 0; padding: 0; }
-.panel-refresh-button .section-icon { width: 16px; height: 16px; }
-@media (max-width: 1199px) { .panel-view-controls { --panel-control-size: 40px; } }
+.panel-view-controls :is(.section-icon, .ti) { width: 16px; height: 16px; font-size: 16px; line-height: 1; }
+@media (max-width: 1199px) { .panel-view-controls { --panel-control-size: var(--vz-touch-size); } }
 .workspace-heading { min-width: 0; flex: 0 1 auto; }
 #collection-kind-label { display: none; }
 #collection-kind-inline { display: inline; flex: 0 0 auto; color: var(--color-text-muted); font-size: 11px; font-weight: 500; }
@@ -187,8 +187,8 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
 #ideas-controls .section-icon { width: 16px; height: 16px; }
 .idea-future { padding: 24px; color: var(--color-text-muted); }
 .idea-future h3 { color: var(--color-text); }
-.tool-workspace { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; margin: 0 8px 8px; border: 1px solid var(--color-content-border); border-radius: 12px; background: var(--color-panel); }
-.tool-workspace > .workspace-header { justify-content: space-between; }
+.tool-workspace { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; margin: 0 8px 8px; border: 1px solid var(--color-content-border); border-radius: var(--vz-panel-radius); background: var(--color-panel); }
+.tool-workspace > .workspace-header { justify-content: space-between; background: var(--color-shell); border-bottom: 1px solid var(--color-border); }
 .tool-workspace > .workspace-header h2 { font-size: 16px; }
 .tool-workspace .segments-toolbar { padding: 8px; gap: 8px; }
 .tool-workspace .segments-toolbar label { margin: 0; }
@@ -330,7 +330,7 @@ body[data-collection-kind=rehearsal] #collection-title-name { font-weight: 750; 
     .panel[data-panel] > .panel-header > .panel-header-actions { flex: 1 1 auto; min-width: 0; max-width: calc(100% - 88px); margin-left: 0; padding-left: 0; white-space: nowrap; scrollbar-width: thin; }
     .panel[data-panel] > .panel-header > .panel-header-actions > * { flex-shrink: 0; }
     #panel-recordings > .panel-header { border-bottom: 1px solid var(--color-border); }
-    #panel-recordings .panel-header-actions button { min-height: 40px; padding: 5px 8px; font-size: 12px; }
+    #panel-recordings .panel-header-actions button { min-height: var(--vz-touch-size); padding: 5px 8px; font-size: 12px; }
     #panel-tablature > .panel-header > #tablature-actions { flex: 1 1 auto; justify-content: flex-end; }
     #tablature-actions .song-map-menu-button { width: 40px; min-height: 40px; }
     #mobile-panels:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; padding: 0; border: 0; background: none; }
@@ -550,8 +550,8 @@ body[data-layout=tablet] #desktop-panels { display: flex; margin-inline-start: a
 body[data-layout=tablet] #desktop-panels button { padding: 4px 8px; }
 body[data-touch] { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 body[data-touch] .panel-fullscreen { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-body[data-touch] .panel-view-controls { --panel-control-size: 40px; }
-body[data-touch] .panel-header-actions button { min-height: 40px; }
+body[data-touch] .panel-view-controls { --panel-control-size: var(--vz-touch-size); }
+body[data-touch] .panel-header-actions button { min-height: var(--vz-touch-size); }
 body[data-touch] #playlists-workspace .panel-fullscreen-button { min-width: 40px; min-height: 40px; }
 
 /* Place the original elements on a single grid. Moving the media between
@@ -629,7 +629,8 @@ body[data-side] #panel-recordings .panel-header, body[data-side] .panel[data-pan
 body[data-side] .panel-header-actions { padding-left: 0; }
 body[data-side] .panel-header .panel-section-icon { margin-right: 2px; }
 body[data-side] #content-area { padding: 0 5px 5px; gap: 6px; }
-body[data-side] #content-area > .panel:not(.panel-fullscreen) { border: 1px solid var(--color-content-border); border-radius: 10px; }
+
+body[data-side] #content-area > .panel:not(.panel-fullscreen) { border: 1px solid var(--color-content-border); border-radius: var(--vz-panel-radius); }
 body[data-side] #content-area .panel-header h2 { display: block; min-width: 0; }
 body[data-side] #workspace-notices > .notice { padding-block: 1px; }
 

@@ -1796,6 +1796,30 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         if (mobileRecordings) { await verifyMobileRecordings(); return; }
         if (touchLayout) { await verifyTouchLayout(); return; }
         if (process.argv.includes('--desktop-panels')) { await verifyMouseLayout(); return; }
+        if (process.argv.includes('--dialog-focus')) {
+            page.setDefaultTimeout(5000);
+            await page.setViewportSize({width:1440, height:900});
+            await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3');
+            await ready();
+            await page.click('#recordings-manage');
+            await page.locator('#recording-11 .recording-toggle[aria-expanded=false]').click();
+            await page.locator('#recording-11 .recording-menu-toggle').click();
+            const action = page.locator('#recording-actions-11 [data-card-help]');
+            const helpDialog = page.locator('#card-help-dialog');
+            for (const theme of ['light', 'dark']) {
+                await page.evaluate(t => document.documentElement.dataset.theme = t, theme);
+                await action.press('Enter');
+                await helpDialog.waitFor();
+                assert(await helpDialog.evaluate(d => d.contains(document.activeElement)
+                    && d.scrollWidth <= d.clientWidth + 1));
+                await page.keyboard.press('Escape');
+                await helpDialog.waitFor({state:'hidden'});
+                assert(await action.evaluate(n => n === document.activeElement));
+            }
+            assert.deepEqual(errors, []);
+            console.log('PASS: nested help dialog, Escape and keyboard focus in both themes');
+            return;
+        }
         if (process.argv.includes('--card-help')) {
             page.setDefaultTimeout(8000);
             await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3');

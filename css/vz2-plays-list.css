@@ -8,13 +8,15 @@
 .vz2-plays [hidden] { display: none !important; }
 .vz2-plays button, .vz2-plays summary, .vz2-plays input { font: inherit; }
 .vz2-plays button, .vz2-plays summary { cursor: pointer; }
+.vz2-plays button:disabled { cursor: default; color: var(--color-control-disabled-text); }
+.vz2-plays .vz2-local-play { font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif; font-variant-emoji: text; }
 .vz2-plays button {
     color: inherit;
     background: transparent;
     border: 0;
 }
 .vz2-plays :is(button, input, summary):focus-visible {
-    outline: 2px solid #afbd80;
+    outline: 2px solid var(--color-focus);
     outline-offset: -2px;
 }
 .vz2-plays-toolbar, .vz2-plays-filter, .vz2-plays-chips, .vz2-plays-views {
@@ -32,19 +34,20 @@
 }
 .vz2-plays-toolbar button, .vz2-plays-picker summary, .vz2-plays-search {
     min-height: 34px;
-    border-radius: .28rem;
+    border-radius: var(--vz-control-radius);
     padding: .32rem .55rem;
 }
 .vz2-plays-views button[aria-pressed=true] {
-    background: #39432c;
-    color: #ebf1da;
+    box-shadow: inset 0 0 0 1px var(--color-control-selected-border);
+    background: var(--color-control-selected-bg);
+    color: var(--color-control-selected-text);
 }
 .vz2-plays-search {
     flex: 1 1 9rem;
     min-width: 0;
-    border: 1px solid var(--color-border, #343d33);
+    border: 1px solid var(--color-control-border);
     color: inherit;
-    background: var(--color-panel, #1d231f);
+    background: var(--color-control-bg);
 }
 .vz2-plays-available, .vz2-plays-choices label {
     display: flex;
@@ -52,7 +55,7 @@
     align-items: center;
     min-height: 34px;
 }
-.vz2-plays input { accent-color: #9eae73; }
+.vz2-plays input { accent-color: var(--color-primary); }
 .vz2-plays input[type=checkbox] { width: auto; margin: 0; flex: none; }
 .vz2-plays-available { margin: 0; }
 .vz2-plays-picker { position: relative; }
@@ -62,9 +65,9 @@
     z-index: 3;
     padding: .25rem;
     border: 1px solid var(--color-border, #414940);
-    border-radius: .35rem;
+    border-radius: var(--vz-panel-radius);
     background: var(--color-panel, #252d26);
-    box-shadow: 0 .4rem 1rem #0005;
+    box-shadow: 0 .4rem 1rem var(--color-shadow-medium);
 }
 .vz2-plays-choices {
     position: relative;
@@ -75,11 +78,11 @@
 .vz2-plays-choices label { padding: .15rem .35rem; }
 .vz2-plays .vz2-plays-chip, .vz2-plays-badge {
     border: 1px solid var(--play-song-color, #6d8075);
-    border-radius: .3rem;
+    border-radius: var(--vz-control-radius);
 }
 .vz2-plays .vz2-plays-chip {
-    background: #2a362b;
-    color: #e2ebdc;
+    background: var(--color-control-selected-bg);
+    color: var(--color-control-selected-text);
     min-height: 32px;
     max-width: 100%;
     overflow-wrap: anywhere;
@@ -120,10 +123,10 @@
     padding: 2px .35rem;
     text-align: left;
     min-height: 43px;
-    border-radius: .25rem;
+    border-radius: var(--vz-control-radius);
 }
 .vz2-plays button.vz2-plays-main:hover, .vz2-plays .vz2-plays-icon:hover,
-.vz2-plays-menu button:hover, .vz2-plays-group-toggle:hover { background: #6576522d; }
+.vz2-plays-menu button:hover, .vz2-plays-group-toggle:hover { background: var(--color-surface-expanded); }
 .vz2-plays-copy { flex: 1 1 auto; min-width: 0; }
 .vz2-plays-top { display: flex; gap: .42rem; align-items: center; min-width: 0; }
 .vz2-plays-label, .vz2-plays-technical {
@@ -133,7 +136,7 @@
     white-space: nowrap;
 }
 .vz2-plays-technical { font-size: .85em; font-variant-numeric: tabular-nums; color: var(--color-text-muted, #a5b0a7); }
-.vz2-plays-icon { flex: 0 0 34px; min-height: 36px; border-radius: .28rem; }
+.vz2-plays-icon { flex: 0 0 34px; min-height: 36px; border-radius: var(--vz-control-radius); }
 .vz2-plays-icon[aria-expanded=true] { color: var(--color-primary-text); }
 .vz2-plays-row.is-full .vz2-plays-main { min-height: 34px; font-size: .83em; color: var(--color-recording-title); }
 .vz2-plays-row.is-full + .vz2-plays-row:not(.is-full) {
@@ -143,11 +146,11 @@
 }
 .vz2-plays-row.is-unavailable :is(.vz2-plays-main, .vz2-plays-badge, .vz2-plays-technical) {
     color: var(--color-text-muted);
-    border-color: #525c54;
+    border-color: var(--color-control-border);
 }
 .vz2-plays-dot-host { display: inline-flex; flex: 0 0 auto; align-items: center; }
 .vz2-plays-dot-host[data-device-source=unavailable] .device-audio-dot {
-    --audio-source-dot: #8d958e;
+    --audio-source-dot: var(--color-text-muted);
     height: .55rem;
     width: .55rem;
     border: 0;
@@ -205,7 +208,7 @@
 }
 .vz2-local-summary[hidden] { display: none; }
 .vz2-local-summary span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.vz2-local-summary button { min-width: 36px; min-height: 36px; border: 0; border-radius: .3rem; cursor: pointer; }
+.vz2-local-summary button { min-width: 36px; min-height: 36px; border: 0; border-radius: var(--vz-control-radius); cursor: pointer; }
 .vz2-local-controls { flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .vz2-local-controls input { flex: 1; min-width: 0; margin: 0; accent-color: var(--color-primary); }
 .vz2-local-controls small { flex: 0 0 100%; overflow-wrap: anywhere; }

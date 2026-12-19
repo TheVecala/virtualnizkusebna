@@ -2,12 +2,12 @@
 :where(.pl-scope) [hidden] { display: none !important; }
 body.pl-page { margin: 0; background: var(--color-background); color: var(--color-text); font: 15px/1.5 system-ui,sans-serif; }
 :where(.pl-scope) button,:where(.pl-scope) input,:where(.pl-scope) textarea { font: inherit; }
-:where(.pl-scope) button { min-height: 42px; padding: 8px 15px; border: 1px solid var(--color-control-border); border-radius: 7px; color: var(--color-text); background: var(--color-control-bg); cursor: pointer; }
+:where(.pl-scope) button { min-height: 42px; padding: 8px 15px; border: 1px solid var(--color-control-border); border-radius: var(--vz-control-radius); color: var(--color-control-text); background: var(--color-control-bg); cursor: pointer; }
 :where(.pl-scope) button:hover:not(:disabled) { border-color: var(--color-primary); background: var(--color-surface-expanded); }
 :where(.pl-scope) button:disabled { opacity: .45; cursor: default; }
 :where(.pl-scope) a { color: var(--color-link); }
 :where(.pl-scope) :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-:where(.pl-scope) input,:where(.pl-scope) textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-background); color: var(--color-text); }
+:where(.pl-scope) input,:where(.pl-scope) textarea { width: 100%; padding: var(--vz-inset); border: 1px solid var(--color-control-border); border-radius: var(--vz-control-radius); background: var(--color-control-bg); color: var(--color-control-text); }
 :where(.pl-scope) input[type=range] { padding: 0; accent-color: var(--color-primary); cursor: pointer; }
 :where(.pl-scope) h1,:where(.pl-scope) h2,:where(.pl-scope) h3,:where(.pl-scope) p { margin-top: 0; } :where(.pl-scope) h1 { font-size: 22px; margin-bottom: 0; } :where(.pl-scope) h3 { font-size: 16px; }
 .pl-primary { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); font-weight: 650; }
@@ -46,7 +46,7 @@ body.pl-page { margin: 0; background: var(--color-background); color: var(--colo
 .pl-transport .pl-play { width: 54px; height: 48px; font-size: 20px; }
 .pl-timeline { grid-column: 1/-1; display: flex; gap: 12px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 #pl-player-status { grid-column: 1/-1; font-size: 12px; margin: 0; min-height: 18px; color: var(--color-warning); }
-dialog:where([id^="pl-"]) { width: min(620px,calc(100% - 24px)); max-height: calc(calc(var(--vz2-vh, 1vh) * 100) - 32px); padding: 24px; color: var(--color-text); background: var(--color-dialog-bg); border: 1px solid var(--color-dialog-border); border-radius: 12px; }
+dialog:where([id^="pl-"]) { width: min(620px,calc(100% - 24px)); max-height: calc(calc(var(--vz2-vh, 1vh) * 100) - 32px); padding: var(--vz-dialog-padding); color: var(--color-dialog-text); background: var(--color-dialog-bg); border: 1px solid var(--color-dialog-border); border-radius: var(--vz-panel-radius); }
 dialog:where([id^="pl-"])::backdrop { background: var(--color-overlay); }
 .pl-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .pl-dialog-head h2 { margin: 0; font-size: 21px; }

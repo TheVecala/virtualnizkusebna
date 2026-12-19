@@ -1,4 +1,13 @@
 /* Zkušebna 2.0: semantic colors shared by the app, login, help and admin pages. */
+:root {
+  --vz-gap: 4px;
+  --vz-inset: 8px;
+  --vz-control-radius: 5px;
+  --vz-panel-radius: 10px;
+  --vz-control-size: 30px;
+  --vz-touch-size: 40px;
+  --vz-dialog-padding: clamp(10px, 2vw, 14px);
+}
 :root,
 [data-theme="dark"] {
   color-scheme: dark;

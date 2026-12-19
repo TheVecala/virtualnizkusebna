@@ -18,10 +18,10 @@ dialog.card-help-dialog {
     max-height: calc(var(--vz2-vh, 1vh) * 100 - 24px);
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 14px;
+    padding: var(--vz-dialog-padding, 14px);
     background: #171a16;
     border: 1px solid var(--card-help-line);
-    border-radius: 7px;
+    border-radius: var(--vz-panel-radius, 10px);
     box-shadow: none;
     font: 14px/1.45 system-ui, sans-serif;
     overflow-wrap: anywhere;

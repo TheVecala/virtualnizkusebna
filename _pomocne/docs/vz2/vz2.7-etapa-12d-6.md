@@ -39,4 +39,4 @@ V css/themes.css se změnily pouze barvy značek a ovládání zdroje. Význam z
 - Prošly testy pracovních prostorů, desktopových panelů, dotykového rozvržení včetně otočení, ovládání sekcí, mobilních nahrávek a Looperu, playlistů, buňky Matice a offline stavů. Test výšky odhalil příliš vysoké záhlaví. Po úpravě mezer a ikony procházejí kontroly výšky i zalamování dlouhých názvů.
 - Snímky používají testovací data a režim jen pro čtení. Na skutečném telefonu a tabletu zbývá posoudit velikost kreseb, čitelnost obou motivů, odlišení zdrojů a přidání na domovskou obrazovku. Přihlášení se skutečným účtem, databázové integrace, Safari a iOS nebyly ověřeny. Otevřené funkční kontroly zůstávají pro 12E.
 
-Krok 12D.7 čeká na samostatný souhlas. Praktické hodnocení 12D.3 i závěrečné schválení celé etapy zůstávají otevřené.
+Vlastník povolil [12D.7](vz2.7-etapa-12d-7.md) a vizuální kontrolu 12D.6 odložil. Praktické hodnocení 12D.3 i závěrečné schválení celé etapy zůstávají otevřené.
