@@ -130,7 +130,11 @@
             }
             const picker = node('details', 'vz2-plays-picker');
             const choices = node('div', 'vz2-plays-choices');
-            picker.append(node('summary', '', '+ Skladba'), choices);
+            const summary = node('summary', '', 'Filtr skladeb');
+            const icon = node('i', 'ti ti-filter');
+            attr(icon, 'aria-hidden', true);
+            summary.prepend(icon, ' ');
+            picker.append(summary, choices);
             const filter = node('div', 'vz2-plays-filter');
             const chips = node('div', 'vz2-plays-chips');
             filter.append(chips, picker);
@@ -530,7 +534,6 @@
             const section = node('section', 'vz2-plays-group');
             const ul = node('ul', 'vz2-plays-rows');
             ul.id = prefix + group.id;
-            if (group.fullRecordings) attr(ul, 'aria-label', 'Celé nahrávky zkoušky');
             let toggle;
             if (!flat) {
                 const heading = node('h3');
@@ -554,7 +557,14 @@
             const flat = !config.grouped;
             const searching = Boolean(M.normalize(query));
             let model = M.groups(data, index, { ...pref, query, view: currentView(),
-                prependFull: config.fixedView === 'song' }, config.restrict);
+                prependFull: !!config.onFullRecordings }, config.restrict);
+            let hasOriginals = false;
+            // The index owns the file cards. Apply the same filters without creating a second player.
+            if (config.onFullRecordings && config.fixedView === 'song') {
+                const full = model[0]?.fullRecordings ? model.shift().item_ids : [];
+                hasOriginals = full.length > 0;
+                config.onFullRecordings(data, full, searching || pref.availableOnly || pref.songs.length > 0);
+            }
             if (flat && model.length) model = [{ id: 'flat', item_ids: model.flatMap(group => group.item_ids) }];
             // A physical deep link must remain reachable even with saved filters.
             if (revealed && data.items[revealed] && (!config.restrict || config.restrict(data.items[revealed]))
@@ -566,7 +576,7 @@
             for (const group of model) {
                 let current = groups.get(group.id);
                 if (!current) {
-                    current = makeGroup(group, flat || group.fullRecordings);
+                    current = makeGroup(group, flat);
                     groups.set(group.id, current);
                     list.append(current.section);
                 }
@@ -589,9 +599,9 @@
                 sections.push(current.section);
             }
             orderChildren(list, sections);
-            list.dataset.empty = model.length ? '' : Object.keys(data.items).length ? 'filtered' : 'empty';
+            list.dataset.empty = model.length || hasOriginals ? '' : Object.keys(data.items).length ? 'filtered' : 'empty';
             if (!notice.hasAttribute('data-loading') && !notice.hasAttribute('data-error')) {
-                status(model.length ? '' : list.dataset.empty === 'empty' ? 'Zatím tu nejsou žádné nahrávky.'
+                status(!list.dataset.empty ? '' : list.dataset.empty === 'empty' ? 'Zatím tu nejsou žádné nahrávky.'
                     : 'Žádné nahrávky neodpovídají výběru.');
             }
         }

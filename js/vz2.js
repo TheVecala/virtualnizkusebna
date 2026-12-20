@@ -371,7 +371,7 @@
         const nextMixer = !next.editTimestamps && openRecording && target?.kind === 'multitrack' && target.lifecycle === 'active' ? String(target.id) : null;
         const looperFile = target?.kind === 'single' && target.files[0]?.url ? target.files[0] : null;
         const nextLooper = openRecording && target?.lifecycle === 'active' &&
-            (next.editTimestamps || looperFile && (params.view === 'looper' || route.listen === '1'));
+            (next.editTimestamps || looperFile && (params.view === 'looper' || route.listen === '1' || next.workspace === 'rehearsals' && params.time_ms !== undefined));
         const rebuild = renderedCollection !== selected || renderedData !== data;
         if (rebuild) render();
         window.Vz2Layout.showWorkspace(next.workspace);
@@ -667,14 +667,20 @@
             }
         };
     }
-    function recordingCard(r, list, collection, managing) {
+    function recordingCard(r, list, collection) {
         const card = node('article', undefined, 'recording-card'); card.id = 'recording-' + r.id;
         const body = node('div', undefined, 'recording-body'); body.id = 'recording-body-' + r.id;
+        const whole = collection.kind === 'rehearsal' && r.kind === 'single';
+        if (whole) {
+            card.classList.add('whole-recording');
+            card.dataset.recordingId = r.id;
+        }
         const primaryName = recordingName(r);
         const title = node('span', primaryName, 'recording-title');
         title.title = r.files.map(fileName).filter(Boolean).join(', ') || primaryName;
         const meta = node('small', r.duration_ms == null ? 'délka nezjištěna' : time(r.duration_ms), 'recording-duration');
         const toggle = node('button', undefined, 'recording-toggle'); toggle.type = 'button';
+        if (whole) title.prepend(node('strong', 'Celá nahrávka · '));
         toggle.append(title, meta); toggle.setAttribute('aria-controls', body.id);
         const id = String(r.id);
         function setExpanded(open) {
@@ -729,6 +735,11 @@
             }));
             actions.append(cache);
             fileActions.append(button('Sdílet', () => indexRecordings.share(r.id)));
+            if (whole && cfg.write) {
+                const add = node('button', 'Přidat do playlistu', 'recording-playlist');
+                add.type = 'button'; add.hidden = true;
+                fileActions.append(add);
+            }
         }
         if (r.lifecycle === 'active' && r.kind === 'multitrack') actions.append(recordingIconButton('Otevřít v Mixéru', 'adjustments-horizontal', async () => {
             await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'mixer' });
@@ -760,16 +771,16 @@
         moveControl(fileActions, r, 'recording');
         if (cfg.write && r.can_remove && r.audio_state !== 'deleted') dangerActions.append(button('Odstranit audio', () => remove(r, 'recording'), 'danger'));
         if (cfg.write && r.can_remove) dangerActions.append(button('Úplně smazat', () => remove(r, 'recording', true), 'danger'));
-        if (managing && cfg.write && cfg.canReorder) {
+        if (cfg.write && cfg.canReorder) {
             const controls = node('div', undefined, 'recording-order-controls');
             reorderControls(controls, list, r, { scope: 'recordings', collection_id: Number(collection.id), revision: Number(collection.recordings_revision) });
-            heading.append(controls);
+            if (controls.childElementCount) actions.append(controls);
         }
         if (fileActions.childElementCount || dangerActions.childElementCount) {
             recordingMenu.finish(); actions.append(recordingMenu.toggle);
         }
         if (actions.childElementCount) body.prepend(actions);
-        if (r.title || canEditCaption) card.append(caption);
+        if (r.title || canEditCaption) body.prepend(caption);
         else body.prepend(node('small', 'Vložil ' + r.author, 'recording-author vz2-attribution'));
         card.append(body);
         return card;
@@ -1085,18 +1096,23 @@
         window.Vz2Layout.revealRecording();
         indexRecordings.showFile(recording.id);
     }
-    function renderFiles(c, recordings, managing) {
+    function renderFiles(c, recordings) {
         document.querySelectorAll('.recording-actions-dialog').forEach(dialog => dialog.remove());
         catalogWatches.splice(0).forEach(release => release());
-        const content = $('content');
+        const content = $('content'), originals = $('rehearsal-files'), songs = $('song-files');
         content.replaceChildren();
+        originals.replaceChildren();
+        songs.replaceChildren(songs.querySelector('summary'));
+        songs.hidden = true;
         if (!c) content.append(node('h1', 'Zatím tu nic není'), node('p', 'Vytvořte skladbu nebo zkoušku. Audio můžete přidat později.'));
         else {
             content.append(node('small', 'Vytvořil/a ' + c.author, 'collection-attribution vz2-attribution'));
             const linked = linkedRecordingRows(c);
             if (!recordings.length) content.append(node('p', linked.length ? 'V této složce nejsou vlastní nahrávky.' : 'Tento celek zatím nemá žádné nahrávky.'));
             for (const r of recordings) {
-                if (managing || r.kind === 'multitrack') content.append(recordingCard(r, recordings, c, managing));
+                const host = r.kind === 'multitrack' ? content : c.kind === 'rehearsal' ? originals : songs;
+                host.hidden = false;
+                host.append(recordingCard(r, recordings, c));
             }
             const attachments = data.attachments.filter(a => String(a.collection_id) === String(c.id));
             if (attachments.length) {
@@ -1620,7 +1636,7 @@
                     return true;
                 }
                 if (!await canNavigate(route) || !job.live()) return false;
-                if (link.view === 'audio') {
+                if (link.view === 'audio' && payload?.item.kind !== 'rehearsal_recording') {
                     if (!await activateShared(route,job.live)) return false;
                     window.Vz2Layout.revealRecording();
                     await indexRecordings.openShared(payload,position,job.live);

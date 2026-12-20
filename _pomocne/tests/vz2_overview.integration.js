@@ -49,6 +49,12 @@ module.exports = async ({ base, clients, request, good, db, check, browser }) =>
 
     const anonymous = await request(clients.anon, 'php/ajax/vz2_overview.php');
     check(anonymous.status === 401, 'overview data requires login');
+    const invalid = await request({cookie:clients.admin.cookie.split('=')[0] + '=invalidsession'}, 'php/ajax/vz2_overview.php');
+    check(invalid.status === 401 && !invalid.json().rehearsals, 'invalid session cannot read the overview');
+    for (const role of ['admin','alice','guest']) {
+        const result = await request(clients[role], 'php/ajax/vz2_overview.php');
+        check(result.status === 200 && result.json().rehearsals.some(row => row.id === rehearsal.id), 'overview with session of ' + role);
+    }
     const page = await request(clients.guest, 'prehled.php');
     check(page.status === 200 && page.text.includes('id="overview-generate"') && page.text.includes('id="overview-output" hidden')
         && page.text.includes('data-filter="rehearsal_notes"') && page.text.includes('data-filter="song_map_details"')
@@ -91,7 +97,7 @@ module.exports = async ({ base, clients, request, good, db, check, browser }) =>
         'overview identifies marker sources without exposing audio files or media links');
     const deniedPost = await request(clients.guest, 'php/ajax/vz2_overview.php', { action: 'generate' });
     check(deniedPost.status === 405, 'overview endpoint is read only');
-    if (browser) await require('./vz2_overview.browser')({ base, clients, db, check, rehearsalRecordingId });
+    if (browser) await require('./vz2_overview.browser')({ base, clients, db, check, rehearsal, rehearsalRecordingId });
     const takeId = Number(db("SELECT id FROM vz2_timestamps WHERE recording_id=? AND kind='song_start'", [rehearsalRecordingId])[0].id);
     db('UPDATE vz2_timestamps SET song_collection_id=? WHERE id=?', [song.id, takeId]);
     db("INSERT INTO vz2_timestamps(recording_id,kind,time_ms,body,paired_timestamp_id,created_by,updated_by,created_at,updated_at) VALUES (?,'song_end',180000,'Poznámka na konci',?,1,1,UTC_TIMESTAMP(),UTC_TIMESTAMP())", [rehearsalRecordingId, takeId]);

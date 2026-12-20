@@ -54,7 +54,9 @@
 #history-list .vz2-plays-detail { overflow-wrap: anywhere; }
 #history-list .vz2-plays-notice:empty, #history-download-status:empty { display: none; }
 @media (max-width: 767px) {
-    .matrix-page .history-header { display: block; }
+    .matrix-page .history-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; }
+    .matrix-page #history-orientation { grid-area: 1 / 2; }
+    .matrix-page #history-controls-slot { grid-column: 1 / -1; margin: 0; }
     .matrix-page #history-controls-slot #history-controls { justify-content: start; padding-top: 4px; }
     .matrix-page .history-filter-menu { left: 0; right: auto; }
     .matrix-page #history-filter { position: static; }

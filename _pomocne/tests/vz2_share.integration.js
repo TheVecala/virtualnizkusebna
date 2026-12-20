@@ -184,7 +184,7 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         await open('matice.php');
         const hiddenCell = page.locator('#history-matrix [data-song-id="'+song.id+'"][data-rehearsal-id="'+rehearsal.id+'"]');
         await hiddenCell.waitFor();
-        await page.locator('#history-song-filter input[value="'+otherSong.id+'"]').evaluate(input=>input.click());
+        await page.locator('#history-song-filter input[value="'+song.id+'"]').evaluate(input=>input.click());
         await page.locator('#history-orientation').click();
         assert.equal(await hiddenCell.count(),0);
         await page.evaluate(path=>{

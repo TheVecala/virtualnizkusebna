@@ -1,7 +1,25 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), n=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
-const selectedSongs=new Set(), selectedRehearsals=new Set(), filter=$('history-filter');
+const filter=$('history-filter');
+const filterKey=window.VZ2.cachePrefix+'matrix:filters:v1:'+window.VZ2.userId;
+// null follows the entire catalogue, including new items. An empty set shows none.
+const selection={songs:null,rehearsals:null};
+function restoreFilters(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(filterKey));
+  for(const key of Object.keys(selection)){
+   if(Array.isArray(saved?.[key])&&saved[key].every(id=>Number.isSafeInteger(id)&&id>0))
+    selection[key]=new Set(saved[key]);
+  }
+  $('history-audio-filter').checked=saved?.audio===true;
+ }catch(_){ /* Storage may be disabled. */ }
+}
+function saveFilters(){
+ const saved={audio:$('history-audio-filter').checked};
+ for(const [key,ids] of Object.entries(selection))saved[key]=ids?[...ids]:null;
+ try{localStorage.setItem(filterKey,JSON.stringify(saved));}catch(_){ /* Keep in memory. */ }
+}
 let data=null, writeGeneration=0, transposed=false, scroll={x:0,y:0}, cell=null, listCell=null, playsByCell=new Map();
 const host=window.VZ2_HISTORY_HOST;
 const share=window.Vz2Share, embedded=location.pathname.endsWith('/index.php') || location.pathname.endsWith('/');
@@ -32,7 +50,14 @@ async function request(body){
 function replaceHistory(next, written=false){
  if(written)writeGeneration++;
  if(data)host.invalidatePlays?.();
- data=next;render();
+ if(!data)restoreFilters();
+ data=next;
+ for(const [key,ids] of Object.entries(selection)){
+  if(!ids)continue;
+  const valid=new Set(data[key].map(item=>item.id));
+  for(const id of ids)if(!valid.has(id))ids.delete(id);
+ }
+ render();
  if($('history-list').open){
   const song=data.songs.find(s=>s.id===listCell.song.id),rehearsal=data.rehearsals.find(h=>h.id===listCell.rehearsal.id);
   if(song&&rehearsal){listCell={song,rehearsal};renderList();}
@@ -46,22 +71,34 @@ function recordingName(r){return (r?.files||[]).map(f=>f.display_name||f.origina
 function contextTitle(song,rehearsal){return 'skladba: '+song+' × zkouška: '+rehearsal;}
 function title(p){return recordingName(p.clip)||p.clip_title||(recordingName(p.source)?recordingName(p.source)+' · ':'')+clock(p.start_ms||0);}
 function option(value,text){const o=n('option',text);o.value=value;return o;}
-function refreshFilter(host,items,selected){
- const scrollTop=host.scrollTop;
+function refreshFilter(kind,key){
+ const host=$('history-'+kind+'-filter'),all=$(host.id+'-all');
+ const items=data[key],selected=selection[key],scrollTop=host.scrollTop;
+ const visible=selected?items.filter(item=>selected.has(item.id)):items;
+ all.checked=items.length>0&&visible.length===items.length;
+ all.indeterminate=visible.length>0&&!all.checked;
+ all.disabled=!items.length;
+ all.onchange=()=>{
+  selection[key]=all.checked?null:new Set();
+  saveFilters();render();
+ };
  host.replaceChildren();
  items.forEach(item=>{
-  const label=n('label'),input=n('input'),id=String(item.id);
-  input.type='checkbox';input.value=id;input.checked=selected.has(id);
+  const label=n('label'),input=n('input');
+  input.type='checkbox';input.value=item.id;
+  input.checked=!selected||selected.has(item.id);
   input.onchange=()=>{
-   if(input.checked)selected.add(id);else selected.delete(id);
-   render();
-   [...host.querySelectorAll('input')].find(option=>option.value===id)?.focus({preventScroll:true});
+   const ids=selected||new Set(items.map(row=>row.id));
+   if(input.checked)ids.add(item.id);else ids.delete(item.id);
+   selection[key]=ids.size===items.length?null:ids;
+   saveFilters();render();
+   host.querySelector('input[value="'+item.id+'"]')?.focus({preventScroll:true});
   };
-  label.append(input,document.createTextNode(' '+item.title));host.append(label);
+  label.append(input,n('span',item.title));host.append(label);
  });
  host.scrollTop=scrollTop;
+ return visible;
 }
-function filteredItems(items,selected){return selected.size?items.filter(item=>selected.has(String(item.id))):items;}
 function cellKey(songId,rehearsalId){return String(songId)+':'+String(rehearsalId);}
 function indexPlays(){
  const onlyAudio=$('history-audio-filter').checked;
@@ -77,11 +114,8 @@ function cellPlays(song,rehearsal){return playsByCell.get(cellKey(song.id,rehear
 function render(){
  if(!data)return;
  indexPlays();
- refreshFilter($('history-song-filter'),data.songs,selectedSongs);
- refreshFilter($('history-rehearsal-filter'),data.rehearsals,selectedRehearsals);
- syncControls();
- const selected=selectedSongs.size||selectedRehearsals.size;
- const songs=filteredItems(data.songs,selectedSongs), rehearsals=filteredItems(data.rehearsals,selectedRehearsals);
+ const songs=refreshFilter('song','songs').slice(),rehearsals=refreshFilter('rehearsal','rehearsals').slice();
+ const selected=syncControls(songs,rehearsals);
  if(sharedCell){
   if(!songs.some(row=>row.id===sharedCell.song.id)) songs.push(sharedCell.song);
   if(!rehearsals.some(row=>row.id===sharedCell.rehearsal.id)) rehearsals.push(sharedCell.rehearsal);
@@ -296,19 +330,18 @@ async function loadHistory(){
  finally{loading=false;if(reload)reload.disabled=false;}
 };
 if(reload)reload.onclick=loadHistory;
-function syncControls(){
+function syncControls(songs,rehearsals){
  const counts=[];
- if(selectedSongs.size)counts.push('Skladby: '+selectedSongs.size);
- if(selectedRehearsals.size)counts.push('Zkoušky: '+selectedRehearsals.size);
+ if(songs.length!==data.songs.length)counts.push('Skladby: '+songs.length);
+ if(rehearsals.length!==data.rehearsals.length)counts.push('Zkoušky: '+rehearsals.length);
  filter.classList.toggle('is-active',counts.length>0);
  $('history-filter-label').textContent=counts.join(' · ')||'Všechny skladby a zkoušky';
  $('history-audio-filter').closest('label').classList.toggle('is-active',$('history-audio-filter').checked);
+ return counts.length>0;
 }
-$('history-song-filter-all').onclick=()=>{selectedSongs.clear();render();};
-$('history-rehearsal-filter-all').onclick=()=>{selectedRehearsals.clear();render();};
 $('history-song-filter-close').onclick=()=>{filter.open=false;filter.querySelector('summary').focus();};
 $('history-orientation').onclick=e=>{transposed=!transposed;e.currentTarget.setAttribute('aria-pressed',String(transposed));render();};
-$('history-audio-filter').onchange=()=>{syncControls();render();};
+$('history-audio-filter').onchange=()=>{saveFilters();render();};
 $('history-matrix').onscroll=e=>{scroll={x:e.currentTarget.scrollLeft,y:e.currentTarget.scrollTop};};
 const popupOpen=()=>filter.open&&!filter.closest('#history-sidebar-slot');
 document.addEventListener('click',e=>{if(popupOpen()&&!filter.contains(e.target))filter.open=false;});

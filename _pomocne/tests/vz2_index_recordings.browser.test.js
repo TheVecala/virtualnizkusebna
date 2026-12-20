@@ -59,11 +59,16 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
                     lists++;
                     if (failList) return route.fulfill({status:503,body:''});
                 }
-                return route.fulfill({json:plays(u,catalog,config)});
+                const data = plays(u,catalog,config);
+                const full = data.items?.['recording:11'];
+                if (full && config.write) full.actions.add_to_playlist = full.actions.play;
+                return route.fulfill({json:data});
             }
             if (p.endsWith('.wav')) {
                 downloads++;
-                return route.fulfill({contentType:'audio/wav',body:wav});
+                const start = Number(req.headers().range?.match(/^bytes=(\d+)-/)?.[1] || 0);
+                return route.fulfill({status:206,contentType:'audio/wav',body:wav.subarray(start),
+                    headers:{'Accept-Ranges':'bytes','Content-Range':'bytes '+start+'-'+(wav.length-1)+'/'+wav.length}});
             }
             return route.fulfill({status:204,body:''});
         });
@@ -110,21 +115,22 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         await search.fill('nenalezeno');
         await page.locator('.vz2-local-summary').waitFor();
         assert(await active());
-        await page.click('#recordings-manage');
+        await page.click('#song-files > summary');
         assert(await active());
-        assert.deepEqual(await page.locator('#content > article[id]').evaluateAll(nodes => nodes.map(n=>n.id)),
-            ['recording-12','recording-20','recording-13','recording-14']);
+        assert.deepEqual(await page.locator('#song-files > article[id]').evaluateAll(nodes => nodes.map(n=>n.id)),
+            ['recording-12','recording-13','recording-14']);
         assert.equal(await page.locator('#recording-20 .recording-track-order').count(),2);
         assert.equal(await page.locator('#recording-13 .recording-looper-entry').count(),0);
         assert.match(await page.textContent('#recording-actions-13'),/Nahrát náhradu/);
         for (const action of ['Přejmenovat soubor','Přesunout','Nahradit soubor','Odstranit audio','Úplně smazat'])
             assert((await page.textContent('#recording-actions-12')).includes(action),action);
         assert.match(await page.textContent('#attachment-body-8'),/Upravit.*Přesunout.*Odstranit přílohu/);
+        await page.click('#recording-12 .recording-toggle');
         await page.click('#recording-12 [aria-label="Posunout níže"]');
         await page.getByText('Odmítnuto v testu').waitFor();
         assert.deepEqual(writes,[['/php/ajax/vz2.php','fixture',{action:'reorder',ids:[20,12,13,14],scope:'recordings',collection_id:1,revision:8}]]);
         assert(await active());
-        await page.click('#recordings-browse');
+        await page.click('#song-files > summary');
         assert.equal(await search.inputValue(),'nenalezeno');
         await search.fill('');
         await page.click('[data-desktop-panel=recordings]');
@@ -148,8 +154,14 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         await page.getByText('Najít ve zkoušce',{exact:true}).click();
         await page.locator('#recording-body-11').waitFor();
         assert.equal(await page.locator(media).count(),0);
-        await page.click('#recordings-browse');
-        await row('recording:11').waitFor();
+        assert.equal(await page.locator('#recordings-manage,#recordings-browse,#rehearsal-files audio').count(),0);
+        await page.evaluate(() => { window.Vz2IndexPlaylists.add = payload => { window.playlistRecording = payload.source.recording_id; }; });
+        await page.click('#recording-11 .recording-menu-toggle');
+        await page.click('#recording-actions-11 .recording-playlist');
+        assert.equal(await page.evaluate(() => window.playlistRecording),11);
+        await page.click('#recording-11 .recording-toggle');
+        assert(await page.locator('#recording-body-11').isHidden());
+        assert.equal(await row('recording:11').count(),0);
         await row('play:7').waitFor();
         assert.equal(await single.count(),0);
         await page.waitForFunction(() => document.querySelector('#lyrics-content pre')?.textContent === 'Text 3');
@@ -158,17 +170,21 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         assert.equal(await views.count(), 0);
         assert.deepEqual(await headings.allTextContents(), ['Kapela']);
         assert.deepEqual(await page.locator('#index-plays [data-item]').evaluateAll(rows => rows.map(n => n.dataset.item)),
-            ['recording:11','play:7']);
+            ['play:7']);
         await headings.first().click();
         assert.equal(await row('play:7').count(),0);
-        assert(await row('recording:11').isVisible());
+        assert(await page.locator('#recording-11').isVisible());
+        await search.fill('Kapela');
+        await page.locator('#recording-11').waitFor({state:'hidden'});
+        await search.fill('');
+        await page.locator('#recording-11').waitFor();
         await headings.first().click();
         await page.goBack();
         await single.locator('input[type=range]').waitFor();
         assert.equal(await single.locator('input[type=range]').inputValue(),'7250');
         assert.equal(await page.locator(media).count(),0);
         await page.goForward();
-        await row('recording:11').waitFor();
+        await page.locator('#recording-11 .recording-toggle[aria-expanded=false]').waitFor();
         await workspace('songs');
         await single.waitFor();
         await page.locator('#collections button[title="Prázdná"]').click();
@@ -182,11 +198,11 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
             recordings[0].can_edit = recordings[0].can_remove = recordings[0].can_move = recordings[0].can_replace = false;
             await page.goto(url);
             await single.waitFor();
-            await page.click('#recordings-manage');
+            await page.click('#song-files > summary');
             assert.equal(await page.locator('#upload-open, #create-collection-open').count(),0);
             assert.equal(await page.locator('.recording-order-controls, #recording-12 .recording-caption-edit, #recording-actions-12 .danger').count(),0);
             assert.equal(await page.locator('#recording-14 .recording-caption-edit').count(),role==='muzikant'?1:0);
-            await page.click('#recordings-browse');
+            await page.click('#song-files > summary');
         }
         console.log('PASS T6: synthetic writer and guest catalogue permissions');
         const devTools = await page.context().newCDPSession(page);
@@ -206,8 +222,8 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
                     await new Promise(resolve=>requestAnimationFrame(resolve));
                     if (document.getElementById('collection-title-name').textContent !== title) throw Error(title);
                 }
-                document.getElementById('recordings-manage').click();
-                document.getElementById('recordings-browse').click();
+                document.querySelector('#song-files > summary').click();
+                document.querySelector('#song-files > summary').click();
             }
         });
         assert.equal(lists,before);
@@ -222,7 +238,7 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         assert.equal(await page.locator('#index-plays [data-item]').count(),3);
         // A saved filter may hide full recordings in the selected rehearsal.
         await page.goto(url + '&recording_id=11&view=audio&time_ms=3200');
-        await row('recording:11').waitFor();
+        await page.locator('#recording-11 .recording-toggle[aria-expanded=false]').waitFor();
         const picker = page.locator('#index-plays .vz2-plays-picker');
         await picker.locator('summary').click();
         await picker.locator('input[value="1"]').check();
@@ -230,8 +246,12 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         assert(await row('play:7').isVisible());
         assert.equal(await row('recording:11').count(),0);
         await page.reload();
-        await row('recording:11').locator('input[type=range]').waitFor();
-        assert.equal(await row('recording:11').locator('input[type=range]').inputValue(),'3200');
+        await page.waitForFunction(()=>window.Vz2Player.getState()?.id === '11' && window.Vz2Player.getState().phase === 'ready');
+        assert.equal(await row('recording:11').count(),0);
+        await page.waitForFunction(()=>Math.abs(document.querySelector('#looper-audio').currentTime-3.2)<.1);
+        assert(await page.locator('#looper-audio').evaluate(a=>a.paused));
+        assert(await page.locator('#recording-11').isHidden());
+        const afterExplicitLink = downloads;
         assert.equal(await views.count(), 0);
         assert(await picker.locator('input[value="1"]').isChecked());
         await page.goto(url);
@@ -242,7 +262,7 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
             await single.waitFor();
             assert(await page.locator('#index-plays').evaluate(el=>el.scrollWidth <= el.clientWidth+1), 'overflow '+width);
         }
-        assert.equal(downloads,audioBefore);
+        assert.equal(downloads,afterExplicitLink);
         assert.equal(writes.length,1);
         assert.deepEqual(errors,[]);
         console.log('PASS T12a: >2500 entries, scoped DOM and fit at 390 / 820 / 1440, no implicit audio');

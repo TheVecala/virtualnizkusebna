@@ -150,7 +150,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="vz2-boot-footer"><p id="vz2-boot-status" role="status" aria-live="polite">Načítáme skladby a nahrávky…</p><button id="vz2-boot-retry" type="button" hidden onclick="location.reload()">Zkusit znovu</button>
 <noscript><style>#vz2-boot-status { display: none; } #vz2-boot-wave span { animation: none; }</style><p id="vz2-boot-noscript">Pro otevření zkušebny povol JavaScript v prohlížeči a obnov stránku.</p></noscript>
 </div></div></section>
-<header id="topbar"><button id="sidebar-open" class="sidebar-toggle" type="button" aria-label="Otevřít levý panel" title="Otevřít levý panel" aria-haspopup="dialog" aria-controls="catalog-dialog" aria-expanded="false"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-8h5m-2-2 2 2-2 2"/></svg></button><a class="brand" href="index.php?v=2"><img src="meat/vz-punk/logo.png" width="36" height="36" alt="Virtuální zkušebna"><span>ZKUŠEBNA DK!</span></a>
+<header id="topbar"><button id="sidebar-open" class="sidebar-toggle" type="button" aria-label="Otevřít levý panel" title="Otevřít levý panel" aria-haspopup="dialog" aria-controls="catalog-dialog" aria-expanded="false"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-8h5m-2-2 2 2-2 2"/></svg></button><a class="brand" href="index.php?v=2"><span>ZKUŠEBNA DK!</span></a>
 <nav id="workspace-navigation" aria-label="Pracovní plochy">
 <button type="button" data-workspace-target="songs" aria-pressed="true"><i class="punk punk-skladby workspace-nav-icon" aria-hidden="true"></i>Skladby</button>
 <button type="button" data-workspace-target="rehearsals" aria-pressed="false"><i class="punk punk-zkousky workspace-nav-icon" aria-hidden="true"></i>Zkoušky</button>
@@ -251,9 +251,9 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </header>
 <section id="song-workspace" data-workspace="panels" aria-label="Pracovní plocha skladby">
 <div id="content-area">
-<section id="panel-recordings" class="panel" data-panel="recordings" aria-label="Nahrávky"><div class="panel-header"><i class="punk punk-nahravky section-icon panel-section-icon" aria-hidden="true"></i><h2>Nahrávky</h2><?php if($config['canUpload']):?><div class="panel-header-actions"><button id="upload-open" type="button" aria-haspopup="dialog" aria-controls="upload-dialog" title="Vložit soubor" aria-label="Vložit soubor" hidden><i class="ti ti-upload" aria-hidden="true"></i><span>Vložit soubor</span></button></div><?php endif;?></div><div class="panel-body"><div id="recordings-views" class="toolbar" role="group" aria-label="Zobrazení nahrávek" hidden>
-<button type="button" id="recordings-browse" aria-pressed="true" aria-controls="index-plays">Poslech</button>
-<button type="button" id="recordings-manage" aria-pressed="false" aria-controls="content">Soubory a správa</button>
+<section id="panel-recordings" class="panel" data-panel="recordings" aria-label="Nahrávky"><div class="panel-header"><i class="punk punk-nahravky section-icon panel-section-icon" aria-hidden="true"></i><h2>Nahrávky</h2><?php if($config['canUpload']):?><div class="panel-header-actions"><button id="upload-open" type="button" aria-haspopup="dialog" aria-controls="upload-dialog" title="Vložit soubor" aria-label="Vložit soubor" hidden><i class="ti ti-upload" aria-hidden="true"></i><span>Vložit soubor</span></button></div><?php endif;?></div><div class="panel-body"><div id="rehearsal-files"></div>
+<div id="recordings-views" hidden>
+<details id="song-files"><summary><i class="ti ti-folder" aria-hidden="true"></i> Správa nahrávek</summary></details>
 <button type="button" id="recordings-filters" aria-expanded="false" aria-controls="index-plays"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filtry a hledání</button>
 </div>
 <div id="index-plays" hidden></div>

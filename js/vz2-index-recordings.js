@@ -4,7 +4,6 @@
     function create({ renderFiles, showOwner, receivePlay }) {
         const $ = id => document.getElementById(id);
         const host = $('index-plays'), header = $('index-recordings-now');
-        const browse = $('recordings-browse'), manage = $('recordings-manage');
         const filters = $('recordings-filters');
         filters.onclick = () => {
             const expanded = host.classList.toggle('filters-open');
@@ -15,7 +14,7 @@
         const error = text => root.Vz2Notices.show(feedback, text, 'error',
             $('panel-recordings').getClientRects().length ? $('panel-recordings') : header);
         const player = root.Vz2LocalPlayer.create({ header, onOpenLooper:receivePlay, onError:error });
-        let owner, catalog, byId, files, managing = false, list, projection, pending, listKind;
+        let owner, catalog, byId, list, projection, pending, listKind;
         const belongs = item => !!owner && String(item[owner.kind + '_id']) === String(owner.id);
         const physical = id => byId.get(String(id));
         const active = id => {
@@ -44,7 +43,6 @@
             if (!list) throw root.Vz2Share.unavailable();
             if (!projection?.items[payload.id] || !belongs(projection.items[payload.id])) await list.reload();
             if (!live()) return;
-            if (managing) display(false);
             if (!belongs(projection?.items[payload.id] || {})) throw root.Vz2Share.unavailable();
             player.openAt(payload, time ?? payload.source.start_ms ?? 0);
             const row = list.reveal(payload.id,true);
@@ -69,8 +67,9 @@
         };
         const fileId = item => (item.sources[item.actions.play.source] || item.sources.recording ||
             item.sources.clip || item.sources.original)?.recording_id;
+        const addToPlaylist = run(payload => root.Vz2IndexPlaylists.add(payload));
         const menuActions = [
-            { name:'add_to_playlist', label:'Přidat do playlistu', onAction:run(payload => root.Vz2IndexPlaylists.add(payload)) },
+            { name:'add_to_playlist', label:'Přidat do playlistu', onAction:addToPlaylist },
             { name:'detail', label:'Soubory a správa', visible:({item}) => !!physical(fileId(item)),
                 onAction:run(({item}) => showOwner(fileId(item))) },
             { name:'detail', label:'Najít ve zkoušce',
@@ -92,27 +91,29 @@
                 link.click();
             } }
         ];
+        function updateOriginals(data, ids, filtering) {
+            const visible = new Set(ids);
+            for (const card of $('rehearsal-files').children) {
+                const id = 'recording:' + card.dataset.recordingId;
+                card.hidden = filtering && !visible.has(id);
+                const add = $('recording-actions-' + card.dataset.recordingId)?.querySelector('.recording-playlist');
+                if (!add) continue;
+                const item = data.items[id];
+                const action = item && belongs(item) && model.action(data, item, 'add_to_playlist');
+                add.hidden = !action;
+                add.onclick = action ? () => addToPlaylist(action) : null;
+            }
+        }
         function visibility() {
             player.setVisibility(!host.closest('[hidden]'));
         }
         const observer = new MutationObserver(visibility);
         for (const id of ['panel-recordings','song-workspace']) observer.observe($(id), {attributes:true, attributeFilter:['hidden']});
-        function display(value) {
-            managing = value;
-            $('recordings-views').hidden = !owner;
-            host.hidden = !owner || managing;
-            filters.hidden = managing;
-            browse.setAttribute('aria-pressed', String(!managing));
-            manage.setAttribute('aria-pressed', String(managing));
-            renderFiles(owner, files, managing);
-            visibility();
-        }
-        browse.onclick = () => { if (managing) display(false); };
-        manage.onclick = () => { if (!managing) display(true); };
         function showFile(id) {
             pending = null;
-            if (!managing) display(true);
             const card = $('recording-' + id);
+            if (card) card.hidden = false;
+            if (card?.closest('#song-files')) $('song-files').open = true;
             card?.querySelector('.recording-toggle[aria-expanded="false"]')?.click();
             card?.scrollIntoView({block:'nearest'});
         }
@@ -122,7 +123,7 @@
             const item = projection.items['recording:' + id] || Object.values(projection.items)
                 .find(row => belongs(row) && String(row.sources.clip?.recording_id) === String(id));
             if (!item || !belongs(item)) return showFile(id);
-            if (managing) display(false);
+            if (item.kind === 'rehearsal_recording') return showFile(id);
             const row = list.reveal(item.id);
             const action = model.action(projection, item, 'play');
             if (String(action?.source.recording_id) === String(id)) {
@@ -136,12 +137,14 @@
                 player.close();
                 root.Vz2Notices.show(feedback, '');
                 pending = null;
-                managing = false;
+                $('song-files').open = false;
             }
             if (catalog !== data) byId = new Map(data.recordings.map(r => [String(r.id),r]));
             owner = collection;
             catalog = data;
-            files = recordings;
+            $('recordings-views').hidden = host.hidden = !owner;
+            renderFiles(owner, recordings);
+            visibility();
             if (owner && listKind !== owner.kind) {
                 listKind = owner.kind;
                 const options = { preferenceKey:'index:' + listKind, initialView:listKind,
@@ -150,7 +153,7 @@
                 if (list) list.configure(options);
                 else {
                     list = root.Vz2PlaysList.create(host, {
-                        ...options, context:'recordings', expandGroups:true, localPlayer:player, menuActions, shareContext:() => ({collection_id:owner?.id}),
+                        ...options, context:'recordings', onFullRecordings:updateOriginals, expandGroups:true, localPlayer:player, menuActions, shareContext:() => ({collection_id:owner?.id}),
                         onData(data) {
                             projection = data;
                             const playing = player.snapshot();
@@ -159,12 +162,10 @@
                         },
                         onLoadError() { if (pending) showFile(pending.id); }
                     });
-                    display(managing);
                     return;
                 }
             } else list?.setRestriction(belongs);
             if (changed) list?.reload();
-            display(managing);
         }
         function destroy() {
             observer.disconnect();

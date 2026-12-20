@@ -90,6 +90,7 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, sour
         assert(Math.abs(Number(await page.locator('#pl-preview-seek').getAttribute('max')) - .9) < .001);
         await page.waitForFunction(() => document.querySelector('#pl-preview-status').textContent === 'Náhled dohrál.');
         assert(await page.locator('#pl-preview-audio audio').evaluate(audio => audio.paused && audio.currentTime < 1.8));
+        await page.locator('#pl-preview-status .message-close').click();
         await page.getByRole('button', { name:'Zavřít náhled' }).click();
 
         const normalized = (await request(clients.alice, 'php/ajax/vz2_plays.php?context=playlists')).json();
@@ -114,16 +115,17 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, sour
             await page.getByText('Audio už není dostupné.').waitFor();
             assert.equal(await page.locator('#pl-preview-audio audio').count(), 0);
         } finally { fs.renameSync(sourcePath + '.held', sourcePath); }
+        await page.locator('#pl-preview-status .message-close').click();
         await page.getByRole('button', { name:'Zavřít náhled' }).click();
         assert.deepEqual((await storeRead()).items.map(i => i.id), before.items.map(i => i.id));
         check(true, 'live picker previews open and bounded takes, pauses the playlist, reuses IndexedDB and never adds during preview');
 
         await search.fill('Pokus');
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         const selected = list.locator('.vz2-plays-choices');
         await selected.getByLabel('Žádaná skladba').check();
         await selected.getByLabel('Abecedně první').check();
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         await list.getByRole('button', { name:'Podle zkoušek' }).click();
         await add(ids.plain);
         assert.equal(await search.inputValue(), 'Pokus');
@@ -145,9 +147,9 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, sour
         await add(ids.openClip);
         assert.equal(await countDraft(), 7);
         await availability.uncheck();
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         await selected.getByRole('button', { name:'Vymazat filtr' }).click();
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         await group('Archivovaná skladba').click();
         await group('Rozpracované odstranění').click();
         for (const id of [ids.historic, ids.rejected]) {

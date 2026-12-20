@@ -46,6 +46,10 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         });
         const segmentsUrl = 'http://segments.test/useky.php';
         const choice = id => page.locator(`input[name="segment-recording"][value="${id}"]`);
+        await page.addInitScript(() => {
+            localStorage.setItem('segments-view','single');
+            localStorage.setItem('segments-color','mono');
+        });
         await page.goto(segmentsUrl + '?recording_id=12&segment_id=recording');
         await page.locator('.segment-recording[data-recording-id="12"]').waitFor();
         assert.equal(await choice(12).isChecked(), true);
@@ -57,12 +61,12 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         await page.locator('#segments-wave').uncheck();
         await choice(11).check();
         await page.locator('.segment-recording').waitFor();
-        assert.equal(await page.locator('#segments-view').inputValue(), 'stack');
-        assert.equal(await page.locator('#segments-color').inputValue(), 'song');
+        assert.equal(await page.locator('#segments-view,#segments-color,#segments-controls [data-recent]').count(), 0);
+        assert.equal(await choice(11).getAttribute('type'), 'checkbox');
         assert.equal(await page.locator('#segments-scale').inputValue(), 'shared');
         assert.equal(await page.locator('#segments-zoom').count(), 0);
         assert(await page.locator('.segments-toolbar').evaluate(toolbar => toolbar.querySelector('.segments-switches').getBoundingClientRect().bottom
-            <= toolbar.querySelector('label:has(#segments-view)').getBoundingClientRect().top));
+            <= toolbar.querySelector('label:has(#segments-scale)').getBoundingClientRect().top));
         assert.equal(await page.locator('#segments-downloads').count(), 0);
         assert.equal(await page.locator('.segment-range').count(), 9);
         assert.equal(await page.locator('.segment-point').count(), 2);
@@ -97,7 +101,7 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         }, span);
         await zoomButton('Přiblížit').click(); await waitForSpan(.5);
         await zoomButton('Přiblížit').click(); await waitForSpan(.25);
-        await page.locator('#segments-color').selectOption('type');
+        await page.locator('#segments-labels').uncheck();
         await waitForSpan(.25);
         await zoomButton('Oddálit').click(); await waitForSpan(.5);
         await zoomButton('Celá nahrávka').click(); await waitForSpan(1);
@@ -163,7 +167,7 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         assert.match(await page.locator('.segment-panel').textContent(), /zatím nemá časové značky/);
         assert.match(await page.locator('.segment-panel').textContent(), /Délka neznámá/);
         await page.locator('#segments-search').fill('');
-        await page.locator('#segments-view').selectOption('single');
+        await page.locator('#segments-select-none').click();
         await choice(13).check();
         await page.locator('[data-segment-id="t7"]').click();
         assert(await page.locator('#segments-play').isDisabled(), 'multitrack never plays just the first track');
@@ -196,7 +200,10 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         await page.locator('#segments-wave').uncheck();
         const audioCount=requests.filter(r=>r.path==='/sample.wav').length;
         for (const n of [1,5,10]) {
-            await page.locator('#segments-recordings-pane [data-recent="'+n+'"]').click();
+            assert(await page.locator('#segments-empty').isHidden());
+            await page.locator('#segments-clear').click();
+            assert.equal(await page.locator('[data-recent]:visible').count(),3);
+            await page.locator('#segments-empty [data-recent="'+n+'"]').click();
             await page.waitForFunction(count=>{
                 const rows=document.querySelectorAll('.segment-recording');
                 return rows.length===count && rows[0]?.dataset.recordingId==='109';

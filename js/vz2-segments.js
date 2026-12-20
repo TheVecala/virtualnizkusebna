@@ -207,17 +207,14 @@
     function list() {
         catalogDots.splice(0).forEach(release => release());
         const host = $('segments-recordings'); host.replaceChildren();
-        const stack = $('segments-view').value === 'stack';
-        $('segments-select-all').hidden = $('segments-select-none').hidden = !stack;
         for (const r of available().filter(matches)) {
             const label = make('label'); label.className = 'segments-recording-option'; label.title = M.name(r);
-            const input = make('input'); input.type = stack ? 'checkbox' : 'radio'; input.name = 'segment-recording'; input.value = r.id; input.checked = selectedIds.has(String(r.id));
+            const input = make('input'); input.type = 'checkbox'; input.name = 'segment-recording'; input.value = r.id; input.checked = selectedIds.has(String(r.id));
             input.onchange = async () => {
                 const serial = supersedeOpen();
-                if (selection && (!stack || !input.checked && input.value === String(selection.recording_id)) &&
+                if (selection && !input.checked && input.value === String(selection.recording_id) &&
                     (!await window.Vz2TimestampEditor.leaveSource(adapter) || serial !== openSerial)) { list(); return; }
-                if (!stack) selectedIds = new Set([String(r.id)]);
-                else if (input.checked) selectedIds.add(String(r.id)); else selectedIds.delete(String(r.id));
+                if (input.checked) selectedIds.add(String(r.id)); else selectedIds.delete(String(r.id));
                 if (selection && !selectedIds.has(String(selection.recording_id))) clearSelection();
                 render();
                 if (input.checked && memory(r)) void chooseRow(restored(r));
@@ -330,10 +327,7 @@
             if (transfer && !transfer.valid()) return false;
             if (shared && !shared.live()) return false;
             remember();
-            if (transfer) {
-                start = transfer.position();
-                if (selectedIds.size && !selectedIds.has(id)) $('segments-view').value = 'stack';
-            }
+            if (transfer) start = transfer.position();
             if (staged) {
                 install(staged, file);
                 staged = null;
@@ -342,7 +336,6 @@
         if (list) adoptTimestamps(recording, list);
         registerRecording(recording, collection);
         const redraw = !selectedIds.has(id) || versionChanged || !!transfer;
-        if ($('segments-view').value === 'single') selectedIds.clear();
         selectedIds.add(id);
         if (choice) sourceActions.set(id, choice);
         else sourceActions.delete(id);
@@ -366,18 +359,15 @@
     }
 
     function options() {
-        return { color: $('segments-color').value, scale: $('segments-scale').value,
+        return { color: 'song', scale: $('segments-scale').value,
             wave: $('segments-wave').checked, compact: $('segments-compact').checked,
             labels: $('segments-labels').checked, takes: $('segments-takes').checked, passages: $('segments-passages').checked, notes: $('segments-notes').checked };
     }
     function legend(recordings) {
-        const host = $('segments-legend'); host.replaceChildren(); const mode = $('segments-color').value;
+        const host = $('segments-legend'); host.replaceChildren();
         const entries = new Map();
-        if (mode === 'type') for (const [kind, title] of [['recording', 'Celá nahrávka'], ['take', 'Úsek / skladba'], ['passage', 'Pasáž'], ['note', 'Poznámka'], ['boundary', 'Nespárovaný konec']]) entries.set(title, M.color({ kind }, 0, mode));
-        else if (mode === 'mono') entries.set('Jednotná barva · význam určuje popisek a řádek', M.color({}, 0, mode));
-        else for (const r of recordings) {
-            if (mode === 'recording') entries.set(M.name(r), M.color({}, r.id, mode));
-            else for (const s of M.build(r, catalog).segments) entries.set(s.song_title || 'Bez přiřazené skladby', M.color(s, r.id, mode));
+        for (const r of recordings) {
+            for (const s of M.build(r, catalog).segments) entries.set(s.song_title || 'Bez přiřazené skladby', M.color(s, r.id, 'song'));
         }
         for (const [title, color] of entries) { const item = make('span'), swatch = make('i'); swatch.className = 'segments-swatch'; swatch.style.setProperty('--segment-color', color); item.append(swatch, make('span', title)); host.append(item); }
     }
@@ -744,7 +734,6 @@
         if (!segmentId || !recordingId) return false;
         const recording = available().find(r => String(r.id) === recordingId);
         if (recording) {
-            if ($('segments-view').value === 'single') selectedIds.clear();
             selectedIds.add(recordingId);
             render();
             if (panel.select(recordingId, segmentId)) {
@@ -825,7 +814,6 @@
                 for (const c of recent) for (const r of rows) {
                     if (String(r.collection_id) === String(c.id) && r.kind === 'single' && !clips.has(String(r.id))) selectedIds.add(String(r.id));
                 }
-                if (selectedIds.size > 1) $('segments-view').value = 'stack';
             }
             status(count && !selectedIds.size ? 'Ve vybraných zkouškách nejsou původní nahrávky.' : '');
             render();
@@ -838,13 +826,11 @@
         if (drawer?.open) drawer.close();
         if (workspace) window.Vz2Layout?.closeCatalog();
     }
-    for (const host of document.querySelectorAll('.segments-presets')) {
-        for (const count of [1,5,10]) {
-            const button = make('button', count === 1 ? 'Poslední zkouška' : 'Posledních ' + count + ' zkoušek');
-            button.type = 'button'; button.dataset.recent = count;
-            button.onclick = () => replaceRows(count);
-            host.append(button);
-        }
+    for (const count of [1,5,10]) {
+        const button = make('button', count === 1 ? 'Poslední zkouška' : 'Posledních ' + count + ' zkoušek');
+        button.type = 'button'; button.dataset.recent = count;
+        button.onclick = () => replaceRows(count);
+        $('segments-empty').append(button);
     }
     $('segments-toggle-picker').onclick = e => {
         const pane = $('segments-recordings-pane');
@@ -860,15 +846,7 @@
         const refresh = id == null || !sourceHost ? null : store.reload(id).catch(error => status(error.message,true));
         await Promise.all([sourcePicker?.reload(), refresh, catalog?.recordings || workspace ? load() : null]);
     };
-    $('segments-view').onchange = () => {
-        supersedeOpen();
-        if ($('segments-view').value === 'single' && selectedIds.size > 1) {
-            const active = sourceHost && String(selection?.recording_id);
-            selectedIds = new Set([selectedIds.has(active) ? active : selectedIds.values().next().value]);
-        }
-        if (selection && !selectedIds.has(String(selection.recording_id))) clearSelection(); render();
-    };
-    for (const key of ['color', 'scale', 'compact', 'labels', 'takes', 'passages', 'notes']) $('segments-' + key).onchange = render;
+    for (const key of ['compact', 'labels', 'takes', 'passages', 'notes']) $('segments-' + key).onchange = render;
     $('segments-scale').onchange = () => {
         remember();
         scale = $('segments-scale').value;

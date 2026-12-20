@@ -43,7 +43,7 @@ module.exports = async ({ base, clients, good, upload, wav, request, check, temp
         page.on('pageerror', error => errors.push(error.message));
         await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
         await page.goto(base + 'index.php?v=2&collection_id=' + collection.id);
-        await page.click('#recordings-manage');
+        await page.click('#song-files > summary');
         const card = page.locator('#recording-' + recording.id);
         await card.locator('.recording-toggle').click();
         await card.getByRole('button', { name: 'Otevřít v editoru' }).click();

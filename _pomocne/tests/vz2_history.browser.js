@@ -83,13 +83,15 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         assert.equal(await unassigned.locator('.history-unassigned-section').last().locator('li').count(), 3);
         await unassigned.locator('[data-history-close]').click();
         assert(await page.locator('#history-song-filter').isVisible() && await page.locator('#history-rehearsal-filter').isVisible());
+        await page.locator('#history-song-filter-all').uncheck();
         await page.locator('#history-song-filter input[value="' + song.id + '"]').check();
+        await page.locator('#history-rehearsal-filter-all').uncheck();
         await page.locator('#history-rehearsal-filter input[value="' + rehearsal.id + '"]').check();
         await page.locator('#history-unassigned-open').click();
         assert.equal(await unassigned.locator('.history-unassigned-section').last().locator('li').count(), 3, 'matrix song filter does not restrict the global list');
         await unassigned.locator('[data-history-close]').click();
-        await page.locator('#history-rehearsal-filter-all').click();
-        await page.locator('#history-song-filter-all').click();
+        await page.locator('#history-rehearsal-filter-all').check();
+        await page.locator('#history-song-filter-all').check();
         assert.equal(await page.locator('#app-shell').isVisible(), true);
         assert.equal(await page.locator('#sidebar-slot #sidebar').isVisible(), false, 'matrix uses the catalogue dialog instead of a persistent sidebar');
         assert.equal(await page.locator('#song-workspace').isVisible(), false);
@@ -122,7 +124,7 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         const back = add.getByRole('button', { name: 'Zpět', exact: true });
         const close = add.getByRole('button', { name: 'Zavřít přidávání úseků', exact: true });
         const backBox = await back.boundingBox(), closeBox = await close.boundingBox();
-        assert(backBox.x + backBox.width <= closeBox.x && Math.abs(backBox.y - closeBox.y) < 2, 'Back sits beside the close button');
+        assert(backBox.x + backBox.width <= closeBox.x && Math.abs(backBox.y + backBox.height / 2 - closeBox.y - closeBox.height / 2) < 2, 'Back sits beside the close button');
         await back.click();
         await list.waitFor();
         assert.equal(await add.isVisible(), false);
@@ -203,11 +205,13 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         await unassigned.locator('[data-history-close]').click();
         check(true, 'browser history: unassigned items open directly; interval assignment seeks original audio and connects clip; attempts share a single count');
         await page.locator('#looper-audio').evaluate(audio => Vz2Playback.play(audio));
+        await page.locator('#history-song-filter-all').uncheck();
         await page.locator('#history-song-filter input[value="' + song.id + '"]').check();
         assert.equal(await history.locator('thead th').count(), 2);
         await page.locator('#history-orientation').click();
         assert.equal(await page.locator('#history-orientation').getAttribute('aria-pressed'), 'true');
         assert.equal(await history.locator('tbody tr').count(), 1);
+        await page.locator('#history-rehearsal-filter-all').uncheck();
         await page.locator('#history-rehearsal-filter input[value="' + rehearsal.id + '"]').check();
         assert.equal(await history.locator('thead th').count(), 2);
         await page.locator('#history-audio-filter').check();
@@ -247,9 +251,7 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         await closeList();
         assert.equal(await cell().locator('.history-count').textContent(), '1');
         // Restore the second attempt through the same UI, with the default orientation.
-        await page.locator('#sidebar-open').click();
         await page.locator('#history-orientation').click();
-        await page.locator('#sidebar-close').click();
         await addCandidate('c:' + directClip);
         await closeList();
         assert.deepEqual(errors, []);
@@ -278,7 +280,8 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         await guestRows.nth(1).waitFor();
         assert.equal(await guestRows.count(), 2);
         assert.equal(await guestPage.locator('#history-list-add').isVisible(), false);
-        const guestRow = guestRows.filter({ hasText:'vystrizek.wav' });
+        const guestRow = guestRows.filter({ has: guestPage.locator('[data-origin="linked-clip"]') });
+        assert((await guestRow.textContent()).includes('vystrizek.wav'));
         await guestRow.locator('.vz2-local-play').click();
         await guestPage.locator('#history-audio audio').waitFor({state:'attached'});
         assert.equal(await guestPage.locator('#history-list input[type=range]:visible').count(), 1);

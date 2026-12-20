@@ -256,7 +256,7 @@
       "link_1": "Zdroj přehrávání",
       "link_2": "Nahrávky zkoušek",
       "link_3": "Looper",
-      "paragraph_1_runs_1": "V režimu Playlisty vyber seznam a spusť poslech v záhlaví. Tužkou můžeš podle oprávnění upravit pořadí. Při zavírání změny ulož, zahoď nebo zůstaň v editoru. Při konfliktu nebo ztrátě spojení před dalším uložením porovnej návrh se stavem na serveru. Nabídkou Sdílet můžeš poslat celý playlist, položku nebo její aktuální čas. Odkaz na položku ji najde i po přeřazení. Po uložení se přehraje další položka podle nového pořadí. I odebraná nahrávka dohraje, pokud je stále dostupná. Když odejdeš z režimu Playlisty, přehrávání se pozastaví. Ve Skladbách a Zkouškách v panelu Nahrávky zvol Poslech. Název rozbalí detail, trojúhelník spustí poslech. Při hledání nebo přepnutí na Soubory a správa můžeš skrytou přehrávanou položku pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
+      "paragraph_1_runs_1": "V režimu Playlisty vyber seznam a spusť poslech v záhlaví. Tužkou můžeš podle oprávnění upravit pořadí. Při zavírání změny ulož, zahoď nebo zůstaň v editoru. Při konfliktu nebo ztrátě spojení před dalším uložením porovnej návrh se stavem na serveru. Nabídkou Sdílet můžeš poslat celý playlist, položku nebo její aktuální čas. Odkaz na položku ji najde i po přeřazení. Po uložení se přehraje další položka podle nového pořadí. I odebraná nahrávka dohraje, pokud je stále dostupná. Když odejdeš z režimu Playlisty, přehrávání se pozastaví. Ve Skladbách a Zkouškách otevřeš klepnutím na název detail zahrání. Trojúhelník spustí poslech. Pokud filtr skryje přehrávané zahrání, můžeš ho pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": ".",
       "example_1_controls_1_label": "Otevřít v editoru",
@@ -276,7 +276,7 @@
       "link_2": "Looper",
       "link_3": "Celá zkouška",
       "paragraph_1_runs_1": "Úsek je označený začátek a konec určité části nahrávky. Odkazuje na původní zvukový soubor.",
-      "paragraph_2_runs_1": "V Úsecích vyber poslední zkoušku, pět nebo deset zkoušek. Předvolba nahradí osy celými nahrávkami bez výstřižků. Jednotlivé nahrávky přidáš ze seznamu nebo hromadným výběrem. Kliknutím na název nad osou se vrátíš k poslední pozici. Při výběru úseku ze seznamu se zobrazí jeho začátek. Otevře se původní nahrávka pozastavená na začátku úseku. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
+      "paragraph_2_runs_1": "V prázdném panelu Úseků vyber poslední zkoušku, pět nebo deset zkoušek. Otevřou se celé nahrávky bez výstřižků. Po odebrání všech nahrávek se předvolby znovu zobrazí. Jednotlivé nahrávky přidáš ze seznamu nebo hromadným výběrem. Kliknutím na název nad osou se vrátíš k poslední pozici. Při výběru úseku ze seznamu se zobrazí jeho začátek. Otevře se původní nahrávka pozastavená na začátku úseku. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
       "image_1_alt": "Olivově zvýrazněný úsek má svislé hranice Začátek a Konec. Křivka pokračuje po obou stranách."
     },
     "recordings_create_segment": {
@@ -400,7 +400,7 @@
       "paragraph_1_runs_2_strong": "Skladby",
       "paragraph_1_runs_3": ", vyber skladbu a zobraz ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": ". V části Poslech jsou nahrávky seskupené podle zkoušek. Přehrávání spustíš trojúhelníkem. Na telefonu na šířku najdeš hledání pod tlačítkem Filtry a hledání. V nabídce nahrávky můžeš podle oprávnění zvolit Přidat do playlistu. Pro práci s původními soubory a jejich pořadím zvol Soubory a správa.",
+      "paragraph_1_runs_5": ". Nahrávky jsou seskupené podle zkoušek. Přehrávání spustíš trojúhelníkem. Na telefonu na šířku najdeš hledání pod tlačítkem Filtry a hledání. V nabídce nahrávky můžeš podle oprávnění zvolit Přidat do playlistu. Pro úpravu souborů a jejich pořadí rozbal Správu nahrávek a pak vybranou nahrávku.",
       "paragraph_2_runs_1": "U propojených úseků můžeš vybírat z více pokusů a přes ",
       "paragraph_2_runs_2_strong": "Najít ve zkoušce",
       "paragraph_2_runs_3": " přejít k původní nahrávce."
@@ -421,7 +421,7 @@
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": " a potom ",
       "paragraph_1_runs_4_strong": "Porovnat úseky",
-      "paragraph_1_runs_5": ". Úseky převezmou aktuální čas a ostatní osy zůstanou otevřené. V obou zobrazeních můžeš přidat další nahrávky. Osy mají společné měřítko, v relativním zobrazení každá vyplní celou šířku. Křivky zapneš volbou Wave. Posun mimo úsek přepne poslech na celou nahrávku. Tlačítko Od začátku úseku spustí vybraný úsek znovu. Volba Otevřít v editoru předá aktuální místo do pozastaveného Looperu bez spuštění smyčky."
+      "paragraph_1_runs_5": ". Úseky převezmou aktuální čas a ostatní osy zůstanou otevřené. Další nahrávky se řadí pod sebe. Barva úseku odpovídá skladbě. Osy mají společné měřítko, v relativním zobrazení každá vyplní celou šířku. Křivky zapneš volbou Wave. Posun mimo úsek přepne poslech na celou nahrávku. Tlačítko Od začátku úseku spustí vybraný úsek znovu. Volba Otevřít v editoru předá aktuální místo do pozastaveného Looperu bez spuštění smyčky."
     },
     "lyrics_intro": {
       "title": "Kde najdu text a akordy?",
@@ -458,7 +458,7 @@
       "paragraph_1_runs_2_strong": "Zkoušky",
       "paragraph_1_runs_3": ", vyber zkoušku ze seznamu a v panelu ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": " zvol Poslech. Nahoře najdeš celé záznamy zkoušky, pod nimi jednotlivá zahrání podle skladeb. Když ve filtru vybereš skladbu, celé záznamy se skryjí. Na telefonu na šířku otevřeš filtr tlačítkem Filtry a hledání. Název otevře detail a trojúhelník spustí poslech. V nabídce dostupných nahrávek můžeš podle oprávnění zvolit Přidat do playlistu bez přerušení poslechu.",
+      "paragraph_1_runs_5": " rozbal nahoře položku Celá nahrávka. Najdeš tam editor a správu souboru. Pod celými nahrávkami uvidíš jednotlivá zahrání podle skladeb. Když v nabídce Filtr skladeb vybereš skladbu, celé záznamy se skryjí. Na telefonu na šířku otevřeš filtr tlačítkem Filtry a hledání. Název otevře detail a trojúhelník spustí poslech. V nabídce dostupných nahrávek můžeš podle oprávnění zvolit Přidat do playlistu bez přerušení poslechu.",
       "paragraph_2_runs_1": "Celý záznam můžeš stáhnout předem a poslouchat ho ze zařízení."
     },
     "rehearsals_assign": {
@@ -474,7 +474,7 @@
       "link_1": "Historie hraní",
       "link_2": "Poslech nahrávek",
       "link_3": "Zkoušky",
-      "paragraph_1_runs_1": "Matice propojuje skladby a jednotlivé zkoušky. Matice je dostupná i jako samostatná stránka v hlavním menu. Na jednom místě vidíš, kdy jste skladbu hráli a ke kterým zkouškám existují nahrávky. Ukázka má skladby v řádcích.",
+      "paragraph_1_runs_1": "Matice propojuje skladby a jednotlivé zkoušky. Matice je dostupná i jako samostatná stránka v hlavním menu. Na jednom místě vidíš, kdy jste skladbu hráli a ke kterým zkouškám existují nahrávky. Vlevo zaškrtni zkoušky a vpravo skladby, které chceš vidět. Volbou Vše označíš celý seznam. Pak můžeš jednotlivé položky odškrtnout. Prázdný výběr skryje celý seznam. Prohlížeč si výběr pamatuje. Tlačítkem Prohodit osy v záhlaví vyměníš řádky a sloupce. Ukázka má skladby v řádcích.",
       "matrix_example_1_songs_1": "Skladba 1",
       "matrix_example_1_songs_2": "Skladba 2",
       "matrix_example_1_songs_3": "Skladba 3",
@@ -846,7 +846,7 @@
     },
     "management_operations": {
       "title": "Co můžeš s nahrávkou udělat?",
-      "block_1": "V panelu Nahrávky vyber Soubory a správa. Rozbal původní nahrávku a otevři nabídku Další. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
+      "block_1": "Ve Skladbách rozbal Správu nahrávek a vybraný soubor. Ve Zkouškách rozbal položku Celá nahrávka. Otevři nabídku Další. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
       "block_2": "Pro přílohy jsou příslušné akce v rozbalené položce. Přehled Soubory slouží hlavně k procházení a stažení.",
       "link_1": "Přehled souborů",
       "link_2": "Odstraňování",

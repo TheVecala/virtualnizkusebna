@@ -86,6 +86,14 @@ module.exports = async ({web, temp, db, check, base, php}) => {
                 await page.fill('#login-password','alice-test');
                 await page.click('[value=remember]');
                 await page.waitForFunction(()=>window.VZ2?.userId, null, {timeout:5000});
+                async function overview() {
+                    const response = page.waitForResponse(r => r.url().endsWith('/vz2_overview.php'), {timeout:8000});
+                    await page.locator('[data-workspace-target="overview"]:visible').click({timeout:8000});
+                    const result = await response;
+                    check(result.status() === 200 && (await result.json()).ok, 'embedded overview accepts remembered account');
+                    await page.locator('#overview-output:not([hidden])').waitFor({timeout:8000});
+                }
+                await overview();
                 const stored = (await browser.cookies()).find(c=>c.name===name);
                 check(stored?.secure && stored.httpOnly && stored.sameSite==='Lax','Chromium stored Secure cookie on trusted loopback');
                 await browser.close();
@@ -96,6 +104,8 @@ module.exports = async ({web, temp, db, check, base, php}) => {
                 check(!(await browser.cookies()).some(c=>c.name.startsWith('VZ2SID')),'PHP cookie removed after browser exit');
                 await page.goto(base+'index.php');
                 check(await page.evaluate(()=>window.VZ2?.userId)===first.userId,'Chromium restart with same profile restores login');
+                await browser.clearCookies({name:/^VZ2SID/});
+                await overview();
                 await page.evaluate(async () => {
                     const response = await fetch('php/ajax/vz2.php',{method:'POST',body:new URLSearchParams({action:'logout',csrf:window.VZ2.csrf})});
                     if (!response.ok) throw Error('logout failed');

@@ -283,10 +283,10 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         await retry;
         assert.equal(await groupToggle.getAttribute('aria-expanded'), 'true');
         await list.getByLabel('Pouze dostupné nahrávky').check();
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         await list.locator('.vz2-plays-choices').getByLabel('Žádaná skladba', { exact:true }).check();
         await list.locator('.vz2-plays-choices').getByLabel('Abecedně první', { exact:true }).check();
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         assert.equal(await row(ids.original).count(), 0);
         await search.fill('Pokus');
         await main(ids.open).scrollIntoViewIfNeeded();

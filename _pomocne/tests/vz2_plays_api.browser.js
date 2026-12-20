@@ -142,7 +142,7 @@ exports.scenarios = async function (args, fixture) {
         await shot('06-detail');
         check(true, 'live API → both ordered views and lazy detail; keyboard, listed responsive widths and no startup media');
 
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         const picker = list.locator('.vz2-plays-choices');
         await picker.getByLabel('Žádaná skladba').check();
         await picker.getByLabel('Archivovaná skladba').check();
@@ -219,7 +219,7 @@ exports.scenarios = async function (args, fixture) {
         await login();
         await mount('recordings');
         assert.equal(await list.locator('[data-view=rehearsal]').getAttribute('aria-pressed'), 'true');
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         await picker.getByLabel('Žádaná skladba').check();
         await list.getByLabel('Pouze dostupné nahrávky').check();
         await page.reload();

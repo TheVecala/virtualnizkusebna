@@ -206,8 +206,8 @@ body.segments-page:has(.standalone-layout) .segments-collection-lists label {
 
 .segments-presets:not([hidden]) { display:flex; flex-wrap:wrap; gap:4px; margin-block:6px; }
 .segments-presets button { flex:auto; font-size:12px; }
-#segments-empty { justify-content:center; padding:clamp(8px,4vw,48px) 0; gap:10px; }
-#segments-empty button { min-height:52px; max-width:18rem; font-size:16px; font-weight:700; }
+#segments-empty { justify-content:center; padding:8px 0; gap:6px; }
+#segments-empty button { min-height:40px; max-width:13rem; font-size:14px; font-weight:600; }
 #tool-sidebar-slot #segments-recordings-pane:not([hidden]) { overflow:auto; display:block; }
 #tool-sidebar-slot #segments-recordings { max-height:40vh; }
 #segments-mode { font-size:12px; color:var(--color-text-muted); }

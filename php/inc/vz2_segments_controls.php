@@ -5,13 +5,10 @@
 </div>
 <div id="segments-toolbar" class="segments-toolbar">
 <div class="segments-switches"><label><input id="segments-wave" type="checkbox"> Wave</label><label><input id="segments-compact" type="checkbox" checked>Kompaktní</label></div>
-<label>Zobrazení<select id="segments-view"><option value="single">Jedna nahrávka</option><option value="stack" selected>Nahrávky nad sebou</option></select></label>
-<label>Barvy<select id="segments-color"><option value="type">Podle typu úseku</option><option value="song" selected>Podle skladby</option><option value="recording">Podle nahrávky</option><option value="mono">Jednobarevně</option></select></label>
 <label>Časová osa<select id="segments-scale"><option value="shared">Stejné měřítko času</option><option value="fit">Relativně · každá na celou šířku</option></select></label>
 </div>
 <button type="button" id="segments-toggle-picker" aria-expanded="true" aria-controls="segments-recordings-pane">Výběr nahrávek</button>
 <div id="segments-recordings-pane">
-<div class="segments-presets"></div>
 <button type="button" id="segments-clear">Vyprázdnit osy</button>
 <div id="segments-plays"></div>
 <details id="segments-multitracks"><summary>Vícestopé nahrávky</summary><div id="segments-multitrack-choices"></div></details>
@@ -24,7 +21,7 @@
 <input id="segments-search" type="search" aria-label="Hledat nahrávky" placeholder="Název nahrávky nebo zkoušky">
 </details>
 <div class="segments-collection-field"><span id="segments-collection-label">Skladby a zkoušky</span><button id="segments-collection" class="vz2-select-button" type="button" aria-haspopup="dialog" aria-controls="segments-collection-dialog" aria-labelledby="segments-collection-label segments-collection-value"><span id="segments-collection-value">Všechny</span></button></div>
-<button id="segments-select-all" type="button" hidden>Vybrat zobrazené</button><button id="segments-select-none" type="button" hidden>Zrušit výběr</button>
+<button id="segments-select-all" type="button">Vybrat zobrazené</button><button id="segments-select-none" type="button">Zrušit výběr</button>
 </div><div id="segments-recordings" class="segments-recordings"></div></details>
 
 </div>

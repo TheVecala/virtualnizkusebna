@@ -118,6 +118,7 @@
         group.className = 'panel-view-controls';
         fullscreen.before(group);
         group.append(reload, fullscreen);
+        if (key === 'history') fullscreen.before($('history-orientation'));
         return group;
     }
     const states = {

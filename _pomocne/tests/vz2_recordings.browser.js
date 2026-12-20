@@ -24,8 +24,8 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         await page.route('https://cdn.jsdelivr.net/**', r => r.abort());
         await page.goto(base + 'index.php?v=2&collection_id=' + collection.id);
         const card = id => page.locator('#recording-' + id), expanded = () => page.locator('.recording-toggle[aria-expanded=true]').count();
-        const manage = () => page.click('#recordings-manage');
-        const browse = () => page.click('#recordings-browse');
+        const manage = () => page.click('#song-files > summary');
+        const browse = () => page.click('#song-files > summary');
         const row = id => page.locator('#index-plays [data-item="recording:' + id + '"]');
         const audio = page.locator('#index-recordings-now audio');
         await row(ids[0]).waitFor();
@@ -59,7 +59,7 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
             };
         });
         assert.deepEqual(restored, { duration: '00:10', directStatus: false, caption: 'První záběr', author: 'Vložil Admin', separateActions: true });
-        check(true, 'recordings: file actions have no duplicate player and short caption stays visible');
+        check(true, 'recordings: file actions have no duplicate player and short caption remains available');
 
         assert.equal(await page.evaluate(() => window.MultitrackApp.getState()), null);
         await browse();
@@ -209,7 +209,7 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         const [guestName, guestValue] = clients.guest.cookie.split('='); await guestContext.addCookies([{ name: guestName, value: guestValue, url: base }]);
         const guest = await guestContext.newPage(); await guest.route('https://cdn.jsdelivr.net/**', r => r.abort());
         await guest.goto(base + 'index.php?v=2&collection_id=' + collection.id);
-        await guest.click('#recordings-manage');
+        await guest.click('#song-files > summary');
         await guest.locator('#recording-' + ids[1] + ' .recording-toggle').click();
         await guest.locator('#recording-' + ids[1] + ' .recording-actions').getByRole('button', { name: 'Další', exact: true }).click();
         const guestMenu = guest.locator('#recording-actions-' + ids[1]);

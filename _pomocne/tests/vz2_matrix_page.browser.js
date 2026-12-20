@@ -140,7 +140,7 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         fs.renameSync(sourcePath, sourcePath + '.held');
         try {
             await play(ids.plain).press('Enter');
-            await get('history-download-status').getByText('Audio už není dostupné.', { exact:false }).waitFor();
+            await list.getByText('Audio už není dostupné.', { exact:false }).waitFor();
             assert.equal(await get('history-audio').locator('audio').count(), 0);
             await row(ids.plain).getByRole('img', { name:'Audio nedostupné' }).waitFor();
         } finally { fs.renameSync(sourcePath + '.held', sourcePath); }
@@ -228,7 +228,33 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         const mobileFilter = get('history-filter').locator('summary');
         assert(await mobileFilter.locator('svg').isVisible());
         await mobileFilter.tap();
-        await get('history-song-filter').locator('label').filter({ hasText:'Žádaná skladba' }).tap();
+        const songsBox = get('history-song-filter'), rehearsalsBox = get('history-rehearsal-filter');
+        const allSongs = get('history-song-filter-all'), allRehearsals = get('history-rehearsal-filter-all');
+        assert((await rehearsalsBox.boundingBox()).x < (await songsBox.boundingBox()).x);
+        for (const [box,all] of [[songsBox,allSongs],[rehearsalsBox,allRehearsals]]) {
+            assert(await all.isChecked());
+            assert.equal(await box.locator('input:not(:checked)').count(),0);
+            await box.locator('input').first().uncheck();
+            assert(await all.evaluate(el => el.indeterminate && !el.checked));
+        }
+        const expected = (await songsBox.locator(':checked').count()) * (await rehearsalsBox.locator(':checked').count());
+        assert.equal(await matrix.locator('td').count(),expected);
+        await page.reload();
+        await matrix.locator('table').waitFor();
+        await mobileFilter.tap();
+        assert.equal(await matrix.locator('td').count(),expected);
+        for (const [box,all] of [[songsBox,allSongs],[rehearsalsBox,allRehearsals]]) {
+            assert(!await box.locator('input').first().isChecked());
+            await all.tap();
+            assert.equal(await box.locator('input:not(:checked)').count(),0);
+        }
+        await allSongs.uncheck();
+        assert.equal(await matrix.locator('td').count(),0);
+        await page.reload();
+        await matrix.locator('.history-empty').waitFor();
+        await mobileFilter.tap();
+        assert.equal(await songsBox.locator('input:checked').count(),0);
+        await songsBox.locator('label').filter({ hasText:'Žádaná skladba' }).tap();
         assert.equal(await matrix.locator('thead th').count(), 2);
         await get('history-song-filter-all').tap();
         await get('history-song-filter-close').tap();
