@@ -558,8 +558,7 @@ body.mix-workspace #car-mode-menu-open { display: none !important; }
 /* File management and the play list share the recordings panel. */
 #recordings-views { display: flex; flex-wrap: wrap; align-items: start; gap: 4px; }
 #recordings-views[hidden], #index-plays[hidden] { display: none; }
-#song-files { min-width: 0; flex: 1; }
-#song-files[open] { flex-basis: 100%; }
+#song-files { min-width: 0; flex: 1 0 100%; }
 #song-files > summary { width: fit-content; padding: 6px; font-size: 13px; cursor: pointer; }
 #song-files[open] > summary { color: var(--color-primary-hover); }
 #index-plays { min-width: 0; margin-bottom: 6px; font-size: .9rem; }
@@ -896,3 +895,19 @@ body[data-layout] #content-area > .panel.panel-fullscreen > .panel-header {
 
 .recording-actions > .permission-locked.recording-icon-button { width:32px; height:32px; min-width:32px; padding:0; border:0; }
 .recording-actions > a { display:inline-flex; align-items:center; min-height:34px; padding:0 4px; font-size:12px; }
+
+#song-files > summary { list-style:disclosure-closed; }
+#song-files[open] > summary { list-style:disclosure-open; }
+.recording-heading { gap:5px; padding-inline:6px; }
+.recording-heading .recording-title { min-width:0; flex:1; white-space:nowrap; }
+.recording-heading .recording-menu-toggle { flex:none; width:34px; min-height:34px; padding:4px; border:0; background:transparent; }
+.recording-heading .recording-menu-toggle svg { width:20px; height:20px; }
+.master-recording { display:flex; align-items:start; }
+.master-recording[hidden] { display:none; }
+.master-play.vz2-plays { display:block; min-width:0; flex:1; padding:0; margin:0; list-style:none; background:transparent; }
+.master-play.vz2-plays:empty { display:none; }
+.master-play:not(:empty) + .recording-heading > :not(.recording-menu-toggle) { display:none; }
+.master-play:empty + .recording-heading { flex:1; }
+.master-play .vz2-plays-line { flex-wrap:nowrap; }
+.master-play .vz2-plays-main { min-width:0; flex:1; }
+.master-play .vz2-plays-badge { display:none; }

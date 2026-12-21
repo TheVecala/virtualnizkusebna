@@ -15,6 +15,8 @@
             $('panel-recordings').getClientRects().length ? $('panel-recordings') : header);
         const player = root.Vz2LocalPlayer.create({ header, onOpenLooper:receivePlay, onError:error });
         let owner, catalog, byId, list, projection, pending, listKind;
+        let files = [], catalogClips, projectedClips = new Set();
+        const isClip = id => catalogClips.has(id) || projectedClips.has(id);
         const belongs = item => !!owner && String(item[owner.kind + '_id']) === String(owner.id);
         const physical = id => byId.get(String(id));
         const active = id => {
@@ -72,6 +74,9 @@
             { name:'add_to_playlist', label:'Přidat do playlistu', onAction:addToPlaylist },
             { name:'detail', label:'Soubory a správa', visible:({item}) => !!physical(fileId(item)),
                 onAction:run(({item}) => showOwner(fileId(item))) },
+            { name:'detail', label:'Správa výstřižku',
+                visible:({item}) => !!physical(item.sources.clip?.recording_id) && item.sources.clip.recording_id !== fileId(item),
+                onAction:run(({item}) => showOwner(item.sources.clip.recording_id)) },
             { name:'detail', label:'Najít ve zkoušce',
                 visible:({item}) => owner.kind === 'song' && !!physical(item.sources.original?.recording_id),
                 onAction:run(({item}) => showOwner(item.sources.original.recording_id)) },
@@ -91,12 +96,17 @@
                 link.click();
             } }
         ];
-        function updateOriginals(data, ids, filtering) {
-            const visible = new Set(ids);
-            for (const card of $('rehearsal-files').children) {
+        const masters = $('song-files');
+        masters.addEventListener('toggle', () => {
+            if (!masters.open && masters.querySelector('.ordering')) root.Vz2ListOrder.cancel();
+            // reveal() may already have populated the group for a filtered deep link.
+            if (!masters.open || !masters.querySelector('.master-play > li')) list?.render();
+        });
+        function updateFiles(container, data, visible, filtering) {
+            for (const card of container.querySelectorAll('[data-recording-id]')) {
                 const id = 'recording:' + card.dataset.recordingId;
-                card.hidden = filtering && !visible.has(id);
-                const add = card.querySelector('.recording-playlist');
+                card.hidden = !card.classList.contains('ordering') && filtering && !visible.has(id);
+                const add = $('recording-actions-' + card.dataset.recordingId)?.querySelector('.recording-playlist');
                 if (!add) continue;
                 const item = data.items[id];
                 const action = item && belongs(item) && model.action(data, item, 'add_to_playlist');
@@ -105,17 +115,40 @@
                 add.onclick = action ? () => addToPlaylist(action) : null;
             }
         }
+        function updateOriginals(data, ids, filtering) {
+            updateFiles($('rehearsal-files'), data, new Set(ids), filtering);
+        }
+        function fileSlots(data, groups, filtering, revealed) {
+            if (owner?.kind !== 'song') return;
+            const visible = new Set(groups.flatMap(group => group.item_ids));
+            updateFiles(masters, data, visible, filtering);
+            const slots = new Map();
+            const cards = [...masters.querySelectorAll('[data-recording-id]')].filter(card => !card.hidden);
+            if (revealed && cards.some(card => 'recording:' + card.dataset.recordingId === revealed)) masters.open = true;
+            for (const card of cards) {
+                const id = 'recording:' + card.dataset.recordingId;
+                slots.set(id, masters.open ? card.querySelector('.master-play') : null);
+            }
+            masters.hidden = !slots.size;
+            masters.querySelector('summary span').textContent = slots.size;
+            return slots;
+        }
         function visibility() {
-            player.setVisibility(!host.closest('[hidden]'));
+            const visible = !host.closest('[hidden]');
+            if (!visible) root.Vz2ListOrder.cancel();
+            player.setVisibility(visible);
         }
         const observer = new MutationObserver(visibility);
         for (const id of ['panel-recordings','song-workspace']) observer.observe($(id), {attributes:true, attributeFilter:['hidden']});
-        function showFile(id) {
+        function showFile(id, manage = false) {
             pending = null;
             const card = $('recording-' + id);
-            if (card) card.hidden = false;
-            if (card?.closest('#song-files')) $('song-files').open = true;
-            card?.querySelector('.recording-toggle[aria-expanded="false"]')?.click();
+            if (!manage && card) card.hidden = false;
+            if (!manage && card?.closest('#song-files')) {
+                masters.hidden = false;
+                masters.open = true;
+            }
+            if (manage) return $('recording-actions-' + id)?.openManagement();
             card?.scrollIntoView({block:'nearest'});
         }
         function reveal(id, time) {
@@ -140,11 +173,15 @@
                 pending = null;
                 $('song-files').open = false;
             }
-            if (catalog !== data) byId = new Map(data.recordings.map(r => [String(r.id),r]));
+            if (catalog !== data) {
+                byId = new Map(data.recordings.map(r => [String(r.id),r]));
+                catalogClips = new Set((data.recording_links || []).map(link => String(link.clip_recording_id)));
+            }
             owner = collection;
             catalog = data;
             $('recordings-views').hidden = host.hidden = !owner;
-            renderFiles(owner, recordings);
+            files = recordings;
+            renderFiles(owner, files, isClip);
             visibility();
             if (owner && listKind !== owner.kind) {
                 listKind = owner.kind;
@@ -154,9 +191,24 @@
                 if (list) list.configure(options);
                 else {
                     list = root.Vz2PlaysList.create(host, {
-                        ...options, context:'recordings', compactActions:true, onFullRecordings:updateOriginals, expandGroups:true, localPlayer:player, menuActions, shareContext:() => ({collection_id:owner?.id}),
+                        ...options, context:'recordings', compactActions:true, onFullRecordings:updateOriginals, fileSlots, expandGroups:true, localPlayer:player, menuActions, shareContext:() => ({collection_id:owner?.id}),
                         onData(data) {
                             projection = data;
+                            // The catalogue only counts completed intervals and clip-only plays.
+                            // The plays API also knows clips attached to open intervals.
+                            const clips = new Set();
+                            for (const item of Object.values(data.items)) {
+                                if (item.sources.clip) clips.add(String(item.sources.clip.recording_id));
+                            }
+                            const changed = files.some(r => {
+                                const id = String(r.id);
+                                return !catalogClips.has(id) && clips.has(id) !== projectedClips.has(id);
+                            });
+                            projectedClips = clips;
+                            if (changed && owner?.kind === 'song') {
+                                renderFiles(owner, files, isClip);
+                                list.render();
+                            }
                             const playing = player.snapshot();
                             if (playing && !belongs(data.items[playing.id])) player.close();
                             if (pending) reveal(pending.id, pending.time);
@@ -169,12 +221,16 @@
             if (changed) list?.reload();
         }
         function destroy() {
+            root.Vz2ListOrder.cancel();
             observer.disconnect();
             if (list) list.destroy(); else player.destroy();
         }
-        root.addEventListener('pagehide', event => { if (!event.persisted) destroy(); });
+        root.addEventListener('pagehide', event => {
+            if (event.persisted) root.Vz2ListOrder.cancel();
+            else destroy();
+        });
         return { mount, showFile, reveal, openShared, sharePayload:(...args)=>list?.sharePayload(...args), destroy, toggleLocal, share, openEditor,
-            reload:() => list?.reload(), invalidate(id) { if (active(id)) player.close(); } };
+            render:() => list?.render(), reload:() => list?.reload(), invalidate(id) { if (active(id)) player.close(); } };
     }
     root.Vz2IndexRecordings = { create };
 })(window);

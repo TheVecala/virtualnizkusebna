@@ -41,78 +41,6 @@
     function message(text, error = false) {
         window.Vz2Notices.show($('message'), text, error ? 'error' : 'success', $('workspace-frame'));
     }
-    function recordingActionsDialog(recording) {
-        const dialog = node('dialog', undefined, 'recording-actions-dialog');
-        dialog.id = 'recording-actions-' + recording.id;
-        const titleId = 'recording-actions-title-' + recording.id;
-        dialog.setAttribute('aria-labelledby', titleId);
-        const header = node('div', undefined, 'dialog-header');
-        const heading = node('div');
-        const title = node('h2', 'Akce nahrávky'); title.id = titleId;
-        heading.append(title, node('p', recordingName(recording), 'recording-actions-context'));
-        if (recording.title) heading.append(node('small', recording.title, 'vz2-attribution'));
-        const close = button('×', () => dialog.close(), 'modal-close');
-        close.setAttribute('aria-label', 'Zavřít akce nahrávky'); close.title = 'Zavřít';
-        const help = window.Vz2CardHelp?.createTrigger(recording.kind === 'multitrack' ? 'multitrack' : 'recording_management');
-        header.append(heading);
-        if (help) header.append(help);
-        header.append(close);
-        const options = node('div', undefined, 'recording-action-options');
-        const section = (cls, icon, name, description) => {
-            const card = node('section', undefined, 'recording-action-card ' + cls);
-            const cardHeading = node('div', undefined, 'recording-action-heading');
-            const symbol = node('i', undefined, 'ti ti-' + icon); symbol.setAttribute('aria-hidden', 'true');
-            const copy = node('div'); copy.append(node('h3', name), node('p', description));
-            const actions = node('div', undefined, 'recording-action-buttons');
-            cardHeading.append(symbol, copy); card.append(cardHeading, actions);
-            return { card, actions };
-        };
-        const fileNames = recording.files.map(fileName).join(', ');
-        const file = section('recording-action-files', 'file-download', 'Soubor', fileNames || 'Soubor není dostupný.');
-        const danger = section('recording-action-danger', 'alert-triangle', 'Odstranění', 'Audio lze odstranit se zachováním zápisu, nebo smazat celou nahrávku.');
-        const footer = node('div', undefined, 'recording-action-footer');
-        footer.append(button('Zavřít', () => dialog.close()));
-        dialog.append(header, options, footer);
-        dialog.addEventListener('click', e => {
-            if (e.target === dialog) {
-                const box = dialog.getBoundingClientRect();
-                if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
-            }
-        });
-        dialog.addEventListener('click', e => {
-            if (!e.target.closest('.recording-action-buttons > button, .recording-action-buttons > a')) return;
-            dialog.close();
-            // Editors are separate modal dialogs. Once an editor is closed, return
-            // to this recording's actions (using the freshly rendered dialog when
-            // saving the edit refreshed the catalog).
-            queueMicrotask(() => {
-                const child = Array.from(document.querySelectorAll('dialog[open]')).find(candidate => candidate !== dialog);
-                if (!child) return;
-                const restore = () => {
-                    // The conflict reload flow closes and immediately reopens the
-                    // same editor, so wait for its final close in that case.
-                    if (child.open) { child.addEventListener('close', restore, { once: true }); return; }
-                    queueMicrotask(() => {
-                        if (document.querySelector('dialog[open]')) return;
-                        const current = $('recording-actions-' + recording.id);
-                        if (!current?.isConnected || current.open) return;
-                        current.showModal();
-                        current.querySelector('.modal-close')?.focus();
-                    });
-                };
-                child.addEventListener('close', restore, { once: true });
-            });
-        }, true);
-        const toggle = recordingIconButton('Další', 'dots', () => { dialog.showModal(); close.focus(); }, 'recording-menu-toggle');
-        toggle.setAttribute('aria-haspopup', 'dialog'); toggle.setAttribute('aria-controls', dialog.id);
-        return {
-            dialog, toggle, fileActions: file.actions, dangerActions: danger.actions,
-            finish() {
-                [file, danger].forEach(group => { if (group.actions.childElementCount) options.append(group.card); });
-                document.body.append(dialog);
-            }
-        };
-    }
     let locked = false;
     function revokeSession() {
         if (locked) return;
@@ -181,6 +109,7 @@
         if (choices.some(r => String(r.id) === String(id))) selector.value = String(id);
     }
     function enterMixer(preferred) {
+        window.Vz2ListOrder.cancel();
         if (!data || locked) return;
         if (mixerPanel.hidden) {
             previousFocus = document.activeElement;
@@ -549,9 +478,9 @@
         await refresh();
         message(removeItem ? 'Položka byla odstraněna. Deník zůstává.' : 'Soubory byly odstraněny, informace zůstávají.');
     }
-    function moveControl(parent, item, type) {
-        if (!cfg.write || !item.can_move) return parent.append(permissions.locked('Přesunout', 'denied-move'));
-        parent.append(button('Přesunout', () => {
+    function moveControl(item, type) {
+        if (!cfg.write || !item.can_move) return permissions.locked('Přesunout', 'denied-move');
+        return button('Přesunout', () => {
             move = { item, type };
             const form = $('move-form'), select = form.elements.collection_id;
             const links = type === 'recording' ? (data.recording_links || []).filter(link => String(link.source_recording_id) === String(item.id) || String(link.clip_recording_id) === String(item.id)) : [];
@@ -572,7 +501,7 @@
             form.querySelector('.edit-error').textContent = '';
             $('move-dialog').showModal();
             select.focus();
-        }));
+        });
     }
     function fileLink(file) {
         if (!file.url) return node('span', fileName(file) + ' · ' + (file.state === 'deleted' ? 'Soubor odstraněn' : state(file.state)));
@@ -678,147 +607,144 @@
             }
         };
     }
-    function recordingCard(r, list, collection) {
-        const card = node('article', undefined, 'recording-card'); card.id = 'recording-' + r.id;
-        const body = node('div', undefined, 'recording-body'); body.id = 'recording-body-' + r.id;
-        const whole = collection.kind === 'rehearsal' && r.kind === 'single';
-        if (whole) {
-            card.classList.add('whole-recording');
-            card.dataset.recordingId = r.id;
-        }
-        const primaryName = recordingName(r);
-        const title = node('span', primaryName, 'recording-title');
-        title.title = r.files.map(fileName).filter(Boolean).join(', ') || primaryName;
-        const meta = node('small', r.duration_ms == null ? 'délka nezjištěna' : time(r.duration_ms), 'recording-duration');
-        const toggle = node('button', undefined, 'recording-toggle'); toggle.type = 'button';
-        if (whole) title.prepend(node('strong', 'Celá nahrávka · '));
-        toggle.append(title, meta); toggle.setAttribute('aria-controls', body.id);
-        const id = String(r.id);
-        function setExpanded(open) {
-            body.hidden = !open; toggle.setAttribute('aria-expanded', String(open));
-            if (open) expandedRecordings.add(id); else expandedRecordings.delete(id);
-        }
-        setExpanded(expandedRecordings.has(id));
-        toggle.addEventListener('click', () => setExpanded(body.hidden));
-        const heading = node('div', undefined, 'recording-heading');
-        heading.append(toggle);
-        card.append(heading);
-        if (r.lifecycle === 'active') catalogWatches.push(window.Vz2Downloads.markLocal(title, r.files));
-
-        const caption = node('div', undefined, 'recording-caption');
-        const canEditCaption = cfg.write && r.can_edit;
-        if (r.title || canEditCaption) {
-            caption.append(node('span', r.title || 'Přidat popisek', 'recording-caption-text' + (r.title ? '' : ' is-empty')));
-            if (canEditCaption) {
-                const editCaption = button('✎', () => openEdit(r, 'recording'), 'recording-caption-edit');
-                editCaption.setAttribute('aria-label', r.title ? 'Upravit krátký popisek' : 'Přidat krátký popisek');
-                editCaption.title = editCaption.getAttribute('aria-label');
-                editCaption.setAttribute('aria-haspopup', 'dialog'); editCaption.setAttribute('aria-controls', 'editor');
-                caption.append(editCaption);
-            } else {
-                const locked = permissions.locked('✎', 'recording-caption-edit');
-                locked.setAttribute('aria-label', 'Upravit krátký popisek');
-                caption.append(locked);
-            }
-        }
-        caption.append(node('small', 'Vložil ' + r.author, 'recording-author vz2-attribution'));
-        const audioState = r.lifecycle === 'active' ? r.audio_state : r.lifecycle;
-        const singleFile = r.kind === 'single' ? r.files[0] : null;
-        const status = node('p', undefined, 'recording-status');
-        if (singleFile && r.lifecycle === 'active') {
-            if (audioState === 'deleted') status.append(node('span', state(audioState), 'recording-deleted'));
-            else if (audioState !== 'available') status.append(node('span', state(audioState)));
-        } else if (audioState !== 'available') status.append(node('span', state(audioState)));
-        status.dataset.state = audioState;
-        const description = node('div', undefined, 'recording-description');
-        if (status.textContent) description.append(status);
-        if (description.childElementCount) body.append(description);
-        if (r.summary) body.append(node('p', r.summary, 'recording-summary'));
-        if (r.summary_author) body.append(node('small', 'Souhrn: ' + r.summary_author + (r.summary_editor ? ' · upravil/a ' + r.summary_editor : ''), 'vz2-attribution'));
-        const actions = node('div', undefined, 'action-list recording-actions');
-        actions.setAttribute('role', 'toolbar'); actions.setAttribute('aria-label', 'Akce nahrávky ' + primaryName);
-        const recordingMenu = recordingActionsDialog(r);
-        const fileActions = recordingMenu.fileActions;
-        const dangerActions = recordingMenu.dangerActions;
-        if (!r.title && cfg.write && r.can_edit) fileActions.append(button('Přidat popisek', () => openEdit(r, 'recording')));
-        if (r.lifecycle === 'active' && singleFile?.url) {
-            actions.append(button('Otevřít v editoru', () => indexRecordings.openEditor(r.id), 'recording-text-action recording-looper-entry'));
-            const cache = button('Podržet v zařízení', () => indexRecordings.toggleLocal(singleFile), 'recording-text-action recording-offline');
-            catalogWatches.push(window.Vz2Downloads.watch(singleFile, cache, saved => {
-                cache.textContent = saved ? 'Odebrat ze zařízení' : 'Podržet v zařízení';
-                cache.setAttribute('aria-pressed', String(saved));
-            }));
-            actions.append(cache);
-            actions.append(share?.available ? share.button(() => indexRecordings.share(r.id))
-                : recordingIconButton('Sdílet', 'share', () => indexRecordings.share(r.id)));
-            if (whole) {
-                const add = node('button', 'Přidat do playlistu', 'recording-playlist recording-text-action');
-                add.type = 'button'; add.hidden = true;
-                actions.append(add);
-            }
-        }
-        if (r.lifecycle === 'active' && r.kind === 'multitrack') actions.append(recordingIconButton('Otevřít v Mixéru', 'adjustments-horizontal', async () => {
-            await navigate({ collection_id: String(r.collection_id), recording_id: String(r.id), view: 'mixer' });
+    function orderRecordings(collection, all, subset, selectedId) {
+        const ids = new Set(subset.map(r => Number(r.id)));
+        const group = $('song-files');
+        if (group.contains($('recording-' + selectedId))) group.open = true;
+        const items = subset.map(r => ({
+            id:Number(r.id), row:$('recording-' + r.id), label:recordingName(r)
         }));
-        if (r.lifecycle === 'active' && singleFile?.url) {
-            actions.append(recordingIconButton('Poslech', 'car', () => window.Vz2CarMode.openRecording(r), 'recording-car-entry'));
-        }
-        const files = node('ul', undefined, 'files');
-        r.files.forEach(f => {
-            const li = node('li', fileName(f) + (f.url ? '' : ' · ' + state(f.state)));
-            if (f.url) (singleFile ? actions : fileActions).append(fileLink(f));
-            if (!cfg.write || !r.can_edit) fileActions.append(permissions.locked('Přejmenovat soubor', 'denied-pencil'));
-            if (cfg.write && r.can_edit) fileActions.append(button(r.files.length > 1 ? 'Přejmenovat soubor: ' + fileName(f) : 'Přejmenovat soubor', () => openEdit(f, 'track', r)));
-            if ((!cfg.write || !r.can_replace) && r.lifecycle === 'active' && ['available', 'deleted', 'missing'].includes(f.state))
-                fileActions.append(permissions.locked(f.state === 'available' ? 'Nahradit soubor' : 'Nahrát náhradu', 'denied-upload'));
-            if (cfg.write && r.can_replace && r.lifecycle === 'active' && ['available', 'deleted', 'missing'].includes(f.state))
-                fileActions.append(button((f.state === 'deleted' || f.state === 'missing' ? 'Nahrát náhradu' : 'Nahradit soubor') + (r.files.length > 1 ? ': ' + fileName(f) : ''), () => openAudioReplacement(r, f)));
-            if (r.kind !== 'single') {
-                if (r.files.length > 1) {
-                    li.classList.add('recording-track-row');
-                    const label = node('span', li.textContent, 'recording-track-label');
-                    li.replaceChildren(label);
-                    const controls = node('div', undefined, 'recording-track-order');
-                    reorderControls(controls, r.files, f, { scope: 'tracks', recording_id: Number(r.id), revision: Number(r.revision) }, null, r.can_edit);
-                    li.append(controls);
-                }
-                if (r.lifecycle === 'active') catalogWatches.push(window.Vz2Downloads.markLocal(li.querySelector('.recording-track-label') || li, [f]));
-                files.append(li);
+        for (const item of items) item.row.hidden = false;
+        if (group.contains(items[0].row)) group.querySelector('summary span').textContent = items.length;
+        window.Vz2ListOrder.start({
+            listId:'recordings-' + collection.id, items, selected:Number(selectedId),
+            allowed:cfg.write && cfg.canReorder,
+            save(order) {
+                let i = 0;
+                // The server checks the complete collection, including linked clips and mixes.
+                return api({action:'reorder', scope:'recordings', collection_id:Number(collection.id),
+                    revision:Number(collection.recordings_revision),
+                    ids:all.map(r => ids.has(Number(r.id)) ? order[i++] : Number(r.id))});
+            },
+            onEnd(saved) {
+                indexRecordings.render();
+                if (saved) refresh().catch(e => message('Pořadí uloženo. Obnova selhala: ' + e.message, true));
             }
         });
-        if (files.childElementCount) body.append(files);
-        moveControl(fileActions, r, 'recording');
-        if (cfg.write && r.can_remove && r.audio_state !== 'deleted') dangerActions.append(button('Odstranit audio', () => remove(r, 'recording'), 'danger'));
-        if (cfg.write && r.can_remove) dangerActions.append(button('Úplně smazat', () => remove(r, 'recording', true), 'danger'));
-        if (!cfg.write || !r.can_remove) {
-            if (r.audio_state !== 'deleted') dangerActions.append(permissions.locked('Odstranit audio', 'denied-volume-off'));
-            dangerActions.append(permissions.locked('Úplně smazat', 'denied-trash'));
+    }
+    function recordingCard(r, list, collection, subset) {
+        const multi = r.kind === 'multitrack', whole = !multi && collection.kind === 'rehearsal';
+        const card = node('article', undefined, 'recording-card');
+        card.id = 'recording-' + r.id;
+        card.dataset.recordingId = r.id;
+        const primaryName = recordingName(r);
+        const title = node('span', primaryName, 'recording-title');
+        title.title = r.files.map(fileName).join(', ') || primaryName;
+        const meta = node('small', r.duration_ms == null ? '' : time(r.duration_ms), 'recording-duration');
+        const heading = node('div', undefined, 'recording-heading');
+        card.append(heading);
+        if (r.lifecycle === 'active') catalogWatches.push(window.Vz2Downloads.markLocal(title, r.files));
+        const description = node('div', undefined, 'management-description');
+        if (meta.textContent) description.append(node('small', meta.textContent, 'recording-duration'));
+        if (r.title) description.append(node('div', r.title));
+        description.append(node('small', 'Vložil/a ' + r.author, 'vz2-attribution'));
+        const audioState = r.lifecycle === 'active' ? r.audio_state : r.lifecycle;
+        if (audioState !== 'available') {
+            const status = node('div', state(audioState), 'recording-status');
+            status.dataset.state = audioState;
+            description.append(status);
         }
-        if (!canEditCaption && !r.title) fileActions.append(permissions.locked('Přidat popisek', 'denied-pencil'));
-        if (list.length > 1) {
-            const controls = node('div', undefined, 'recording-order-controls');
-            reorderControls(controls, list, r, { scope: 'recordings', collection_id: Number(collection.id), revision: Number(collection.recordings_revision) });
-            if (controls.childElementCount) actions.append(controls);
-        }
-        const restricted = [...fileActions.children, ...dangerActions.children];
-        if (singleFile && restricted.every(control => control.disabled)) {
-            for (const control of restricted) {
-                const icon = [...control.classList].find(name => name.startsWith('denied-'));
-                if (icon) {
-                    control.title = control.textContent;
-                    control.setAttribute('aria-label', control.title);
-                    control.replaceChildren(window.Vz2Audio.icon(icon.slice(7)));
-                    control.classList.add('recording-icon-button');
+        if (r.summary) description.append(node('div', r.summary, 'recording-summary'));
+        if (r.summary_author) description.append(node('small', 'Souhrn: ' + r.summary_author + (r.summary_editor ? ' · upravil/a ' + r.summary_editor : ''), 'vz2-attribution'));
+        const menu = window.Vz2RecordingDialog.create({id:'recording-actions-' + r.id,
+            name:primaryName, description, helpKey:multi ? 'multitrack' : 'recording_management'});
+        const {work, access, technical, danger, add} = menu;
+        const manage = recordingIconButton('Správa nahrávky', 'dots', menu.open, 'recording-menu-toggle');
+        manage.setAttribute('aria-haspopup','dialog');
+        manage.setAttribute('aria-controls',menu.dialog.id);
+        const action = (group, label, icon, fn, allowed = true, cls = '') => {
+            const control = allowed ? button(label, fn, cls) : permissions.locked(label, cls);
+            return add(group, control, icon);
+        };
+        if (multi) {
+            const toggle = button('', () => expand(body.hidden), 'recording-toggle');
+            const body = node('div', undefined, 'recording-body');
+            body.id = 'recording-body-' + r.id;
+            toggle.setAttribute('aria-controls', body.id);
+            function expand(open) {
+                body.hidden = !open;
+                toggle.setAttribute('aria-expanded', String(open));
+                if (open) expandedRecordings.add(String(r.id));
+                else {
+                    if (body.querySelector('.ordering')) window.Vz2ListOrder.cancel();
+                    expandedRecordings.delete(String(r.id));
                 }
-                actions.append(control);
             }
-        } else if (restricted.length) {
-            recordingMenu.finish(); actions.append(recordingMenu.toggle);
+            expand(expandedRecordings.has(String(r.id)));
+            toggle.append(title, meta);
+            heading.append(toggle, manage);
+            body.append(description.cloneNode(true));
+            if (r.lifecycle === 'active') {
+                const mixer = () => navigate({collection_id:String(r.collection_id), recording_id:String(r.id), view:'mixer'});
+                body.append(recordingIconButton('Otevřít v Mixéru', 'adjustments-horizontal', mixer));
+                action(work, 'Otevřít v Mixéru', 'adjustments-horizontal', mixer);
+            }
+            const files = node('ul', undefined, 'files');
+            const tracks = r.files.map(f => {
+                const li = node('li', undefined, 'recording-track-row');
+                const label = node('span', fileName(f) + (f.url ? '' : ' · ' + state(f.state)), 'recording-track-label');
+                if (r.lifecycle === 'active') catalogWatches.push(window.Vz2Downloads.markLocal(label, [f]));
+                li.append(label);
+                files.append(li);
+                return {id:Number(f.id), label:fileName(f), row:li};
+            });
+            if (tracks.length > 1) {
+                const allowed = cfg.write && cfg.canReorder && r.can_edit;
+                action(technical, 'Změnit pořadí stop', 'arrows-sort', () => {
+                    expand(true);
+                    window.Vz2ListOrder.start({listId:'tracks-' + r.id, items:tracks, allowed,
+                        save:ids => api({action:'reorder',scope:'tracks',recording_id:Number(r.id),revision:Number(r.revision),ids}),
+                        onEnd:saved => { if (saved) refresh().catch(e => message(e.message,true)); }});
+                }, allowed);
+            }
+            body.append(files);
+            card.append(body);
+        } else {
+            card.classList.add(whole ? 'whole-recording' : 'master-recording');
+            if (whole) title.prepend(node('strong', 'Zdroj · '));
+            heading.append(title, meta, manage);
+            if (!whole) card.prepend(node('ul', undefined, 'vz2-plays master-play'));
+            const file = r.files[0];
+            if (r.lifecycle === 'active' && file?.url) {
+                action(work, 'Otevřít v editoru', 'arrow-up-right', () => indexRecordings.openEditor(r.id), true, 'recording-looper-entry');
+                const playlist = node('button', 'Přidat do playlistu', 'recording-playlist');
+                playlist.type = 'button';
+                playlist.hidden = true;
+                add(work, playlist, 'playlist-add');
+                action(work, 'Poslech', 'car', () => window.Vz2CarMode.openRecording(r));
+                const caption = action(access, 'Podržet v zařízení', 'device-mobile', () => indexRecordings.toggleLocal(file), true, 'recording-offline');
+                caption.parentNode.dataset.stay = '';
+                catalogWatches.push(window.Vz2Downloads.watch(file, caption.parentNode, saved => {
+                    caption.textContent = saved ? 'Odebrat ze zařízení' : 'Podržet v zařízení';
+                    caption.parentNode.setAttribute('aria-pressed',String(saved));
+                }));
+                action(access, 'Sdílet', 'share', () => indexRecordings.share(r.id));
+            }
         }
-        if (actions.childElementCount) body.prepend(actions);
-        if (r.title || canEditCaption) body.prepend(caption);
-        else body.prepend(node('small', 'Vložil ' + r.author, 'recording-author vz2-attribution'));
-        card.append(body);
+        action(technical, r.title ? 'Upravit popisek' : 'Přidat popisek', 'pencil', () => openEdit(r, 'recording'), cfg.write && r.can_edit, 'recording-caption-edit');
+        for (const f of r.files) {
+            const suffix = multi ? ' · ' + fileName(f) : '';
+            if (f.url) add(access, fileLink(f), 'download', 'Stáhnout' + suffix);
+            action(technical, 'Přejmenovat soubor' + suffix, 'file-pencil', () => openEdit(f,'track',r), cfg.write && r.can_edit);
+            if (r.lifecycle === 'active' && ['available','deleted','missing'].includes(f.state))
+                action(technical, (f.state === 'available' ? 'Nahradit soubor' : 'Nahrát náhradu') + suffix,
+                    'upload', () => openAudioReplacement(r,f), cfg.write && r.can_replace);
+        }
+        add(technical,moveControl(r,'recording'),'folder-symlink');
+        if (subset.length > 1) action(technical, 'Změnit pořadí', 'arrows-sort',
+            () => orderRecordings(collection,list,subset,r.id), cfg.write && cfg.canReorder);
+        if (r.audio_state !== 'deleted') action(danger, 'Odstranit audio', 'volume-off', () => remove(r,'recording'), cfg.write && r.can_remove);
+        action(danger, 'Úplně smazat', 'trash', () => remove(r,'recording',true), cfg.write && r.can_remove);
         return card;
     }
     function openAudioReplacement(recording, file) {
@@ -1130,9 +1056,10 @@
         if (String(selected) !== String(recording.collection_id) &&
             !await navigate({ collection_id:String(recording.collection_id) })) return;
         window.Vz2Layout.revealRecording();
-        indexRecordings.showFile(recording.id);
+        indexRecordings.showFile(recording.id, true);
     }
-    function renderFiles(c, recordings) {
+    function renderFiles(c, recordings, isClip) {
+        window.Vz2ListOrder.cancel();
         document.querySelectorAll('.recording-actions-dialog').forEach(dialog => dialog.remove());
         catalogWatches.splice(0).forEach(release => release());
         const content = $('content'), originals = $('rehearsal-files'), songs = $('song-files');
@@ -1145,10 +1072,17 @@
             content.append(node('small', 'Vytvořil/a ' + c.author, 'collection-attribution vz2-attribution'));
             const linked = linkedRecordingRows(c);
             if (!recordings.length) content.append(node('p', linked.length ? 'V této složce nejsou vlastní nahrávky.' : 'Tento celek zatím nemá žádné nahrávky.'));
+            const singles = recordings.filter(r => r.kind === 'single' && !isClip(String(r.id)));
+            const mixes = recordings.filter(r => r.kind === 'multitrack');
+            const host = c.kind === 'rehearsal' ? originals : songs;
+            songs.querySelector('span').textContent = singles.length;
             for (const r of recordings) {
-                const host = r.kind === 'multitrack' ? content : c.kind === 'rehearsal' ? originals : songs;
-                host.hidden = false;
-                host.append(recordingCard(r, recordings, c));
+                const multi = r.kind === 'multitrack', clip = isClip(String(r.id));
+                const card = recordingCard(r, recordings, c, multi ? mixes : clip ? [] : singles);
+                if (clip) continue; // Its dialog is reached from the linked play.
+                const target = multi ? content : host;
+                target.hidden = false;
+                target.append(card);
             }
             const attachments = data.attachments.filter(a => String(a.collection_id) === String(c.id));
             if (attachments.length) {
@@ -1188,7 +1122,7 @@
                 if (a.url) actions.append(fileLink(a));
                 if (!cfg.write || !a.can_edit) actions.append(permissions.locked('Upravit'));
                 if (cfg.write && a.can_edit) actions.append(button('Upravit', () => openEdit(a, 'attachment')));
-                moveControl(actions, a, 'attachment');
+                actions.append(moveControl(a, 'attachment'));
                 if (!cfg.write || !a.can_remove) actions.append(permissions.locked(a.state === 'deleted' ? 'Smazat položku' : 'Odstranit přílohu'));
                 if (cfg.write && a.can_remove) actions.append(button(a.state === 'deleted' ? 'Smazat položku' : 'Odstranit přílohu', () => remove(a, 'attachment'), 'danger'));
                 if (actions.childElementCount) body.append(actions);

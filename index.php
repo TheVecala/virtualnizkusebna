@@ -29,6 +29,8 @@ $config=['userId'=>(int)($_SESSION['user_id']??0),'csrf'=>auth_csrf_token(),'wri
 <!doctype html>
 <html lang="cs" data-theme="<?= site_theme() ?>" class="vz2-booting"><head><meta charset="utf-8">
 <script defer src="js/vz2-controls.js?v=<?=filemtime(__DIR__.'/js/vz2-controls.js')?>"></script>
+<script defer src="js/vz2-list-order.js?v=<?=filemtime(__DIR__.'/js/vz2-list-order.js')?>"></script>
+<script defer src="js/vz2-recording-dialog.js?v=<?=filemtime(__DIR__.'/js/vz2-recording-dialog.js')?>"></script>
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
 <?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -135,6 +137,8 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-playlists.css?v=<?=filemtime(__DIR__.'/css/vz2-playlists.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-matrix-page.css?v=<?=filemtime(__DIR__.'/css/vz2-matrix-page.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-workspaces.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-workspaces.css')?>">
+<link rel="stylesheet" data-vz2-style media="print" href="css/vz2-recording-dialog.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-recording-dialog.css')?>">
+<link rel="stylesheet" data-vz2-style media="print" href="css/vz2-list-order.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-list-order.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-segments.css?v=<?=filemtime(__DIR__.'/css/vz2-segments.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-overview-render.css?v=<?=filemtime(__DIR__.'/css/vz2-overview-render.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-overview.css?v=<?=filemtime(__DIR__.'/css/vz2-overview.css')?>">
@@ -254,7 +258,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="content-area">
 <section id="panel-recordings" class="panel" data-panel="recordings" aria-label="Nahrávky"><div class="panel-header"><i class="punk punk-nahravky section-icon panel-section-icon" aria-hidden="true"></i><h2>Nahrávky</h2><div class="panel-header-actions"><button id="upload-open" type="button" aria-haspopup="dialog" aria-controls="upload-dialog" title="Vložit soubor" aria-label="Vložit soubor" hidden><i class="ti ti-upload" aria-hidden="true"></i><span>Vložit soubor</span></button></div></div><div class="panel-body"><div id="rehearsal-files"></div>
 <div id="recordings-views" hidden>
-<details id="song-files"><summary><i class="ti ti-folder" aria-hidden="true"></i> Správa nahrávek</summary></details>
+<details id="song-files"><summary>Masterované verze (<span>0</span>)</summary></details>
 <button type="button" id="recordings-filters" aria-expanded="false" aria-controls="index-plays"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filtry a hledání</button>
 </div>
 <div id="index-plays" hidden></div>

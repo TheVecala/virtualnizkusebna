@@ -136,34 +136,36 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         await page.getByRole('button', { name: 'Zavřít' }).click();
         await setFilter('Typ souboru', 'audio');
         assert.equal(await page.locator('#file-tree .folder-icon').count(), 7);
-        const fileMenu = name => page.locator('.file-actions').filter({ has: page.locator('summary').getByText(name, { exact: true }) });
+        const dialog = page.locator('.audio-management[open]');
+        const fileMenu = name => page.locator('.file-actions').filter({ has: page.locator('button').getByText(name, { exact: true }) });
         const demo = fileMenu('demo.wav');
-        await demo.locator('summary').click();
-        assert.match(await demo.getByRole('link', { name: 'Otevřít v editoru' }).getAttribute('href'), /view=looper$/);
-        await demo.getByRole('button', {name:'Sdílet',exact:true}).click();
+        await demo.locator(':scope > button').click();
+        assert.match(await dialog.getByRole('link', { name: 'Otevřít v editoru' }).getAttribute('href'), /view=looper$/);
+        await dialog.getByRole('button', {name:'Sdílet',exact:true}).click();
         const link = new URL(await page.locator('#vz2-share-dialog input:visible').inputValue());
         assert(link.pathname.endsWith('/index.php') && link.searchParams.get('target')==='recording');
         assert.equal(link.searchParams.get('view'),'looper');
         await page.keyboard.press('Escape');
         const track = fileMenu('kytara.wav');
-        await track.locator('summary').click();
-        assert.equal(await demo.getAttribute('open'), null);
-        assert.match(await track.getByRole('link', { name: 'Otevřít v mixéru' }).getAttribute('href'), /view=mixer$/);
-        assert(await track.locator('.file-action-list').evaluate(menu => {
+        await track.locator(':scope > button').click();
+        assert.equal(await dialog.locator('strong').textContent(), 'kytara.wav');
+        assert.match(await dialog.getByRole('link', { name: 'Otevřít v mixéru' }).getAttribute('href'), /view=mixer$/);
+        assert(await dialog.evaluate(menu => {
             const width = menu.getBoundingClientRect();
             return width.left >= 0 && width.right <= innerWidth && width.width < innerWidth;
         }));
         await page.keyboard.press('Escape');
-        assert.equal(await track.getAttribute('open'), null);
-        assert(await track.locator('summary').evaluate(node => document.activeElement === node));
+        assert.equal(await dialog.count(), 0);
+        assert(await track.locator(':scope > button').evaluate(node => document.activeElement === node));
 
         const archivedFile = fileMenu('old.wav');
         assert.equal(await archivedFile.locator('.file-name').getAttribute('data-device-source'), 'web');
-        await archivedFile.locator('summary').click();
-        assert.equal(await archivedFile.getByRole('link', { name: /^Otevřít/ }).count(), 0);
-        assert.match(await archivedFile.getByRole('link', { name: 'Stáhnout' }).getAttribute('href'), /download=1$/);
-        await archivedFile.getByRole('button', { name: 'Podržet v zařízení' }).click();
-        await archivedFile.getByRole('button', { name: 'V zařízení' }).waitFor();
+        await archivedFile.locator(':scope > button').click();
+        assert.equal(await dialog.getByRole('link', { name: /^Otevřít/ }).count(), 0);
+        assert.match(await dialog.getByRole('link', { name: 'Stáhnout' }).getAttribute('href'), /download=1$/);
+        await dialog.getByRole('button', { name: 'Podržet v zařízení' }).click();
+        await dialog.getByRole('button', { name: 'V zařízení' }).waitFor();
+        await page.keyboard.press('Escape');
         await page.waitForFunction(() => [...document.querySelectorAll('.file-name')]
             .some(label => label.textContent === 'old.wav' && label.dataset.deviceSource === 'offline'));
         assert.equal(await page.getByRole('button', { name: /Přehrát/ }).count(), 0);

@@ -29,8 +29,8 @@ module.exports = async ({ base, clients, id, collection, wav, check, temp, reque
         });
         await page.goto(base + 'index.php?v=2&collection_id=' + collection.id, { waitUntil: 'domcontentloaded' });
         const card = page.locator('#recording-' + id);
-        await card.locator('.recording-toggle').click();
-        await card.getByRole('button', { name: 'Další', exact: true }).click();
+        await page.click('#song-files > summary');
+        await card.getByRole('button', { name: 'Správa nahrávky', exact: true }).click();
         await page.locator('#recording-actions-' + id).getByRole('button', { name: 'Nahradit soubor', exact: true }).click();
         const dialog = page.locator('.audio-replacement-dialog');
         await dialog.locator('[type=file]').setInputFiles({ name: 'short.wav', mimeType: 'audio/wav', buffer: wav(5) });
@@ -44,8 +44,8 @@ module.exports = async ({ base, clients, id, collection, wav, check, temp, reque
         await dialog.waitFor({ state: 'detached' });
         await page.waitForFunction(id => document.querySelector('#recording-' + id + ' .recording-duration')?.textContent === '00:05', id);
         const actions = page.locator('#recording-actions-' + id);
-        if (await actions.isVisible()) await actions.getByRole('button', { name: 'Zavřít', exact: true }).click();
-        await card.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
+        if (!await actions.isVisible()) await card.locator('.recording-menu-toggle').click();
+        await actions.getByRole('button', { name: 'Otevřít v editoru', exact: true }).click();
         const panel = page.locator('#looper-timestamps');
         await page.getByRole('button', { name: 'Otevřít časové značky', exact: true }).click();
         await panel.getByText('— Mimo délku nahrávky', { exact: true }).waitFor();
@@ -64,9 +64,10 @@ module.exports = async ({ base, clients, id, collection, wav, check, temp, reque
         check(true, 'browser: replacement dialog warns before commit; out-of-range timestamp stays visible and clipped loop repeats');
 
         await page.goto(base + 'index.php?v=2&collection_id=' + collection.id);
-        await card.locator('.recording-toggle').click();
+        await page.click('#song-files > summary');
         await page.setViewportSize({ width: 390, height: 844 });
-        await card.getByRole('button', { name: 'Další', exact: true }).click();
+        await card.getByRole('button', { name: 'Správa nahrávky', exact: true }).click();
+        if (!await actions.locator('details').evaluate(d=>d.open)) await actions.locator('summary').click();
         await actions.getByRole('button', { name: 'Nahradit soubor', exact: true }).click();
         const size = await dialog.evaluate(d => ({ width: d.getBoundingClientRect().width, viewport: innerWidth }));
         assert(size.width <= size.viewport);
@@ -83,18 +84,29 @@ module.exports = async ({ base, clients, id, collection, wav, check, temp, reque
             document.querySelector('.mt-mute').click(); document.querySelectorAll('.mt-solo')[1].click();
         });
         const mixBefore = await page.evaluate(() => window.MultitrackApp.getState().tracks.map(t => ({ file: t.file, volume: t.volume, muted: t.muted, solo: t.solo })));
+        await page.click('#mixer-back');
         const mixCard = page.locator('#recording-' + mixId);
+        const beforeReplacement = await mixCard.elementHandle();
         if (await mixCard.locator('.recording-toggle').getAttribute('aria-expanded') !== 'true') await mixCard.locator('.recording-toggle').click();
-        await mixCard.getByRole('button', { name: 'Další', exact: true }).click();
-        await page.locator('#recording-actions-' + mixId).getByRole('button', { name: /^Nahradit soubor:/ }).first().click();
+        await mixCard.getByRole('button', { name: 'Správa nahrávky', exact: true }).click();
+        await page.locator('#recording-actions-' + mixId).getByRole('button', { name: /^Nahradit soubor/ }).first().click();
         await dialog.locator('[type=file]').setInputFiles({ name: 'new-left.wav', mimeType: 'audio/wav', buffer: wav(4) });
         await dialog.getByRole('button', { name: 'Nahrát a zkontrolovat' }).click();
         await dialog.getByRole('button', { name: 'Potvrdit náhradu' }).click();
+        await dialog.waitFor({state:'detached'});
+        await page.waitForFunction(card => !card.isConnected, beforeReplacement);
+        if (await page.locator('#recording-actions-' + mixId).isVisible()) await page.keyboard.press('Escape');
+        await mixCard.getByRole('button', {name:'Otevřít v Mixéru'}).click();
         await page.waitForFunction(() => {
-            const s = window.MultitrackApp?.getState(); return s?.phase === 'ready' && s.tracks[0].duration === 4 && s.tracks[0].volume === .4;
+            const s = window.MultitrackApp?.getState(); return s?.phase === 'ready' && s.tracks[0].duration === 4;
         });
-        assert.deepEqual(await page.evaluate(() => window.MultitrackApp.getState().tracks.map(t => ({ file: t.file, volume: t.volume, muted: t.muted, solo: t.solo }))), mixBefore);
+        // VZ2.7 stage 4 binds settings to the ordered manifest, including every file hash.
+        assert.equal(mixBefore[0].volume, .4);
+        assert(mixBefore[0].muted && mixBefore[1].solo);
+        const after = await page.evaluate(() => window.MultitrackApp.getState().tracks);
+        assert.equal(after.length, mixBefore.length);
+        assert(after.every(t => t.volume === 1 && !t.muted && !t.solo));
         assert.deepEqual(errors, []);
-        check(true, 'browser: replacing an open mixer track reloads new audio and preserves volume, mute and solo');
+        check(true, 'browser: replacing a track reloads new audio without restoring settings from a different manifest');
     } finally { await browser.close(); }
 };

@@ -111,16 +111,13 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         for(const [mode,id] of [['songs',1],['rehearsals',2]]) {
             await page.click('[data-workspace-target="'+mode+'"]');
             await page.waitForFunction(()=>original.paused);
-            const row=page.locator('#index-plays [data-item="recording:'+id+'"]').first();
-            if (mode === 'rehearsals') {
-                await page.click('#recording-2 .recording-toggle');
-                await page.click('#recording-2 .recording-playlist');
-            } else {
-            await row.locator('.vz2-local-play').click();
-            await page.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused));
-            await row.getByRole('button',{name:'Akce nahrávky'}).click();
-            await row.getByText('Přidat do playlistu',{exact:true}).click();
+            if (mode === 'songs') {
+                await page.click('#song-files > summary');
+                await page.click('#recording-1 .vz2-local-play');
+                await page.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused));
             }
+            await page.click('#recording-' + id + ' .recording-menu-toggle');
+            await page.click('#recording-actions-' + id + ' .recording-playlist');
             await page.click('#pl-add-options button:first-child');
             await page.locator('#pl-add').waitFor({state:'hidden'});
             assert.equal(playlist.items.at(-1).recording_id,id);

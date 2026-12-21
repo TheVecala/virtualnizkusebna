@@ -23,34 +23,31 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         page.on('dialog', d => d.accept());
         await page.route('https://cdn.jsdelivr.net/**', r => r.abort());
         await page.goto(base + 'index.php?v=2&collection_id=' + collection.id);
-        const card = id => page.locator('#recording-' + id), expanded = () => page.locator('.recording-toggle[aria-expanded=true]').count();
+        page.setDefaultTimeout(9000);
+        const card = id => page.locator('#recording-' + id);
         const manage = () => page.click('#song-files > summary');
-        const browse = () => page.click('#song-files > summary');
-        const row = id => page.locator('#index-plays [data-item="recording:' + id + '"]');
+        const row = id => page.locator('#song-files [data-item="recording:' + id + '"]');
         const audio = page.locator('#index-recordings-now audio');
-        await row(ids[0]).waitFor();
-        const tools = row(ids[0]).locator('.row-tools');
-        const panel = page.locator('#index-plays');
-        for (const width of [620,335,220,400]) {
-            await panel.evaluate((el,w)=>el.style.width=w+'px', width);
-            const compact = row(ids[0]).locator('.compact-toggle');
-            assert.equal(await compact.isVisible(), width<360);
-            assert.equal(await tools.isVisible(),width>=360);
-            const line = row(ids[0]).locator('.vz2-plays-line');
-            const before = await line.boundingBox();
-            if(width<360) await compact.click();
-            assert.equal(await tools.locator('button:visible').count(),4);
-            assert(await line.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-            assert.equal((await line.boundingBox()).height,before.height);
-            if(width<360) await compact.press('Escape');
-        }
-        await panel.evaluate(el=>el.style.removeProperty('width'));
+        const actions = page.locator('#recording-actions-' + ids[0]);
+        const menuToggle = card(ids[0]).locator('.recording-menu-toggle');
+        await page.locator('#song-files summary').waitFor();
+        assert.equal(await page.locator('#song-files').evaluate(el=>el.open),false);
         await manage();
-        await card(ids[2]).waitFor();
+        await row(ids[0]).waitFor();
+        const panel = page.locator('#song-files');
+        for (const width of [620,335,220,400]) {
+            await panel.evaluate((el,w)=>el.style.maxWidth=w+'px', width);
+            const before = await card(ids[0]).boundingBox();
+            await menuToggle.click();
+            assert(await card(ids[0]).evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            assert.deepEqual(await card(ids[0]).boundingBox(), before);
+            await page.keyboard.press('Escape');
+        }
+        await panel.evaluate(el=>el.style.removeProperty('max-width'));
         assert.equal(await card(ids[0]).locator('.recording-title').textContent(), 'one.wav');
         assert.equal(await card(ids[1]).locator('.recording-title').textContent(), 'two.wav');
-        assert.equal(await card(ids[0]).locator('.recording-caption-text').textContent(), 'První záběr');
-        assert.equal(await card(ids[1]).locator('.recording-caption-text').textContent(), 'Druhý záběr');
+        assert.equal(await row(ids[0]).locator('.vz2-plays-label').textContent(), 'První záběr');
+        assert.equal(await row(ids[1]).locator('.vz2-plays-label').textContent(), 'Druhý záběr');
         const uploadDialog = page.locator('#upload-dialog');
         await page.locator('#upload-open').click();
         await uploadDialog.waitFor({ state: 'visible' });
@@ -60,48 +57,50 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         assert.equal(await uploadDialog.locator('[name=kind]:checked').getAttribute('value'), 'multitrack');
         await uploadDialog.getByRole('button', { name: 'Zavřít vložení' }).click();
         check(true, 'recordings: upload action lives in the panel header and opens a modal with three compact type buttons');
-        assert.equal(await expanded(), 0);
-        await page.screenshot({ path: path.join(temp, 'ui-stage2-desktop-collapsed.png') });
-        for (const id of ids) await card(id).locator('.recording-toggle').click();
-        assert.equal(await expanded(), 3);
-        assert.equal(await card(ids[2]).locator('.recording-track-order button').count(), 4, 'Track order controls stay beside their tracks');
-        const restored = await card(ids[0]).evaluate(card => {
-            return {
-                duration: card.querySelector('.recording-duration').textContent,
-                directStatus: !!card.querySelector(':scope > .recording-status'),
-                caption: card.querySelector('.recording-caption-text').textContent,
-                author: card.querySelector('.recording-author').textContent,
-                separateActions: !!card.querySelector('.recording-body > .recording-actions') && !card.querySelector('audio')
-            };
-        });
-        assert.deepEqual(restored, { duration: '00:10', directStatus: false, caption: 'První záběr', author: 'Vložil Admin', separateActions: true });
-        check(true, 'recordings: file actions have no duplicate player and short caption remains available');
-
+        const readOrder = () => db('SELECT id FROM vz2_recordings WHERE collection_id=? ORDER BY sort_order,id',[collection.id]).map(r=>Number(r.id));
+        await menuToggle.click();
+        await actions.getByText('Změnit pořadí').click();
+        await page.click('.order-row.selected [aria-label="Posunout níže"]');
+        assert.deepEqual(readOrder(), ids);
+        await page.reload();
+        await manage();
+        assert.deepEqual(readOrder(), ids);
+        await menuToggle.click();
+        await actions.getByText('Změnit pořadí').click();
+        await page.click('.order-row.selected [aria-label="Posunout níže"]');
+        await page.locator('.order-bar').getByText('Hotovo').click();
+        await page.locator('.order-bar').waitFor({state:'detached'});
+        assert.deepEqual(readOrder(),[ids[1],ids[0],ids[2]]);
+        await page.reload();
+        await manage();
+        assert.equal(await panel.locator('article').first().getAttribute('id'),'recording-' + ids[1]);
+        check(true, 'recordings: reload discards draft, confirmed order persists with mix in place');
+        const tracks = () => db('SELECT id FROM vz2_audio_files WHERE recording_id=? ORDER BY sort_order,id',[ids[2]]).map(f=>Number(f.id));
+        const trackOrder = tracks();
+        await card(ids[2]).locator('.recording-menu-toggle').click();
+        await page.locator('.audio-management[open]').getByText('Změnit pořadí stop').click();
+        await page.click('.order-row.selected [aria-label="Posunout níže"]');
+        assert.deepEqual(tracks(),trackOrder);
+        const oldMix = await card(ids[2]).elementHandle();
+        await page.locator('.order-bar').getByText('Hotovo').click();
+        await page.waitForFunction(card=>!card.isConnected,oldMix);
+        assert.deepEqual(tracks(),trackOrder.reverse());
+        assert.deepEqual(await card(ids[2]).locator('.recording-track-label').allTextContents(),['bass.wav','guitar.wav']);
+        check(true, 'recordings: track order uses its own revision and updates both database and view');
         assert.equal(await page.evaluate(() => window.MultitrackApp.getState()), null);
-        await browse();
         await row(ids[0]).locator('.vz2-local-play').click();
         await page.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.paused === false);
         await row(ids[0]).locator('.vz2-local-play').click();
         await audio.evaluate(a => { a.currentTime = 2; });
         const position = await audio.evaluate(a => a.currentTime);
         await manage();
-        await card(ids[0]).locator('.recording-toggle').click();
-        assert.equal(await expanded(), 2);
-        await card(ids[0]).locator('.recording-toggle').click();
+        await manage();
+        await row(ids[0]).waitFor();
         assert(Math.abs(await audio.evaluate(a => a.currentTime) - position) < 0.1);
-        assert.equal(await page.evaluate(() => window.MultitrackApp.getState()), null);
-        check(true, 'recordings: multiple cards expand independently and local position survives view changes and collapse');
-        const actions = card(ids[0]).locator('.recording-body > .recording-actions');
-        const actionsDialog = page.locator('#recording-actions-' + ids[0]);
-        const menuToggle = actions.getByRole('button', { name: 'Další', exact: true });
-        assert.equal(await menuToggle.count(), 1, 'Selected recording actions share one dialog button');
-        assert.equal(await card(ids[0]).locator('.recording-body > .files a').count(), 0, 'Download is no longer displayed above the action menu');
-        assert.equal(await card(ids[0]).locator('.recording-body > .files').count(), 0, 'Single file name is shown above the player only');
-        assert.deepEqual(await card(ids[2]).locator('.recording-body > .files .recording-track-label').allTextContents(), ['guitar.wav', 'bass.wav']);
-        assert.equal(await card(ids[0]).locator(':scope > button:not(.recording-toggle)').count(), 0, 'Open action is not detached at the top of the recording card');
-        assert.equal(await card(ids[0]).locator('.vz2-audio-trigger').count(), 0);
-        assert.deepEqual((await actions.locator(':scope > button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label') || button.textContent))).slice(0, 2),
-            ['Otevřít v editoru', 'Podržet v zařízení'], 'Looper and offline start the action row');
+        await menuToggle.click();
+        const actionsDialog = actions;
+        assert.equal(await card(ids[0]).locator('audio').count(),0);
+        assert.equal(await actions.locator('.recording-playlist').isEnabled(),true);
         let finishDownload;
         const heldDownload = new Promise(resolve => { finishDownload = resolve; });
         await page.route('**/php/ajax/vz2_files.php?**', async route => {
@@ -132,19 +131,17 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         });
         assert.deepEqual(transfer, { size: 4, updates: [50] }, 'Offline progress uses the known file size when the response has no computable length');
         check(true, 'recordings: offline button shows download state and reports bytes transferred');
-        await menuToggle.click();
         await actionsDialog.waitFor({ state: 'visible' });
-        assert.equal(await actionsDialog.getByRole('heading', { name: 'Akce nahrávky', exact: true }).count(), 1);
+        assert.equal(await actionsDialog.getByRole('heading', { name: 'Správa nahrávky', exact: true }).count(), 1);
         assert.equal(await actionsDialog.getByText('První záběr', { exact: true }).count(), 1);
-        assert.equal(await actionsDialog.locator('.recording-action-files').getByText('one.wav', { exact: true }).count(), 1, 'File name is displayed as the file section description');
+        assert.equal(await actionsDialog.getByText('one.wav', { exact: true }).count(), 1, 'File name is displayed as the file section description');
         assert.deepEqual(await actions.getByRole('link', { name: 'Stáhnout soubor one.wav', exact: true }).allTextContents(), ['Stáhnout']);
-        assert.equal(await actionsDialog.locator('.recording-action-files').getByRole('button', { name: 'Přejmenovat soubor', exact: true }).count(), 1);
-        assert.equal(await actionsDialog.locator('.recording-action-files').getByRole('button', { name: 'Přesunout', exact: true }).count(), 1);
+        assert.equal(await actionsDialog.getByRole('button', { name: 'Přejmenovat soubor', exact: true }).count(), 1);
+        assert.equal(await actionsDialog.getByRole('button', { name: 'Přesunout', exact: true }).count(), 1);
         assert.equal(await actions.locator(':scope > button', { hasText: 'Odstranit audio' }).count(), 0, 'Remove audio is not directly visible');
         await actionsDialog.getByRole('button', { name: 'Odstranit audio', exact: true }).waitFor();
         assert.equal(await actions.locator(':scope > button', { hasText: 'Úplně smazat' }).count(), 0, 'Full deletion is not directly visible');
         await actionsDialog.getByRole('button', { name: 'Úplně smazat', exact: true }).waitFor();
-        await actionsDialog.locator('.modal-close').click();
         await actions.getByRole('button', { name: 'Sdílet', exact: true }).click();
         const share = page.locator('#vz2-share-dialog');
         await share.getByText('Aktuální čas', { exact: true }).click();
@@ -155,20 +152,18 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         await share.getByText('Zavřít', { exact: true }).click();
         if (await actionsDialog.isVisible()) await actionsDialog.locator('.modal-close').click();
         assert.equal(new URL(link).searchParams.get('recording_id'), String(ids[0]));
-        assert.equal(await actionsDialog.locator('.recording-action-edit, .recording-action-order').count(), 0);
-        assert.equal(await card(ids[0]).locator('.recording-order-controls button').count(), 2);
-        await card(ids[0]).locator('.recording-caption-edit').click();
+        await menuToggle.click();
+        await actions.locator('.recording-caption-edit').click();
         await page.locator('#edit-form [name=title]').fill('Přejmenovaný záběr');
         await page.locator('#edit-form').getByRole('button', { name: 'Uložit', exact: true }).click();
         await card(ids[0]).getByText('Přejmenovaný záběr', { exact: true }).waitFor();
-        assert.equal(await expanded(), 3, 'Catalog refresh preserves in-document expansion');
+        assert(await panel.evaluate(el=>el.open));
         await page.reload();
+        await manage();
         await row(ids[0]).locator('.vz2-local-play').click();
         await page.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.paused === false);
         await row(ids[0]).locator('.vz2-local-play').click();
-        await manage();
-        await card(ids[2]).waitFor(); assert.equal(await expanded(), 0);
-        await card(ids[0]).locator('.recording-toggle').click();
+        await menuToggle.click();
         await actions.getByRole('button', { name: 'Odebrat ze zařízení', exact: true }).waitFor();
         assert((await audio.getAttribute('src')).startsWith('blob:'));
         await actions.getByRole('button', { name: 'Odebrat ze zařízení', exact: true }).click();
@@ -184,9 +179,6 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         await page.goto(base + 'index.php?v=2&recording_id=' + ids[0] + '&time_ms=' + Math.round(position * 1000));
         await slider.waitFor();
         assert.equal(Number(await slider.inputValue()), Math.round(position * 1000));
-        await manage();
-        await card(ids[0]).waitFor(); assert.equal(await expanded(), 0);
-        await card(ids[0]).locator('.recording-toggle').click();
         assert.equal(await actionsDialog.getByLabel('Cílová skladba nebo zkouška').count(), 0, 'Move destination is hidden from the action dialog until requested');
         await menuToggle.click();
         await actionsDialog.getByRole('button', { name: 'Přesunout', exact: true }).click();
@@ -202,18 +194,17 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         await manage();
         await card(ids[1]).waitFor();
         await card(ids[2]).locator('.recording-toggle').click();
-        await card(ids[2]).locator('.recording-body > .recording-actions').getByRole('button', { name: 'Otevřít v Mixéru', exact: true }).waitFor();
-        await card(ids[2]).locator('.recording-actions').getByRole('button', { name: 'Další', exact: true }).click();
+        await card(ids[2]).locator('.recording-body').getByRole('button', { name: 'Otevřít v Mixéru', exact: true }).waitFor();
+        await card(ids[2]).locator('.recording-heading').getByRole('button', { name: 'Správa nahrávky', exact: true }).click();
         assert.equal(await page.locator('#recording-actions-' + ids[2]).getByRole('button', { name: 'Úplně smazat', exact: true }).count(), 1, 'Admin can fully delete a multitrack recording');
-        await page.locator('#recording-actions-' + ids[2]).getByRole('button', { name: 'Zavřít akce nahrávky', exact: true }).click();
+        await page.locator('#recording-actions-' + ids[2]).getByRole('button', { name: 'Zavřít', exact: true }).click();
         assert.equal(await card(ids[2]).locator(':scope > button:not(.recording-toggle)').count(), 0, 'Mixer action is not detached at the top of the recording card');
         await page.setViewportSize({ width: 390, height: 844 });
         await page.waitForFunction(() => document.body.dataset.layout === 'mobile');
         await page.screenshot({ path: path.join(temp, 'ui-stage2-mobile-collapsed.png') });
-        await card(ids[1]).locator('.recording-toggle').click();
-        assert.equal(await card(ids[1]).locator('.recording-actions').count(), 1);
-        assert.equal(await audio.count(), 0, 'Expanding a management card never starts a second transport');
-        await browse();
+        await card(ids[1]).locator('.recording-menu-toggle').click();
+        assert.equal(await audio.count(), 0);
+        await page.keyboard.press('Escape');
         const play = row(ids[1]).locator('.vz2-local-play');
         await play.click();
         await page.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.paused === false);
@@ -227,8 +218,8 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         const guest = await guestContext.newPage(); await guest.route('https://cdn.jsdelivr.net/**', r => r.abort());
         await guest.goto(base + 'index.php?v=2&collection_id=' + collection.id);
         await guest.click('#song-files > summary');
-        await guest.locator('#recording-' + ids[1] + ' .recording-toggle').click();
-        const guestActions = guest.locator('#recording-' + ids[1] + ' .recording-actions');
+        await guest.locator('#recording-' + ids[1] + ' .recording-menu-toggle').click();
+        const guestActions = guest.locator('#recording-actions-' + ids[1]);
         assert.equal(await guestActions.locator('.recording-menu-toggle').count(),0);
         assert(await guestActions.getByRole('button',{name:'Sdílet'}).isEnabled());
         assert(await guestActions.getByRole('link',{name:/Stáhnout/}).isVisible());
@@ -239,10 +230,35 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         await good('admin', { action: 'remove_audio', id: ids[1], revision: Number(db('SELECT revision FROM vz2_recordings WHERE id=?', [ids[1]])[0].revision), confirm: 'Druhý záběr', request_key: crypto.randomBytes(16).toString('hex') });
         await page.reload();
         await manage();
-        assert.equal(await card(ids[1]).locator('.recording-caption-text').textContent(), 'Druhý záběr');
-        assert.equal(await card(ids[1]).locator('.recording-status').textContent(), 'Audio odstraněno');
-        assert.equal(await card(ids[1]).locator('.recording-deleted').count(), 1);
-        assert.equal(await card(ids[1]).locator('.recording-body > .files').count(), 0);
+        await card(ids[1]).locator('.recording-menu-toggle').click();
+        const removed = page.locator('#recording-actions-' + ids[1]);
+        assert.match(await removed.textContent(), /Druhý záběr/);
+        assert.equal(await removed.locator('.recording-status').textContent(), 'Audio odstraněno');
+        assert.equal(await removed.locator('.recording-looper-entry').count(), 0);
+        await page.keyboard.press('Escape');
+        const recent = await good('admin',{action:'collection_create',kind:'rehearsal',title:'Novější zkouška'});
+        const clip = (await upload('admin',collection.id,'Výstřižek','single',['clip.wav'],[wav(10)])).json().id;
+        const latest = (await upload('admin',recent.id,'Nový zdroj','single',['new.wav'],[wav(10)])).json().id;
+        for (const recording_id of [ids[0],latest]) {
+            const stamps = 'php/ajax/vz2_timestamps.php';
+            const {timestamps_revision} = (await request(clients.admin,stamps+'?recording_id='+recording_id)).json();
+            const interval = await request(clients.admin,stamps,{action:'save_interval',kind:'song_start',
+                recording_id,timestamps_revision,time_ms:500,end_time_ms:recording_id===latest ? null : 1500,
+                song_collection_id:collection.id,body:'Pokus'});
+            assert.equal(interval.status,201,interval.text);
+        }
+        const take = db('SELECT id,revision FROM vz2_rehearsal_plays WHERE source_recording_id=?',[latest])[0];
+        const linkClip = await request(clients.admin,'php/ajax/vz2_history.php',{action:'update',...take,
+            song_collection_id:collection.id,rehearsal_collection_id:recent.id,clip_recording_id:clip});
+        assert.equal(linkClip.status,200,linkClip.text);
+        await page.setViewportSize({width:1440,height:900});
+        await page.reload();
+        await page.locator('#index-plays [data-item="play:' + take.id + '"]').waitFor();
+        assert.deepEqual(await page.locator('#index-plays .vz2-plays-group-toggle').allTextContents(),
+            ['Novější zkouška','Cílová zkouška']);
+        assert.equal(await panel.locator('summary').textContent(),'Masterované verze (1)');
+        assert.equal(await card(clip).count(),0);
+        check(true,'recordings: newest rehearsal first and clip of an open interval outside masters');
         assert.deepEqual(errors, []);
         check(true, 'recordings: mobile collapsed/expanded views fit; guest menus retain read-only permissions');
     } finally { await browser.close(); }

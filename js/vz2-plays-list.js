@@ -325,7 +325,7 @@
             updateDetail(id);
         }
 
-        function makeRow(item) {
+        function makeRow(item, managed = false) {
             const full = item.kind === 'rehearsal_recording';
             const row = node('li', 'vz2-plays-row');
             row.dataset.item = item.id;
@@ -434,9 +434,9 @@
                     }});
                 }
                 const open = button('Otevřít v editoru', () => local.transfer(preview), 'vz2-plays-icon vz2-local-open', '↗');
-                line.append(open);
+                if (!managed) line.append(open);
                 const share = root.Vz2Share;
-                if (share?.available && context === 'recordings') line.append(share.button(() => {
+                if (!managed && share?.available && context === 'recordings') line.append(share.button(() => {
                     const snapshot = local.snapshot();
                     const fields = share.physical(preview.source.recording_id,preview.file,preview.rule.source,preview.item.play_id);
                     const target = {...fields,view:'audio',...config.shareContext?.()};
@@ -473,7 +473,7 @@
                 toggle.textContent = panel.hidden ? '⌄' : '⌃';
                 if (!panel.hidden) showDetail(item.id, panel);
             }
-            const menuActions = [...sourceActions, ...(config.menuActions || [])];
+            const menuActions = managed ? [] : [...sourceActions, ...(config.menuActions || [])];
             if (local && preferred?.rule.source === 'clip') menuActions.unshift({
                 name:'open_original', label:'Otevřít originál v editoru', onAction:p => local.transfer(p)
             });
@@ -518,7 +518,7 @@
                 attr(trigger, 'aria-controls', pop.id);
                 line.append(trigger, pop);
             }
-            if (config.compactActions) {
+            if (config.compactActions && !managed) {
                 const controls = [...line.querySelectorAll(':scope > button.vz2-plays-icon:not(.vz2-local-play), :scope > .vz2-share-button')];
                 if (controls.length) {
                     const strip = node('div', 'row-tools');
@@ -567,7 +567,7 @@
         function removeGroup(id) {
             const group = groups.get(id);
             for (const key of group.rows.keys()) removeRow(group, key);
-            group.section.remove();
+            group.section?.remove();
             groups.delete(id);
         }
         function makeGroup(group, flat) {
@@ -610,7 +610,26 @@
             if (revealed && data.items[revealed] && (!config.restrict || config.restrict(data.items[revealed]))
                 && !model.some(group => group.item_ids.includes(revealed)))
                 model.unshift({id:'target', title:'Nahrávka z odkazu', item_ids:[revealed]});
+            // External file rows keep the same player bindings, detail cache and filters.
+            const slots = config.fileSlots?.(data, model, searching || pref.availableOnly, revealed);
+            if (slots) {
+                for (const group of model) group.item_ids = group.item_ids.filter(id => !slots.has(id));
+                model = model.filter(group => group.item_ids.length);
+                hasOriginals ||= slots.size > 0;
+            }
             const wanted = new Set(model.map(group => group.id));
+            if (slots) {
+                wanted.add('external');
+                if (!groups.has('external')) groups.set('external', {rows:new Map()});
+                const external = groups.get('external');
+                for (const id of external.rows.keys()) if (!slots.get(id)) removeRow(external,id);
+                for (const [id, host] of slots) {
+                    if (!host || !data.items[id]) continue;
+                    if (!external.rows.has(id)) external.rows.set(id, makeRow(data.items[id], true));
+                    const {row} = external.rows.get(id);
+                    if (row.parentNode !== host) host.append(row);
+                }
+            }
             for (const id of groups.keys()) if (!wanted.has(id)) removeGroup(id);
             const sections = [];
             for (const group of model) {
@@ -784,7 +803,7 @@
                 if (row) return row.row;
             }
         }
-        return { reload, ready:() => loading || reload(), setData, configure, reveal,
+        return { reload, render:() => render(), ready:() => loading || reload(), setData, configure, reveal,
             sharePayload(id,source) {
                 const item = data?.items[id];
                 if (!item || config.restrict && !config.restrict(item)) return null;

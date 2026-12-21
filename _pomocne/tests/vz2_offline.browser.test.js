@@ -74,7 +74,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         return route.fulfill({ status: 204, body: '' });
     });
     const single = '#index-recordings-now audio';
-    const row = id => page.locator('#index-plays [data-item="recording:' + id + '"]');
+    const row = id => page.locator('#song-files [data-item="recording:' + id + '"]');
     async function startLocal(id, playing = true) {
         await row(id).locator('.vz2-local-play').click();
         await page.waitForFunction(([s,id]) => {
@@ -87,8 +87,9 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         });
     }
     async function keep(id) {
-        await row(id).locator('[aria-label="Akce nahrávky"]').click();
-        await row(id).getByText('Podržet v zařízení').click();
+        await page.click('#recording-' + id + ' .recording-menu-toggle');
+        await page.click('#recording-actions-' + id + ' .recording-offline');
+        await page.keyboard.press('Escape');
     }
     async function start(selector, playing = true) {
         await page.locator(selector).evaluate(audio => { audio.preload = 'auto'; audio.load(); });
@@ -118,9 +119,10 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
     try {
         await page.goto('http://offline.test/index.php?v=2&collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
-        const localDot = page.locator('#index-plays [data-item="recording:2"] .vz2-plays-dot-host .device-audio-dot');
+        await page.click('#song-files > summary');
+        const localDot = page.locator('#song-files [data-item="recording:2"] .vz2-plays-dot-host .device-audio-dot');
         const assertSource = async (source, color) => {
-            await page.waitForFunction(value => document.querySelector('#index-plays [data-item="recording:2"] .vz2-local-play')?.dataset.playSource === value, source);
+            await page.waitForFunction(value => document.querySelector('#song-files [data-item="recording:2"] .vz2-local-play')?.dataset.playSource === value, source);
             assert(await localDot.isVisible());
             assert.equal(await localDot.evaluate(dot => getComputedStyle(dot).backgroundColor), color);
         };
@@ -128,20 +130,23 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         const sibling = process.argv.includes('--device-indicator') ? await context.newPage() : null;
         if (sibling) {
             await sibling.goto('http://offline.test/index.php?v=2&collection_id=1');
-            await sibling.locator('#index-plays [data-item="recording:2"] .vz2-plays-dot-host[data-device-source=web]').waitFor();
+            await sibling.click('#song-files > summary');
+            await sibling.locator('#song-files [data-item="recording:2"] .vz2-plays-dot-host[data-device-source=web]').waitFor();
         }
         await page.evaluate(file => Vz2Downloads.enqueue(file), recordings[1].files[0]);
         await assertSource('offline', 'rgb(128, 183, 129)');
         if (sibling) {
-            await sibling.locator('#index-plays [data-item="recording:2"] .vz2-plays-dot-host[data-device-source=offline]').waitFor();
+            await sibling.locator('#song-files [data-item="recording:2"] .vz2-plays-dot-host[data-device-source=offline]').waitFor();
             await sibling.close();
         }
         await page.reload();
+        await page.click('#song-files > summary');
         await assertSource('offline', 'rgb(128, 183, 129)');
         assert.equal(await localDot.getAttribute('aria-label'), 'V zařízení');
         assert.equal(await page.locator(single).count(), 0);
         if (process.argv.includes('--device-indicator')) {
-            await row(2).locator('.vz2-local-open').click();
+            await page.click('#recording-2 .recording-menu-toggle');
+            await page.click('#recording-actions-2 .recording-looper-entry');
             await page.waitForFunction(() => document.getElementById('looper-play').dataset.playSource === 'offline');
             await page.locator('#looper-compare-segments').click();
             await page.waitForFunction(() => {
@@ -152,10 +157,11 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         }
         await page.evaluate(file => Vz2Downloads.removeKey(Vz2Downloads.key(file)), recordings[1].files[0]);
         // An already-loaded local blob can still be played after its saved copy is removed.
-        await page.waitForFunction(() => document.querySelector('#index-plays [data-item="recording:2"] .vz2-plays-dot-host')?.dataset.deviceSource === 'web');
+        await page.waitForFunction(() => document.querySelector('#song-files [data-item="recording:2"] .vz2-plays-dot-host')?.dataset.deviceSource === 'web');
         assert.equal(await localDot.getAttribute('aria-label'), 'Ze sítě');
         if (process.argv.includes('--device-indicator')) {
             await page.goto('http://offline.test/index.php?v=2&collection_id=1');
+            await page.click('#song-files > summary');
             await assertSource('web', 'rgb(208, 128, 124)');
             assert.deepEqual(errors, []);
             console.log('PASS: web and local colors before playback, after reload, in Editor and Segments, and after removal');
@@ -214,6 +220,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         });
         // Deleting an IDB entry does not invalidate the document's waveCache.
         await page.reload();
+        await page.click('#song-files > summary');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
         await page.evaluate(r => {
             window.peakRecording = r;
@@ -381,6 +388,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         // Reset both waveform caches so the next scenario exercises a pending IDB read.
         await page.evaluate(file => idbKeyval.del(VZ2.cachePrefix + 'peaks:' + file.id + ':' + file.sha256, peakStore), recordings[1].files[0]);
         await page.reload();
+        await page.click('#song-files > summary');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
         // A source may arrive before its accompanying peaks read. Closing must still release it.
         await page.evaluate(async r => {
@@ -471,6 +479,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.waitForFunction(() => !document.querySelector('#looper-audio').paused);
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('http://offline.test/index.php?collection_id=1');
+        await page.click('#song-files > summary');
         await startLocal(3, false);
         await page.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.dataset.source === 'web');
         assert.match(await page.locator(single).getAttribute('src'), /sample3\.wav$/);

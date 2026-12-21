@@ -265,10 +265,12 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         broken = false;
         console.log('PASS T5c: real editor tab, running clip, original fallback, paused transfer, failed candidate keeps both');
 
-        const card = editor.locator('#index-plays [data-item="recording:13"]');
+        await editor.click('#song-files > summary');
+        const card = editor.locator('#song-files [data-item="recording:13"]');
         await card.locator('.vz2-local-play').click();
         await editor.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.currentTime > .1);
-        await card.locator('.vz2-local-open').click();
+        await editor.click('#recording-13 .recording-menu-toggle');
+        await editor.click('#recording-actions-13 .recording-looper-entry');
         await editor.waitForFunction(() => Vz2Player.getState()?.id === '13' && document.querySelector('#index-recordings-now audio').paused);
         assert.equal((await state()).playing,false);
         assert((await state()).position > 0);
