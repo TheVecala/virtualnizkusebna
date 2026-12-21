@@ -18,7 +18,11 @@ Ve **Skladbách** používají společné ovládání přehrávatelné Masterova
 
 Další volby jsou vždy v nabídce. **Správa výstřižku** patří k jinému připojenému souboru, **Otevřít ve skladbě** vede ze zkoušky k výstřižku. **Poslech** v indexu otevírá samostatný soubor nebo výstřižek. **Otevřít originál v editoru** předá místo výstřižku dostupný originál. Při zvolené alternativě zdroje zůstává možnost přehrát úsek originálu nebo výstřižek. **Otevřít v Úsecích** na stránce Nahrávky zachovává začátek úseku.
 
-Matice má vlastní volbu zdroje, návrat na začátek úseku, sdílení buňky a úpravu vazby. Výběry v Playlistech a Úsecích používají kliknutí na řádek k výběru zdroje. Převzetí celé nabídky tam vyžaduje samostatné rozhodnutí o prioritách. Vícestopé nahrávky zachovávají Mixér.
+**Matice** v indexu i na samostatné stránce používá u jednostopých zahrání stejnou adaptivní nabídku. Popisek Looperu se v řádku skryje, v nabídce zůstane vedle ikony. Nabídka může přesáhnout spodní okraj krátkého dialogu. Detail se rozbalí názvem. Matice zachovává volbu zdroje, návrat na začátek úseku, sdílení zahrání a úpravu vazby. Ikona sdílení v záhlaví patří celé buňce.
+
+Opravu ověřil test `vz2_matrix_cell.browser.test.js` v Chromium při 320 × 780, 390 × 844 a 844 × 390. U jediného úseku bez výstřižku kontroluje skryté popisky přímých akcí, viditelnost poslední volby přes okraj dialogu a zavření nabídky klávesou Escape. Snímky ukazují [Matici v indexu](matrix-index.png) a [samostatnou stránku](matrix-page.png).
+
+Výběry v Playlistech a Úsecích používají kliknutí na řádek k výběru zdroje. Převzetí celé nabídky tam vyžaduje samostatné rozhodnutí o prioritách. Vícestopé nahrávky zachovávají Mixér.
 
 ## Komponenta a sdílení
 

@@ -49,8 +49,6 @@
 }
 #history-plays .history-origin-badge { display: inline-block; font-size: inherit; }
 #history-list .matrix-multitrack .history-open-mixer { display: inline-flex; gap: 5px; align-items: center; }
-#history-list .vz2-plays-menu { max-height: 48vh; overflow-y: auto; }
-#history-list .vz2-plays-menu button { white-space: normal; }
 #history-list .vz2-plays-detail { overflow-wrap: anywhere; }
 #history-list .vz2-plays-notice:empty, #history-download-status:empty { display: none; }
 @media (max-width: 767px) {

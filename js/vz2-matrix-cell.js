@@ -97,9 +97,9 @@
                     { name:'open_original', label:'Otevřít v Úsecích', onAction:openSegments },
                     { name:'download', onAction:download }, { name:'keep_offline', onAction:keep,
                         label:p => p.rule.source === 'clip' ? 'Podržet výstřižek v zařízení' : 'Podržet v zařízení' },
-                    ...(root.Vz2Share?.available ? [{name:'detail',label:'Sdílet zahrání',
+                    ...(root.Vz2Share?.available ? [{name:'detail', key:'cellShare', label:'Sdílet zahrání',
                         onAction:({item})=>sharePlay(item.play_id)}] : []),
-                    { name:'detail', label:'Upravit vazbu', permitted:({item}) => cell.byId.get(item.play_id)?.can_edit,
+                    { name:'detail', key:'editLink', label:'Upravit vazbu', permitted:({item}) => cell.byId.get(item.play_id)?.can_edit,
                         onAction:({item}) => cell.onEdit(cell.byId.get(item.play_id)) }
                 ],
                 onData(data) {

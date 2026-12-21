@@ -8,10 +8,13 @@ const { createHash } = require('node:crypto');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname,'../..');
 const config = {userId:17,csrf:'test',write:true,admin:true,cachePrefix:'cell:'};
-const index = require('./vz2_index_fixture')(config);
+const share = execFileSync(process.env.PHP_BIN || 'php', ['-r',
+    'define("VZ2_DATASET_KEY","cell-test"); require "php/inc/vz2_share.php"; vz2_share_assets();'
+], {cwd:root, encoding:'utf8'});
+const index = require('./vz2_index_fixture')(config,{share});
 const php = fs.readFileSync(path.join(root,'matice.php'),'utf8');
 const stand = execFileSync(process.env.PHP_BIN || 'php',[], {cwd:root, encoding:'utf8',
-    input:'<?php function site_theme(){return "dark";} function vz2_share_assets(){} $matrixStandalone=true; $config=json_decode(\'' +
+    input:'<?php function site_theme(){return "dark";} define("VZ2_DATASET_KEY","cell-test"); require "php/inc/vz2_share.php"; $matrixStandalone=true; $config=json_decode(\'' +
         JSON.stringify(config) + '\',true); ?>' + php.slice(php.indexOf('<!doctype html>'))});
 function wav(seconds) {
     const b = Buffer.alloc(44 + 16000 * seconds);
@@ -263,6 +266,31 @@ async function run(browser, standalone) {
         assert(await dialog.isVisible());
         await page.setViewportSize({width:320,height:780});
         assert(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+        await close();
+        await page.locator('#history-matrix [data-song-id="3"][data-rehearsal-id="2"] button').click();
+        await row(7).waitFor();
+        assert.equal(await dialog.locator('[data-item]').count(),1);
+        for (const [width,height] of [[320,780],[390,844],[844,390]]) {
+            await page.setViewportSize({width,height});
+            const line = row(7).locator('.vz2-plays-line');
+            await line.scrollIntoViewIfNeeded();
+            await line.locator('.recording-strip [aria-controls]').click();
+            const pop = line.locator('.recording-pop');
+            assert.equal(await line.locator('.recording-strip .recording-action-label:visible').count(),0);
+            assert.equal(await pop.getByText('Sdílet zahrání',{exact:true}).count(),1);
+            assert(await line.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            assert(await pop.evaluate(el=>el.matches(':popover-open') && [...el.children].every(b=>b.innerText.trim())));
+            const last = pop.locator('button').last();
+            await last.scrollIntoViewIfNeeded();
+            assert(await last.evaluate(el=>{
+                const r=el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            }));
+            if (process.env.VZ2_SCREENSHOTS && width===390)
+                await page.screenshot({path:process.env.VZ2_SCREENSHOTS+'/matrix-'+(standalone?'page':'index')+'.png'});
+            await page.keyboard.press('Escape');
+            assert(await dialog.isVisible());
+        }
         assert.deepEqual(errors,[]);
         console.log('PASS cell switch during pending resolve, moved play, 403 then offline, read-only and mobile');
     } finally { await context.close(); }

@@ -107,7 +107,7 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         await list.getByText('Poznámka k jednotlivým stopám', { exact:false }).waitFor();
         await multiDetails.click();
 
-        await row(ids.linked).getByRole('button', { name:'Podrobnosti nahrávky' }).click();
+        await row(ids.linked).locator('.vz2-plays-main').click();
         await row(ids.linked).getByText('Uvnitř', { exact:false }).waitFor();
         assert.equal(details().length, 1);
         assert.match(await row(ids.linked).innerText(), /Delší popis pro detail/);
@@ -312,7 +312,7 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         assert.equal(projectionRequests().length, beforeSlow + 2);
         assert.equal(await row(ids.linked).count(), 0);
         const oldDetail = url => url.searchParams.get('id') === ids.old && url.pathname.endsWith('/vz2_plays.php');
-        await closeDuring(oldDetail, () => row(ids.old).getByRole('button', { name:'Podrobnosti nahrávky' }).click());
+        await closeDuring(oldDetail, () => row(ids.old).locator('.vz2-plays-main').click());
         await count().press('Enter');
         await button(ids.linked).waitFor();
         assert.equal(await row(ids.old).count(), 0);

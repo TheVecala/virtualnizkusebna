@@ -65,6 +65,8 @@
         find:'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6',
         keep_offline:'M12 3v9M8 8l4 4 4-4M3 15h18v6H3zM7 18h.01',
         download:'M12 3v12M7 10l5 5 5-5M4 16v4h16v-4',
+        editLink:'M4 16l12-12a2.83 2.83 0 0 1 4 4L8 20H4zM14 6l4 4',
+        restart:'M5 5v14M19 5L8 12l11 7z',
         play:'M6 4v16l14-8z',
         listen:'M3 16v-4a9 9 0 0 1 18 0v4M3 14h5v7H5a2 2 0 0 1-2-2zM21 14h-5v7h3a2 2 0 0 0 2-2z',
         open_original:'M5 4v16M19 4v16M2 12h20M9 9v6M15 9v6'
@@ -76,7 +78,7 @@
         const icon = node('span', 'recording-symbol');
         attr(icon, 'aria-hidden', true);
         if (key === 'looper' || key === 'originalLooper') icon.classList.add('action-looper');
-        else icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[key] + '"/></svg>';
+        else icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[key === 'cellShare' ? 'share' : key] + '"/></svg>';
         control.append(icon, node('span','recording-action-label',label));
         if (key === 'looper') control.classList.add('vz2-local-open');
         if (locked) root.Vz2Controls.permit(control, false);
@@ -507,7 +509,6 @@
             const selectedOriginal = selectedSource?.id === item.id && selectedSource.source.name === 'open_original';
             const original = (config.sourceChoice || selectedOriginal) && preferred?.rule.source === 'clip' && M.action(data, item, 'open_original');
             let preview = preferred, binding, unwatch;
-            const adaptive = local && context === 'recordings';
             const sourceActions = [];
             if (local && preview) {
                 const play = button('Přehrát · ' + title, () => {}, 'vz2-plays-icon vz2-local-play', '▶');
@@ -532,11 +533,11 @@
                         bind(payload.name === 'open_original' ? original : preferred);
                         local.play(preview).catch(error => config.onError?.(error.message));
                     };
-                    sourceActions.push({name:'open_original', label:'Přehrát úsek originálu', onAction:switchSource},
+                    sourceActions.push({name:'open_original', key:'play', label:'Přehrát úsek originálu', onAction:switchSource},
                         {name:'play', label:'Přehrát výstřižek', onAction:switchSource});
                 }
                 if (config.sourceChoice && (original || preferred.rule.source === 'original')) {
-                    sourceActions.push({name:'open_original', label:'Přejít na začátek úseku', onAction:() => {
+                    sourceActions.push({name:'open_original', key:'restart', label:'Přejít na začátek úseku', onAction:() => {
                         const payload = original || preferred;
                         const state = local.snapshot();
                         if (state?.id === item.id && state.source.sourceKey === 'original' && state.phase === 'playing') {
@@ -547,11 +548,10 @@
                         }
                     }});
                 }
-                if (adaptive) sourceActions.push({name:'play', key:'looper', label:'Otevřít v Looperu',
+                sourceActions.push({name:'play', key:'looper', label:'Otevřít v Looperu',
                     onAction:() => local.transfer(preview)});
-                else line.append(actionButton('looper','Otevřít v Looperu',() => local.transfer(preview)));
                 const share = root.Vz2Share;
-                if (adaptive && (config.shareRecording || share?.available)) {
+                if (context === 'recordings' && (config.shareRecording || share?.available)) {
                     sourceActions.push({name:'play', key:'share', label:'Sdílet', onAction:() => {
                         if (config.shareRecording) return config.shareRecording(preview);
                         const snapshot = local.snapshot();
@@ -580,7 +580,7 @@
                         if (!details.has(item.id)) loadDetail(item.id);
                     }
                 };
-                if (!adaptive) {
+                if (!local) {
                     toggle = button('Podrobnosti nahrávky', toggleDetail, 'vz2-plays-icon', panel.hidden ? '⌄' : '⌃');
                     attr(toggle, 'aria-controls', panel.id);
                     attr(toggle, 'aria-expanded', !panel.hidden);
@@ -604,7 +604,7 @@
                 return { spec, payload };
             }).filter(Boolean);
             let disposeStrip;
-            if (actions.length && adaptive) {
+            if (actions.length && local) {
                 disposeStrip = adaptiveActions(line, prefix + 'actions-' + item.id, actions, dotHost);
             } else if (actions.length) {
                 const pop = node('div', 'vz2-plays-menu');
@@ -624,10 +624,6 @@
                                 const title = typeof spec.label === 'function' ? spec.label(payload, dotHost.dataset.deviceSource) : spec.label;
                                 const download = payload.rule.scope === 'clip_file' ? 'Stáhnout výstřižek' : 'Stáhnout celý soubor';
                                 const label = title || (spec.name === 'download' ? download : actionLabels[spec.name] || spec.name);
-                                if (spec.key === 'originalLooper') {
-                                    pop.append(actionButton(spec.key,label,() => { closeMenu(true); spec.onAction(payload); }));
-                                    continue;
-                                }
                                 pop.append(button([spec.icon, label].filter(Boolean).join(' '), () => {
                                     closeMenu(true);
                                     (spec.onAction || config.onAction)(payload);
