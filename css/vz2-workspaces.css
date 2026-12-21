@@ -902,6 +902,14 @@ body[data-layout] #content-area > .panel.panel-fullscreen > .panel-header {
 .recording-heading .recording-title { min-width:0; flex:1; white-space:nowrap; }
 .recording-heading .recording-menu-toggle { flex:none; width:34px; min-height:34px; padding:4px; border:0; background:transparent; }
 .recording-heading .recording-menu-toggle svg { width:20px; height:20px; }
+.whole-recording .recording-heading { padding:0; }
+.whole-recording .recording-menu-toggle {
+    display:flex; align-items:center; gap:5px; width:100%; min-width:0; box-sizing:border-box;
+    padding:4px 13px 4px 6px; text-align:left; font:inherit; color:inherit; cursor:pointer;
+}
+.whole-recording .recording-menu-toggle svg { flex:none; margin-left:7px; }
+.whole-recording .recording-menu-toggle:is(:hover,:focus-visible) { background:var(--color-surface-expanded); }
+.whole-recording .recording-menu-toggle:focus-visible { outline:2px solid var(--color-focus); outline-offset:-2px; }
 .master-recording { display:flex; align-items:start; }
 .master-recording[hidden] { display:none; }
 .master-play.vz2-plays { display:block; min-width:0; flex:1; padding:0; margin:0; list-style:none; background:transparent; }

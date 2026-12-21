@@ -711,9 +711,15 @@
             card.append(body);
         } else {
             card.classList.add(whole ? 'whole-recording' : 'master-recording');
-            if (whole) title.prepend(node('strong', 'Zdroj · '));
-            heading.append(title, meta, manage);
-            if (!whole) card.prepend(node('ul', undefined, 'vz2-plays master-play'));
+            if (whole) {
+                title.prepend(node('strong', 'Zdroj · '));
+                manage.prepend(title, meta);
+                manage.setAttribute('aria-label', 'Správa nahrávky · ' + primaryName);
+                heading.append(manage);
+            } else {
+                heading.append(title, meta, manage);
+                card.prepend(node('ul', undefined, 'vz2-plays master-play'));
+            }
             const file = r.files[0];
             if (r.lifecycle === 'active' && file?.url) {
                 action(work, 'Otevřít v editoru', 'looper', () => indexRecordings.openEditor(r.id), true, 'recording-looper-entry');

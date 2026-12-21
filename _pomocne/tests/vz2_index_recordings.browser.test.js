@@ -225,7 +225,20 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         assert.equal(await source.locator('button').count(),1);
         const bounds = await source.boundingBox();
         assert(bounds.height <= 44);
-        await manage(11);
+        const sourceButton = source.getByRole('button',{name:/Správa nahrávky/});
+        for (const target of ['.recording-title strong','.device-audio-dot','.recording-duration','svg']) {
+            await source.locator(target).click();
+            await dialog.waitFor();
+            await page.keyboard.press('Escape');
+        }
+        for (const key of ['Enter','Space']) {
+            await sourceButton.press(key);
+            await dialog.waitFor();
+            await page.keyboard.press('Escape');
+        }
+        assert.equal(await page.locator(media).count(),0);
+        await source.click({position:{x:5,y:bounds.height/2}});
+        await dialog.waitFor();
         assert.deepEqual(await source.boundingBox(),bounds);
         assert.equal(await dialog.getByText('Změnit pořadí').count(),0);
         await page.keyboard.press('Escape');
@@ -270,6 +283,23 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         assert(await page.locator('#upload-dialog form').isVisible());
         await page.keyboard.press('Escape');
         console.log('PASS T6/T5/T11a: physical time link, clip identity, metadata refresh, filtered reorder + 403, attachments, panel, owner, empty upload');
+        recordings.push(recording(15,3,'single',[15]));
+        await page.setViewportSize({width:390,height:844});
+        await page.goto(url.replace('collection_id=1','collection_id=3'));
+        await sourceButton.waitFor();
+        await source.click();
+        await dialog.getByText('Změnit pořadí').click();
+        assert(await sourceButton.isHidden());
+        await page.click('#recording-15 .order-row button:first-child');
+        assert(await page.locator('#recording-15 .order-row.selected').isVisible());
+        assert(await dialog.isHidden());
+        await page.locator('.order-bar').getByText('Zrušit').click();
+        await source.locator('.recording-title').click();
+        await dialog.waitFor();
+        await page.keyboard.press('Escape');
+        recordings.pop();
+        await page.setViewportSize({width:1440,height:950});
+        console.log('PASS source row: full button, keyboard, mobile and order selection');
         for (const role of ['muzikant','host']) {
             Object.assign(config,{write:role==='muzikant',admin:false,canReorder:false,canUpload:false,canCreate:false});
             recordings[0].can_edit = recordings[0].can_remove = recordings[0].can_move = recordings[0].can_replace = false;
