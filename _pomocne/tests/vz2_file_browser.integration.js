@@ -140,6 +140,11 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check, 
         const demo = fileMenu('demo.wav');
         await demo.locator('summary').click();
         assert.match(await demo.getByRole('link', { name: 'Otevřít v editoru' }).getAttribute('href'), /view=looper$/);
+        await demo.getByRole('button', {name:'Sdílet',exact:true}).click();
+        const link = new URL(await page.locator('#vz2-share-dialog input:visible').inputValue());
+        assert(link.pathname.endsWith('/index.php') && link.searchParams.get('target')==='recording');
+        assert.equal(link.searchParams.get('view'),'looper');
+        await page.keyboard.press('Escape');
         const track = fileMenu('kytara.wav');
         await track.locator('summary').click();
         assert.equal(await demo.getAttribute('open'), null);

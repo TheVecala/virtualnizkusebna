@@ -72,6 +72,7 @@ $label = static fn(string $key): string => auth_h($help['admin']->$key ?? $key);
   <script defer src="js/vz2-song-map-model.js?v=<?= filemtime(__DIR__ . '/js/vz2-song-map-model.js') ?>"></script>
   <script defer src="js/vz2-song-map-svg.js?v=<?= filemtime(__DIR__ . '/js/vz2-song-map-svg.js') ?>"></script>
   <script defer src="js/card-help.js?v=<?= filemtime(__DIR__ . '/js/card-help.js') ?>"></script>
+  <script defer src="js/vz2-controls.js?v=<?= filemtime(__DIR__ . '/js/vz2-controls.js') ?>"></script>
   <script defer src="js/admin-help.js?v=<?= filemtime(__DIR__ . '/js/admin-help.js') ?>"></script>
 </body>
 </html>

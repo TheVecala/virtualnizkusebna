@@ -111,7 +111,7 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, prim
         await open('guest');
         await page.getByRole('button', { name:'Žádaná skladba', exact:true }).click();
         await menu(ids.timed);
-        assert.equal(await row(ids.timed).getByRole('button', { name:'Přidat do playlistu' }).count(), 0);
+        assert.equal(await row(ids.timed).getByRole('button', { name:'Přidat do playlistu' }).isDisabled(), true);
         assert.deepEqual(errors, []);
         check(true, 'Chromium: downloads, offline playback, revision-aware append, editor link and guest rights');
     } finally { await browser.close(); }

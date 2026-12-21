@@ -1167,6 +1167,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await shot('recordings-landscape-' + width);
         }
         await filters.tap();
+        await page.locator('#index-plays').locator('.search-disclosure > summary').click();
         await search.fill('pokus');
         await filters.tap();
         assert.equal(await filters.getAttribute('aria-expanded'), 'false');
@@ -1181,7 +1182,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.setViewportSize({width:390,height:844});
         await filters.waitFor({state:'hidden'});
         assert(await page.locator('#workspace-notices #readonly-status').isVisible());
-        assert(await search.isVisible());
+        if (!await search.isVisible()) await page.locator('#index-plays .search-disclosure > summary').tap();
         assert.equal(await search.inputValue(), 'pokus');
         await page.setViewportSize({width:568,height:320});
         await filters.waitFor();

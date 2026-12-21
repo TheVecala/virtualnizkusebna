@@ -24,7 +24,7 @@
 
     document.addEventListener('click', event => closeMenus(event.target.closest('.file-actions')));
     document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' || event.target.closest('dialog')) return;
         const open = menus.find(menu => menu.open);
         if (!open) return;
         event.preventDefault();
@@ -102,6 +102,14 @@
         const file = JSON.parse(menu.dataset.audio);
         const name = menu.querySelector('.file-name');
         const keep = menu.querySelector('.file-keep');
+        const open = menu.querySelector('a[href*="view=looper"]');
+        const share = window.Vz2Share;
+        if (open && file.sha256 && share?.available) {
+            const params = new URL(open.href).searchParams;
+            const target = {page:'index.php', ...share.physical(Number(params.get('recording_id')), file),
+                collection_id:Number(params.get('collection_id')), target:'recording', view:'looper'};
+            open.after(share.button(() => share.present([{label:'Nahrávka',target}])));
+        }
         const feedback = menu.querySelector('.file-action-status');
         let busy = false, saved = false;
         function updateAction() {

@@ -152,7 +152,7 @@ function renderList(){
   button.id='history-cell-share';
   $('history-list-title').after(button);
  }
- $('history-list-add').hidden=!data.can_edit;
+ $('history-list-add').hidden=false; window.Vz2Controls.permit($('history-list-add'),data.can_edit);
  host.renderCell({song,rehearsal,plays,items,onEdit:p=>{closeList();detail(p);}});
 }
 function openList(song,rehearsal){

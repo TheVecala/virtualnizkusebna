@@ -299,13 +299,13 @@
                 if (this.list && value.timestamps_revision < this.list.timestamps_revision) return;
                 if (this.loop && !this.loop.sharedRange) this.loop = Model.items(value).find(i => i.id === this.loop.id && i.end_ms != null);
                 this.list = value; list.replaceChildren();
-                if (edit) edit.disabled = openingEditor || !canEdit();
-                for (const control of [add, addPassage, addNote]) { control.hidden = !value.can_create; control.disabled = !value.can_create; }
+                if (edit) root.Vz2Controls.permit(edit,canEdit()).disabled = openingEditor || !canEdit();
+                for (const control of [add, addPassage, addNote]) { control.hidden = false; root.Vz2Controls.permit(control, value.can_create); }
                 exportButton.disabled = false;
-                for (const control of [quickUp, quickDown]) { control.hidden = !value.can_create; control.disabled = !value.can_create || this.quickBusy; }
+                for (const control of [quickUp, quickDown]) { control.hidden = false; root.Vz2Controls.permit(control, value.can_create); control.disabled = !value.can_create || this.quickBusy; }
                 if (mobileActions) {
-                    for (const control of [mobileAdd, mobilePassage, mobileNote].filter(Boolean)) { control.hidden = !value.can_create; control.disabled = !value.can_create; }
-                    for (const control of [mobileQuickUp, mobileQuickDown]) { control.hidden = !value.can_create; control.disabled = !value.can_create || this.quickBusy; }
+                    for (const control of [mobileAdd, mobilePassage, mobileNote].filter(Boolean)) { control.hidden = false; root.Vz2Controls.permit(control, value.can_create); }
+                    for (const control of [mobileQuickUp, mobileQuickDown]) { control.hidden = false; root.Vz2Controls.permit(control, value.can_create); control.disabled = !value.can_create || this.quickBusy; }
                 }
                 if (!value.entries.length) list.append(el('li', 'Zatím žádné časové značky.'));
                 let takeNumber = 0;
@@ -361,6 +361,8 @@
                         repeat.title = end == null ? 'Konec úseku není známý.' : format(row.time_ms) + ' – ' + format(end); actions.append(repeat);
                     }
                     const interval = ['take', 'passage'].includes(annotation.kind);
+                    if (!onEdit && !annotation.can_edit) actions.append(root.Vz2Controls.permit(iconButton('Upravit','pencil',()=>{}),false));
+                    if (!onEdit && !annotation.can_delete) actions.append(root.Vz2Controls.permit(iconButton('Smazat','trash',()=>{}),false));
                     if (!onEdit && annotation.can_edit) {
                         actions.append(iconButton('Upravit', 'pencil', () => interval ? openIntervalEditor(this, annotation.kind, annotation) : openEditor(this, row)));
                         if (interval && end === null) actions.append(iconButton(annotation.kind === 'take' ? 'Ukončit úsek' : 'Ukončit pasáž', 'flag-check', () => openIntervalEditor(this, annotation.kind, annotation, true)));

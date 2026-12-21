@@ -256,7 +256,7 @@
       "link_1": "Zdroj přehrávání",
       "link_2": "Nahrávky zkoušek",
       "link_3": "Looper",
-      "paragraph_1_runs_1": "V režimu Playlisty vyber seznam a spusť poslech v záhlaví. Tužkou můžeš podle oprávnění upravit pořadí. Při zavírání změny ulož, zahoď nebo zůstaň v editoru. Při konfliktu nebo ztrátě spojení před dalším uložením porovnej návrh se stavem na serveru. Nabídkou Sdílet můžeš poslat celý playlist, položku nebo její aktuální čas. Odkaz na položku ji najde i po přeřazení. Po uložení se přehraje další položka podle nového pořadí. I odebraná nahrávka dohraje, pokud je stále dostupná. Když odejdeš z režimu Playlisty, přehrávání se pozastaví. Ve Skladbách a Zkouškách otevřeš klepnutím na název detail zahrání. Trojúhelník spustí poslech. Pokud filtr skryje přehrávané zahrání, můžeš ho pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
+      "paragraph_1_runs_1": "V režimu Playlisty vyber seznam a spusť poslech v záhlaví. Pod přehrávačem vždy vidíš seznam. Šipkou u nahrávky ji otevřeš v editoru. Tužkou můžeš podle oprávnění upravit pořadí. Při zavírání změny ulož, zahoď nebo zůstaň v editoru. Při konfliktu nebo ztrátě spojení před dalším uložením porovnej návrh se stavem na serveru. Nabídkou Sdílet můžeš poslat celý playlist, položku nebo její aktuální čas. Odkaz na položku ji najde i po přeřazení. Po uložení se přehraje další položka podle nového pořadí. I odebraná nahrávka dohraje, pokud je stále dostupná. Když odejdeš z režimu Playlisty, přehrávání se pozastaví. Ve Skladbách a Zkouškách otevřeš klepnutím na název detail zahrání. Trojúhelník spustí poslech. Pokud filtr skryje přehrávané zahrání, můžeš ho pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": ".",
       "example_1_controls_1_label": "Otevřít v editoru",
@@ -400,7 +400,7 @@
       "paragraph_1_runs_2_strong": "Skladby",
       "paragraph_1_runs_3": ", vyber skladbu a zobraz ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": ". Nahrávky jsou seskupené podle zkoušek. Přehrávání spustíš trojúhelníkem. Na telefonu na šířku najdeš hledání pod tlačítkem Filtry a hledání. V nabídce nahrávky můžeš podle oprávnění zvolit Přidat do playlistu. Pro úpravu souborů a jejich pořadí rozbal Správu nahrávek a pak vybranou nahrávku.",
+      "paragraph_1_runs_5": ". Nahrávky jsou seskupené podle zkoušek. Přehrávání spustíš trojúhelníkem. Hledání otevřeš lupou. Na telefonu na šířku je lupa pod tlačítkem Filtry a hledání. V úzkém panelu najdeš akce nahrávky pod třemi tečkami. V nabídce nahrávky můžeš podle oprávnění zvolit Přidat do playlistu. Pro úpravu souborů a jejich pořadí rozbal Správu nahrávek a pak vybranou nahrávku.",
       "paragraph_2_runs_1": "U propojených úseků můžeš vybírat z více pokusů a přes ",
       "paragraph_2_runs_2_strong": "Najít ve zkoušce",
       "paragraph_2_runs_3": " přejít k původní nahrávce."
@@ -458,7 +458,7 @@
       "paragraph_1_runs_2_strong": "Zkoušky",
       "paragraph_1_runs_3": ", vyber zkoušku ze seznamu a v panelu ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": " rozbal nahoře položku Celá nahrávka. Najdeš tam editor a správu souboru. Pod celými nahrávkami uvidíš jednotlivá zahrání podle skladeb. Když v nabídce Filtr skladeb vybereš skladbu, celé záznamy se skryjí. Na telefonu na šířku otevřeš filtr tlačítkem Filtry a hledání. Název otevře detail a trojúhelník spustí poslech. V nabídce dostupných nahrávek můžeš podle oprávnění zvolit Přidat do playlistu bez přerušení poslechu.",
+      "paragraph_1_runs_5": " rozbal nahoře položku Celá nahrávka. Najdeš tam editor a správu souboru. Pod celými nahrávkami uvidíš jednotlivá zahrání podle skladeb. Zobrazují se i nepřiřazená zahrání. Hledání otevřeš lupou. Na telefonu na šířku je lupa pod tlačítkem Filtry a hledání. Název otevře detail a trojúhelník spustí poslech. V nabídce dostupných nahrávek můžeš podle oprávnění zvolit Přidat do playlistu bez přerušení poslechu.",
       "paragraph_2_runs_1": "Celý záznam můžeš stáhnout předem a poslouchat ho ze zařízení."
     },
     "rehearsals_assign": {
@@ -762,7 +762,7 @@
       "link_3": "Souborové operace"
     },
     "collaboration_roles": {
-      "login_cookie": "Přihlašovací cookies slouží jen k přihlášení. Na vlastním zařízení se můžeš přihlásit na 90 dní od posledního použití. Pak tě Zkušebna pozná i po restartu. Volbou Odhlásit zrušíš přihlášení v tomto prohlížeči. Na sdíleném zařízení zvol jen aktuální relaci. Host má vždy jen tuto možnost.",
+      "login_cookie": "Přihlašovací cookies slouží jen k přihlášení. Na vlastním zařízení zvol Přihlásit. Přihlášení platí 90 dní od posledního použití. Pak tě Zkušebna pozná i po restartu. Volbou Odhlásit zrušíš přihlášení v tomto prohlížeči. Na sdíleném zařízení zvol Přihlásit jednorázově. Host má vždy jen tuto možnost.",
       "title": "Host, muzikant a administrátor",
       "block_1_1_title": "Host",
       "block_1_1_text": "Pokud je vstup hosta povolený, může prohlížet obsah a poslouchat nahrávky.",
@@ -846,7 +846,7 @@
     },
     "management_operations": {
       "title": "Co můžeš s nahrávkou udělat?",
-      "block_1": "Ve Skladbách rozbal Správu nahrávek a vybraný soubor. Ve Zkouškách rozbal položku Celá nahrávka. Otevři nabídku Další. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
+      "block_1": "Ve Skladbách rozbal Správu nahrávek a vybraný soubor. Ve Zkouškách rozbal položku Celá nahrávka. Sdílení a stažení najdeš přímo u souboru. Zámeček označuje akce, ke kterým nemáš oprávnění. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
       "block_2": "Pro přílohy jsou příslušné akce v rozbalené položce. Přehled Soubory slouží hlavně k procházení a stažení.",
       "link_1": "Přehled souborů",
       "link_2": "Odstraňování",
@@ -871,7 +871,7 @@
     },
     "management_file_browser": {
       "title": "Kde najdeš jednotlivé soubory?",
-      "block_1": "Stránka Soubory třídí dostupné položky podle skladeb, zkoušek a archivu. U vícestopé nahrávky uvidíš jednotlivé stopy. Audio můžeš stáhnout jako soubor nebo podržet v zařízení pro použití ve Zkušebně.",
+      "block_1": "Stránka Soubory třídí dostupné položky podle skladeb, zkoušek a archivu. U vícestopé nahrávky uvidíš jednotlivé stopy. Audio můžeš sdílet, stáhnout jako soubor nebo podržet v zařízení pro použití ve Zkušebně.",
       "link_1": "Server a zařízení",
       "link_2": "Přílohy",
       "link_3": "Organizace nahrávek"

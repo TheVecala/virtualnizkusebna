@@ -99,7 +99,7 @@
                         label:p => p.rule.source === 'clip' ? 'Podržet výstřižek v zařízení' : 'Podržet v zařízení' },
                     ...(root.Vz2Share?.available ? [{name:'detail',label:'Sdílet zahrání',
                         onAction:({item})=>sharePlay(item.play_id)}] : []),
-                    { name:'detail', label:'Upravit vazbu', visible:({item}) => cell.byId.get(item.play_id)?.can_edit,
+                    { name:'detail', label:'Upravit vazbu', permitted:({item}) => cell.byId.get(item.play_id)?.can_edit,
                         onAction:({item}) => cell.onEdit(cell.byId.get(item.play_id)) }
                 ],
                 onData(data) {
@@ -233,11 +233,11 @@
                     row.append(node('span',[play.start_body,play.source_title,play.clip_title,'Nahrávka není dostupná. Obnovte Matici.']
                         .filter(Boolean).join(' · ')));
                 }
-                if (missing && play.can_edit) {
+                if (missing) {
                     const edit = node('button','Upravit vazbu');
                     edit.type = 'button';
-                    edit.onclick = () => cell.onEdit(play);
-                    row.append(edit);
+                    if (play.can_edit) edit.onclick = () => cell.onEdit(play);
+                    row.append(root.Vz2Controls.permit(edit, play.can_edit));
                 }
                 items.append(row);
             }

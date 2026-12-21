@@ -18,6 +18,11 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         const r = await upload('admin', collection.id, 'Popisek ' + name, 'single', [name], [wav(10)]);
         assert.equal(r.status, 201, r.text); return r.json().id;
     }
+    const catalog = (await request(clients.admin, 'php/ajax/vz2.php?action=catalog')).json();
+    for (const list of [catalog.collections.filter(c => c.kind === 'rehearsal'), (await read()).rehearsals]) {
+        assert.deepEqual(list.slice(0, 2).map(c => c.id), [otherRehearsal.id, rehearsal.id]);
+    }
+    check(true, 'history and catalog list the latest rehearsal first, regardless of title');
     const source = await audio(rehearsal, 'cela-zkouska.wav');
     const clip = await audio(song, 'vystrizek.wav');
     const directClip = await audio(song, 'samostatny-pokus.wav');

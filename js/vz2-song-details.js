@@ -124,11 +124,15 @@
         const description = collection.song_description || '';
         const row = make('div', null, 'song-details-line');
         if (music) row.append(make('span', music, 'song-details-music'));
-        if (options.canWrite && collection.can_edit_details && collection.lifecycle === 'active') {
+        if (collection.lifecycle === 'active') {
             const hasDetails = Boolean(music || description), label = isSong ? 'popisek, tempo a takt' : 'popisek zkoušky';
             const edit = make('button', hasDetails ? '✎' : isSong ? '+ BPM, takt a info' : '+ Popisek zkoušky', 'song-details-edit'); edit.type = 'button';
             edit.setAttribute('aria-label', (hasDetails ? 'Upravit ' : 'Přidat ') + label);
-            edit.title = edit.getAttribute('aria-label'); edit.onclick = () => open(collection, options); row.append(edit);
+            if (!hasDetails && !(options.canWrite && collection.can_edit_details)) {
+                edit.classList.add('empty-details-lock');
+                edit.textContent = '✎';
+            }
+            edit.title = edit.getAttribute('aria-label'); edit.onclick = () => open(collection, options); row.append(window.Vz2Controls.permit(edit, options.canWrite && collection.can_edit_details));
         }
         if (row.childElementCount || description) host.append(row);
         if (description) {
@@ -138,7 +142,14 @@
             if (music) host.append(text);
             else row.prepend(text);
             host.append(more);
-            observer = new ResizeObserver(() => { if (!text.classList.contains('is-expanded')) more.hidden = text.scrollHeight <= text.clientHeight + 1; }); observer.observe(text);
+            // The button changes the observed text width. Defer that layout change
+            // until the next frame so the boot screen receives no resize loop error.
+            observer = new ResizeObserver(() => requestAnimationFrame(() => {
+                if (text.isConnected && !text.classList.contains('is-expanded')) {
+                    more.hidden = text.scrollHeight <= text.clientHeight + 1;
+                }
+            }));
+            observer.observe(text);
         }
         host.hidden = !host.childElementCount;
     }

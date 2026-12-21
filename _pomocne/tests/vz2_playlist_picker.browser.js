@@ -120,6 +120,7 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, sour
         assert.deepEqual((await storeRead()).items.map(i => i.id), before.items.map(i => i.id));
         check(true, 'live picker previews open and bounded takes, pauses the playlist, reuses IndexedDB and never adds during preview');
 
+        await list.locator('.search-disclosure > summary').click();
         await search.fill('Pokus');
         await list.getByText('Filtr skladeb', { exact:true }).click();
         const selected = list.locator('.vz2-plays-choices');
@@ -198,8 +199,8 @@ module.exports = async ({ base, clients, request, check, db, playlist, ids, sour
         assert.equal(await list.locator('.vz2-plays').count(), 0);
         await open('guest');
         await page.locator('#pl-menu-open').click();
-        assert.equal(await page.getByRole('button', { name:'Upravit playlist: ' + playlist.title }).count(), 0);
-        assert.equal(await page.locator('#pl-new').isVisible(), false);
+        assert.equal(await page.getByRole('button', { name:'Upravit playlist: ' + playlist.title }).isDisabled(), true);
+        assert.equal(await page.locator('#pl-new').isDisabled(), true);
         assert.deepEqual(errors, []);
         check(true, 'admin and guest permissions, isolated editor lifetime, keyboard controls and responsive layout');
     } finally { await browser.close(); }

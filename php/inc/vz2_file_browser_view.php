@@ -25,7 +25,7 @@ function vz2_file_browser_nodes(array $nodes, int $depth = 0): void {
 <li class="file-entry" data-file-kind="<?= auth_h($node['kind']) ?>">
     <?php if (isset($node['audio'])): ?>
         <details class="file-actions" data-audio="<?= auth_h(json_encode($node['audio'], JSON_THROW_ON_ERROR)) ?>">
-            <summary><span class="file-icon" aria-hidden="true"></span><span class="file-name"><?= auth_h($node['name']) ?></span><span class="file-menu-indicator" aria-hidden="true">⋯</span></summary>
+            <summary><span class="file-icon" aria-hidden="true"></span><span class="file-name"><?= auth_h($node['name']) ?></span><span class="file-menu-indicator" aria-hidden="true">⌄</span></summary>
             <div class="file-action-list" role="group" aria-label="Akce souboru">
                 <?php if (isset($node['open'])): ?>
                     <a href="<?= auth_h($node['open']) ?>"><?= auth_h($node['open_label']) ?></a>

@@ -49,6 +49,7 @@ $config = isset($tree) ? ['cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONM
 <link rel="stylesheet" href="css/<?= $name ?>.css?v=<?= filemtime(__DIR__.'/css/'.$name.'.css') ?>">
 <?php endforeach; ?>
 <script>window.VZ2=<?= json_encode($config, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;</script>
+<?php if ($config !== null) { require_once __DIR__.'/php/inc/vz2_share.php'; vz2_share_assets(); } ?>
 <?php if ($config !== null) foreach (['vz2-cache', 'vz2-downloads', 'vz2-file-browser'] as $name): ?>
 <script defer src="js/<?= $name ?>.js?v=<?= filemtime(__DIR__.'/js/'.$name.'.js') ?>"></script>
 <?php endforeach; ?>

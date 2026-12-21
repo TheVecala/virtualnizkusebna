@@ -112,15 +112,20 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
             await page.click('[data-workspace-target="'+mode+'"]');
             await page.waitForFunction(()=>original.paused);
             const row=page.locator('#index-plays [data-item="recording:'+id+'"]').first();
+            if (mode === 'rehearsals') {
+                await page.click('#recording-2 .recording-toggle');
+                await page.click('#recording-2 .recording-playlist');
+            } else {
             await row.locator('.vz2-local-play').click();
             await page.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused));
             await row.getByRole('button',{name:'Akce nahrávky'}).click();
             await row.getByText('Přidat do playlistu',{exact:true}).click();
+            }
             await page.click('#pl-add-options button:first-child');
             await page.locator('#pl-add').waitFor({state:'hidden'});
             assert.equal(playlist.items.at(-1).recording_id,id);
             assert.equal(await page.getAttribute('body','data-workspace'),mode);
-            assert(await page.evaluate(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused)));
+            if (mode === 'songs') assert(await page.evaluate(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused)));
             await page.click('[data-workspace-target=playlists]');
             assert(await page.evaluate(()=>original.paused && original.currentTime>=5));
             await page.click('#pl-play'); await playing();
@@ -169,14 +174,14 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
             assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
         }
         // A narrow viewport must still expose the transport to keyboard and pointer.
-        for(const id of ['pl-play','pl-seek','pl-looper']) {
+        for(const id of ['pl-play','pl-seek']) {
             const control=page.locator('#'+id);
             await control.focus();
             assert(await control.evaluate(el=>document.activeElement===el && el.getBoundingClientRect().left>=0 &&
                 el.getBoundingClientRect().right<=innerWidth+1));
             await control.click({trial:true});
         }
-        await page.click('#pl-looper');
+        await page.click('#pl-queue [aria-current=true] + .pl-open-editor');
         await page.waitForFunction(()=>nextAudio.paused && window.Vz2Player.getState()?.phase==='ready');
         const state=await page.evaluate(()=>window.Vz2Player.getState());
         assert.equal(state.id,'2');

@@ -54,7 +54,6 @@
         }
         function message(value, level) {
             root.Vz2Notices.show($('status'), level ? value : '', level, $('player'));
-            if (!level) $('summary').textContent = value;
         }
         const itemKey = item => item.item_kind === 'play'
             ? (item.play_id == null ? null : 'play:' + item.play_id)
@@ -116,10 +115,9 @@
         function renderSelected() {
             $('title').textContent = selected?.title || 'Co si dnes pustíme?';
             $('description').textContent = selected?.description || (selected ? 'Společný playlist kapely.' : 'Vyber společný playlist nebo sestav nový z nahrávek ve zkušebně.');
-            const items = selected?.items || [], known = items.every(i => i.duration_ms !== null);
-            $('meta').textContent = selected ? `${countLabel(items.length)} · ${known ? '' : 'nejméně '}${clock(items.reduce((sum, i) => sum + (i.duration_ms || 0), 0) / 1000)} · ${selected.author}` : '';
             $('description').hidden = !selected?.description;
-            $('new').hidden = !canEdit;
+            $('new').hidden = false;
+            root.Vz2Controls.permit($('new'), canEdit);
             for (const choice of $('playlists').querySelectorAll('[data-playlist-id]'))
                 choice.setAttribute('aria-current', String(choice.dataset.playlistId === String(selected?.id)));
 
@@ -132,14 +130,12 @@
         }
         function renderPlayer(state) {
             const count = state.items.length;
-            $('queue-count').textContent = count;
             $('position').textContent = state.removed ? 'ODEBRÁNO · DOHRÁVÁ' : state.index >= 0 ? `${state.index + 1} Z ${count}` : 'PŘEHRÁVAČ';
             $('now-title').textContent = state.item?.title || 'Žádná vybraná nahrávka';
             $('now-title').classList.toggle('is-unavailable', !!state.item && !state.item.available);
             $('now-source').textContent = state.item ? sourceLabel(state.item) : 'Vyber playlist nahoře';
             root.Vz2Notices.show($('player-status'), state.message, state.phase === 'error' ? 'error' : 'info', $('player'), state.index);
             $('play').disabled = !count && !state.removed;
-            $('looper').hidden = !state.item?.available || state.phase !== 'ready';
             const active = state.playing || state.wantsPlay;
             $('play').textContent = active ? 'Ⅱ' : '▶︎';
             $('play').setAttribute('aria-label', active ? 'Pozastavit' : 'Přehrát');
@@ -158,6 +154,12 @@
                     const li = node('li'), b = button('', () => void usePlaylistAudio(() => player.select(index, true))); b.className = 'pl-queue-row'; b.dataset.itemId = item.id;
                     b.append(node('span', String(index + 1)), rowCopy(item, queueWatches), node('span', item.duration_ms === null ? '—' : clock(item.duration_ms / 1000)));
                     b.disabled = !item.available; li.append(b);
+                    if (item.available) {
+                        const open = button('', () => openEditor(item), 'Otevřít v editoru');
+                        open.className = 'pl-open-editor action-arrow';
+                        open.title = 'Otevřít v editoru';
+                        li.append(open);
+                    }
                     if (share?.available) li.append(share.button(() => sharePlaylist(selected,item)));
                     $('queue').append(li); queueRows.push(b);
                     queueWatches.push(window.Vz2Downloads.watchFiles([item.file], b, source => {
@@ -191,7 +193,7 @@
                 renderSelected();
                 if (same) player.update(selected.items);
                 else prepareSelection();
-                message(selected.items.length ? 'Připraveno k poslechu.' : 'Playlist je prázdný. Přidej do něj nahrávky.');
+                message('');
                 if ($('picker').open) $('picker').close();
                 closeSidebar();
             } catch (error) { if (serial === loadSerial) message(error.message, 'error'); }
@@ -205,10 +207,12 @@
                 choose.dataset.playlistId = p.id;
                 choose.setAttribute('aria-current', String(selected?.id === p.id));
                 choose.append(node('strong', p.title), node('small', `${countLabel(p.item_count)} · ${p.author}`)); row.append(choose);
-                if (canEdit) row.append(button('✎', () => void edit(false, p.id), 'Upravit playlist: ' + p.title));
+                const pencil = button('✎', canEdit ? () => void edit(false, p.id) : null, 'Upravit playlist: ' + p.title);
+                row.append(root.Vz2Controls.permit(pencil, canEdit));
                 if (share?.available) row.append(share.button(() => sharePlaylist(p)));
                 else {
                     const legacyShare = button('', () => void sharePlaylist(p), 'Sdílet playlist: ' + p.title);
+                    legacyShare.className = 'vz2-share-button';
                     legacyShare.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4m-6 8 6 4"/></svg>';
                     row.append(legacyShare);
                 }
@@ -412,7 +416,6 @@
         host.querySelectorAll('[data-close^="pl-"]').forEach(b => b.onclick = () => b.dataset.close === 'pl-editor' ? closeEditor() : document.getElementById(b.dataset.close).close());
         $('name').oninput = $('desc').oninput = () => { syncDraft(); };
         $('new').onclick = () => void edit(true);
-        $('queue-toggle').onclick = () => { const open = $('queue-panel').hidden; $('queue-panel').hidden = !open; $('queue-toggle').setAttribute('aria-expanded',String(open)); $('queue-arrow').textContent = open ? '⌄' : '›'; };
         $('preview-play').onclick = () => { if (!saving) preview.toggle(); };
         $('preview-close').onclick = () => stopPreview(true);
         $('preview-seek').oninput = () => preview.seek(Number($('preview-seek').value));
@@ -516,14 +519,15 @@
             else void player.verify();
             void refreshList();
         }
-        $('looper').onclick = async () => {
-            const item = player.item, audio = player.audio;
-            if (!item || !audio || player.phase !== 'ready') return;
+        async function openEditor(item) {
+            const current = player.item?.id === item.id && player.phase === 'ready';
+            const audio = current ? player.audio : null;
+            const version = queueVersion;
             transfer?.abort();
             const controller = transfer = new AbortController();
             const seq = root.Vz2Playback.sequence();
-            const valid = () => active && !revoked && !controller.signal.aborted && player.audio === audio &&
-                player.item?.id === item.id && player.phase === 'ready' && root.Vz2Playback.sequence() === seq;
+            const valid = () => active && !revoked && !controller.signal.aborted && version === queueVersion &&
+                (!current || player.audio === audio && player.item?.id === item.id && player.phase === 'ready') && root.Vz2Playback.sequence() === seq;
             try {
                 const id = itemKey(item);
                 const source = { recording_id:item.recording_id, file_id:item.file.id, available:true, state:'available',
@@ -534,7 +538,7 @@
                     item:{id, play_id:item.play_id, sources:{[key]:source}, range:{start_ms:item.start_ms,end_ms:item.end_ms}},
                     rule:{allowed:true,source:key}}, 'playlists');
                 const ok = await openLooper({document, target, from:target, valid, signal:controller.signal,
-                    position:() => Math.round(audio.currentTime * 1000)});
+                    position:() => audio ? Math.round(audio.currentTime * 1000) : item.start_ms ?? 0});
                 if (ok && valid()) {
                     player.pause();
                     message('Nahrávka je otevřená v editoru.', 'success');
@@ -593,7 +597,6 @@
                 if (!job.live()) return false;
                 const row = queueRows[plan.index];
                 $('queue-panel').hidden = false;
-                $('queue-toggle').setAttribute('aria-expanded','true');
                 row?.focus();
                 row?.scrollIntoView({block:'nearest'});
             } else if (selected.items.length) {

@@ -127,9 +127,7 @@ if (isset($_POST['submit_single'])) {
         <div>
             <img class="login-logo" src="meat/vz-punk/logo.png" width="512" height="512" alt="">
             <h1 id="login-title">Virtuální <span>zkušebna</span></h1>
-            <?php if (!empty($offerRemember)): ?>
-            <p class="login-subtitle">Přihlašovací cookie platí 90 dní od posledního použití nebo do odhlášení. Host má jen běžnou relaci.</p>
-            <?php else: ?>
+            <?php if (empty($offerRemember)): ?>
             <p class="login-subtitle">Vstup pro kapelu DK!</p>
             <?php endif; ?>
         </div>
@@ -144,10 +142,10 @@ if (isset($_POST['submit_single'])) {
             <p id="login-error" class="login-error" role="alert"><?php echo htmlspecialchars($login_error, ENT_QUOTES, 'UTF-8'); ?></p>
             <?php endif; ?>
             <?php if (!empty($offerRemember)): ?>
-            <button type="submit" name="submit_single" value="remember">Přihlásit se na 90 dní</button>
-            <button type="submit" name="submit_single" value="1">Přihlásit se jen pro tuto relaci</button>
+            <button type="submit" name="submit_single" value="remember">Přihlásit</button>
+            <button type="submit" name="submit_single" value="1">Přihlásit jednorázově</button>
             <?php else: ?>
-            <button type="submit" name="submit_single" value="1">Vstoupit do zkušebny</button>
+            <button type="submit" name="submit_single" value="1">Přihlásit jednorázově</button>
             <?php endif; ?>
         </form>
     </section>

@@ -12,7 +12,7 @@ function vz2_playlists_can_edit(): bool {
 function vz2_playlist_sources(mysqli $db): array {
     $recordings = vz2_rows($db, "SELECT r.id,r.title,r.lifecycle,c.id collection_id,c.title source,c.kind collection_kind,c.lifecycle collection_lifecycle
         FROM vz2_recordings r JOIN vz2_collections c ON c.id=r.collection_id
-        WHERE r.kind='single' ORDER BY c.kind,c.sort_order,r.sort_order,r.id");
+        WHERE r.kind='single' ORDER BY ".vz2_collection_order('c').",r.sort_order,r.id");
     $files = vz2_rows($db, "SELECT f.* FROM vz2_audio_files f JOIN vz2_recordings r ON r.id=f.recording_id
         WHERE r.kind='single' ORDER BY f.sort_order,f.id");
     $byRecording = [];
@@ -55,7 +55,7 @@ function vz2_playlist_plays(mysqli $db): array {
         LEFT JOIN vz2_collections s ON s.id=p.song_collection_id
         LEFT JOIN vz2_collections h ON h.id=p.rehearsal_collection_id
         LEFT JOIN vz2_timestamps st ON st.id=p.start_timestamp_id
-        LEFT JOIN vz2_timestamps et ON et.id=p.end_timestamp_id ORDER BY h.sort_order,p.id');
+        LEFT JOIN vz2_timestamps et ON et.id=p.end_timestamp_id ORDER BY h.sort_order DESC,h.id DESC,p.id');
     $result = [];
     foreach ($plays as $p) {
         $source = $recordings[$p['source_recording_id']] ?? null;

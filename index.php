@@ -28,6 +28,7 @@ $config=['userId'=>(int)($_SESSION['user_id']??0),'csrf'=>auth_csrf_token(),'wri
 ?>
 <!doctype html>
 <html lang="cs" data-theme="<?= site_theme() ?>" class="vz2-booting"><head><meta charset="utf-8">
+<script defer src="js/vz2-controls.js?v=<?=filemtime(__DIR__.'/js/vz2-controls.js')?>"></script>
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
 <?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -165,7 +166,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>
 <button id="car-mode-menu-open" class="car-entry" type="button" title="Poslech" aria-label="Poslech"><i class="punk punk-poslech" aria-hidden="true"></i></button>
 <details class="shell-menu"><summary aria-label="Další možnosti" title="Další možnosti"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></summary><nav aria-label="Další možnosti">
-<?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php endif;?>
+<?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php else:?><button type="button" class="permission-locked" disabled>Správa účtů</button><button type="button" class="permission-locked" disabled>Deník změn</button><?php endif;?>
 <?php require __DIR__ . '/php/inc/vz2_page_links.php'; ?>
 <button type="button" data-card-help aria-haspopup="dialog"><i class="ti ti-help-circle" aria-hidden="true"></i> <?=auth_h(card_help_page_catalog()['ui']->help)?></button>
 <a href="help.php">Podrobný manuál</a>
@@ -181,7 +182,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </defs></svg>
 <main id="app-shell" aria-busy="true">
 <div class="layout"><div id="sidebar-slot"><div id="sidebar-drawer-header"><button id="sidebar-close" class="sidebar-toggle" type="button" aria-label="Zavřít levý panel" title="Zavřít levý panel"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><aside id="sidebar" aria-label="Výběr skladby nebo zkoušky"><div class="catalog-header"><h2 id="catalog-heading-mobile">Skladby</h2>
-<?php if($config['canCreate']):?><button id="create-collection-open" type="button">+ Nová skladba</button><?php endif;?>
+<button id="create-collection-open" type="button">+ Nová skladba</button>
 <button id="catalog-close" type="button" aria-label="Zavřít výběr" title="Zavřít výběr">×</button></div>
 <h2 id="catalog-heading">Skladby</h2>
 <div id="collections"></div>
@@ -251,7 +252,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </header>
 <section id="song-workspace" data-workspace="panels" aria-label="Pracovní plocha skladby">
 <div id="content-area">
-<section id="panel-recordings" class="panel" data-panel="recordings" aria-label="Nahrávky"><div class="panel-header"><i class="punk punk-nahravky section-icon panel-section-icon" aria-hidden="true"></i><h2>Nahrávky</h2><?php if($config['canUpload']):?><div class="panel-header-actions"><button id="upload-open" type="button" aria-haspopup="dialog" aria-controls="upload-dialog" title="Vložit soubor" aria-label="Vložit soubor" hidden><i class="ti ti-upload" aria-hidden="true"></i><span>Vložit soubor</span></button></div><?php endif;?></div><div class="panel-body"><div id="rehearsal-files"></div>
+<section id="panel-recordings" class="panel" data-panel="recordings" aria-label="Nahrávky"><div class="panel-header"><i class="punk punk-nahravky section-icon panel-section-icon" aria-hidden="true"></i><h2>Nahrávky</h2><div class="panel-header-actions"><button id="upload-open" type="button" aria-haspopup="dialog" aria-controls="upload-dialog" title="Vložit soubor" aria-label="Vložit soubor" hidden><i class="ti ti-upload" aria-hidden="true"></i><span>Vložit soubor</span></button></div></div><div class="panel-body"><div id="rehearsal-files"></div>
 <div id="recordings-views" hidden>
 <details id="song-files"><summary><i class="ti ti-folder" aria-hidden="true"></i> Správa nahrávek</summary></details>
 <button type="button" id="recordings-filters" aria-expanded="false" aria-controls="index-plays"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filtry a hledání</button>

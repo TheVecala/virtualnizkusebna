@@ -318,10 +318,10 @@
             panel.setAttribute('aria-labelledby', heading.id);
             const header = node('header', 'best-panel-header');
             header.append(heading);
-            if (data.can_edit && data.plays.length && (list.owner_id === null || list.owner_id === data.viewer_id)) {
+            if (data.plays.length) {
                 const button = action('Upravit pořadí', 'Upravit pořadí · ' + title, 'edit', () => beginEdit(list));
                 button.setAttribute('aria-haspopup', 'dialog');
-                header.append(button);
+                header.append(window.Vz2Controls.permit(button, data.can_edit && list.owner_id === data.viewer_id));
             }
             panel.append(header);
             const ranked = list.play_ids.map(id => byId.get(id)).filter(Boolean);

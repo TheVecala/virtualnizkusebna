@@ -295,7 +295,7 @@
             if (!ctx.feedback) ctx.feedback = make('p');
             window.Vz2Notices.show(ctx.feedback, ctx.notice, ctx.noticeLevel, ctx.host);
         }
-        if (!ctx.preview && ctx.response.can_edit) ctx.host.append(editControls(ctx));
+        if (!ctx.preview) ctx.host.append(ctx.response.can_edit ? editControls(ctx) : window.Vz2Controls.locked('Edit'));
         if (!map) {
             ctx.host.append(make('p', 'Tato skladba zatím nemá tabelaturu.', 'muted'));
             return;
@@ -672,6 +672,7 @@
                 if (!dialog.isConnected || !live(ctx)) return;
                 const viewer = modal('Verze ' + revision), host = make('div'), actions = make('div', undefined, 'toolbar');
                 viewer.append(actions, host); render({ ...ctx, host, actions, draft: new Draft(JSON.parse(result.version.body)), response: result, mode: 'map', preview: true, notice: '', copy: null, transfer: null, passageSelection: null, conflict: false });
+                if (!ctx.response.can_edit) viewer.append(window.Vz2Controls.locked('Obnovit tuto verzi'));
                 if (ctx.response.can_edit) viewer.append(button('Obnovit tuto verzi', async () => {
                     if (!await ask('Obnovit verzi ' + revision + ' jako novou verzi Tabelatury?' + (ctx.draft.dirty ? ' Rozpracované změny se nahradí.' : ''), 'Obnovit Tabelaturu', 'Obnovit tuto verzi')) return;
                     viewer.close(); dialog.close(); await write(ctx, { ...fields(ctx, 'document_restore'), source_revision: Number(revision) });

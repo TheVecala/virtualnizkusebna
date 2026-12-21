@@ -13,8 +13,14 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         page.on('pageerror',e=>errors.push(e.message));
         await page.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Cesta na zkoušku');
-        if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
+        assert.equal(await page.locator('#pl-queue-toggle').count(),0);
         assert.equal(await page.locator('#pl-queue .pl-queue-row').count(),2);
+        assert.equal(await page.locator('#pl-meta,#pl-looper').count(),0);
+        const [other] = await Promise.all([page.waitForEvent('popup'), page.locator('#pl-queue .pl-open-editor').nth(1).click()]);
+        await other.waitForFunction(()=>window.Vz2Player?.getState()?.phase==='ready');
+        assert.equal(await other.evaluate(()=>window.Vz2Player.getState().playing),false);
+        await other.close();
+        check(true,'playlist browser: an unselected item opens directly in the paused editor');
         await page.locator('#pl-queue .pl-queue-row').first().click();
         await page.waitForFunction(()=>{const a=document.querySelector('#pl-audio-host audio');return a && !a.paused && a.currentTime>0;});
         assert.equal(await page.locator('#pl-now-title').textContent(),'Druhá nahrávka');
@@ -53,6 +59,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.click('#pl-new');
         await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
         await page.fill('#pl-name','Mobilní playlist');
+        await page.locator('#pl-sources').locator('.search-disclosure > summary').click();
         await page.locator('#pl-sources').getByRole('searchbox').fill('Prvni');
         await page.locator('#pl-sources').getByRole('button',{name:/Přidat do playlistu.*První nahrávka/}).press('Enter');
         await page.click('#pl-save');
@@ -60,8 +67,17 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.reload();
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Mobilní playlist');
         await page.setViewportSize({width:390,height:844});
-        if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
+        assert.equal(await page.locator('#pl-queue-toggle').count(),0);
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        for (const width of [320,390,820,1280]) {
+            await page.setViewportSize({width,height:844});
+            assert(await page.locator('#pl-queue li').first().evaluate(li => {
+                const [row, editor, share] = ['.pl-queue-row','.pl-open-editor','.vz2-share-button'].map(s=>li.querySelector(s).getBoundingClientRect());
+                return row.right <= editor.left && editor.right <= share.left && share.right <= li.getBoundingClientRect().right + 1 &&
+                    share.top < row.bottom && share.bottom > row.top && li.scrollWidth <= li.clientWidth + 1;
+            }), 'queue actions fit on one line at ' + width);
+        }
+        await page.setViewportSize({width:390,height:844});
         assert(await page.locator('#pl-play').isVisible());
         const output=path.resolve(__dirname,'../.runtime/playlists');fs.mkdirSync(output,{recursive:true});
         await page.screenshot({path:path.join(output,'mobile.png'),fullPage:true});
@@ -80,12 +96,12 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.evaluate(()=>{window.realOpen=window.open;window.open=()=>null;});
         await page.click('#pl-play');
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio').currentTime>0);
-        await page.click('#pl-looper');
+        await page.click('#pl-queue [aria-current=true] + .pl-open-editor');
         await page.locator('#pl-status').filter({hasText:'Povolte otevření karty'}).waitFor();
         assert(await page.evaluate(()=>!document.querySelector('#pl-audio-host audio').paused));
         await page.evaluate(()=>{window.open=window.realOpen;});
         const popup=page.waitForEvent('popup');
-        await page.click('#pl-looper');
+        await page.click('#pl-queue [aria-current=true] + .pl-open-editor');
         const editor=await popup;
         await editor.waitForFunction(()=>window.Vz2Player?.getState()?.phase==='ready');
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio').paused);
@@ -108,7 +124,7 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         const gc=clients.guest.cookie.split('=');await guest.addCookies([{name:gc[0],value:gc.slice(1).join('='),url:base}]);
         const gp=await guest.newPage();await gp.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await gp.waitForFunction(()=>document.querySelector('#pl-title').textContent.includes('upraveno'));
-        assert.equal(await gp.locator('#pl-new').isVisible(),false);assert.equal(await gp.getByRole('button',{name:/Upravit playlist:/}).count(),0);
+        assert(await gp.locator('#pl-new').isDisabled()); assert(await gp.getByRole('button',{name:/Upravit playlist:/}).first().isDisabled());
         check(true,'playlist browser: all-unavailable queue terminates and guests receive read-only UI');
         for(const [session,canEdit] of [[context,true],[guest,false]]) {
             const index=await session.newPage();
@@ -117,8 +133,8 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
             await index.click('[data-workspace-target=playlists]');
             await index.click('.pl-playlist-choice[data-playlist-id="'+playlist.id+'"]');
             await index.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
-            assert.equal(await index.locator('#pl-new').isVisible(),canEdit);
-            assert.equal(await index.locator('[aria-label^="Upravit playlist:"]').first().isVisible(),canEdit);
+            assert.equal(await index.locator('#pl-new').isEnabled(),canEdit);
+            assert.equal(await index.locator('[aria-label^="Upravit playlist:"]').first().isEnabled(),canEdit);
             assert(await index.evaluate(()=>document.querySelector('#pl-audio-host audio').paused));
             await index.click('#pl-play');
             await index.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.currentTime>0);

@@ -256,9 +256,9 @@ async function run(browser, standalone) {
         await page.reload();
         await badge.click();
         await row(1).waitFor();
-        assert(await page.locator('#history-list-add').isHidden());
+        assert(await page.locator('#history-list-add').isDisabled());
         await row(1).locator('[aria-label="Akce nahrávky"]').click();
-        assert.equal(await row(1).getByText('Upravit vazbu').count(),0);
+        assert.equal(await row(1).getByText('Upravit vazbu').isDisabled(),true);
         await page.keyboard.press('Escape');
         assert(await dialog.isVisible());
         await page.setViewportSize({width:320,height:780});

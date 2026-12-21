@@ -14,6 +14,11 @@ module.exports = async function ({ base, clients, good, request, db, check, temp
     const executablePath = [process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,chromium.executablePath(),'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p && fs.existsSync(p));
     const browser = await chromium.launch({headless:true,executablePath});
     const errors=[];
+    async function showIdeas(page) {
+        const menu = page.locator('.shell-menu:not([open]):has(#show-ideas)');
+        if (await menu.count()) await menu.locator('summary').click();
+        await page.locator('[data-workspace-target=ideas]:visible').click();
+    }
     async function showPanel(page, id) {
         const toggle = page.locator('[data-desktop-panel="' + id + '"]');
         if (await toggle.getAttribute('aria-pressed') === 'false') await toggle.click();
@@ -83,7 +88,8 @@ module.exports = async function ({ base, clients, good, request, db, check, temp
         assert(await dlg.evaluate(d=>d.scrollWidth<=d.clientWidth+1),'document dialog must fit mobile');
         await page.setViewportSize({width:1440,height:1000}); await page.screenshot({path:path.join(temp,'stage4-document-desktop.png')});
         await dlg.getByRole('button',{name:'Zavřít',exact:true}).click();
-        await page.locator('#tablature-content').getByText('Tato skladba zatím nemá mapu.',{exact:true}).waitFor();
+        await showPanel(page, 'tablature');
+        await page.locator('#tablature-content').getByText('Tato skladba zatím nemá tabelaturu.',{exact:true}).waitFor();
         assert.equal((await post('admin',{action:'document_save',collection_id:collection.id,kind:'tablature',document_id:null,current_revision:0,title:'Původní tabulatura',body:'e|---0---2---|\nB|---1---3---|\n'})).status,200);
         check((await get('admin',query)).json().version.body===original,'browser: replacement Map slot preserves legacy tablature storage and lyrics/chords');
         const posts = page.locator('#discussion-content');
@@ -96,7 +102,7 @@ module.exports = async function ({ base, clients, good, request, db, check, temp
         await openPanelEditor(bob, 'discussion', 'Napsat příspěvek');
         assert.equal(await member.locator('article').count(),0);
         assert.equal(await member.getByRole('button',{name:'Starší příspěvky'}).count(),0);
-        assert.equal(await memberPosts.locator('article button').count(),0);
+        assert.equal(await memberPosts.locator('article button:enabled').count(),0);
         await member.locator('[name=post_body]').fill('Bobův příspěvek <script>alert(1)</script>'); await member.getByRole('button',{name:'Odeslat',exact:true}).click();
         await member.waitFor({state:'detached'});
         const own=memberPosts.locator('article').filter({hasText:'Bobův příspěvek'}); await own.waitFor(); assert.equal(await memberPosts.locator('script').count(),0);
@@ -109,11 +115,11 @@ module.exports = async function ({ base, clients, good, request, db, check, temp
         await member.getByRole('button',{name:'Použít aktuální revizi pro můj text',exact:true}).click(); await member.getByRole('button',{name:'Uložit úpravu',exact:true}).click();
         await member.waitFor({state:'detached'});
         await memberPosts.locator('article').getByText('Bobův koncept',{exact:true}).waitFor();
-        check(true,'browser: foreign post has no edit buttons; own post conflict retains draft and explicit resolution works');
+        check(true,'browser: foreign post has no enabled edit buttons; own post conflict retains draft and explicit resolution works');
         await memberPosts.locator('article').filter({hasText:'Bobův koncept'}).getByRole('button',{name:'Smazat',exact:true}).click();
         await memberPosts.locator('article').getByText('Bobův koncept',{exact:true}).waitFor({state:'detached'});
         const ideas = bob.locator('#ideas-workspace');
-        await bob.getByRole('button',{name:'Nápady',exact:true}).click(); await ideas.locator('[name=post_body]').fill('Společný nápad');
+        await showIdeas(bob); await ideas.locator('[name=post_body]').fill('Společný nápad');
         await ideas.getByRole('button',{name:'Odeslat',exact:true}).click(); await ideas.locator('article').getByText('Společný nápad',{exact:true}).waitFor();
         await bob.locator('[data-workspace-target=songs]:visible').click();
         const guest=await pageFor('guest'), readOnly=guest.locator('.vz2-content-dialog');
@@ -121,16 +127,16 @@ module.exports = async function ({ base, clients, good, request, db, check, temp
         await readOnly.locator('[name=document_body]:enabled').waitFor();
         assert.equal(await readOnly.locator('[name=document_body]').inputValue(),original);
         assert.equal(await readOnly.locator('[name=document_body]').evaluate(n=>n.readOnly),true);
-        assert.equal(await readOnly.getByRole('button',{name:'Uložit',exact:true}).isVisible(),false);
+        assert.equal(await readOnly.getByRole('button',{name:'Uložit',exact:true}).isDisabled(),true);
         await readOnly.getByRole('button',{name:'Historie verzí',exact:true}).click(); await readOnly.getByRole('button',{name:/^Verze 1(?!\d)/}).click();
-        assert.equal(await readOnly.getByRole('button',{name:'Obnovit jako novou verzi',exact:true}).isVisible(),false);
+        assert.equal(await readOnly.getByRole('button',{name:'Obnovit jako novou verzi',exact:true}).isDisabled(),true);
         await readOnly.getByRole('button',{name:'Zavřít',exact:true}).click();
         await showPanel(guest, 'discussion');
         await guest.locator('#discussion-content').getByText('Adminův příspěvek',{exact:true}).waitFor();
-        assert.equal(await guest.locator('#discussion-actions').getByRole('button',{name:'Napsat příspěvek'}).count(),0);
-        await guest.getByRole('button',{name:'Nápady',exact:true}).click();
-        await guest.locator('#ideas-workspace article').getByText('Společný nápad',{exact:true}).waitFor(); assert.equal(await guest.locator('#ideas-workspace form').isVisible(),false);
-        check(true,'browser: own post deletion works; global ideas shared with guest; guest sees documents/history without write controls');
+        assert.equal(await guest.locator('#discussion-actions').getByRole('button',{name:'Napsat příspěvek'}).isDisabled(),true);
+        await showIdeas(guest);
+        await guest.locator('#ideas-workspace article').getByText('Společný nápad',{exact:true}).waitFor(); assert.equal(await guest.locator('#ideas-workspace form button.permission-locked').isDisabled(),true);
+        check(true,'browser: own post deletion works; global ideas shared with guest; guest sees documents/history with locked write controls');
         await openPanelEditor(page, 'discussion', 'Napsat příspěvek');
         assert.equal(await dlg.locator('article').count(),0);
         assert.equal(await posts.getByText('Společný nápad',{exact:true}).count(),0);
@@ -171,10 +177,11 @@ module.exports = async function ({ base, clients, good, request, db, check, temp
         const mix=await upload('admin',collection.id,'Mixér s diskusí','multitrack',['left.wav','right.wav'],[wav(1),wav(1)]); assert.equal(mix.status,201,mix.text);
         await page.goto(base+'index.php?v=2&view=mixer&recording_id='+mix.json().id);
         await page.waitForFunction(()=>window.MultitrackApp?.getState()?.phase==='ready');
+        await page.locator('#mixer-back').click();
         await showPanel(page, 'discussion');
         await posts.getByText('Adminův příspěvek',{exact:true}).waitFor();
         assert.deepEqual(errors,[]);
-        check(true,'browser: collection scopes stay separate, parent discussion remains accessible while Mixer plays, mobile layouts fit and no JS errors occur');
+        check(true,'browser: collection scopes stay separate, return from Mixer restores parent discussion, mobile layouts fit and no JS errors occur');
     } finally { await browser.close(); }
     for(const c of [collection,second]) {
         const row=db('SELECT * FROM vz2_collections WHERE id=?',[c.id])[0];

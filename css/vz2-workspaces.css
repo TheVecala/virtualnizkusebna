@@ -483,7 +483,7 @@ body[data-nav-strip][data-workspace=history]:not(.mix-workspace) {
     #song-details .song-details-line:empty { display: none; }
     #song-details .song-details-line:has(> .song-details-description) { flex: 1 1 auto; }
     #song-details .song-details-music { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #song-details .song-details-description { flex: 1 1 auto; min-width: 0; -webkit-line-clamp: 1; }
+    #song-details .song-details-description { flex: 1 1 0; min-width: 0; -webkit-line-clamp: 1; }
     #song-details .song-details-description.is-expanded { max-height: min(calc(var(--vz2-vh, 1vh) * 28), 12rem); overflow: auto; }
     #song-details .song-details-more { flex: none; }
     #song-details :is(.song-details-edit, .song-details-more) { min-height: 28px; }
@@ -760,6 +760,10 @@ body[data-side][data-layout=mobile] #panel-recordings .panel-header button:activ
 body[data-side][data-layout=mobile] #upload-open > i { display: inline; font-size: 17px; }
 body[data-side][data-layout=mobile] #upload-open > span { display: none; }
 body[data-side][data-layout=mobile] #panel-recordings #song-details { display: flex; grid-area: 2 / 1 / auto / -1; flex-wrap: wrap; align-items: center; gap: 3px; margin: 0; }
+body[data-side][data-layout=mobile] #panel-recordings #song-details:has(.empty-details-lock) {
+    grid-area:1 / 2; margin:0;
+}
+body[data-side][data-layout=mobile] #panel-recordings .empty-details-lock { width:30px; min-height:30px; padding:0; }
 body[data-side][data-layout=mobile] #panel-recordings .panel-body { padding: 0 4px 4px; }
 body[data-side][data-layout=mobile] #recordings-filters {
     min-height: 34px; padding: 2px 6px; font-size: 12px; line-height: 1.1;
@@ -889,3 +893,6 @@ body[data-layout] #content-area > .panel.panel-fullscreen > .panel-header {
     padding-inline-start: calc(var(--workspace-back-size) + 10px);
     min-height: calc(var(--workspace-back-size) + 6px);
 }
+
+.recording-actions > .permission-locked.recording-icon-button { width:32px; height:32px; min-width:32px; padding:0; border:0; }
+.recording-actions > a { display:inline-flex; align-items:center; min-height:34px; padding:0 4px; font-size:12px; }

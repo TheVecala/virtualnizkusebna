@@ -215,3 +215,21 @@
 .vz2-local-controls small:empty { display: none; }
 /* Use the existing monospace face for the ↗ glyph missing in some system UI fonts. */
 .vz2-plays .vz2-local-open { font-family: ui-monospace, Consolas, monospace; font-size: 1.15em; }
+
+.vz2-plays-toolbar { position:relative; padding-inline-end:38px; }
+.vz2-plays-toolbar > .search-disclosure { position:absolute; top:3px; right:2px; z-index:2; }
+.vz2-plays-toolbar > .search-disclosure > summary { margin-left:auto; width:32px; min-height:32px; }
+.vz2-plays-toolbar:has(> .search-disclosure[open]) { padding-top:40px!important; }
+.vz2-plays-toolbar > .search-disclosure[open] { display:flex; align-items:center; background:var(--color-panel); border-radius:5px; }
+.vz2-plays-toolbar > .search-disclosure .vz2-plays-search { position:absolute; right:32px; top:0; width:min(240px, calc(100cqi - 40px)); max-width:none; background:var(--color-control-bg); }
+#index-plays .vz2-plays-toolbar { padding-inline-end:38px!important; min-height:36px; box-sizing:border-box; }
+#index-plays .row-tools { display:flex; align-items:center; flex:none; }
+#index-plays .row-tools button { font-size:0; min-height:32px; height:32px; width:32px; min-width:32px; flex-basis:32px; padding:0; }
+#index-plays .compact-toggle { display:none; }
+#index-plays .vz2-plays-line { flex-wrap:nowrap; }
+#index-plays .vz2-plays-line > .vz2-plays-main { flex:1 1 0; min-width:0; }
+@container (max-width: 359px) {
+    #index-plays .compact-toggle { display:inline-grid; }
+    #index-plays .row-tools { display:none; position:absolute; right:34px; z-index:3; border-radius:5px; background:var(--color-shell); box-shadow:0 1px 5px var(--color-shadow-medium); }
+    #index-plays .compact-toggle[aria-expanded=true] + .row-tools { display:flex; }
+}

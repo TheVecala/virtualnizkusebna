@@ -210,9 +210,9 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         await login('guest');
         await count().press('Enter');
         await button(ids.linked).waitFor();
-        assert(await get('history-list-add').isHidden());
+        assert(await get('history-list-add').isDisabled());
         await options(ids.linked).click();
-        assert.equal(await row(ids.linked).getByRole('button', { name:'Upravit vazbu' }).count(), 0);
+        assert.equal(await row(ids.linked).getByRole('button', { name:'Upravit vazbu' }).isDisabled(), true);
         await closeCell();
         await login('alice');
         await count().press('Enter');

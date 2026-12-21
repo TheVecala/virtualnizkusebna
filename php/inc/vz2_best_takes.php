@@ -134,7 +134,7 @@ function vz2_best_take_plays(mysqli $db, ?int $songId, array $ids = []): array {
         LEFT JOIN vz2_recordings r ON r.id=p.source_recording_id
         LEFT JOIN vz2_timestamps st ON st.id=p.start_timestamp_id
         LEFT JOIN vz2_timestamps et ON et.id=p.end_timestamp_id
-        WHERE $filter AND $counted ORDER BY h.sort_order,h.id,r.sort_order,r.id,st.time_ms,p.id", $songId !== null ? [$songId] : $ids);
+        WHERE $filter AND $counted ORDER BY h.sort_order DESC,h.id DESC,r.sort_order,r.id,st.time_ms,p.id", $songId !== null ? [$songId] : $ids);
     $recordingIds = array_values(array_unique(array_filter(array_merge(
         array_column($plays, 'source_recording_id'), array_column($plays, 'clip_recording_id')
     ))));

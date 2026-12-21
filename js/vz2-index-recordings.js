@@ -96,11 +96,12 @@
             for (const card of $('rehearsal-files').children) {
                 const id = 'recording:' + card.dataset.recordingId;
                 card.hidden = filtering && !visible.has(id);
-                const add = $('recording-actions-' + card.dataset.recordingId)?.querySelector('.recording-playlist');
+                const add = card.querySelector('.recording-playlist');
                 if (!add) continue;
                 const item = data.items[id];
                 const action = item && belongs(item) && model.action(data, item, 'add_to_playlist');
-                add.hidden = !action;
+                add.hidden = !action && !item?.actions.add_to_playlist?.possible;
+                root.Vz2Controls.permit(add, !!action);
                 add.onclick = action ? () => addToPlaylist(action) : null;
             }
         }
@@ -149,11 +150,11 @@
                 listKind = owner.kind;
                 const options = { preferenceKey:'index:' + listKind, initialView:listKind,
                     fixedView:listKind === 'song' ? 'rehearsal' : 'song',
-                    controls:{ songs:listKind === 'rehearsal' }, restrict:belongs };
+                    controls:{ songs:false }, restrict:belongs };
                 if (list) list.configure(options);
                 else {
                     list = root.Vz2PlaysList.create(host, {
-                        ...options, context:'recordings', onFullRecordings:updateOriginals, expandGroups:true, localPlayer:player, menuActions, shareContext:() => ({collection_id:owner?.id}),
+                        ...options, context:'recordings', compactActions:true, onFullRecordings:updateOriginals, expandGroups:true, localPlayer:player, menuActions, shareContext:() => ({collection_id:owner?.id}),
                         onData(data) {
                             projection = data;
                             const playing = player.snapshot();

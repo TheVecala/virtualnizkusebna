@@ -51,6 +51,7 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
             await page.addStyleTag({ path: path.join(root, 'css/vz2-timestamp-editor.css') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-controls.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-editor.js') });
+            await page.addScriptTag({ path: path.join(root, 'js/vz2-controls.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamps.js') });
             await page.evaluate(() => {
                 window.notes = Vz2Timestamps.mount(document.getElementById('looper-timestamps'), 1,
@@ -173,6 +174,7 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
             await page.addStyleTag({ path: path.join(root, 'css/vz2-timestamp-editor.css') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-controls.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-editor.js') });
+            await page.addScriptTag({ path: path.join(root, 'js/vz2-controls.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamps.js') });
         await page.evaluate(() => {
             window.recordingNotes = Vz2Timestamps.mount(document.getElementById('recording-body-1'), 1,

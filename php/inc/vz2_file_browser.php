@@ -11,7 +11,7 @@ function vz2_file_browser_tree(mysqli $db): array {
     ];
     $collections = [];
     foreach (vz2_rows($db, "SELECT id,kind,title,lifecycle FROM vz2_collections
-        WHERE lifecycle IN ('active','archived') ORDER BY kind,title,id") as $collection) {
+        WHERE lifecycle IN ('active','archived') ORDER BY ".vz2_collection_order('',true)) as $collection) {
         $group = $collection['lifecycle'] === 'archived' ? 'archive' : $collection['kind'];
         $id = (int)$collection['id'];
         $groups[$group]['children'][$id] = ['name'=>$collection['title'], 'children'=>[]];

@@ -149,11 +149,13 @@ exports.scenarios = async function (args, fixture) {
         assert.equal(await row(ids.long).count(), 0);
         await list.getByLabel('Pouze dostupné nahrávky').check();
         assert.equal(await row(ids.historic).count(), 0);
+        await list.locator('.search-disclosure > summary').click();
         await search.fill('prvni PUVODNI');
         assert.equal(await row(ids.timed).count(), 1);
         await search.fill('PROPOJENY VYSTRIZEK');
         assert.equal(await list.locator('[data-item]').count(), 1);
         await search.fill('');
+        await search.press('Escape');
         assert.equal(await row(ids.hybrid).count(), 1);
         await shot('05-vice-skladeb');
         await list.getByRole('button', { name:'Odebrat skladbu Archivovaná skladba' }).click();

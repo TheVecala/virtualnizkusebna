@@ -31,7 +31,7 @@ function vz2_recording_display_name(array $recording):string {
 }
 function vz2_catalog():array {
     $db=vz2_db();vz2_root();
-    $collections=vz2_rows($db,'SELECT c.*,u.name author FROM vz2_collections c JOIN users u ON u.id=c.created_by ORDER BY c.kind,c.sort_order,c.id');
+    $collections=vz2_rows($db,'SELECT c.*,u.name author FROM vz2_collections c JOIN users u ON u.id=c.created_by ORDER BY '.vz2_collection_order('c'));
     $canEditDetails=auth_is_admin() || ma_pravo('comment');
     foreach($collections as &$c){
         $c=array_replace($c,vz2_song_details_decode($c));unset($c['storage_slug']);

@@ -100,10 +100,19 @@
             if (focus) menu.trigger.focus();
             menu = null;
         }
+        let compact;
+        function closeCompact() {
+            if (compact) attr(compact, 'aria-expanded', false);
+            compact = null;
+        }
         function clickOutside(event) {
+            if (compact && event.target !== compact && !event.target.closest('.action-more:not(.compact-toggle)')) closeCompact();
             if (menu && !menu.panel.contains(event.target) && !menu.trigger.contains(event.target)) closeMenu();
         }
         function escape(event) {
+            if (event.key === 'Escape' && compact && !menu) {
+                event.preventDefault(); compact.focus(); closeCompact();
+            }
             if (event.key === 'Escape' && menu) {
                 event.preventDefault();
                 closeMenu(true);
@@ -149,16 +158,19 @@
             attr(search, 'aria-label', 'Hledat nahrávky');
             search.value = query;
             search.addEventListener('input', () => { query = search.value; render(); });
-            search.addEventListener('keydown', event => {
-                if (event.key === 'Escape' && query) { query = search.value = ''; render(); }
-            });
             if (!config.fixedView) toolbar.append(view);
-            toolbar.append(filter, available, search);
+            const finder = node('details', 'search-disclosure');
+            const magnifier = node('summary');
+            attr(magnifier, 'aria-label', search.placeholder);
+            magnifier.title = search.placeholder;
+            magnifier.append(node('span', 'search-icon'));
+            finder.append(magnifier, search);
+            toolbar.append(filter, available, finder);
             const controls = config.controls || {};
             view.hidden = controls.view === false || !config.grouped;
-            filter.hidden = controls.songs === false;
+            if (controls.songs === false) filter.remove();
             available.hidden = controls.available === false;
-            search.hidden = controls.search === false;
+            finder.hidden = search.hidden = controls.search === false;
 
             function changeSongs(ids) {
                 pref.songs = ids;
@@ -445,7 +457,7 @@
                     panel.hidden = !open;
                     attr(toggle, 'aria-expanded', open);
                     if (inspect) attr(main, 'aria-expanded', open);
-                    toggle.textContent = open ? '⌃' : '⌄';
+                    if (!config.compactActions) toggle.textContent = open ? '⌃' : '⌄';
                     if (open) {
                         showDetail(item.id, panel);
                         if (!details.has(item.id)) loadDetail(item.id);
@@ -467,6 +479,8 @@
             });
             const actions = menuActions.map(spec => {
                 const payload = M.action(data, item, spec.name);
+                if ((!payload && item.actions[spec.name]?.possible && !item.actions[spec.name].permitted) ||
+                    (payload && spec.permitted?.(payload) === false)) return {spec, locked:true};
                 if (!payload || (!spec.onAction && !config.onAction) || spec.visible?.(payload) === false) return null;
                 return { spec, payload };
             }).filter(Boolean);
@@ -480,7 +494,11 @@
                     if (reopen) {
                         if (!pop.firstElementChild || actions.some(({spec}) => typeof spec.label === 'function')) {
                             pop.replaceChildren();
-                            for (const { spec, payload } of actions) {
+                            for (const { spec, payload, locked } of actions) {
+                                if (locked) {
+                                    pop.append(root.Vz2Controls.locked(typeof spec.label === 'string' ? spec.label : actionLabels[spec.name] || spec.name));
+                                    continue;
+                                }
                                 const title = typeof spec.label === 'function' ? spec.label(payload, dotHost.dataset.deviceSource) : spec.label;
                                 const download = payload.rule.scope === 'clip_file' ? 'Stáhnout výstřižek' : 'Stáhnout celý soubor';
                                 const label = title || (spec.name === 'download' ? download : actionLabels[spec.name] || spec.name);
@@ -499,6 +517,28 @@
                 attr(trigger, 'aria-expanded', false);
                 attr(trigger, 'aria-controls', pop.id);
                 line.append(trigger, pop);
+            }
+            if (config.compactActions) {
+                const controls = [...line.querySelectorAll(':scope > button.vz2-plays-icon:not(.vz2-local-play), :scope > .vz2-share-button')];
+                if (controls.length) {
+                    const strip = node('div', 'row-tools');
+                    for (const control of controls) {
+                        if (!control.matches('.vz2-share-button')) {
+                            control.textContent = '';
+                            control.classList.add('row-action', control === toggle ? 'action-detail' :
+                                control.matches('.vz2-local-open') ? 'action-arrow' : 'action-more');
+                        }
+                        strip.append(control);
+                    }
+                    const more = button('Možnosti nahrávky', () => {
+                        const opening = compact !== more;
+                        closeMenu(); closeCompact();
+                        if (opening) { compact = more; attr(more, 'aria-expanded', true); }
+                    }, 'row-action compact-toggle action-more', '⋮');
+                    more.textContent = '';
+                    attr(more, 'aria-expanded', false);
+                    line.append(more, strip);
+                }
             }
             return { row, panel, unwatch:() => unwatch(), get binding() { return binding; }, updateAdded };
         }
@@ -612,6 +652,7 @@
         }
         function clearGroups() {
             closeMenu();
+            closeCompact();
             for (const id of groups.keys()) removeGroup(id);
         }
         function setData(payload) {
@@ -707,6 +748,7 @@
                 pref = M.preferences(readPreferences() ?? {view:config.initialView}, config, data?.songs);
                 query = '';
             }
+            if (config.controls?.songs === false) pref.songs = [];
             clearGroups();
             if (Object.prototype.hasOwnProperty.call(changes, 'data') && changes.data) setData(changes.data);
             else {

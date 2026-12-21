@@ -329,7 +329,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         assert.equal((await getMap()).json().document.current_revision, 5);
         const guest = await pageFor('guest');
         await openMenu(guest);
-        assert.equal(await mapHost(guest).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
+        assert.equal(await mapHost(guest).getByRole('button', { name: 'Edit', exact: true }).isDisabled(), true);
         assert.equal(await guest.locator('#tablature-actions').getByRole('button', { name: 'Uložit tabelaturu', exact: true }).count(), 0);
         if (await menu(guest).locator(':popover-open').count()) await guest.keyboard.press('Escape');
         await bars(guest).first().click(); assert(await dialog(guest, 'Detail taktu').locator('textarea').getAttribute('readonly') !== null);

@@ -12,7 +12,7 @@ const php = read('nahravky.php').toString();
 const scripts = php.match(/foreach \(\[('vz2-playback'.*?)\] as/)[1].replaceAll("'", '').split(',');
 const standalone = '<!doctype html><meta charset="utf-8"><script>window.VZ2=' + JSON.stringify(config) + '</script>'
     + ['themes','vz2-plays-list','vz2-recordings-page'].map(s => '<link rel="stylesheet" href="/css/' + s + '.css">').join('')
-    + scripts.map(s => '<script defer src="/js/' + s + '.js"></script>').join('')
+    + ['vz2-controls',...scripts].map(s => '<script defer src="/js/' + s + '.js"></script>').join('')
     + php.slice(php.indexOf('<body')).replace(/<\?[\s\S]*?\?>/g, '');
 function wav(seconds) {
     const b = Buffer.alloc(44 + 16000 * seconds);
@@ -94,6 +94,7 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         // Compare the same list controls in both documents, including keyboard focus.
         async function listStyles(page, selector) {
             const search = page.locator(selector + ' .vz2-plays-search').first();
+            if (!await search.isVisible()) await page.locator(selector + ' .search-disclosure > summary').first().click();
             await search.waitFor();
             await page.keyboard.press('Tab');
             await search.focus();

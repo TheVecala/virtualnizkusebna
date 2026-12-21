@@ -279,14 +279,14 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         const guestRows = guestPage.locator('#history-list .vz2-plays-row');
         await guestRows.nth(1).waitFor();
         assert.equal(await guestRows.count(), 2);
-        assert.equal(await guestPage.locator('#history-list-add').isVisible(), false);
+        assert.equal(await guestPage.locator('#history-list-add').isDisabled(), true);
         const guestRow = guestRows.filter({ has: guestPage.locator('[data-origin="linked-clip"]') });
         assert((await guestRow.textContent()).includes('vystrizek.wav'));
         await guestRow.locator('.vz2-local-play').click();
         await guestPage.locator('#history-audio audio').waitFor({state:'attached'});
         assert.equal(await guestPage.locator('#history-list input[type=range]:visible').count(), 1);
         await guestRow.getByRole('button', { name:'Akce nahrávky' }).click();
-        assert.equal(await guestRow.getByText('Upravit vazbu').count(), 0);
+        assert.equal(await guestRow.getByText('Upravit vazbu').isDisabled(), true);
         await guestRow.getByText('Přehrát úsek originálu', {exact:true}).click();
         await guestRow.locator('.vz2-plays-technical').filter({hasText:'cela-zkouska.wav'}).waitFor();
         await guestPage.locator('#history-audio audio').waitFor({state:'attached'});

@@ -21,6 +21,7 @@ $config = ['csrf'=>auth_csrf_token(), 'cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.
 <html lang="cs" data-theme="<?=site_theme()?>">
 <head>
 <meta charset="utf-8">
+<script defer src="js/vz2-controls.js?v=<?=filemtime(__DIR__.'/js/vz2-controls.js')?>"></script>
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
 <?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
 

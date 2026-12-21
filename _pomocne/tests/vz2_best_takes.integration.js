@@ -176,7 +176,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         async function signIn(password = 'alice-test') {
             await tab.getByLabel('Uživatelské jméno').fill('alice');
             await tab.getByLabel('Heslo', { exact: true }).fill(password);
-            await tab.getByRole('button', { name: 'Vstoupit do zkušebny' }).click();
+            await tab.getByRole('button', { name: 'Přihlásit jednorázově' }).click();
         }
         await tab.goto(base + 'srovnavac.php');
         await signIn();

@@ -52,7 +52,7 @@
         ctx.busy = true; syncWarning(); ctx.dialog.setAttribute('aria-busy', 'true');
         const controls = [...ctx.dialog.querySelectorAll('button,input,textarea')].map(n => [n,n.disabled]); controls.forEach(([n]) => n.disabled = true);
         try { await fn(); } catch (e) { if (ctx.live()) window.Vz2Notices.show(ctx.status, e.message, 'error'); }
-        finally { ctx.busy = false; syncWarning(); ctx.dialog.removeAttribute('aria-busy'); controls.forEach(([n, disabled]) => n.disabled = disabled); }
+        finally { ctx.busy = false; syncWarning(); ctx.dialog.removeAttribute('aria-busy'); controls.forEach(([n, disabled]) => n.disabled = disabled || n.classList.contains('permission-locked')); }
     }
     function startIdeas() {
         if (current && !close(current)) return null;
@@ -130,8 +130,10 @@
                 title.value = value.document?.title || documentTitle(collection, kind);
                 title.readOnly = !value.can_edit;
             }
-            body.readOnly = !value.can_edit; save.hidden = saveClose.hidden = !value.can_edit;
-            if (generate) generate.hidden = !value.can_edit;
+            body.readOnly = !value.can_edit; for (const b of [save, saveClose, generate].filter(Boolean)) {
+                b.hidden = false;
+                window.Vz2Controls.permit(b, value.can_edit);
+            }
             showHistory.hidden = !value.document;
             setHistoryVisible(false); historyList.replaceChildren();
             viewed = null; older.hidden = preview.hidden = restore.hidden = accept.hidden = true;
@@ -174,7 +176,7 @@
                 result.versions.forEach(v => {
                     const entry = button('Verze ' + v.revision, () => busy(ctx, async () => {
                         const old = await api({ ...query, revision: v.revision }); viewed = Number(v.revision);
-                        preview.hidden = false; preview.textContent = 'Verze ' + viewed + '\n\n' + old.version.body; restore.hidden = !state.can_edit;
+                        preview.hidden = false; preview.textContent = 'Verze ' + viewed + '\n\n' + old.version.body; restore.hidden = false; window.Vz2Controls.permit(restore, state.can_edit);
                     }));
                     entry.append(make('small', author(v.author,v.author_active) + ' · ' + date(v.created_at), 'vz2-attribution'));
                     historyList.append(entry);
@@ -224,16 +226,19 @@
                 const result = await api({ action: 'discussion', ...(thread ? { thread_id: thread.id } : scope), ...(before ? { before } : {}) });
                 thread = result.thread; (ctx.title || ctx.dialog.querySelector('h2')).textContent = thread.global_key === 'ideas' ? 'Nápady' : 'Diskuse — ' + thread.title;
                 if (ctx.status.textContent === 'Načítám…') window.Vz2Notices.show(ctx.status, '');
-                form.hidden = !result.can_create;
+                label.hidden = !result.can_create;
+                window.Vz2Controls.permit(save, result.can_create);
                 if (!before) list.replaceChildren();
                 if (!before && !result.posts.length) list.append(make('p','Zatím žádné příspěvky.'));
                 result.posts.forEach(p => {
                     const item = make('article'); item.dataset.postId = p.id;
                     item.append(make('p',p.body), postAttribution(p));
                     const controls = make('div',undefined,'toolbar');
+                    if (!p.can_edit) controls.append(window.Vz2Controls.locked('Upravit'));
                     if (p.can_edit) controls.append(button('Upravit', () => {
                         if (!reset()) return; if (isIdeas) document.querySelector('[data-idea-section=write]').click(); editing = p; body.value = p.body; save.textContent = 'Uložit úpravu'; label.firstChild.textContent = 'Upravit příspěvek'; cancel.hidden = false; body.focus();
                     }));
+                    if (!p.can_delete) controls.append(window.Vz2Controls.locked('Smazat'));
                     if (p.can_delete) controls.append(button('Smazat', async () => {
                         if (!confirm('Smazat tento příspěvek?')) return;
                         let deleted = false;
@@ -245,7 +250,7 @@
             });
         }
         form.addEventListener('submit', async e => {
-            e.preventDefault(); if (!thread) return;
+            e.preventDefault(); if (!thread || save.disabled) return;
             let saved = false;
             await busy(ctx, async () => {
                 try { await api(null,{action:editing?'post_update':'post_create',thread_id:thread.id,body:body.value,...(editing?{post_id:editing.id,revision:editing.revision}:{})}); reset(true); saved = true; window.Vz2Notices.show(ctx.status, 'Příspěvek uložen.', 'success'); }
@@ -371,7 +376,7 @@
                 const result = await api({ action: 'discussion', ...scope, ...(cursor ? { before: cursor } : {}) });
                 if (!live()) return;
                 thread = result.thread;
-                write.hidden = !result.can_create;
+                write.hidden = false; window.Vz2Controls.permit(write, result.can_create);
                 window.Vz2Notices.show(discussionError, '');
                 status.textContent = !cursor && !result.posts.length ? 'Zatím žádné příspěvky.' : '';
                 if (!cursor) posts.replaceChildren();
@@ -379,11 +384,13 @@
                     const item = make('article');
                     item.append(make('p', p.body), postAttribution(p));
                     const controls = make('div', undefined, 'toolbar');
+                    if (!p.can_edit) controls.append(window.Vz2Controls.locked('Upravit'));
                     if (p.can_edit) {
                         const edit = button('Upravit', () => openDiscussion(scope, thread, p));
                         edit.setAttribute('aria-haspopup', 'dialog');
                         controls.append(edit);
                     }
+                    if (!p.can_delete) controls.append(window.Vz2Controls.locked('Smazat'));
                     if (p.can_delete) {
                         const remove = button('Smazat', async () => {
                             if (!confirm('Smazat tento příspěvek?')) return;
@@ -396,7 +403,7 @@
                             } catch (e) {
                                 if (live()) window.Vz2Notices.show(discussionError, e.message, 'error', host);
                             } finally {
-                                controls.querySelectorAll('button').forEach(b => b.disabled = false);
+                                controls.querySelectorAll('button:not(.permission-locked)').forEach(b => b.disabled = false);
                             }
                         });
                         controls.append(remove);

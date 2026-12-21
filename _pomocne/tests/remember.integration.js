@@ -39,6 +39,9 @@ module.exports = async ({web, temp, db, check, base, php}) => {
     async function login(username, choice='remember') {
         const jar = {};
         const form = await send(jar);
+        check(form.text.includes('value="remember">Přihlásit</button>') &&
+            form.text.includes('value="1">Přihlásit jednorázově</button>') &&
+            !form.text.includes('Přihlašovací cookie'), 'login labels and no cookie notice');
         const share_return = form.text.match(/name="share_return" value="([^"]+)"/)[1];
         const before = JSON.stringify(jar);
         const r = await send(jar, {username,heslo:(username==='host'?'guest':username)+'-test',submit_single:choice,share_return});

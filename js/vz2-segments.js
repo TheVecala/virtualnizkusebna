@@ -122,7 +122,11 @@
     });
     function available() {
         if (!catalog?.recordings) return [...opened.values()];
-        return (catalog?.recordings || []).filter(r => r.lifecycle === 'active' && ['active', 'archived'].includes(collections.get(String(r.collection_id))?.lifecycle));
+        const rows = catalog.recordings.filter(r => r.lifecycle === 'active' && ['active', 'archived'].includes(collections.get(String(r.collection_id))?.lifecycle));
+        const rehearsals = rows.filter(r => collections.get(String(r.collection_id)).kind === 'rehearsal');
+        rehearsals.sort((a,b) => window.Vz2PlaysModel.newestRehearsal(collections.get(String(a.collection_id)), collections.get(String(b.collection_id))));
+        let next = 0;
+        return rows.map(r => collections.get(String(r.collection_id)).kind === 'rehearsal' ? rehearsals[next++] : r);
     }
     function matches(r) {
         const id = String(r.collection_id), collection = collections.get(id);
@@ -549,10 +553,18 @@
         $('segments-open').textContent = r.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v editoru';
         audioStatus(r.kind === 'multitrack' ? 'Vícestopou nahrávku přehrajete v mixéru.' : file?.url ? loadedAudio ? 'Připraveno k přehrávání od vybrané značky.' : 'Audio se načte až po spuštění přehrávání.' : 'Audio není dostupné; značky zůstávají zobrazené.');
         $('segments-edit').textContent = s.kind === 'note' ? 'Upravit poznámku' : 'Upravit úsek';
-        $('segments-edit').hidden = !s.can_edit || !['take', 'passage', 'note'].includes(s.kind);
+        const permit = window.Vz2Controls.permit;
+        permit($('segments-edit'), s.can_edit);
+        permit($('segments-finish'), s.can_edit);
+        $('segments-edit').hidden = !['take', 'passage', 'note'].includes(s.kind);
         $('segments-finish').hidden = $('segments-edit').hidden || s.kind === 'note' || s.end_ms !== null;
-        $('segments-delete').hidden = !s.can_delete;
-        $('segments-new-take').hidden = $('segments-new-passage').hidden = $('segments-new-note').hidden = !(r.can_create ?? window.VZ2.write);
+        $('segments-delete').hidden = $('segments-edit').hidden;
+        permit($('segments-delete'), s.can_delete);
+        for (const key of ['take','passage','note']) {
+            const control = $('segments-new-' + key);
+            control.hidden = false;
+            permit(control, r.can_create ?? window.VZ2.write);
+        }
         if (!refresh) {
             panel.setPlayhead(r.id, time);
             panel.select(r.id, s.id, false);

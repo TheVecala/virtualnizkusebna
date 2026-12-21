@@ -20,6 +20,7 @@ $config = ['userId'=>(int)($_SESSION['user_id']??0),'csrf'=>auth_csrf_token(),'w
 <html lang="cs" data-theme="<?=site_theme()?>">
 <head>
 <meta charset="utf-8">
+<script defer src="js/vz2-controls.js?v=<?=filemtime(__DIR__.'/js/vz2-controls.js')?>"></script>
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
 <?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
 <meta name="viewport" content="width=device-width, initial-scale=1">

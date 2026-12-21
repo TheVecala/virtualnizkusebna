@@ -154,3 +154,7 @@
 /* Native popovers stay visible above the shared player, including fullscreen. */
 .annotation-choice-popup[popover] { top: auto; right: auto; bottom: auto; left: auto; inset: auto; margin: 0; color: var(--color-text); }
 .annotation-choice-popup::backdrop { background: transparent; pointer-events: none; }
+
+.annotation-choice-popup .search-disclosure > summary { position:absolute; right:6px; top:6px; }
+.annotation-choice-popup .search-disclosure { padding-right:32px; }
+.annotation-choice-popup:has(.search-disclosure:not([open])) .annotation-choice-list { margin-right:32px; }

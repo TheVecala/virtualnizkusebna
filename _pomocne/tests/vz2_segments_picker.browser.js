@@ -117,6 +117,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         await choose(ids.clipOnly);
         await selected(recordings.clipOnly, 0);
         assert.match(await get('segments-selected-info').innerText(), /Výstřižek/);
+        await list.locator('.search-disclosure > summary').click();
         await search.fill('Rozpracované odstranění');
         assert.equal(await main(ids.rejected).count(), 0);
         await search.fill('Archivní výstřižek');
@@ -185,6 +186,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         assert.equal(await panel(recordings.oldRecording).count(), 0);
         check(true, 'late timestamp response cannot override the latest selection');
 
+        if (!await search.isVisible()) await list.locator('.search-disclosure > summary').click();
         await search.fill('Ruční začátek');
         await choose(ids.linked);
         await selected(recordings.original, 1000);
@@ -288,6 +290,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         await list.locator('.vz2-plays-choices').getByLabel('Abecedně první', { exact:true }).check();
         await list.getByText('Filtr skladeb', { exact:true }).click();
         assert.equal(await row(ids.original).count(), 0);
+        if (!await search.isVisible()) await list.locator('.search-disclosure > summary').click();
         await search.fill('Pokus');
         await main(ids.open).scrollIntoViewIfNeeded();
         const top = await list.evaluate(el => el.scrollTop);
@@ -324,7 +327,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         await group('Novější zkouška').click();
         await choose(ids.open);
         await selected(recordings.original, 3000);
-        assert(await get('segments-new-take').isHidden());
+        assert(await get('segments-new-take').isDisabled());
         await open('admin');
         await group('Novější zkouška').click();
         await choose(ids.open);
