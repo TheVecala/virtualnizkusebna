@@ -35,7 +35,7 @@ window.Vz2RecordingDialog = {
         danger.parentNode.className = 'management-danger';
         function add(group, control, icon, label = control.textContent) {
             const symbol = document.createElement('i');
-            symbol.className = 'ti ti-' + icon;
+            symbol.className = icon === 'looper' ? 'action-looper' : 'ti ti-' + icon;
             symbol.setAttribute('aria-hidden', 'true');
             const caption = document.createElement('span');
             caption.textContent = label;

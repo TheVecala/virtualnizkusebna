@@ -115,9 +115,14 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
                 await page.click('#song-files > summary');
                 await page.click('#recording-1 .vz2-local-play');
                 await page.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused));
+                const row = page.locator('#recording-1 .vz2-plays-line');
+                const add = row.getByRole('button',{name:'Přidat do playlistu'});
+                if (!await add.isVisible()) await row.getByRole('button',{name:'Akce nahrávky'}).click();
+                await add.click();
+            } else {
+                await page.click('#recording-' + id + ' .recording-menu-toggle');
+                await page.click('#recording-actions-' + id + ' .recording-playlist');
             }
-            await page.click('#recording-' + id + ' .recording-menu-toggle');
-            await page.click('#recording-actions-' + id + ' .recording-playlist');
             await page.click('#pl-add-options button:first-child');
             await page.locator('#pl-add').waitFor({state:'hidden'});
             assert.equal(playlist.items.at(-1).recording_id,id);

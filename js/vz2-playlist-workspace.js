@@ -156,7 +156,7 @@
                     b.disabled = !item.available; li.append(b);
                     if (item.available) {
                         const open = button('', () => openEditor(item), 'Otevřít v editoru');
-                        open.className = 'pl-open-editor action-arrow';
+                        open.className = 'pl-open-editor action-looper';
                         open.title = 'Otevřít v editoru';
                         li.append(open);
                     }

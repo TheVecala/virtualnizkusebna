@@ -87,7 +87,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         });
     }
     async function keep(id) {
-        await page.click('#recording-' + id + ' .recording-menu-toggle');
+        await require('./vz2_open_management')(page.locator('#recording-' + id));
         await page.click('#recording-actions-' + id + ' .recording-offline');
         await page.keyboard.press('Escape');
     }
@@ -145,7 +145,7 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         assert.equal(await localDot.getAttribute('aria-label'), 'V zařízení');
         assert.equal(await page.locator(single).count(), 0);
         if (process.argv.includes('--device-indicator')) {
-            await page.click('#recording-2 .recording-menu-toggle');
+            await require('./vz2_open_management')(page.locator('#recording-2'));
             await page.click('#recording-actions-2 .recording-looper-entry');
             await page.waitForFunction(() => document.getElementById('looper-play').dataset.playSource === 'offline');
             await page.locator('#looper-compare-segments').click();

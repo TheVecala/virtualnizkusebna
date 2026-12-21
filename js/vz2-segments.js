@@ -550,6 +550,7 @@
                     recording_id:r.id,manifest_sha256,time_ms:Math.round(time)},true);
             }).catch(() => {});
         }
+        $('segments-open').classList.toggle('action-looper', r.kind === 'single');
         $('segments-open').textContent = r.kind === 'multitrack' ? 'Otevřít v mixéru' : 'Otevřít v editoru';
         audioStatus(r.kind === 'multitrack' ? 'Vícestopou nahrávku přehrajete v mixéru.' : file?.url ? loadedAudio ? 'Připraveno k přehrávání od vybrané značky.' : 'Audio se načte až po spuštění přehrávání.' : 'Audio není dostupné; značky zůstávají zobrazené.');
         $('segments-edit').textContent = s.kind === 'note' ? 'Upravit poznámku' : 'Upravit úsek';

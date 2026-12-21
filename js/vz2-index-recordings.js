@@ -34,10 +34,7 @@
                 const file = source?.file || payload?.file || physical(id)?.files[0];
                 const fields = share.physical(id,file,source?.sourceKey || payload?.rule.source,source?.play_id ?? payload?.item.play_id);
                 const target = {...fields,view:payload || source ? 'audio' : 'looper',collection_id:owner?.id};
-                if (file?.sha256) return share.present([
-                    {label:fields.play_id ? 'Zahrání' : 'Nahrávka',target:{...target,target:fields.play_id ? 'play' : 'recording'}},
-                    {label:'Aktuální čas',target:{...target,target:'time',time_ms:position}}
-                ]);
+                if (file?.sha256) return share.presentRecording(target,position);
             }
             root.Vz2CarMode.openShare(id, '', position);
         }
@@ -72,20 +69,18 @@
         const addToPlaylist = run(payload => root.Vz2IndexPlaylists.add(payload));
         const menuActions = [
             { name:'add_to_playlist', label:'Přidat do playlistu', onAction:addToPlaylist },
-            { name:'detail', label:'Soubory a správa', visible:({item}) => !!physical(fileId(item)),
+            { name:'detail', key:'manage', label:'Soubory a správa', visible:({item}) => !!physical(fileId(item)),
                 onAction:run(({item}) => showOwner(fileId(item))) },
-            { name:'detail', label:'Správa výstřižku',
+            { name:'detail', key:'manageClip', label:'Správa výstřižku',
                 visible:({item}) => !!physical(item.sources.clip?.recording_id) && item.sources.clip.recording_id !== fileId(item),
                 onAction:run(({item}) => showOwner(item.sources.clip.recording_id)) },
-            { name:'detail', label:'Najít ve zkoušce',
+            { name:'detail', key:'find', label:'Najít ve zkoušce',
                 visible:({item}) => owner.kind === 'song' && !!physical(item.sources.original?.recording_id),
                 onAction:run(({item}) => showOwner(item.sources.original.recording_id)) },
-            { name:'detail', label:'Otevřít ve skladbě',
+            { name:'detail', key:'song', label:'Otevřít ve skladbě',
                 visible:({item}) => owner.kind === 'rehearsal' && !!physical(item.sources.clip?.recording_id),
                 onAction:run(({item}) => showOwner(item.sources.clip.recording_id)) },
-            { name:'play', label:'Kopírovat odkaz na čas',
-                onAction:payload => share(payload.source.recording_id, payload.source.start_ms || 0, payload.id, payload) },
-            { name:'play', label:'Poslech', visible:({source,rule}) => rule.source !== 'original' && !!physical(source.recording_id),
+            { name:'play', key:'listen', label:'Poslech', visible:({source,rule}) => rule.source !== 'original' && !!physical(source.recording_id),
                 onAction:run(({source}) => root.Vz2CarMode.openRecording(physical(source.recording_id))) },
             { name:'keep_offline', label:(_, source) => source === 'offline' ? 'Odebrat ze zařízení' : 'Podržet v zařízení',
                 onAction:run(({file}) => toggleLocal(file)) },
@@ -191,7 +186,7 @@
                 if (list) list.configure(options);
                 else {
                     list = root.Vz2PlaysList.create(host, {
-                        ...options, context:'recordings', compactActions:true, onFullRecordings:updateOriginals, fileSlots, expandGroups:true, localPlayer:player, menuActions, shareContext:() => ({collection_id:owner?.id}),
+                        ...options, context:'recordings', onFullRecordings:updateOriginals, fileSlots, expandGroups:true, localPlayer:player, menuActions, shareRecording:payload => share(payload.source.recording_id, payload.source.start_ms || 0, payload.id, payload),
                         onData(data) {
                             projection = data;
                             // The catalogue only counts completed intervals and clip-only plays.

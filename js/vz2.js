@@ -716,7 +716,7 @@
             if (!whole) card.prepend(node('ul', undefined, 'vz2-plays master-play'));
             const file = r.files[0];
             if (r.lifecycle === 'active' && file?.url) {
-                action(work, 'Otevřít v editoru', 'arrow-up-right', () => indexRecordings.openEditor(r.id), true, 'recording-looper-entry');
+                action(work, 'Otevřít v editoru', 'looper', () => indexRecordings.openEditor(r.id), true, 'recording-looper-entry');
                 const playlist = node('button', 'Přidat do playlistu', 'recording-playlist');
                 playlist.type = 'button';
                 playlist.hidden = true;

@@ -269,7 +269,7 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         const card = editor.locator('#song-files [data-item="recording:13"]');
         await card.locator('.vz2-local-play').click();
         await editor.waitForFunction(() => document.querySelector('#index-recordings-now audio')?.currentTime > .1);
-        await editor.click('#recording-13 .recording-menu-toggle');
+        await require('./vz2_open_management')(editor.locator('#recording-13'));
         await editor.click('#recording-actions-13 .recording-looper-entry');
         await editor.waitForFunction(() => Vz2Player.getState()?.id === '13' && document.querySelector('#index-recordings-now audio').paused);
         assert.equal((await state()).playing,false);

@@ -179,7 +179,7 @@
     .vz2-plays-line > .vz2-plays-icon, .vz2-plays-line > .vz2-share-button { padding-inline: 3px; }
 }
 @container (min-width: 256px) and (max-width: 315px) {
-    .vz2-plays-row:not(.is-full) .vz2-plays-top { flex-direction: column; align-items: flex-start; gap: 0; }
+    .vz2-plays-row:not(.is-full) .vz2-plays-line:not(.adaptive-line) .vz2-plays-top { flex-direction: column; align-items: flex-start; gap: 0; }
     .vz2-plays-top :is(.vz2-plays-label, .vz2-plays-badge) { max-width: 100%; }
     .vz2-plays-row.is-full .vz2-plays-top > [aria-hidden] { display: none; }
 }
@@ -213,9 +213,6 @@
 .vz2-local-controls input { flex: 1; min-width: 0; margin: 0; accent-color: var(--color-primary); }
 .vz2-local-controls small { flex: 0 0 100%; overflow-wrap: anywhere; }
 .vz2-local-controls small:empty { display: none; }
-/* Use the existing monospace face for the ↗ glyph missing in some system UI fonts. */
-.vz2-plays .vz2-local-open { font-family: ui-monospace, Consolas, monospace; font-size: 1.15em; }
-
 .vz2-plays-toolbar { position:relative; padding-inline-end:38px; }
 .vz2-plays-toolbar > .search-disclosure { position:absolute; top:3px; right:2px; z-index:2; }
 .vz2-plays-toolbar > .search-disclosure > summary { margin-left:auto; width:32px; min-height:32px; }
@@ -223,13 +220,28 @@
 .vz2-plays-toolbar > .search-disclosure[open] { display:flex; align-items:center; background:var(--color-panel); border-radius:5px; }
 .vz2-plays-toolbar > .search-disclosure .vz2-plays-search { position:absolute; right:32px; top:0; width:min(240px, calc(100cqi - 40px)); max-width:none; background:var(--color-control-bg); }
 #index-plays .vz2-plays-toolbar { padding-inline-end:38px!important; min-height:36px; box-sizing:border-box; }
-#index-plays .row-tools { display:flex; align-items:center; flex:none; }
-#index-plays .row-tools button { font-size:0; min-height:32px; height:32px; width:32px; min-width:32px; flex-basis:32px; padding:0; }
-#index-plays .compact-toggle { display:none; }
-#index-plays .vz2-plays-line { flex-wrap:nowrap; }
-#index-plays .vz2-plays-line > .vz2-plays-main { flex:1 1 0; min-width:0; }
-@container (max-width: 359px) {
-    #index-plays .compact-toggle { display:inline-grid; }
-    #index-plays .row-tools { display:none; position:absolute; right:34px; z-index:3; border-radius:5px; background:var(--color-shell); box-shadow:0 1px 5px var(--color-shadow-medium); }
-    #index-plays .compact-toggle[aria-expanded=true] + .row-tools { display:flex; }
+.vz2-plays .adaptive-line { flex-wrap:nowrap; }
+.vz2-plays .adaptive-line > .vz2-plays-main { flex:1 1 0; min-width:0; padding-right:0; }
+.recording-strip { display:flex; flex:none; gap:2px; padding:0 5px 0 6px; }
+.vz2-plays button.recording-action {
+    display:flex; align-items:center; justify-content:center; box-sizing:border-box;
+    flex:none; width:32px; height:32px; min-height:32px; min-width:32px; padding:0; margin:0;
+    border:0; border-radius:4px; background:transparent; color:var(--color-text-secondary);
+    cursor:pointer; box-shadow:none;
 }
+.recording-symbol, .recording-symbol svg { display:block; width:20px; height:20px; flex:none; line-height:0; }
+.recording-strip .recording-action-label, .recording-strip button[hidden] { display:none; }
+.vz2-plays .recording-pop {
+    position:fixed; inset:auto; margin:0; width:min(236px, 100vw - 8px); padding:5px;
+    box-sizing:border-box; background:var(--color-shell); color:var(--color-text);
+    border:1px solid var(--color-border); border-radius:6px; z-index:100;
+    overflow:auto; overscroll-behavior:contain; box-shadow:0 3px 12px var(--color-shadow-medium);
+}
+.vz2-plays .recording-pop button.recording-action, .vz2-plays-menu button.recording-action {
+    justify-content:flex-start; text-align:left; gap:10px; padding:4px 8px;
+    width:100%; min-height:34px; height:auto; font-size:13px; line-height:1.25;
+}
+.vz2-plays .recording-pop button.separate { border-top:1px solid var(--color-border); border-radius:0 0 4px 4px; }
+.vz2-plays button.recording-action:enabled:is(:hover,:active,:focus-visible,[aria-expanded=true]) { background:var(--color-surface-expanded); color:var(--color-text); }
+.vz2-plays button.recording-action:focus-visible { outline:2px solid var(--color-primary); outline-offset:-2px; }
+.vz2-plays .recording-pop button.permission-locked::after { left:19px; bottom:3px; width:15px; height:15px; }

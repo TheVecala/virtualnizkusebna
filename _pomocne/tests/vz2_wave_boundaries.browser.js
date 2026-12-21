@@ -45,7 +45,7 @@ module.exports = async ({ base, clients, good, upload, wav, request, check, temp
         await page.goto(base + 'index.php?v=2&collection_id=' + collection.id);
         await page.click('#song-files > summary');
         const card = page.locator('#recording-' + recording.id);
-        await card.locator('.recording-menu-toggle').click();
+        await require('./vz2_open_management')(card);
         await page.locator('#recording-actions-' + recording.id).getByRole('button', { name: 'Otevřít v editoru' }).click();
         await page.waitForFunction(id => {
             const state = window.Vz2Player?.getState();

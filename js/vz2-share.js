@@ -290,6 +290,13 @@
 
     root.Vz2Share = {encode,parse,resolve,apply,present,physical,matches,read,resolvePlay,
         manifest,manifestText,hasVersion,applyLocation,cancel,report,unavailable,
+        presentRecording(target, position) {
+            present([
+                {label:target.play_id ? 'Zahrání' : 'Nahrávka',
+                    target:{...target,target:target.play_id ? 'play' : 'recording'}},
+                {label:'Aktuální čas',target:{...target,target:'time',time_ms:position}}
+            ]);
+        },
         get available() { return !!config.schema; },
         register(targets,host) { for (const target of targets) hosts.set(target,host); },
         button(action) {

@@ -52,6 +52,47 @@
         if (!payload.ok || payload.version !== 1 || payload.context !== context) throw new Error('Neplatná odpověď');
         return payload;
     }
+    // The same button moves between the strip and the popover. Only these
+    // three actions may use a slot, even when some actions are unavailable.
+    const priority = ['looper','add_to_playlist','share','manage','find','keep_offline','download'];
+    const paths = {
+        more:'M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2 M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2 M19 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2',
+        add_to_playlist:'M4 5h16M4 11h10M4 17h7M18 14v8M14 18h8',
+        share:'M9 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0M21 5a3 3 0 1 1-6 0a3 3 0 1 1 6 0M21 19a3 3 0 1 1-6 0a3 3 0 1 1 6 0M8.6 10.5l6.8-4M8.6 13.5l6.8 4',
+        manageClip:'M4 5h16v14H4zM8 9v6M12 7v10M16 10v4',
+        song:'M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
+        manage:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18',
+        find:'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6',
+        keep_offline:'M12 3v9M8 8l4 4 4-4M3 15h18v6H3zM7 18h.01',
+        download:'M12 3v12M7 10l5 5 5-5M4 16v4h16v-4',
+        play:'M6 4v16l14-8z',
+        listen:'M3 16v-4a9 9 0 0 1 18 0v4M3 14h5v7H5a2 2 0 0 1-2-2zM21 14h-5v7h3a2 2 0 0 0 2-2z',
+        open_original:'M5 4v16M19 4v16M2 12h20M9 9v6M15 9v6'
+    };
+    function actionButton(key, label, run, locked = false) {
+        const control = button('', run, 'recording-action');
+        control.title = label;
+        attr(control, 'aria-label', label);
+        const icon = node('span', 'recording-symbol');
+        attr(icon, 'aria-hidden', true);
+        if (key === 'looper' || key === 'originalLooper') icon.classList.add('action-looper');
+        else icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[key] + '"/></svg>';
+        control.append(icon, node('span','recording-action-label',label));
+        if (key === 'looper') control.classList.add('vz2-local-open');
+        if (locked) root.Vz2Controls.permit(control, false);
+        return control;
+    }
+    function positionMenu(pop, trigger, line) {
+        const anchor = trigger.getBoundingClientRect(), bounds = line.getBoundingClientRect();
+        const above = anchor.top - 8, below = innerHeight - anchor.bottom - 8;
+        pop.style.maxHeight = Math.max(above, below) + 'px';
+        const left = Math.min(innerWidth - pop.offsetWidth - 4,
+            Math.max(bounds.left, anchor.right - pop.offsetWidth));
+        pop.style.left = Math.max(4, left) + 'px';
+        pop.style.top = (pop.offsetHeight <= below || below >= above
+            ? anchor.bottom + 4 : anchor.top - pop.offsetHeight - 4) + 'px';
+    }
+
     let instanceId = 0;
     function create(host, options = {}) {
         const prefix = 'vz2-plays-' + ++instanceId + '-';
@@ -95,31 +136,104 @@
         }
         function closeMenu(focus = false) {
             if (!menu) return;
+            if (menu.panel.matches('[popover]')) menu.panel.hidePopover?.();
             menu.panel.hidden = true;
             attr(menu.trigger, 'aria-expanded', false);
             if (focus) menu.trigger.focus();
             menu = null;
         }
-        let compact;
-        function closeCompact() {
-            if (compact) attr(compact, 'aria-expanded', false);
-            compact = null;
+        function adaptiveActions(line, id, actions, dotHost) {
+            const strip = node('div', 'recording-strip');
+            const pop = node('div', 'recording-pop');
+            pop.id = id;
+            pop.hidden = true;
+            pop.setAttribute('popover','manual');
+            const trigger = actionButton('more', 'Akce nahrávky', () => {
+                const opening = menu?.trigger !== trigger;
+                closeMenu();
+                if (!opening) return;
+                for (const entry of entries) entry.refresh?.();
+                pop.hidden = false;
+                pop.showPopover?.();
+                positionMenu(pop, trigger, line);
+                attr(trigger,'aria-expanded',true);
+                menu = {trigger, panel:pop};
+                pop.querySelector('button:enabled')?.focus({preventScroll:true});
+            });
+            attr(trigger,'aria-expanded',false);
+            attr(trigger,'aria-controls',id);
+            strip.append(trigger);
+            line.classList.add('adaptive-line');
+            line.append(strip,pop);
+            const entries = actions.map(({spec,payload,locked}) => {
+                const key = spec.key || spec.name;
+                const rank = priority.indexOf(key);
+                const download = payload?.rule.scope === 'clip_file' ? 'Stáhnout výstřižek' : 'Stáhnout celý soubor';
+                const label = typeof spec.label === 'string' ? spec.label :
+                    spec.name === 'download' ? download : actionLabels[spec.name];
+                const control = actionButton(key,label,() => {
+                    if (locked) return;
+                    closeMenu(true);
+                    (spec.onAction || config.onAction)(payload);
+                }, locked);
+                const refresh = typeof spec.label === 'function' && !locked ? () => {
+                    const text = spec.label(payload,dotHost.dataset.deviceSource);
+                    control.title = control.lastChild.textContent = text;
+                    attr(control,'aria-label',text);
+                } : null;
+                return {control,refresh,rank:rank < 0 ? priority.length : rank};
+            }).sort((a,b) => a.rank - b.rank);
+            let slots;
+            function layout(width) {
+                const count = width >= 410 ? 3 : width >= 350 ? 2 : width >= 290 ? 1 : 0;
+                if (count === slots) return;
+                slots = count;
+                const wasOpen = menu?.trigger === trigger;
+                let free = slots, overflow = false;
+                for (const {control,rank} of entries) {
+                    if (rank < 3 && free > 0) {
+                        strip.insertBefore(control,trigger);
+                        free--;
+                    } else {
+                        if (rank < 3) overflow = true;
+                        control.classList.toggle('separate', overflow && rank >= 3);
+                        if (rank >= 3) overflow = false;
+                        pop.append(control);
+                    }
+                }
+                trigger.hidden = !pop.childElementCount;
+                if (wasOpen) closeMenu(!trigger.hidden);
+            }
+            layout(0);
+            const observer = new ResizeObserver(([entry]) => {
+                layout(entry.contentRect.width);
+                if (menu?.trigger === trigger) reposition();
+            });
+            observer.observe(line);
+            return () => observer.disconnect();
         }
         function clickOutside(event) {
-            if (compact && event.target !== compact && !event.target.closest('.action-more:not(.compact-toggle)')) closeCompact();
             if (menu && !menu.panel.contains(event.target) && !menu.trigger.contains(event.target)) closeMenu();
         }
+        function reposition(event) {
+            if (!menu?.panel.hasAttribute('popover') || event?.target === menu.panel) return;
+            const {trigger,panel} = menu;
+            const line = trigger.closest('.vz2-plays-line');
+            const anchor = trigger.getBoundingClientRect();
+            const parent = line.closest('.panel-body')?.getBoundingClientRect();
+            if (!anchor.width || anchor.bottom <= (parent?.top ?? 0) || anchor.top >= (parent?.bottom ?? innerHeight)) closeMenu();
+            else positionMenu(panel,trigger,line);
+        }
         function escape(event) {
-            if (event.key === 'Escape' && compact && !menu) {
-                event.preventDefault(); compact.focus(); closeCompact();
-            }
             if (event.key === 'Escape' && menu) {
                 event.preventDefault();
                 closeMenu(true);
             }
         }
         document.addEventListener('click', clickOutside);
-        shell.addEventListener('keydown', escape);
+        document.addEventListener('keydown', escape);
+        document.addEventListener('scroll', reposition, true);
+        root.addEventListener('resize', reposition);
 
         function buildToolbar() {
             toolbar.replaceChildren();
@@ -325,7 +439,7 @@
             updateDetail(id);
         }
 
-        function makeRow(item, managed = false) {
+        function makeRow(item) {
             const full = item.kind === 'rehearsal_recording';
             const row = node('li', 'vz2-plays-row');
             row.dataset.item = item.id;
@@ -340,11 +454,10 @@
             const primary = M.main(data, item, context, config.primaryAction);
             const local = config.localPlayer;
             const inspect = (local || config.inspectUnavailable && !item.available) && item.has_detail && item.actions.detail?.allowed;
-            let toggle;
+            let toggleDetail;
             const main = (config.onAction && primary) || inspect ? button('', event => {
                 if (!local && event.target.closest('.vz2-plays-badge')) return;
-                if (local) toggle?.click();
-                else if (inspect) toggle.click();
+                if (local || inspect) toggleDetail?.();
                 else if (primary.name !== 'add_to_playlist' || !addedItems.has(item.id)) config.onAction(primary);
             }, 'vz2-plays-main') : node('div', 'vz2-plays-main');
             const dotHost = node('span', 'vz2-plays-dot-host');
@@ -394,6 +507,7 @@
             const selectedOriginal = selectedSource?.id === item.id && selectedSource.source.name === 'open_original';
             const original = (config.sourceChoice || selectedOriginal) && preferred?.rule.source === 'clip' && M.action(data, item, 'open_original');
             let preview = preferred, binding, unwatch;
+            const adaptive = local && context === 'recordings';
             const sourceActions = [];
             if (local && preview) {
                 const play = button('Přehrát · ' + title, () => {}, 'vz2-plays-icon vz2-local-play', '▶');
@@ -433,49 +547,54 @@
                         }
                     }});
                 }
-                const open = button('Otevřít v editoru', () => local.transfer(preview), 'vz2-plays-icon vz2-local-open', '↗');
-                if (!managed) line.append(open);
+                if (adaptive) sourceActions.push({name:'play', key:'looper', label:'Otevřít v Looperu',
+                    onAction:() => local.transfer(preview)});
+                else line.append(actionButton('looper','Otevřít v Looperu',() => local.transfer(preview)));
                 const share = root.Vz2Share;
-                if (!managed && share?.available && context === 'recordings') line.append(share.button(() => {
-                    const snapshot = local.snapshot();
-                    const fields = share.physical(preview.source.recording_id,preview.file,preview.rule.source,preview.item.play_id);
-                    const target = {...fields,view:'audio',...config.shareContext?.()};
-                    const at = snapshot?.id === item.id && snapshot.source.sourceKey === preview.rule.source
-                        ? snapshot.position_ms : preview.source.start_ms ?? 0;
-                    share.present([
-                        {label:item.play_id ? 'Zahrání' : 'Nahrávka',target:{...target,target:item.play_id ? 'play' : 'recording'}},
-                        {label:'Aktuální čas',target:{...target,target:'time',time_ms:at}}
-                    ]);
-                }));
+                if (adaptive && (config.shareRecording || share?.available)) {
+                    sourceActions.push({name:'play', key:'share', label:'Sdílet', onAction:() => {
+                        if (config.shareRecording) return config.shareRecording(preview);
+                        const snapshot = local.snapshot();
+                        const fields = share.physical(preview.source.recording_id,preview.file,preview.rule.source,item.play_id);
+                        const at = snapshot?.id === item.id && snapshot.source.sourceKey === preview.rule.source
+                            ? snapshot.position_ms : preview.source.start_ms ?? 0;
+                        share.presentRecording({...fields,view:'audio'},at);
+                    }});
+                }
             } else unwatch = watchFile(primary?.file?.url ? primary.file : preview?.file, dot);
-            if (local) line.onclick = event => { if (event.target === line) toggle?.click(); };
+            if (local) line.onclick = event => { if (event.target === line) toggleDetail?.(); };
 
             if ((!full || inspect) && item.has_detail && item.actions.detail?.allowed) {
-                toggle = button('Podrobnosti nahrávky', () => {
+                let toggle;
+                toggleDetail = () => {
                     const open = !openDetails.has(item.id);
                     if (open) openDetails.add(item.id); else openDetails.delete(item.id);
                     panel.hidden = !open;
-                    attr(toggle, 'aria-expanded', open);
+                    if (toggle) {
+                        attr(toggle, 'aria-expanded', open);
+                        toggle.textContent = open ? '⌃' : '⌄';
+                    }
                     if (inspect) attr(main, 'aria-expanded', open);
-                    if (!config.compactActions) toggle.textContent = open ? '⌃' : '⌄';
                     if (open) {
                         showDetail(item.id, panel);
                         if (!details.has(item.id)) loadDetail(item.id);
                     }
-                }, 'vz2-plays-icon', '⌄');
-                attr(toggle, 'aria-controls', panel.id);
-                attr(toggle, 'aria-expanded', !panel.hidden);
-                line.append(toggle);
+                };
+                if (!adaptive) {
+                    toggle = button('Podrobnosti nahrávky', toggleDetail, 'vz2-plays-icon', panel.hidden ? '⌄' : '⌃');
+                    attr(toggle, 'aria-controls', panel.id);
+                    attr(toggle, 'aria-expanded', !panel.hidden);
+                    line.append(toggle);
+                }
                 if (inspect) {
                     attr(main, 'aria-controls', panel.id);
                     attr(main, 'aria-expanded', !panel.hidden);
                 }
-                toggle.textContent = panel.hidden ? '⌄' : '⌃';
                 if (!panel.hidden) showDetail(item.id, panel);
             }
-            const menuActions = managed ? [] : [...sourceActions, ...(config.menuActions || [])];
+            const menuActions = [...sourceActions, ...(config.menuActions || [])];
             if (local && preferred?.rule.source === 'clip') menuActions.unshift({
-                name:'open_original', label:'Otevřít originál v editoru', onAction:p => local.transfer(p)
+                name:'open_original', key:'originalLooper', label:'Otevřít originál v editoru', onAction:p => local.transfer(p)
             });
             const actions = menuActions.map(spec => {
                 const payload = M.action(data, item, spec.name);
@@ -484,7 +603,10 @@
                 if (!payload || (!spec.onAction && !config.onAction) || spec.visible?.(payload) === false) return null;
                 return { spec, payload };
             }).filter(Boolean);
-            if (actions.length) {
+            let disposeStrip;
+            if (actions.length && adaptive) {
+                disposeStrip = adaptiveActions(line, prefix + 'actions-' + item.id, actions, dotHost);
+            } else if (actions.length) {
                 const pop = node('div', 'vz2-plays-menu');
                 pop.id = prefix + 'actions-' + item.id;
                 pop.hidden = true;
@@ -502,6 +624,10 @@
                                 const title = typeof spec.label === 'function' ? spec.label(payload, dotHost.dataset.deviceSource) : spec.label;
                                 const download = payload.rule.scope === 'clip_file' ? 'Stáhnout výstřižek' : 'Stáhnout celý soubor';
                                 const label = title || (spec.name === 'download' ? download : actionLabels[spec.name] || spec.name);
+                                if (spec.key === 'originalLooper') {
+                                    pop.append(actionButton(spec.key,label,() => { closeMenu(true); spec.onAction(payload); }));
+                                    continue;
+                                }
                                 pop.append(button([spec.icon, label].filter(Boolean).join(' '), () => {
                                     closeMenu(true);
                                     (spec.onAction || config.onAction)(payload);
@@ -518,29 +644,7 @@
                 attr(trigger, 'aria-controls', pop.id);
                 line.append(trigger, pop);
             }
-            if (config.compactActions && !managed) {
-                const controls = [...line.querySelectorAll(':scope > button.vz2-plays-icon:not(.vz2-local-play), :scope > .vz2-share-button')];
-                if (controls.length) {
-                    const strip = node('div', 'row-tools');
-                    for (const control of controls) {
-                        if (!control.matches('.vz2-share-button')) {
-                            control.textContent = '';
-                            control.classList.add('row-action', control === toggle ? 'action-detail' :
-                                control.matches('.vz2-local-open') ? 'action-arrow' : 'action-more');
-                        }
-                        strip.append(control);
-                    }
-                    const more = button('Možnosti nahrávky', () => {
-                        const opening = compact !== more;
-                        closeMenu(); closeCompact();
-                        if (opening) { compact = more; attr(more, 'aria-expanded', true); }
-                    }, 'row-action compact-toggle action-more', '⋮');
-                    more.textContent = '';
-                    attr(more, 'aria-expanded', false);
-                    line.append(more, strip);
-                }
-            }
-            return { row, panel, unwatch:() => unwatch(), get binding() { return binding; }, updateAdded };
+            return { row, panel, unwatch:() => { disposeStrip?.(); unwatch(); }, get binding() { return binding; }, updateAdded };
         }
 
         function orderChildren(parent, children) {
@@ -625,7 +729,7 @@
                 for (const id of external.rows.keys()) if (!slots.get(id)) removeRow(external,id);
                 for (const [id, host] of slots) {
                     if (!host || !data.items[id]) continue;
-                    if (!external.rows.has(id)) external.rows.set(id, makeRow(data.items[id], true));
+                    if (!external.rows.has(id)) external.rows.set(id, makeRow(data.items[id]));
                     const {row} = external.rows.get(id);
                     if (row.parentNode !== host) host.append(row);
                 }
@@ -671,7 +775,6 @@
         }
         function clearGroups() {
             closeMenu();
-            closeCompact();
             for (const id of groups.keys()) removeGroup(id);
         }
         function setData(payload) {
@@ -784,7 +887,9 @@
             clearDetails();
             clearGroups();
             document.removeEventListener('click', clickOutside);
-            shell.removeEventListener('keydown', escape);
+            document.removeEventListener('keydown', escape);
+            document.removeEventListener('scroll', reposition, true);
+            root.removeEventListener('resize', reposition);
             shell.remove();
         }
         configure(options);

@@ -6,6 +6,8 @@
 
 [Masterované verze, správa nahrávek a řazení v balíku č. 3](vz2.7-upravy-3.md)
 
+[Bod 25 · Adaptivní nabídka akcí nahrávek](bod25/README.md)
+
 Výchozí verze VZ2.6 `d5b79dce`. Etapa 1 [Technická revize](vz2.7-etapa-1-revize-prehravacu.md) dokončena v `e6193f6`. Etapa 2 [Technická příprava a závazná specifikace](vz2.7-etapa-2-zprava.md) byla schválena. [Koordinátor etapy 3](vz2.7-etapa-3-zprava.md) je v `5d31665`. [Etapa 4](vz2.7-etapa-4-zprava.md) zavádí samostatný režim Mixéru. Schválená etapa 4 je v `cd851e7`. [Etapa 5](vz2.7-etapa-5-zprava.md) připojuje lokální přehrávač k samostatným Nahrávkám a předání do Looperu. Schválená etapa 5 je v `9b2230f`. [Etapa 6](vz2.7-etapa-6-zprava.md) připojuje tentýž seznam a přehrávač k oběma výběrům indexu. Schválená etapa 6 je v `17becf4`. [Etapa 7](vz2.7-etapa-7-zprava.md) sjednocuje detail buňky Matice v indexu a na samostatné stránce. Schválená etapa 7 je v `37661ea`. [Etapa 8](vz2.7-etapa-8-zprava.md) přidává Playlisty a živou frontu. [9B](vz2.7-etapa-9b-zprava.md) a [10B](vz2.7-etapa-10b-zprava.md) předcházejí rámcově schválené [11B](vz2.7-etapa-11b-zprava.md). Praktická přejímka těchto tří etap je součástí 12B. Pořadí 1–12 je závazné, technická potřeba změny pořadí nebyla zjištěna.
 
 [12B skončila s výhradami](vz2.7-etapa-12b-zprava.md). Závěrečné zápisové testy a zbývající důležité praktické kontroly se rozhodnutím vlastníka přesouvají do 12E. Beta zůstává bez zápisu kvůli společné produkční databázi a úložišti s Alfou. Automatizované zápisy výhradně izolovaně.

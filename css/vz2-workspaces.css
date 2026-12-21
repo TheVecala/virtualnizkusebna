@@ -906,7 +906,7 @@ body[data-layout] #content-area > .panel.panel-fullscreen > .panel-header {
 .master-recording[hidden] { display:none; }
 .master-play.vz2-plays { display:block; min-width:0; flex:1; padding:0; margin:0; list-style:none; background:transparent; }
 .master-play.vz2-plays:empty { display:none; }
-.master-play:not(:empty) + .recording-heading > :not(.recording-menu-toggle) { display:none; }
+.master-play:has(.recording-strip) + .recording-heading { display:none; }
 .master-play:empty + .recording-heading { flex:1; }
 .master-play .vz2-plays-line { flex-wrap:nowrap; }
 .master-play .vz2-plays-main { min-width:0; flex:1; }

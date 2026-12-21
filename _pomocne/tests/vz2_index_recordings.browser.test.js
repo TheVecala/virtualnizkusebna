@@ -118,7 +118,7 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         assert(await active());
         assert(await page.locator('#song-files').isHidden());
         await search.fill('');
-        const manage = id => page.click('#recording-' + id + ' .recording-menu-toggle');
+        const manage = id => require('./vz2_open_management')(page.locator('#recording-' + id));
         const dialog = page.locator('.audio-management[open]');
         const order = () => page.locator('#song-files > article[id]').evaluateAll(nodes => nodes.map(n=>n.id));
         const initial = ['recording-12','recording-13'];
