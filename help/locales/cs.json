@@ -846,7 +846,7 @@
     },
     "management_operations": {
       "title": "Co můžeš s nahrávkou udělat?",
-      "block_1": "Ve Skladbách rozbal Masterované verze. Ve Zkouškách najdi nahoře zdrojový soubor. Tři tečky u souboru otevřou správu nahrávky. Najdeš tu sdílení a stažení. Na malé obrazovce můžeš rozbalit Technickou správu souboru. Zámeček označuje akce, ke kterým nemáš oprávnění. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
+      "block_1": "Ve Skladbách rozbal Masterované verze. Ve Zkouškách najdi nahoře zdrojový soubor. Tři tečky u souboru otevřou správu nahrávky. Najdeš tu sdílení a stažení. Pokud se všechny akce nevejdou, rozbal Další možnosti. Zámeček označuje akce, ke kterým nemáš oprávnění. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
       "block_2": "Pro přílohy jsou příslušné akce v rozbalené položce. Přehled Soubory slouží hlavně k procházení a stažení.",
       "link_1": "Přehled souborů",
       "link_2": "Odstraňování",

@@ -1,29 +1,34 @@
 dialog.audio-management {
-    box-sizing:border-box; width:min(580px, 96vw); max-width:96vw;
+    box-sizing:border-box; width:min(608px, 96vw); max-width:96vw;
     max-height:calc(100dvh - 16px); overflow:auto; overscroll-behavior:contain;
-    padding:10px 14px; border:1px solid var(--color-dialog-border); border-radius:10px;
+    padding:5px 10px; border:1px solid var(--color-dialog-border); border-radius:10px;
     background:var(--color-panel); color:var(--color-text); overflow-wrap:anywhere; font-size:14px;
 }
 .audio-management::backdrop { background:var(--color-overlay); }
 .audio-management header { display:flex; gap:4px; align-items:center; }
-.audio-management h2 { margin:0 auto 0 0; font-size:17px; }
-.audio-management :is(section,details) { margin-top:7px; padding-top:5px; border-top:1px solid var(--color-divider); }
-.audio-management :is(h3,summary) { margin:0; padding-block:4px; font-size:13px; font-weight:600; color:var(--color-text-secondary); }
-.audio-management summary { cursor:pointer; }
-.audio-management .management-danger h3, .audio-management [role=alert] { color:var(--color-danger); }
-.management-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr)); gap:2px; }
+.audio-management header strong { min-width:0; margin-right:auto; }
+.audio-management :is(section,details) { margin-top:4px; padding-top:3px; border-top:1px solid var(--color-divider); }
+.audio-management summary { cursor:pointer; padding:7px; }
+.audio-management [role=alert] { color:var(--color-danger); }
+.management-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr)); gap:2px; }
 .audio-management .management-actions > :is(button,a), .audio-management header button {
-    display:flex; gap:9px; align-items:center; box-sizing:border-box; min-height:36px; min-width:0;
-    padding:5px 8px; border:0; border-radius:5px; background:transparent; color:inherit;
+    display:flex; gap:6px; align-items:center; box-sizing:border-box; min-height:36px; min-width:0;
+    padding:4px 5px; border:0; border-radius:5px; background:transparent; color:inherit;
     text-align:left; font:inherit; text-decoration:none; white-space:normal; overflow-wrap:anywhere; cursor:pointer;
 }
 .audio-management .management-actions > :is(button:enabled,a):hover, .audio-management header button:hover { background:var(--color-dropdown-hover-bg); }
 .audio-management .management-actions > [hidden], .audio-management [hidden] { display:none; }
 .audio-management .ti { flex:none; font-size:19px; line-height:1; }
-.audio-management button.permission-locked::after { left:19px; top:calc(50% - 1px); background:currentColor; }
+.audio-management button.permission-locked::after { left:16px; top:calc(50% - 1px); background:currentColor; }
 .audio-management .management-danger button { color:var(--color-danger); }
-.audio-management .management-description { margin-top:3px; }
-.audio-management .recording-duration { float:right; margin-left:6px; }
+.audio-management .management-description { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 12px; }
+.audio-management .recording-duration { order:1; margin-left:auto; }
 .audio-management .recording-status { padding:0; }
 .audio-management header .modal-close { margin:0; justify-content:center; }
 .audio-management .management-actions > button:disabled { cursor:not-allowed; }
+.audio-management .recording-summary { flex-basis:100%; margin:0; }
+.audio-management .management-actions > :is(button,a) > span { min-width:0; }
+@media (max-height:450px) {
+    dialog.audio-management { width:min(760px,96vw); }
+    .audio-management .management-actions > :is(button,a) { min-height:32px; font-size:13px; }
+}

@@ -132,7 +132,8 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         assert.deepEqual(transfer, { size: 4, updates: [50] }, 'Offline progress uses the known file size when the response has no computable length');
         check(true, 'recordings: offline button shows download state and reports bytes transferred');
         await actionsDialog.waitFor({ state: 'visible' });
-        assert.equal(await actionsDialog.getByRole('heading', { name: 'Správa nahrávky', exact: true }).count(), 1);
+        assert.equal(await actionsDialog.getByRole('heading').count(), 0);
+        assert(await page.getByRole('dialog',{name:'one.wav',exact:true}).isVisible());
         assert.equal(await actionsDialog.getByText('První záběr', { exact: true }).count(), 1);
         assert.equal(await actionsDialog.getByText('one.wav', { exact: true }).count(), 1, 'File name is displayed as the file section description');
         assert.deepEqual(await actions.getByRole('link', { name: 'Stáhnout soubor one.wav', exact: true }).allTextContents(), ['Stáhnout']);

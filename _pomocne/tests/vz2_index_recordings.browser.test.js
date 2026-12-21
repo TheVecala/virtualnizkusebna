@@ -129,20 +129,36 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         for (const action of ['Přejmenovat soubor','Přesunout','Nahradit soubor','Odstranit audio','Úplně smazat'])
             assert((await page.textContent('#recording-actions-12')).includes(action),action);
         assert.match(await page.textContent('#attachment-body-8'),/Upravit.*Přesunout.*Odstranit přílohu/);
-        for (const [width,height] of [[390,844],[844,320],[768,1024],[1024,768],[1440,950]]) {
+        for (const [width,height,long] of [[390,844],[844,320],[844,320,true],[568,230],[768,1024],[1024,768],[1440,950]]) {
+            await input.send('Emulation.setTouchEmulationEnabled', {enabled:width<1200});
             await page.setViewportSize({width,height});
             await page.evaluate(() => Vz2Layout.revealRecording());
+            if (long) await page.locator('#recording-actions-12 .management-description').evaluate(el => {
+                const summary = document.createElement('div');
+                summary.className = 'recording-summary';
+                summary.textContent = 'Delší souhrn nahrávky. '.repeat(30);
+                el.append(summary);
+            });
             await manage(12);
             const [fits,open] = await dialog.evaluate(el => [el.scrollWidth <= el.clientWidth,el.querySelector('details').open]);
             assert(fits);
-            if (height === 320) {
+            if (long || height === 230) {
                 assert(!open);
                 await dialog.locator('summary').click();
                 await dialog.getByText('Úplně smazat').scrollIntoViewIfNeeded();
                 assert(await dialog.evaluate(el=>el.scrollTop>0));
+            } else {
+                assert(open, 'Expanded at ' + width + 'x' + height);
+                assert(await dialog.locator('summary').isHidden());
+                assert(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight));
             }
-            if (height === 950) assert(open);
+            assert.equal(await dialog.locator('h2,h3').count(),0);
+            assert(await dialog.evaluate(el => {
+                const [first,second] = el.querySelectorAll('.management-actions a, .management-actions button:not([hidden])');
+                return first.offsetTop === second.offsetTop;
+            }));
             await page.keyboard.press('Escape');
+            if (long) await page.locator('#recording-actions-12 .recording-summary').evaluate(el => el.remove());
         }
         const maximize = page.locator('#panel-recordings .panel-fullscreen-button');
         await maximize.click();

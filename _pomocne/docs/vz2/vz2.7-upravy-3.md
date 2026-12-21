@@ -101,3 +101,9 @@ Prošla kontrola syntaxe změněných souborů JS, PHP, JSON a kontrola mezer v 
 - `js/vz2.js`
 - `php/inc/vz2_file_browser_view.php`
 - `soubory.php`
+
+## Zpřesnění po přejímce · kompaktní dialog
+
+V záhlaví je přímo název souboru. Skupiny oddělují jemné linky, jejich názvy zůstávají přístupné čtečkám. Tlačítka se skládají vedle sebe podle šířky. Jen při přetečení se technické akce skryjí pod volbu Další možnosti.
+
+Chromium s emulací dotyku při 844 × 320 zobrazilo běžný obsah celý. S dlouhým souhrnem a při 568 × 230 šly technické akce rozbalit a dialog posunout. Při 568 × 230 bez dotykové emulace překryla navigace tlačítko otevření v hlavním panelu. Integrační sady index-recordings (24 kontrol) a file-browser (21 kontrol) prošly. Nastavení zápisů a oprávnění zůstalo beze změny.

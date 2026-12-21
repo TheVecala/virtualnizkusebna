@@ -6,21 +6,25 @@ window.Vz2RecordingDialog = {
         dialog.className = 'recording-actions-dialog audio-management';
         dialog.id = id;
         dialog.setAttribute('aria-labelledby', id + '-title');
-        dialog.innerHTML = '<header><h2>Správa nahrávky</h2><button type="button" class="modal-close" aria-label="Zavřít"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><strong></strong>';
+        dialog.innerHTML = '<header><strong></strong><button type="button" class="modal-close" aria-label="Zavřít"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>';
         const header = dialog.firstElementChild, close = header.lastElementChild;
         header.firstElementChild.id = id + '-title';
-        dialog.lastElementChild.textContent = name;
+        header.firstElementChild.textContent = name;
         if (description) dialog.append(description);
         const help = window.Vz2CardHelp?.createTrigger(helpKey);
         if (help) close.before(help);
         close.onclick = () => dialog.close();
         function group(label, tag = 'section') {
             const section = document.createElement(tag);
-            const title = document.createElement(tag === 'details' ? 'summary' : 'h3');
-            title.textContent = label;
+            section.setAttribute('aria-label', label);
+            if (tag === 'details') {
+                const toggle = document.createElement('summary');
+                toggle.textContent = 'Další možnosti';
+                section.append(toggle);
+            }
             const actions = document.createElement('div');
             actions.className = 'management-actions';
-            section.append(title, actions);
+            section.append(actions);
             dialog.append(section);
             return actions;
         }
@@ -43,9 +47,14 @@ window.Vz2RecordingDialog = {
             for (const actions of [work, access, technical, danger])
                 actions.parentNode.hidden = !actions.querySelector(':scope > :not([hidden])');
             const details = technical.parentNode;
+            const toggle = details.firstElementChild;
+            toggle.hidden = true;
             details.open = true;
             dialog.showModal();
-            if (dialog.scrollHeight > dialog.clientHeight || dialog.scrollWidth > dialog.clientWidth) details.open = false;
+            if (dialog.scrollHeight > dialog.clientHeight || dialog.scrollWidth > dialog.clientWidth) {
+                toggle.hidden = false;
+                details.open = false;
+            }
             dialog.scrollTop = 0;
             close.focus({preventScroll:true});
         }
