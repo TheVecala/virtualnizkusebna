@@ -2876,7 +2876,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(!await page.evaluate(() => Vz2CarMode.getState().playing));
         await page.click('#car-close');
         await require('./vz2_open_management')(page.locator('#recording-11'));
-        await page.locator('#recording-actions-11').getByRole('button',{name:'Poslech',exact:true}).click();
+        await page.locator('#recording-actions-11').getByRole('button',{name:'Otevřít v přehrávači',exact:true}).click();
         await page.locator('#car-mode').waitFor();
         assert(!await page.evaluate(() => Vz2CarMode.getState().playing));
         await page.click('#car-close');

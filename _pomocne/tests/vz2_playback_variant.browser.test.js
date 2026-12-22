@@ -42,6 +42,10 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
     const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => acceptDialog ? d.accept() : d.dismiss());
     await page.route('**/*', async route => {
         const url = new URL(route.request().url()), p = url.pathname;
+        if (url.hostname === 'cdn.jsdelivr.net' && process.env.TABLER_DIST) {
+            if (p.endsWith('tabler-icons.min.css')) return route.fulfill({path:path.join(process.env.TABLER_DIST,'tabler-icons.min.css')});
+            if (p.endsWith('tabler-icons.woff2')) return route.fulfill({path:path.join(process.env.TABLER_DIST,'fonts/tabler-icons.woff2'),headers:{'access-control-allow-origin':'*'}});
+        }
         if (url.hostname !== 'playback.test') return route.abort();
         if (p === '/index.php') return route.fulfill({ contentType: 'text/html', body: html });
         if (/^\/(js|css|meat)\//.test(p)) return route.fulfill({ contentType: p.endsWith('.js') ? 'text/javascript' : p.endsWith('.css') ? 'text/css' : 'image/png', body: fs.readFileSync(path.join(root, p)) });
@@ -77,6 +81,87 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
     const drawer = page.locator('#looper-timestamps'), actions = page.locator('#looper-action-row > .looper-timestamp-actions');
     const toggle = actions.locator('button').first();
     try {
+        if (process.argv.includes('--whole-recording')) {
+            page.setDefaultTimeout(6000);
+            entries = [];
+            recordings[0].timestamps = recordings[0].annotations = [];
+            for (const [width,height,id,count] of [[320,680,11,1],[390,844,12,2],[844,390,12,2],
+                [820,1180,11,2],[1180,820,12,2],[1440,900,11,2]]) {
+                catalog.recordings = recordings.slice(0,count);
+                await page.setViewportSize({width,height});
+                await page.goto('http://playback.test/index.php?collection_id=1');
+                await page.waitForFunction(()=>!document.documentElement.classList.contains('vz2-booting'));
+                await page.evaluate(()=>Vz2Layout.revealRecording());
+                const card = page.locator('#recording-'+id), menu = page.locator('#recording-actions-'+id);
+                await card.waitFor();
+                assert.equal(await page.locator('.whole-recording').count(),count);
+                assert.equal(await card.locator('.recording-title strong').textContent(),'Záznam · ');
+                assert.equal(await card.locator('button').count(),1);
+                await card.locator('.recording-menu-toggle').click();
+                await page.evaluate(()=>document.fonts.ready);
+                const pair = menu.locator('.recording-open button');
+                assert.deepEqual(await pair.allTextContents(),['Otevřít v přehrávači','Otevřít v editoru']);
+                assert.equal(await menu.getByText('Poslech',{exact:true}).count(),0);
+                assert(await menu.getByText('Podržet v zařízení').isVisible());
+                assert(await menu.getByText('Sdílet').isVisible());
+                assert(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth));
+                const [left,right] = await pair.evaluateAll(nodes=>nodes.map(b=>{
+                    const r=b.getBoundingClientRect();
+                    return [r.x,r.y,r.width,r.height,b.firstElementChild.getBoundingClientRect().bottom<=b.lastElementChild.getBoundingClientRect().top];
+                }));
+                assert(left[0]<right[0] && left[3]===96 && left[4]);
+                assert(left[1]===right[1] && Math.abs(left[2]-right[2])<0.1 && right[3]===96 && right[4]);
+                if (process.env.PLAYBACK_SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.PLAYBACK_SCREENSHOT_DIR,'management-'+width+'.png')});
+                await pair.first().click();
+                await page.waitForFunction(()=>Vz2CarMode.getState()?.phase==='ready');
+                assert.deepEqual(await page.evaluate(()=>{
+                    const s=Vz2CarMode.getState();
+                    return [s.item.recording_id,s.duration,s.item.segment,Vz2Player.getState()];
+                }),[id,40,false,null]);
+                assert(await page.locator('#car-chapters').isHidden());
+                await page.click('#car-play');
+                await page.waitForFunction(()=>Vz2CarMode.getState().playing);
+                await page.click('#car-close');
+                assert(await menu.isVisible());
+                await pair.last().click();
+                await page.waitForFunction(()=>Vz2Player.getState()?.phase==='ready');
+                const current = await state();
+                assert.equal(current.id,String(id));
+                assert(current.fullscreen && !current.collapsed && !current.range && current.duration===40);
+                console.log('PASS whole recording',width,id);
+            }
+            const editor = page.locator('.vz2-annotation-editor[open]');
+            for (const [name,text] of [['poznámka','Poznámka'],['skladba','První úsek']]) {
+                await page.evaluate(()=>Vz2Player.seek(3));
+                await actions.getByRole('button',{name,exact:true}).click();
+                await editor.locator('[name=label]').fill(text);
+                if (name==='skladba') {
+                    await page.evaluate(()=>Vz2Player.seek(12));
+                    await editor.locator('[data-capture=end]').click();
+                }
+                await editor.locator('.annotation-save').click();
+                await editor.locator('.annotation-save-status').filter({hasText:'Uloženo'}).waitFor();
+                await editor.locator('.annotation-close').click();
+            }
+            assert.deepEqual(writes.map(r=>[r.recording_id,r.kind,r.time_ms,r.end_time_ms??null]),[[11,'note',3000,null],[11,'song_start',3000,12000]]);
+            await page.reload();
+            await page.click('#recording-11 .recording-menu-toggle');
+            await page.click('#recording-actions-11 .recording-open button:first-child');
+            await page.locator('#car-chapter-list').getByText('První úsek').waitFor();
+            assert.equal(await page.evaluate(()=>Vz2CarMode.getState().duration),40);
+            await page.click('#car-close');
+            await page.click('#recording-actions-11 .recording-looper-entry');
+            await page.waitForFunction(()=>Vz2Player.getState()?.phase==='ready');
+            assert((await state()).fullscreen && (await state()).duration===40);
+            recordings[1].files[0].url = null;
+            recordings[1].files[0].state = recordings[1].audio_state = 'missing';
+            await page.reload();
+            await page.click('#recording-12 .recording-menu-toggle');
+            assert.equal(await page.locator('#recording-actions-12 .recording-open').count(),0);
+            assert.deepEqual(errors,[]);
+            console.log('PASS note, interval, full playback and editor with chapter, missing file');
+            return;
+        }
         await page.goto('http://playback.test/index.php?collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
         const source = page.locator('#recording-11');

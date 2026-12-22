@@ -1,5 +1,7 @@
 # VZ2.7 · Fáze 26 · Poslech v autě a hodnocení
 
+Navazující [fáze 26D](../bod26d/README.md) upravuje přístup k celým záznamům zkoušky.
+
 **Ke schválení jako jeden celek.** Větev `work` byla čistá, bez upstreamu, na `7fb717c`. Po načtení `origin/beta` následoval fast-forward na `c34a32a`. Dokončený [bod 25](../bod25/README.md) zahrnuje adaptivní akce, sdílení a navazující opravy Matice a řádku zdroje. Ověření proběhlo mimo produkční data. Commit obsahující tuto zprávu a celou implementaci vypíše z kořene repozitáře `git log -1 --diff-filter=A --format=%H -- _pomocne/docs/vz2/bod26/README.md`.
 
 ## 26 · Jeden přehrávač Playlistů

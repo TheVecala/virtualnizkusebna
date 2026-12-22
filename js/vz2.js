@@ -712,7 +712,7 @@
         } else {
             card.classList.add(whole ? 'whole-recording' : 'master-recording');
             if (whole) {
-                title.prepend(node('strong', 'Zdroj · '));
+                title.prepend(node('strong', 'Záznam · '));
                 manage.prepend(title, meta);
                 manage.setAttribute('aria-label', 'Správa nahrávky · ' + primaryName);
                 heading.append(manage);
@@ -722,12 +722,22 @@
             }
             const file = r.files[0];
             if (r.lifecycle === 'active' && file?.url) {
-                action(work, 'Otevřít v editoru', 'looper', () => indexRecordings.openEditor(r.id), true, 'recording-looper-entry');
+                const listen = () => window.Vz2CarMode.openRecording(r);
+                const primary = whole ? node('div', undefined, 'management-actions recording-open') : work;
+                if (whole) {
+                    work.append(primary);
+                    action(primary, 'Otevřít v přehrávači', 'player-play', listen).parentNode.dataset.stay = '';
+                }
+                action(primary, 'Otevřít v editoru', 'looper', async () => {
+                    if (!whole) return indexRecordings.openEditor(r.id);
+                    if (await window.Vz2App.openRecording(r.id) && window.Vz2Player.getState()?.id === String(r.id))
+                        window.Vz2Layout.maximizePlayer();
+                }, true, 'recording-looper-entry');
                 const playlist = node('button', 'Přidat do playlistu', 'recording-playlist');
                 playlist.type = 'button';
                 playlist.hidden = true;
                 add(work, playlist, 'playlist-add');
-                action(work, 'Poslech', 'car', () => window.Vz2CarMode.openRecording(r)).parentNode.dataset.stay = '';
+                if (!whole) action(work, 'Poslech', 'car', listen).parentNode.dataset.stay = '';
                 const caption = action(access, 'Podržet v zařízení', 'device-mobile', () => indexRecordings.toggleLocal(file), true, 'recording-offline');
                 caption.parentNode.dataset.stay = '';
                 catalogWatches.push(window.Vz2Downloads.watch(file, caption.parentNode, saved => {
