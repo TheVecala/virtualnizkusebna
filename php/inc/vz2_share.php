@@ -45,7 +45,7 @@ function vz2_share_fields_valid(string $page, array $p): bool {
         };
         if (!in_array($p['view'], $views, true)) return false;
     }
-    if (isset($p['listen']) && ($p['listen'] !== '1' || $p['view'] !== 'looper' || $source !== 'recording')) return false;
+    if (isset($p['listen']) && ($p['listen'] !== '1' || (isset($p['view']) && $p['view'] !== 'looper'))) return false;
     if (isset($p['kind']) && $p['kind'] !== $target) return false;
     if (isset($p['workspace']) && $p['workspace'] !== match ($target) {
         'cell' => 'history', 'segments' => 'segments', default => 'playlists'

@@ -1795,7 +1795,27 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     return [state.item.recording_id,state.duration,state.position,Vz2Player.getState()];
                 }),[recording,duration,0,null]);
                 if (play===1) assert.match(await page.textContent('#car-caption'),/Začátek skladby/);
+                const caption = await page.textContent('#car-caption');
+                await page.click('#car-share');
+                const dialog = page.locator('#vz2-share-dialog');
+                await dialog.getByRole('button',{name:play===1?'Úsek':'Výstřižek',exact:true}).click();
+                const link = new URL(await dialog.locator('input').inputValue());
+                assert.equal(link.searchParams.get('play_id'),String(play));
+                assert.equal(link.searchParams.get('source'),play===1?'original':'clip');
+                await dialog.getByText('Zavřít',{exact:true}).click();
                 await page.click('#car-close');
+                assert(await row.isVisible());
+                await page.goto(link.href);
+                await page.waitForFunction(()=>window.Vz2CarMode?.getState()?.phase==='ready');
+                assert.equal(await page.textContent('#car-caption'),caption);
+                assert.deepEqual(await page.evaluate(()=>{
+                    const state=Vz2CarMode.getState();
+                    return [state.item.recording_id,state.duration,state.position,state.playing];
+                }),[recording,duration,0,false]);
+                await page.click('#car-close');
+                await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1');
+                await ready();
+                await row.waitFor();
                 assert(await row.isVisible());
             }
             assert.deepEqual(errors,[]);

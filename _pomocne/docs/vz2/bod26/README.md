@@ -12,7 +12,18 @@ Záhlaví sleduje aktuální kapitolu. U propojeného výstřižku zobrazuje ná
 
 Dialog ponechá původní prostředí otevřené, včetně správy nahrávky nebo rozepsaného editoru. Otevření Poslechu nevolá žádnou změnu zdroje, polohy ani smyčky Looperu. Teprve Play pozastaví jiné audio podle pravidel `Vz2Playback`. Zavření samostatnou frontu zastaví a uvolní. Pokud selže výměna zdroje v kalendáři, je vidět chyba nové fronty a lze znovu vybrat nahrávku. Původní samostatná fronta mezitím skončila.
 
-Pozice v místním úložišti je oddělena podle prostředí a účtu. U souboru závisí na ID, verzi a hranicích, u playlistu se ověřuje i ID konkrétního výskytu. Přímý čas včetně nuly má přednost. Bez místního úložiště poslech funguje bez trvalé paměti. Původní `listen=1` s pohledem audio nebo looper a ověřené odkazy `share_v=1` vedou do Poslechu v pauze. Hodnota looper zůstává součástí formátu odkazu. Sdílení úseku v samostatném Poslechu odkazuje na fyzickou nahrávku v absolutním čase. Odkaz na položku playlistu dál používá relativní čas a běžný režim Playlistů.
+Pozice v místním úložišti je oddělena podle prostředí a účtu. U souboru závisí na ID, verzi a hranicích, u playlistu se ověřuje i ID konkrétního výskytu. Přímý čas včetně nuly má přednost. Bez místního úložiště poslech funguje bez trvalé paměti. Původní `listen=1` s pohledem audio nebo looper a ověřené odkazy `share_v=1` vedou do Poslechu v pauze. Hodnota looper zůstává součástí formátu odkazu.
+
+### Sdílení po úpravě záhlaví
+
+Společná pravidla v `js/vz2-share-contract.json` používají prohlížeč i PHP při návratu po přihlášení. `Vz2Share.timeOptions` sestaví volby začátku a aktuálního času pro Looper, Mixér a Poslech. Řádky Nahrávek na obou stránkách používají vybraný zdroj ve `Vz2PlaysList`. Správa souboru sdílí danou fyzickou nahrávku, i když se ve stejném souboru právě přehrává jiné zahrání.
+
+- Poslech přidává `listen=1`. Odkaz na kapitolu nese `timestamp_id` začátku skladby, otevře celou zkoušku a vyhledá aktuální polohu značky.
+- Úsek a výstřižek nesou `play_id`, typ zdroje, ID nahrávky, ID souboru a jeho SHA-256. Po ověření dostane společná funkce `openPlay` stejné údaje jako při ručním otevření. Od absolutního `time_ms` se před předáním frontě odečte začátek úseku právě jednou.
+- Playlist zachová stránku i režim, konkrétní výskyt určuje `playlist_item_id` a čas v položce `item_time_ms`. Běžný odkaz bez příznaku Poslechu zůstává v Playlistech.
+- Staré odkazy bez identifikátoru zahrání nebo režimu neumožňují tyto údaje zpětně určit. Otevírají původní cíl podle údajů, které skutečně obsahují. Databáze se nemění.
+
+Po sjednocení sdílení prošlo 35 kontrol integrační sady `share`, test shody validace PHP a JavaScriptu a prohlížečové testy `workspaces --listen`, `index_playlists` a `local_player`. Kontrolovaly také otevření v pauze, výběr originálu vedle existujícího výstřižku a opakované sdílení stejné položky po přeřazení.
 
 ## 26A · Zápis a vrácení
 

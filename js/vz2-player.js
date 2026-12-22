@@ -848,10 +848,7 @@
         if (!looper?.file?.sha256 || looper.phase !== 'ready') return [];
         const share = window.Vz2Share;
         const medium = {...share.physical(id,looper.file), page:'index.php', view:'looper'};
-        const choices = [
-            {label:'Celá nahrávka',target:{...medium,target:'time',time_ms:0}},
-            {label:'Aktuální čas',target:{...medium,target:'time',time_ms:Math.round(looper.audio.currentTime * 1000)}}
-        ];
+        const choices = share.timeOptions(medium,Math.round(looper.audio.currentTime * 1000));
         const selected = window.Vz2TimestampStore.selection(id);
         const list = window.Vz2TimestampStore.peek(id);
         const marker = list && window.Vz2TimestampModel.items(list).find(row => row.id === selected?.item_id);

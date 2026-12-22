@@ -79,6 +79,18 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
             await page.goto(base+path);
             assert.equal(await page.evaluate(()=>window.mediaStarts),0);
         };
+        async function reopenCarTime() {
+            const before = await page.evaluate(()=>['car-name','car-caption'].map(id=>document.getElementById(id).textContent));
+            await page.click('#car-share');
+            await page.locator('#vz2-share-dialog').getByRole('button',{name:'Aktuální čas'}).click();
+            const link = new URL(await page.getByRole('textbox',{name:'Odkaz'}).inputValue());
+            assert.equal(link.searchParams.get('listen'),'1');
+            await page.goto(link.href);
+            await page.waitForFunction(()=>window.Vz2CarMode?.getState()?.phase==='ready');
+            assert.deepEqual(await page.evaluate(()=>['car-name','car-caption'].map(id=>document.getElementById(id).textContent)),before);
+            assert.equal(await page.evaluate(()=>window.mediaStarts),0);
+            return link.searchParams;
+        }
         const position = async (ms,id=recording) => {
             await page.waitForFunction(([expected,time])=>{
                 const state=window.Vz2Player?.getState();
@@ -105,6 +117,18 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         assert.equal(roundtrip.searchParams.get('listen'),'1');
         assert.equal(await page.evaluate(()=>window.mediaStarts),0);
         check(true,'T11a collection hosts, Looper explicit position, Listen zero over saved time and round trip');
+
+        await open(url('index.php','time',{...fields,view:'looper',listen:1,time_ms:3250}));
+        await page.locator('#car-chapter-list .is-current').waitFor();
+        await page.click('#car-share');
+        await page.getByRole('button',{name:'Aktuální kapitola'}).click();
+        const chapter = new URL(await page.getByRole('textbox',{name:'Odkaz'}).inputValue());
+        assert.equal(chapter.searchParams.get('timestamp_id'),String(marker.id));
+        await page.goto(chapter.href);
+        await page.locator('#car-chapter-list .is-current').waitFor();
+        assert.equal(await page.evaluate(()=>Vz2CarMode.getState().position),2);
+        assert.equal(await page.evaluate(()=>window.mediaStarts),0);
+        check(true,'Listen chapter link opens the exact song start in the full rehearsal');
 
         for(const target of ['range','loop']) {
             await open(url('index.php',target,{...fields,view:'looper',start_ms:2000,end_ms:6000}));
@@ -133,6 +157,16 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         check(true,'T11a and T11b both segments hosts, paused source, missing marker offers manual context');
 
         const playFields = {...fields,source:'original',play_id:play};
+        await open(url('index.php','time',{...playFields,view:'looper',listen:1,time_ms:3250}));
+        await page.waitForFunction(()=>window.Vz2CarMode?.getState()?.phase==='ready');
+        const sharedSegment = await reopenCarTime();
+        assert.equal(sharedSegment.get('time_ms'),'3250');
+        assert.equal(sharedSegment.get('play_id'),String(play));
+        assert.deepEqual(await page.evaluate(()=>{
+            const state = Vz2CarMode.getState();
+            return [state.position,state.duration,state.item.sourceKey];
+        }),[1.25,4,'original']);
+        check(true,'Listen preserves the play, caption, segment bounds and physical time across re-sharing');
         await open(url('nahravky.php','time',{...playFields,view:'audio',time_ms:3000}));
         await page.locator('[data-item="play:'+play+'"] input[type=range]').waitFor();
         assert.equal(await page.locator('[data-item="play:'+play+'"] input[type=range]').inputValue(),'1000');
@@ -219,6 +253,10 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
             }
             await page.waitForFunction(()=>Number(document.getElementById('pl-seek').value)===1);
             await page.click('#pl-listen');
+            const sharedItem = await reopenCarTime();
+            assert.equal(sharedItem.get('playlist_item_id'),String(occurrences[1]));
+            assert.equal(sharedItem.get('item_time_ms'),'1000');
+            assert.equal(await page.evaluate(()=>Vz2CarMode.getState().position),1);
             await page.click('#car-up');
             await page.locator('#car-undo').waitFor();
             const ratings = await page.evaluate(()=>Vz2TimestampStore.peek(Vz2CarMode.getState().item.recording_id));
@@ -357,6 +395,29 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         const clip = (await upload('alice',song.id,'Výstřižek','single',['clip.wav'],[wav(6)])).json().id;
         db('UPDATE vz2_rehearsal_plays SET clip_recording_id=? WHERE id=?',[clip,play]);
         const clipFile = (await good('alice')).recordings.find(r=>r.id===clip).files[0];
+        for (const host of ['index.php','nahravky.php']) {
+            const embedded = host === 'index.php';
+            await open(url(host,'time',{...playFields,view:'audio',time_ms:3250,...(embedded?{collection_id:song.id}:{})}));
+            const row = page.locator('[data-item="play:'+play+'"]');
+            await row.locator('input[type=range]').waitFor();
+            const send = row.locator('[aria-label="Sdílet"]');
+            if (!await send.isVisible()) await row.locator('[aria-label="Akce nahrávky"]').click();
+            await send.click();
+            await page.getByRole('button',{name:'Aktuální čas',exact:true}).click();
+            const shared = new URL(await page.getByRole('textbox',{name:'Odkaz'}).inputValue());
+            assert.equal(shared.searchParams.get('source'),'original');
+            assert.equal(shared.searchParams.get('time_ms'),'3250');
+            await page.goto(shared.href);
+            await row.locator('input[type=range]').waitFor();
+            assert.equal(await row.locator('input[type=range]').inputValue(),'1250');
+            if (embedded) {
+                await row.locator('[aria-label="Akce nahrávky"]').click();
+                await row.getByRole('button',{name:'Poslech',exact:true}).click();
+                await page.waitForFunction(()=>window.Vz2CarMode?.getState()?.phase==='ready');
+                assert.equal(await page.evaluate(()=>Vz2CarMode.getState().item.sourceKey),'original');
+            }
+        }
+        check(true,'Both recording hosts preserve the selected original when a clip also exists');
         await open(url('nahravky.php','time',{recording_id:clip,file_id:clipFile.id,sha256:'f'.repeat(64),
             view:'audio',source:'clip',play_id:play,time_ms:3000}));
         const fallback = page.getByRole('dialog',{name:'Sdílený odkaz'});

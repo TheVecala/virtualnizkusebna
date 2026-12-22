@@ -1257,8 +1257,7 @@
             if (!share?.available) return window.Vz2CarMode.openShare(mixerId, 'mixer', Math.round(current.position * 1000));
             const files = data.recordings.find(r => String(r.id) === mixerId)?.files;
             const target = {target:'mixer',recording_id:mixerId,view:'mixer',manifest_sha256:await share.manifest(files)};
-            share.present([{label:'Celá nahrávka',target:{...target,time_ms:0}},
-                {label:'Aktuální čas',target:{...target,time_ms:Math.round(current.position * 1000)}}]);
+            share.present(share.timeOptions(target,Math.round(current.position * 1000)));
         } catch (e) { message(e.message, true); }
     });
     $('mixer-export').addEventListener('click', () => {
@@ -1542,7 +1541,7 @@
                 }
                 const audioView = link.view === 'audio';
                 const payload = audioView || link.play_id ? await share.resolvePlay(link,'recordings',signal,(fields,at) => ({
-                    ...fields,target:'time',view:link.view,time_ms:at,collection_id:link.collection_id
+                    ...fields,target:'time',view:link.view,listen:link.listen,time_ms:at,collection_id:link.collection_id
                 }),indexRecordings.sharePayload(link.play_id ? 'play:'+link.play_id : 'recording:'+link.recording_id,link.source)) : null;
                 const recording = catalog.recordings.find(row => row.lifecycle === 'active' &&
                     row.id === (payload?.source.recording_id ?? link.recording_id));
@@ -1570,8 +1569,8 @@
                 if (link.timestamp_id) {
                     const list = await window.Vz2TimestampStore.load(recording.id);
                     marker = window.Vz2TimestampModel.items(list).find(row => row.timestamp_id === link.timestamp_id);
-                    if (!marker) throw Object.assign(share.unavailable(),{fallback:{
-                        ...share.physical(recording.id,file),target:'time',view:'looper',time_ms:0
+                    if (!marker || link.listen && marker.kind !== 'take') throw Object.assign(share.unavailable(),{fallback:{
+                        ...share.physical(recording.id,file),target:'time',view:'looper',listen:link.listen,time_ms:0
                     },warning:'Značka už není dostupná. Můžete otevřít celou nahrávku.'});
                 }
                 const ranges = link.end_ms === undefined ? null : {start:link.start_ms,end:link.end_ms};
@@ -1600,6 +1599,11 @@
                 if (link.listen) {
                     await window.Vz2SegmentsSource.checkPhysical(file, recording.id, job.signal);
                     if (!job.live()) return false;
+                    if (payload) {
+                        // Shared times use the physical file axis. The queue seeks relative to its item.
+                        const relative = position - (payload.source.start_ms ?? 0);
+                        return window.Vz2CarMode.openPlay(recording,payload,relative,job.signal,true);
+                    }
                     return window.Vz2CarMode.openRecording(recording, {}, position ?? 0, job.signal, true);
                 }
                 const route = {collection_id:collection.id,kind:collection.kind};

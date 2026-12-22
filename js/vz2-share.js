@@ -79,7 +79,7 @@
                 ? ['looper'] : page === 'index.php' ? ['audio','looper'] : ['audio'];
             if (!views.includes(result.view)) throw invalid();
         }
-        if (result.listen !== undefined && (result.listen !== '1' || result.view !== 'looper' || source !== 'recording')) throw invalid();
+        if (result.listen !== undefined && (result.listen !== '1' || result.view !== undefined && result.view !== 'looper')) throw invalid();
         if (result.kind !== undefined && result.kind !== target) throw invalid();
         if (result.workspace !== undefined && result.workspace !== ({cell:'history', segments:'segments'}[target] || 'playlists')) throw invalid();
         if (result.start_ms !== undefined && result.start_ms >= result.end_ms) throw invalid();
@@ -104,6 +104,13 @@
 
     function physical(recordingId, file, source = 'recording', playId) {
         return {recording_id:recordingId, file_id:file?.id, sha256:file?.sha256, source, play_id:playId};
+    }
+    function timeOptions(medium, position, start = 0, label = 'Celá nahrávka') {
+        const target = {target:'time',...medium};
+        return [
+            {label,target:{...target,time_ms:start}},
+            {label:'Aktuální čas',target:{...target,time_ms:position}}
+        ];
     }
     function matches(link, recordingId, file, source, playId) {
         return !!file?.url && Number(recordingId) === link.recording_id && Number(file.id) === link.file_id &&
@@ -288,7 +295,7 @@
         if (choices.length === 1) choose(choices[0]);
     }
 
-    root.Vz2Share = {encode,parse,resolve,apply,present,physical,matches,read,resolvePlay,
+    root.Vz2Share = {encode,parse,resolve,apply,present,physical,timeOptions,matches,read,resolvePlay,
         manifest,manifestText,hasVersion,applyLocation,cancel,report,unavailable,
         presentRecording(target, position) {
             present([

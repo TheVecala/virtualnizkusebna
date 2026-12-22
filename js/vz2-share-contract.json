@@ -7,9 +7,9 @@
     "time": "recording_id file_id sha256 source view time_ms ?play_id ?collection_id ?listen",
     "range": "recording_id file_id sha256 source view start_ms end_ms ?play_id",
     "loop": "recording_id file_id sha256 source view start_ms end_ms ?play_id",
-    "timestamp": "recording_id file_id sha256 source view timestamp_id",
-    "playlist": "playlist_id workspace",
-    "playlist_item": "playlist_id playlist_item_id workspace ?item_time_ms ?recording_id ?file_id ?sha256 ?source ?play_id",
+    "timestamp": "recording_id file_id sha256 source view timestamp_id ?listen",
+    "playlist": "playlist_id workspace ?listen",
+    "playlist_item": "playlist_id playlist_item_id workspace ?item_time_ms ?recording_id ?file_id ?sha256 ?source ?play_id ?listen",
     "cell": "song_id rehearsal_id workspace ?play_id",
     "segments": "recording_id segment_id workspace ?time_ms ?file_id ?sha256",
     "mixer": "recording_id manifest_sha256 view ?time_ms"
@@ -20,8 +20,8 @@
     "time": "recording_id file_id sha256 source view time_ms ?play_id"
   },
   "playlisty.php": {
-    "playlist": "playlist_id",
-    "playlist_item": "playlist_id playlist_item_id ?item_time_ms ?recording_id ?file_id ?sha256 ?source ?play_id"
+    "playlist": "playlist_id ?listen",
+    "playlist_item": "playlist_id playlist_item_id ?item_time_ms ?recording_id ?file_id ?sha256 ?source ?play_id ?listen"
   },
   "matice.php": {
     "cell": "song_id rehearsal_id ?play_id"

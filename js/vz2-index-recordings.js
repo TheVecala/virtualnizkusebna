@@ -23,18 +23,14 @@
             const state = player.snapshot();
             return String(state?.source.source.recording_id) === String(id) ? state : null;
         };
-        function share(id, start = 0, itemId, payload) {
+        function share(id) {
+            const recording = physical(id);
             const state = active(id);
-            const same = state && (!itemId || itemId === state.id &&
-                (!payload || payload.rule.source === state.source.sourceKey));
-            const position = same ? state.position_ms : start;
-            const share = root.Vz2Share;
-            if (share?.available) {
-                const source = same ? state.source : null;
-                const file = source?.file || payload?.file || physical(id)?.files[0];
-                const fields = share.physical(id,file,source?.sourceKey || payload?.rule.source,source?.play_id ?? payload?.item.play_id);
-                const target = {...fields,view:payload || source ? 'audio' : 'looper',collection_id:owner?.id};
-                if (file?.sha256) return share.presentRecording(target,position);
+            const position = state?.position_ms ?? 0;
+            const file = recording?.files[0];
+            if (root.Vz2Share?.available && file?.sha256) {
+                const fields = root.Vz2Share.physical(id,file);
+                return root.Vz2Share.presentRecording({...fields,view:'looper',collection_id:recording.collection_id},position);
             }
             root.Vz2CarMode.openShare(id, '', position);
         }
@@ -80,9 +76,8 @@
             { name:'detail', key:'song', label:'Otevřít ve skladbě',
                 visible:({item}) => owner.kind === 'rehearsal' && !!physical(item.sources.clip?.recording_id),
                 onAction:run(({item}) => showOwner(item.sources.clip.recording_id)) },
-            { name:'play', key:'listen', label:'Poslech', visible:({source}) => !!physical(source.recording_id),
-                onAction:run(({source,item}) => root.Vz2CarMode.openRecording(physical(source.recording_id),
-                    {...source, song_title:item.song_title, label:item.label})) },
+            { name:'play', key:'listen', label:'Poslech', usePreview:true, visible:({source}) => !!physical(source.recording_id),
+                onAction:run(payload => root.Vz2CarMode.openPlay(physical(payload.source.recording_id),payload)) },
             { name:'keep_offline', label:(_, source) => source === 'offline' ? 'Odebrat ze zařízení' : 'Podržet v zařízení',
                 onAction:run(({file}) => toggleLocal(file)) },
             { name:'download', onAction:({file}) => {
@@ -187,7 +182,9 @@
                 if (list) list.configure(options);
                 else {
                     list = root.Vz2PlaysList.create(host, {
-                        ...options, context:'recordings', onFullRecordings:updateOriginals, fileSlots, expandGroups:true, localPlayer:player, menuActions, shareRecording:payload => share(payload.source.recording_id, payload.source.start_ms || 0, payload.id, payload),
+                        ...options, context:'recordings', onFullRecordings:updateOriginals, fileSlots, expandGroups:true, localPlayer:player, menuActions,
+                        shareCollection:() => owner?.id,
+                        legacyShare:(id,position) => root.Vz2CarMode.openShare(id,'',position),
                         onData(data) {
                             projection = data;
                             // The catalogue only counts completed intervals and clip-only plays.

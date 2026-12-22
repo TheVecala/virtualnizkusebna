@@ -34,6 +34,11 @@ const links = [
     {target:'playlist_item',workspace:'playlists',playlist_id:12,playlist_item_id:7,item_time_ms:0,...medium,view:undefined},
     {target:'cell',page:'matice.php',song_id:1,rehearsal_id:2,play_id:3},
     {target:'segments',page:'useky.php',recording_id:2,segment_id:'t12',time_ms:0,file_id:5,sha256:hash},
+    {target:'timestamp',...medium,listen:'1',timestamp_id:5},
+    {target:'time',...medium,listen:'1',time_ms:1234,play_id:3,source:'clip'},
+    {target:'time',...medium,listen:'1',time_ms:5678,play_id:4,source:'original'},
+    {target:'playlist',page:'playlisty.php',playlist_id:12,listen:'1'},
+    {target:'playlist_item',workspace:'playlists',playlist_id:12,playlist_item_id:7,listen:'1'},
     {target:'mixer',view:'mixer',recording_id:7,manifest_sha256:hash,time_ms:0}
 ];
 for (const [page,rules] of Object.entries(schema)) {
@@ -64,6 +69,7 @@ const invalidQueries = [
     valid.search.slice(1)+'&time_ms=12',
     valid.search.slice(1)+'&time_ms%5B%5D=0',
     valid.search.slice(1)+'&other=1',
+    'share_v=1&target=playlist&playlist_id=12&workspace=playlists&listen=0',
     valid.search.slice(1).replace('share_v=1','share_v=2'),
     valid.search.slice(1).replace('time_ms=0','time_ms=-1'),
     valid.search.slice(1).replace('time_ms=0','time_ms=9007199254740992'),

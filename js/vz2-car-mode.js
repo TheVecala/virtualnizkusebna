@@ -200,6 +200,11 @@
         }
         render();
     }
+    function openPlay(recording, payload, ...args) {
+        const {source,item,rule} = payload;
+        return openRecording(recording, {...source, song_title:item.song_title, label:item.label,
+            play_id:item.play_id, sourceKey:rule.source}, ...args);
+    }
     async function openRecording(recording, source = {}, at, signal = new AbortController().signal, shared = false) {
         hidePicker();
         if (!recording?.files[0]?.url || recording.lifecycle !== 'active' || recording.kind !== 'single') return false;
@@ -209,6 +214,7 @@
         const name = window.Vz2App.fileName(files[0]) || title;
         const caption = join(source.song_title,source.label || title);
         const item = {id, recording_id:id, file:files[0], available:true, name, caption:caption === name ? '' : caption,
+            play_id:source.play_id, sourceKey:source.sourceKey,
             folder:folder?.title, segment:!!start || end != null, start_ms:start, end_ms:end};
         const queue = new window.Vz2PlaylistQueue({host:$('car-audio'), resolve:entry => entry,
             source:(...args) => window.Vz2Downloads.source(...args), onChange:render, endMessage:'Nahrávka dohrála.'});
@@ -327,9 +333,15 @@
         if (playlist) return sharePlaylist();
         const share = window.Vz2Share;
         if (share?.available) {
-            const base = {...share.physical(current.recording_id,current.file),page:'index.php',view:'looper',listen:'1',target:'time'};
-            return share.present([{label:'Celá nahrávka',target:{...base,time_ms:0}},
-                {label:'Aktuální čas',target:{...base,time_ms:cursor()}}]);
+            const medium = share.physical(current.recording_id,current.file,current.sourceKey,current.play_id);
+            const label = {clip:'Výstřižek',original:'Úsek'}[current.sourceKey];
+            const base = {...medium,page:'index.php',view:'looper',listen:'1'};
+            const at = cursor();
+            const choices = share.timeOptions(base,at,offset(),label);
+            const chapter = !current.play_id && rows.findLast(({row,until}) => row.start_ms <= at && at < until);
+            if (chapter) choices.push({label:'Aktuální kapitola',
+                target:{...base,target:'timestamp',timestamp_id:chapter.row.timestamp_id}});
+            return share.present(choices);
         }
         $('car-copy-status').textContent = '';
         $('car-url').hidden = true;
@@ -374,7 +386,7 @@
             } catch (error) { $('time-link-status').textContent = 'Kopírování se nezdařilo: ' + error.message; }
         };
     }
-    window.Vz2CarMode = {openRecording,openPlaylist,openShare,close,sync,
+    window.Vz2CarMode = {openPlay,openRecording,openPlaylist,openShare,close,sync,
         refresh(queue) { if (player === queue) render(); },
         getState:() => player && {...player.state(),id:String(current?.recording_id)}
     };

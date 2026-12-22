@@ -551,14 +551,14 @@
                 sourceActions.push({name:'play', key:'looper', label:'Otevřít v Looperu',
                     onAction:() => local.transfer(preview)});
                 const share = root.Vz2Share;
-                if (context === 'recordings' && (config.shareRecording || share?.available)) {
+                if (context === 'recordings' && (config.legacyShare || share?.available)) {
                     sourceActions.push({name:'play', key:'share', label:'Sdílet', onAction:() => {
-                        if (config.shareRecording) return config.shareRecording(preview);
                         const snapshot = local.snapshot();
-                        const fields = share.physical(preview.source.recording_id,preview.file,preview.rule.source,item.play_id);
                         const at = snapshot?.id === item.id && snapshot.source.sourceKey === preview.rule.source
                             ? snapshot.position_ms : preview.source.start_ms ?? 0;
-                        share.presentRecording({...fields,view:'audio'},at);
+                        if (!share?.available) return config.legacyShare(preview.source.recording_id,at);
+                        const fields = share.physical(preview.source.recording_id,preview.file,preview.rule.source,item.play_id);
+                        share.presentRecording({...fields,view:'audio',collection_id:config.shareCollection?.()},at);
                     }});
                 }
             } else unwatch = watchFile(primary?.file?.url ? primary.file : preview?.file, dot);
@@ -601,6 +601,7 @@
                 if ((!payload && item.actions[spec.name]?.possible && !item.actions[spec.name].permitted) ||
                     (payload && spec.permitted?.(payload) === false)) return {spec, locked:true};
                 if (!payload || (!spec.onAction && !config.onAction) || spec.visible?.(payload) === false) return null;
+                if (spec.usePreview && preview) return {spec:{...spec,onAction:() => spec.onAction(preview)},payload};
                 return { spec, payload };
             }).filter(Boolean);
             let disposeStrip;

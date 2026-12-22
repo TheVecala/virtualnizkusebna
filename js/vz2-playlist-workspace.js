@@ -131,8 +131,10 @@
         const listen = $('listen');
         if (root.Vz2CarMode) {
             listen.innerHTML = root.Vz2Ratings.icon('car');
-            listen.onclick = () => usePlaylistAudio(() =>
-                root.Vz2CarMode.openPlaylist(player, selected, () => sharePlaylist(selected,player.item)));
+            listen.onclick = () => usePlaylistAudio(openListen);
+        }
+        function openListen() {
+            root.Vz2CarMode.openPlaylist(player, selected, () => sharePlaylist(selected,player.item,true));
         }
         function renderPlayer(state) {
             listen.hidden = !state.items.length || !root.Vz2CarMode;
@@ -435,10 +437,10 @@
         function sourceKind(item) {
             return {segment:'original',clip:'clip',file:'recording'}[item.playback_kind];
         }
-        async function sharePlaylist(playlist,item) {
+        async function sharePlaylist(playlist,item,inCar = false) {
             if (share?.available) {
                 if (!playlist) return;
-                const base = {...sharePage,playlist_id:playlist.id};
+                const base = {...sharePage,playlist_id:playlist.id,listen:inCar ? '1' : undefined};
                 const choices = [{label:'Celý playlist',target:{...base,target:'playlist'}}];
                 const current = player.state();
                 if (item) {
@@ -610,6 +612,7 @@
             } else if (selected.items.length) {
                 await player.select(0);
             }
+            if (link.listen && job.live() && selected.items.length) openListen();
             return job.live();
         }
         if (share?.available) $('menu-open').after(share.button(() => sharePlaylist(selected,player.state().item)));
@@ -622,7 +625,7 @@
         if (link.target === 'playlist') return result;
         const index = result.playlist.items.findIndex(item => item.id === link.playlist_item_id);
         const item = result.playlist.items[index];
-        const fallback = {page:link.page,target:'playlist',playlist_id:link.playlist_id,workspace:link.workspace};
+        const fallback = {page:link.page,target:'playlist',playlist_id:link.playlist_id,workspace:link.workspace,listen:link.listen};
         const missing = () => Object.assign(share.unavailable(),{fallback,warning:'Můžete otevřít celý playlist.'});
         if (!item?.available) throw missing();
         const fresh = await store.resolve(item,signal);
