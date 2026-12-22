@@ -299,11 +299,11 @@
         }
         if (sharedEntry) qs = new URLSearchParams(route);
         else setRoute(route, true);
-        openRecording = openRecording && canOpenPlayer;
+        openRecording = openRecording && canOpenPlayer && !route.listen;
         const nextMixer = !next.editTimestamps && openRecording && target?.kind === 'multitrack' && target.lifecycle === 'active' ? String(target.id) : null;
         const looperFile = target?.kind === 'single' && target.files[0]?.url ? target.files[0] : null;
         const nextLooper = openRecording && target?.lifecycle === 'active' &&
-            (next.editTimestamps || looperFile && (params.view === 'looper' || route.listen === '1' || next.workspace === 'rehearsals' && params.time_ms !== undefined));
+            (next.editTimestamps || looperFile && (params.view === 'looper' || next.workspace === 'rehearsals' && params.time_ms !== undefined));
         const rebuild = renderedCollection !== selected || renderedData !== data;
         if (rebuild) render();
         window.Vz2Layout.showWorkspace(next.workspace);
@@ -329,7 +329,7 @@
                 window.Vz2Player.openTimestamps();
             }
         }
-        document.dispatchEvent(new Event('vz2:car-context'));
+        if (!sharedEntry) window.Vz2CarMode.sync(route, target);
         if (nextMixer) await openMix(target, params.time_ms);
     }
     function withSource(recording) {
@@ -727,7 +727,7 @@
                 playlist.type = 'button';
                 playlist.hidden = true;
                 add(work, playlist, 'playlist-add');
-                action(work, 'Poslech', 'car', () => window.Vz2CarMode.openRecording(r));
+                action(work, 'Poslech', 'car', () => window.Vz2CarMode.openRecording(r)).parentNode.dataset.stay = '';
                 const caption = action(access, 'Podržet v zařízení', 'device-mobile', () => indexRecordings.toggleLocal(file), true, 'recording-offline');
                 caption.parentNode.dataset.stay = '';
                 catalogWatches.push(window.Vz2Downloads.watch(file, caption.parentNode, saved => {
@@ -1266,6 +1266,7 @@
         mixerNotes?.export();
     });
     window.addEventListener('popstate', async () => {
+        window.Vz2CarMode.close();
         share?.cancel();
         sharedEntry = !!share?.hasVersion();
         if (sharedEntry) {
@@ -1497,24 +1498,10 @@
                 view: recording.kind === 'multitrack' ? 'mixer' : 'looper', ...(timeMs == null ? {} : { time_ms: String(Math.max(0, Number(timeMs) || 0)) }) });
         },
         getCarContext() { return data; },
-        openCarRecording(recording) {
-            const row = data?.recordings.find(r => r.id === recording.id);
-            if (locked || row?.kind !== 'single' || row.lifecycle !== 'active' || !row.files[0]?.url) return false;
-            return window.Vz2Player.openLooper(withSource(row), row.files[0]);
-        },
-        setCarRoute(enabled) {
+        clearListenRoute() {
+            if (!sharedEntry && qs.get('listen') !== '1') return;
             const params = Object.fromEntries(qs);
-            if (enabled) params.listen = '1';
-            else delete params.listen;
-            if (!window.Vz2Layout.isAuxiliaryWorkspace(params.workspace)) {
-                const state = window.Vz2Player.getState();
-                if (state && !params.segment_id) {
-                    params.recording_id = state.id;
-                    params.view = 'looper';
-                    delete params.time_ms;
-                    delete params.edit_timestamps;
-                }
-            }
+            for (const key of ['listen','recording_id','time_ms','view']) delete params[key];
             setRoute(params, true);
         }
     };
@@ -1609,6 +1596,11 @@
                     if (!known || signature(known) !== signature(recording)) throw share.unavailable();
                     return openMix(known,link.time_ms,job);
                 }
+                if (link.listen) {
+                    await window.Vz2SegmentsSource.checkPhysical(file, recording.id, job.signal);
+                    if (!job.live()) return false;
+                    return window.Vz2CarMode.openRecording(recording, {}, position ?? 0, job.signal, true);
+                }
                 const route = {collection_id:collection.id,kind:collection.kind};
                 if (link.kind) {
                     if (!await activateShared(route,job.live)) return false;
@@ -1641,11 +1633,8 @@
                     }
                 });
                 if (!opened || !job.live() || !await activateShared(route,job.live)) return false;
-                if (link.listen) window.Vz2CarMode.open(false,false);
-                else {
-                    window.Vz2CarMode.close();
-                    $('player-title')?.focus();
-                }
+                window.Vz2CarMode.close();
+                $('player-title')?.focus();
                 if (payload?.alternative) message('Otevřen alternativní zdroj se stejnou časovou osou.');
                 return true;
             }

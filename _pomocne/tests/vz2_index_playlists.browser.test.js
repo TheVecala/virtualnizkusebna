@@ -60,6 +60,8 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
             if(req.method()!=='GET')return route.abort();
             if(p==='/index.php')return route.fulfill({contentType:'text/html',body:index});
             if(/^\/(js|css|meat)\//.test(p))return route.fulfill({contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(path.join(root,p))});
+            if(p==='/php/ajax/vz2_timestamps.php') return route.fulfill({json:{ok:true,
+                recording_id:Number(url.searchParams.get('recording_id')),entries:[],timestamps_revision:1,can_create:true}});
             if(p==='/php/ajax/vz2.php')return route.fulfill({json:catalog});
             if(p==='/php/ajax/vz2_content.php')return route.fulfill({json:{ok:true,map:null,document:null,posts:[],thread:{id:1}}});
             if(p==='/php/ajax/vz2_plays.php') {
@@ -91,6 +93,15 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         assert(await page.locator('#song-workspace').isHidden());
         await page.evaluate(()=>{window.original=document.querySelector('#pl-audio-host audio');original.currentTime=5;});
         await page.waitForFunction(()=>!original.seeking && original.currentTime>=5);
+        await page.click('#pl-listen');
+        assert.equal(await page.locator('#car-chapter-list button').count(),2);
+        assert(await page.evaluate(()=>Vz2CarMode.getState().playing && original===document.querySelector('#pl-audio-host audio')));
+        await page.click('#car-forward');
+        assert(await page.evaluate(()=>original.currentTime>=15));
+        await page.waitForSelector('#car-up:enabled');
+        if(process.env.VZ2_SCREENSHOTS) await page.locator('#car-mode').screenshot({path:path.join(root,'_pomocne/docs/vz2/bod26/playlist.png')});
+        await page.click('#car-close');
+        assert(await page.evaluate(()=>!original.paused && original===document.querySelector('#pl-audio-host audio')));
         await page.click('[aria-label="Upravit playlist: Kapela"]');
         await page.locator('#pl-draft li').first().getByRole('button',{name:/Posunout níže/}).click();
         reject=true;

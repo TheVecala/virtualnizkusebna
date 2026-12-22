@@ -51,6 +51,8 @@ async function exercise(read, embedded, writable) {
     const entry=id=>({id,item_kind:'recording',recording_id:id,title:'Item '+id,file_name:'test.wav',available:true,
         file:{id,url:'test.wav',sha256:'v1'},start_ms:0,end_ms:null,playback_kind:'file',duration_ms:60000});
     let access='ok';
+    root.Vz2Notices={show(el,text){el.textContent=text;}};
+    root.Vz2Controls={permit(el,allowed){el.disabled=!allowed;return el;}};
     root.VZ2={csrf:'token',userId:1};
     let picked, lost=false, conflict=false, writes=0, playlist={id:1,title:'První',revision:1,items:[entry(1),entry(2)]};
     root.Vz2Downloads={local:async()=>true,playSource(){},markLocal:()=>()=>{},watchFiles:()=>()=>{},
@@ -103,7 +105,7 @@ async function exercise(read, embedded, writable) {
     media.currentTime=12;
     check(!media.paused && order()==='1,2','initial playback');
     if (!writable) {
-        check(el('new').hidden && list().length===2 && !writes, 'guest');
+        check(el('new').disabled && list()[1].disabled && list().length===3 && !writes, 'guest');
         return;
     }
     await list()[1].click();

@@ -314,8 +314,8 @@ const catalog = {ok:true,userId:17,collections:[{id:1,kind:'song',title:'Píseň
         assert.deepEqual(await state(),retained);
         assert.equal(await editor.locator('#looper-wave').getAttribute('data-range-end'),zoom);
         assert.equal(await editor.locator('#looper-loop').getAttribute('aria-pressed'),'true');
-        await editor.evaluate(() => { Vz2CarMode.open(); Vz2CarMode.close(); });
-        assert.equal(await editor.locator('#looper-loop').getAttribute('aria-pressed'),'false');
+        await editor.evaluate(async () => { const r=Vz2App.getCarContext().recordings.find(r=>String(r.id)===Vz2Player.getState().id); await Vz2CarMode.openRecording(r); Vz2CarMode.close(); });
+        assert.equal(await editor.locator('#looper-loop').getAttribute('aria-pressed'),'true');
         assert.deepEqual((await state()).range,retained.range);
         await editor.evaluate(() => Vz2Player.seek(129.5));
         await editor.reload();

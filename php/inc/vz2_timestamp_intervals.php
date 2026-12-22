@@ -217,6 +217,7 @@ function vz2_timestamp_mutate(array $in): array {
         vz2_query($db,'UPDATE vz2_recordings SET timestamps_revision=timestamps_revision+1 WHERE id=?',[$id]);
         vz2_log($db,'timestamp.'.($deleting?'deleted':($creating?'created':'updated')),'timestamp',$timestampId,$recording['title'],'Nahrávka #'.$id.'; '.$kind.' @ '.$time.' ms');
         $result=vz2_timestamp_list($db,$id);
+        if($creating)$result['created_timestamp_id']=$timestampId;
         if($detachedHistory)$result['detached_history_links']=$detachedHistory;
         return $result;
     });

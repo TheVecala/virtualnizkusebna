@@ -72,17 +72,7 @@
         if (looper.chapterList !== list || looper.chapterDuration !== duration) {
             looper.chapterList = list;
             looper.chapterDuration = duration;
-            const takes = window.Vz2TimestampModel.items(list)
-                .filter(row => row.kind === 'take' && row.start_ms < duration)
-                .sort((a,b) => a.start_ms - b.start_ms);
-            const counts = new Map(), seen = new Map();
-            for (const row of takes) if (row.song_id) counts.set(row.song_id, (counts.get(row.song_id) || 0) + 1);
-            looper.chapters = takes.map((row, i) => {
-                const n = (seen.get(row.song_id) || 0) + 1;
-                seen.set(row.song_id, n);
-                const attempt = row.source?.attempt_number ?? (counts.get(row.song_id) > 1 ? n : null);
-                return {row, attempt, until:Math.min(duration, row.end_ms ?? takes[i + 1]?.start_ms ?? duration)};
-            });
+            looper.chapters = window.Vz2TimestampModel.chapters(list, duration);
         }
         return looper.chapters;
     }
@@ -165,7 +155,7 @@
     function update() {
         const s = getState();
         publishSystem();
-        window.Vz2CarMode?.render(s);
+
         shell.dataset.source = s?.source || '';
         for (const control of ['player-play', 'looper-play']) window.Vz2Downloads.playSource($(control), s?.source);
         $('player-play').disabled = !s || s.phase !== 'ready';
@@ -180,6 +170,7 @@
         $('looper-play').title = s.playing ? 'Pozastavit' : 'Přehrát';
         $('looper-seek').max = Number.isFinite(a.duration) ? a.duration : 0;
         if (document.activeElement !== $('looper-seek')) $('looper-seek').value = a.currentTime;
+        looper.notes?.ratings?.move(a.currentTime * 1000);
         $('looper-time').textContent = clock(a.currentTime); $('looper-duration').textContent = clock(a.duration);
         $('looper-loop').setAttribute('aria-pressed', String(a.loop || !!looper.notes?.loop));
         const bounds = looper.transferRange;
@@ -568,7 +559,7 @@
 
     function renderWaveTimestamps(current, width, durationMs, view) {
         const markers = document.createDocumentFragment();
-        const entries = window.Vz2TimestampModel.items({ id: current.recording.id, entries: current.timestamps || [], duration_ms: Math.round(durationMs) }).flatMap(item => {
+        const entries = window.Vz2TimestampModel.items({ id: current.recording.id, entries: current.ordinary || [], duration_ms: Math.round(durationMs) }).flatMap(item => {
             const start = { ...item.source, body: window.Vz2TimestampModel.timelineLabel(item), annotationId: item.id };
             if (item.end_ms === null) return [start];
             return [start, { annotationId: item.id, id: item.end_timestamp_id || item.timestamp_id, kind: item.kind === 'take' ? 'song_end' : 'passage_end', time_ms: item.end_ms,
@@ -622,7 +613,9 @@
     }
     function refreshSegments(current) {
         // Catalogue annotations are a snapshot; rebuild segments from the live timestamp list.
-        current.segments?.setData([{ ...current.recording, annotations: undefined, entries: current.timestamps, timestamps: current.timestamps,
+        current.ordinary = (current.timestamps || []).filter(row => !window.Vz2Ratings.isRating(row));
+        current.ratings = (current.timestamps || []).filter(window.Vz2Ratings.isRating);
+        current.segments?.setData([{ ...current.recording, annotations: undefined, entries: current.ordinary, timestamps: current.ordinary, ratings:current.ratings,
             duration_ms: Number.isFinite(current.audio.duration) ? Math.round(current.audio.duration * 1000) : current.recording.duration_ms }]);
     }
     function setLooperView(view) {
@@ -633,12 +626,18 @@
         $('looper-seek').hidden = view !== 'slider';
         $('looper-wave-scroll').hidden = view !== 'wave';
         $('looper-segments').hidden = !segments;
+        $('looper-rating-option').hidden = view === 'slider';
         $('looper-wave-option').hidden = view === 'slider';
         $('looper-zoom-controls').hidden = view === 'slider';
-        if (segments) looper?.segments?.setOptions({ wave: $('looper-show-wave').checked, viewRange: looper.waveRange || null });
+        if (segments) looper?.segments?.setOptions({ ratings: showRatings.checked, wave: $('looper-show-wave').checked, viewRange: looper.waveRange || null });
         ensureWaveform();
         update();
     }
+    const showRatings = $('looper-show-ratings');
+    const ratingOption = window.Vz2Ratings.preference('wave', true);
+    const ratingTrack = window.Vz2Ratings.mount($('looper-rating-track'), {mode:'integrated'});
+    showRatings.checked = ratingOption.read();
+    showRatings.onchange = () => { ratingOption.write(showRatings.checked); setLooperView(looperView); };
     $('looper-show-wave').onchange = () => { showWave[looperView] = $('looper-show-wave').checked; setLooperView(looperView); };
     $('looper-view-slider').onclick = () => setLooperView('slider');
     $('looper-view-wave').onclick = () => setLooperView('wave');
@@ -658,6 +657,7 @@
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
         const durationMs = Number.isFinite(looper.audio.duration) ? looper.audio.duration * 1000 : 0;
         const view = waveRange(), span = view.end - view.start;
+        ratingTrack.update(looper.ratings || [], view.start, view.end, showRatings.checked);
         canvas.dataset.rangeStart = view.start; canvas.dataset.rangeEnd = view.end;
         if (looper.markersDirty || looper.markerWidth !== width || looper.markerDuration !== durationMs) renderWaveTimestamps(looper, width, durationMs, view);
         const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, width, height);
@@ -844,15 +844,14 @@
         }
         update();
     };
-    function shareOptions(listen = false) {
+    function shareOptions() {
         if (!looper?.file?.sha256 || looper.phase !== 'ready') return [];
         const share = window.Vz2Share;
-        const medium = {...share.physical(id,looper.file), page:'index.php', view:'looper', listen:listen ? '1' : undefined};
+        const medium = {...share.physical(id,looper.file), page:'index.php', view:'looper'};
         const choices = [
             {label:'Celá nahrávka',target:{...medium,target:'time',time_ms:0}},
             {label:'Aktuální čas',target:{...medium,target:'time',time_ms:Math.round(looper.audio.currentTime * 1000)}}
         ];
-        if (listen) return choices;
         const selected = window.Vz2TimestampStore.selection(id);
         const list = window.Vz2TimestampStore.peek(id);
         const marker = list && window.Vz2TimestampModel.items(list).find(row => row.id === selected?.item_id);
@@ -928,12 +927,6 @@
     setInterval(update, 100);
     window.Vz2Player = {
         getState, openLooper, closeLooper, sameFile, toggle, chapters, activeChapters, shareOptions,
-        listenContinuously() {
-            if (!looper?.file) return;
-            looper.audio.loop = false;
-            window.Vz2TimestampPlayback.clear(looper.notes);
-            update();
-        },
         revokeSource() {
             pending?.abort();
             if (!looper) return;

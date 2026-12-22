@@ -142,6 +142,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-segments.css?v=<?=filemtime(__DIR__.'/css/vz2-segments.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-overview-render.css?v=<?=filemtime(__DIR__.'/css/vz2-overview-render.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-overview.css?v=<?=filemtime(__DIR__.'/css/vz2-overview.css')?>">
+<link rel="stylesheet" data-vz2-style media="print" href="css/vz2-ratings.css?v=<?=filemtime(__DIR__.'/css/vz2-ratings.css')?>">
 <link rel="stylesheet" data-vz2-style media="print" href="css/vz2-car-mode.css?v=<?=filemtime(__DIR__.'/css/vz2-car-mode.css')?>">
 <link rel="stylesheet" href="css/vz2-timestamp-editor.css?v=<?=filemtime(__DIR__.'/css/vz2-timestamp-editor.css')?>">
 <link rel="stylesheet" href="css/vz2-select.css?v=<?=filemtime(__DIR__.'/css/vz2-select.css')?>">
@@ -219,7 +220,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="player-body" hidden>
 <section id="looper-panel" hidden aria-label="Editor">
 <div id="looper-visuals">
-<div id="looper-wave-scroll" hidden><div id="looper-wave-track"><canvas id="looper-wave" aria-label="Průběh nahrávky; kliknutím lze nastavit čas"></canvas><div id="looper-wave-markers"></div></div><span id="looper-wave-name" aria-hidden="true"></span></div>
+<div id="looper-wave-scroll" hidden><div id="looper-wave-track"><canvas id="looper-wave" aria-label="Průběh nahrávky; kliknutím lze nastavit čas"></canvas><div id="looper-rating-track"></div><div id="looper-wave-markers"></div></div><span id="looper-wave-name" aria-hidden="true"></span></div>
 <div id="looper-segments" hidden></div>
 <div id="looper-view-controls">
 <div id="looper-range" role="group" aria-label="Smyčka">
@@ -234,7 +235,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button id="looper-loop" type="button" title="Opakovat smyčku" aria-label="Opakovat smyčku" aria-pressed="false"><i class="ti ti-repeat" aria-hidden="true"></i><span>Smyčka</span></button>
 <button type="button" id="looper-clear" aria-label="Zrušit hranice smyčky" title="Zrušit hranice smyčky">×</button></div>
 <div id="looper-zoom-controls" class="timeline-zoom-controls" role="group" aria-label="Přiblížení časové osy" hidden><button id="looper-zoom-out" type="button" title="Oddálit" aria-label="Oddálit">−</button><button id="looper-zoom-in" type="button" title="Přiblížit" aria-label="Přiblížit">+</button><button id="looper-zoom-reset" type="button">Celá nahrávka</button></div>
-<div class="looper-view-switch" role="group" aria-label="Zobrazení nahrávky"><button id="looper-view-slider" type="button" aria-pressed="true">posuvník</button><button id="looper-view-wave" type="button" aria-pressed="false">značky</button><button id="looper-view-segments" type="button" aria-pressed="false">úseky</button><button id="looper-compare-segments" type="button">Porovnat úseky</button><label id="looper-wave-option" hidden><input id="looper-show-wave" type="checkbox"> wave</label></div>
+<div class="looper-view-switch" role="group" aria-label="Zobrazení nahrávky"><button id="looper-view-slider" type="button" aria-pressed="true">posuvník</button><button id="looper-view-wave" type="button" aria-pressed="false">značky</button><button id="looper-view-segments" type="button" aria-pressed="false">úseky</button><button id="looper-compare-segments" type="button">Porovnat úseky</button><label id="looper-wave-option" hidden><input id="looper-show-wave" type="checkbox"> Wave</label><label id="looper-rating-option" hidden><input id="looper-show-ratings" type="checkbox" checked> Palce</label></div>
 </div>
 <div class="timeline"><output id="looper-time">00:00</output><input id="looper-seek" aria-label="Čas v editoru" type="range" min="0" max="0" step="0.01" value="0"><output id="looper-duration">00:00</output></div>
 </div>
@@ -325,35 +326,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <dialog id="editor"><form id="edit-form"><div class="dialog-header"><h2>Upravit</h2><button type="button" id="edit-cancel" class="modal-close" aria-label="Zavřít úpravu" title="Zavřít">×</button></div><label>Název<input name="title" maxlength="200" required></label><label id="summary-label">Popisek<textarea name="summary" maxlength="10000" rows="5"></textarea></label><p class="edit-error" role="alert"></p><div class="toolbar"><button>Uložit</button><button type="button" id="edit-reload" hidden>Načíst aktuální verzi k porovnání</button><button type="button" id="edit-rebase" hidden>Použít aktuální revizi</button></div><pre id="edit-current" hidden></pre></form></dialog>
 <dialog id="move-dialog" aria-labelledby="move-title"><form id="move-form"><div class="dialog-header"><h2 id="move-title">Přesunout <span id="move-item-title"></span></h2><button type="button" id="move-cancel" class="modal-close" aria-label="Zavřít přesun" title="Zavřít">×</button></div><p id="move-links-info" class="muted" hidden></p><label>Cílová skladba nebo zkouška<select name="collection_id" required></select></label><p class="edit-error" role="alert"></p><div class="toolbar"><button type="submit">Potvrdit přesun</button></div></form></dialog>
 <dialog id="logout-dialog" aria-labelledby="logout-title"><span class="logout-icon" aria-hidden="true">🎸</span><p id="logout-title">Opravdu chceš opustit zkušebnu?</p><p id="logout-error" class="edit-error" role="alert" hidden></p><button id="logout-confirm" type="button">zpět do reálného světa</button><button id="logout-cancel" type="button">zůstat ve zkušebně</button></dialog>
-<dialog id="car-mode" aria-label="Poslech">
-  <header class="car-header">
-    <strong id="car-recording-name"></strong>
-    <button id="car-recording" type="button" aria-label="Vybrat zkoušku" title="Vybrat zkoušku"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5h6"/></svg></button>
-    <button id="car-share" type="button" aria-label="Sdílet" title="Sdílet"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 10.5l6-4m-6 7l6 4"/></svg></button>
-    <button id="car-close" type="button" aria-label="Zavřít Poslech">×</button>
-  </header>
-  <div class="car-screen">
-    <section class="car-transport" aria-label="Přehrávání">
-      <h2 id="car-title"></h2>
-      <div class="car-time"><output id="car-position"></output><output id="car-duration"></output></div>
-      <div class="car-bands">
-        <div id="car-map" aria-hidden="true"></div>
-        <div class="car-progress"><span></span></div>
-        <input id="car-seek" type="range" min="0" max="0" step="0.001" aria-label="Pozice přehrávání">
-      </div>
-      <div class="car-controls">
-        <button id="car-back" type="button" aria-label="Zpět o 10 sekund">−10 s</button>
-        <button id="car-play" type="button" aria-label="Přehrát"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z"/><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
-        <button id="car-forward" type="button" aria-label="Vpřed o 10 sekund">+10 s</button>
-      </div>
-      <div id="car-status" role="status"></div>
-    </section>
-    <section id="car-chapter-list" aria-label="Kapitoly" hidden></section>
-  </div>
-  <footer>Toto zobrazení je určeno především pro poslech na mobilních zařízeních.
-    <button id="car-continue" type="button">Pokračovat v Looperu</button>
-  </footer>
-</dialog>
+<?php require __DIR__.'/php/inc/vz2_car_view.php'; ?>
 <dialog id="car-picker" aria-labelledby="car-picker-title">
   <header><h2 id="car-picker-title">Vybrat zkoušku</h2><button class="modal-close" type="button" id="car-picker-close" aria-label="Zavřít výběr">×</button></header>
   <div id="car-options"></div>
@@ -377,7 +350,7 @@ window.MULTITRACK_CONFIG={listUrl:'php/ajax/vz2.php?action=mixer',detailUrl:'php
 <script defer src="js/vz2-play-source.js?v=<?=filemtime(__DIR__.'/js/vz2-play-source.js')?>"></script>
 <script defer src="js/vz2-notices.js?v=<?=filemtime(__DIR__.'/js/vz2-notices.js')?>"></script>
 <script defer src="js/vz2-playback.js?v=<?=filemtime(__DIR__.'/js/vz2-playback.js')?>"></script>
-<script defer src="js/vz2-cache.js?v=<?=filemtime(__DIR__ . '/js/vz2-cache.js')?>"></script><script defer src="js/vz2-downloads.js?v=<?=filemtime(__DIR__.'/js/vz2-downloads.js')?>"></script><script defer src="js/vz2-downloads-panel.js?v=<?=filemtime(__DIR__.'/js/vz2-downloads-panel.js')?>"></script><script defer src="js/multitrack.js?v=<?=filemtime(__DIR__.'/js/multitrack.js')?>"></script><script defer src="js/vz2-song-colors.js?v=<?=filemtime(__DIR__.'/js/vz2-song-colors.js')?>"></script><script defer src="js/vz2-timestamp-model.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-model.js')?>"></script><script defer src="js/vz2-timestamp-store.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-store.js')?>"></script><script defer src="js/vz2-timestamp-playback.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-playback.js')?>"></script><script defer src="js/vz2-note-editor.js?v=<?=filemtime(__DIR__.'/js/vz2-note-editor.js')?>"></script><script defer src="js/vz2-timestamp-controls.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-controls.js')?>"></script><script defer src="js/vz2-timestamp-editor.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-editor.js')?>"></script><script defer src="js/vz2-timestamps.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamps.js')?>"></script><script defer src="js/vz2-song-map-model.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map-model.js')?>"></script><script defer src="js/vz2-song-map-svg.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map-svg.js')?>"></script><script defer src="js/vz2-bar-detail.js?v=<?=filemtime(__DIR__.'/js/vz2-bar-detail.js')?>"></script><script defer src="js/vz2-song-map-editor.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map-editor.js')?>"></script><script defer src="js/vz2-song-map.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map.js')?>"></script><script defer src="js/vz2-content.js?v=<?=filemtime(__DIR__.'/js/vz2-content.js')?>"></script><script defer src="js/vz2-layout.js?v=<?=filemtime(__DIR__.'/js/vz2-layout.js')?>"></script><script defer src="js/vz2-segments-model.js?v=<?=filemtime(__DIR__.'/js/vz2-segments-model.js')?>"></script><script defer src="js/vz2-timeline.js?v=<?=filemtime(__DIR__.'/js/vz2-timeline.js')?>"></script><script defer src="js/vz2-segments-panel.js?v=<?=filemtime(__DIR__.'/js/vz2-segments-panel.js')?>"></script><script defer src="js/vz2-plays-list.js?v=<?=filemtime(__DIR__.'/js/vz2-plays-list.js')?>"></script>
+<script defer src="js/vz2-cache.js?v=<?=filemtime(__DIR__ . '/js/vz2-cache.js')?>"></script><script defer src="js/vz2-downloads.js?v=<?=filemtime(__DIR__.'/js/vz2-downloads.js')?>"></script><script defer src="js/vz2-downloads-panel.js?v=<?=filemtime(__DIR__.'/js/vz2-downloads-panel.js')?>"></script><script defer src="js/multitrack.js?v=<?=filemtime(__DIR__.'/js/multitrack.js')?>"></script><script defer src="js/vz2-song-colors.js?v=<?=filemtime(__DIR__.'/js/vz2-song-colors.js')?>"></script><script defer src="js/vz2-timestamp-model.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-model.js')?>"></script><script defer src="js/vz2-ratings.js?v=<?=filemtime(__DIR__ . '/js/vz2-ratings.js')?>"></script><script defer src="js/vz2-timestamp-store.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-store.js')?>"></script><script defer src="js/vz2-timestamp-playback.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-playback.js')?>"></script><script defer src="js/vz2-note-editor.js?v=<?=filemtime(__DIR__.'/js/vz2-note-editor.js')?>"></script><script defer src="js/vz2-timestamp-controls.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-controls.js')?>"></script><script defer src="js/vz2-timestamp-editor.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-editor.js')?>"></script><script defer src="js/vz2-timestamps.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamps.js')?>"></script><script defer src="js/vz2-song-map-model.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map-model.js')?>"></script><script defer src="js/vz2-song-map-svg.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map-svg.js')?>"></script><script defer src="js/vz2-bar-detail.js?v=<?=filemtime(__DIR__.'/js/vz2-bar-detail.js')?>"></script><script defer src="js/vz2-song-map-editor.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map-editor.js')?>"></script><script defer src="js/vz2-song-map.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map.js')?>"></script><script defer src="js/vz2-content.js?v=<?=filemtime(__DIR__.'/js/vz2-content.js')?>"></script><script defer src="js/vz2-layout.js?v=<?=filemtime(__DIR__.'/js/vz2-layout.js')?>"></script><script defer src="js/vz2-segments-model.js?v=<?=filemtime(__DIR__.'/js/vz2-segments-model.js')?>"></script><script defer src="js/vz2-timeline.js?v=<?=filemtime(__DIR__.'/js/vz2-timeline.js')?>"></script><script defer src="js/vz2-segments-panel.js?v=<?=filemtime(__DIR__.'/js/vz2-segments-panel.js')?>"></script><script defer src="js/vz2-plays-list.js?v=<?=filemtime(__DIR__.'/js/vz2-plays-list.js')?>"></script>
 <script defer src="js/vz2-local-player.js?v=<?=filemtime(__DIR__.'/js/vz2-local-player.js')?>"></script>
 <dialog id="pl-add" class="pl-scope" aria-labelledby="pl-add-title">
 <header class="pl-dialog-head"><h2 id="pl-add-title">Přidat do playlistu</h2><button type="button" id="pl-add-close" aria-label="Zavřít výběr">×</button></header>

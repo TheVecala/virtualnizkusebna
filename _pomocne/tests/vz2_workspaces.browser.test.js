@@ -1780,6 +1780,27 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         console.log('PASS: audio-free rehearsal preview, only Edit per recording, active Looper handoff without seeking, and manual editing in Looper');
     }
     try {
+        if (process.argv.includes('--listen')) {
+            page.setDefaultTimeout(7500);
+            await verifyListen();
+            await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1');
+            await ready();
+            for (const [play, recording, duration] of [[1,11,5],[2,13,180]]) {
+                const row = page.locator('#index-plays [data-item="play:'+play+'"]');
+                await row.locator('[aria-label="Akce nahrávky"]').click();
+                await row.getByRole('button',{name:'Poslech',exact:true}).click();
+                await page.waitForFunction(()=>Vz2CarMode.getState()?.phase==='ready');
+                assert.deepEqual(await page.evaluate(()=>{
+                    const state=Vz2CarMode.getState();
+                    return [state.item.recording_id,state.duration,state.position,Vz2Player.getState()];
+                }),[recording,duration,0,null]);
+                await page.click('#car-close');
+                assert(await row.isVisible());
+            }
+            assert.deepEqual(errors,[]);
+            console.log('PASS: segment and clip from recording actions');
+            return;
+        }
         if (process.argv.includes('--notices')) { await verifyNotices(); return; }
         if (process.argv.includes('--loop-adjust')) { await verifyLoopAdjustment(); return; }
         if (mobileScroll) { await verifyMobileScroll(); return; }
@@ -2241,7 +2262,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await shot('matrix-player-320');
         await page.setViewportSize({ width: 390, height: 844 });
         await attempt(1).locator('[aria-label="Akce nahrávky"]').click();
-        await page.getByText('Upravit vazbu', { exact:true }).click();
+        await attempt(1).getByRole('button',{name:'Upravit vazbu',exact:true}).click();
         assert.equal(await page.locator('#history-detail .history-detail-context').textContent(), 'zkouška: Zkouška 8. října × skladba: Nová skladba');
         assert.equal(await page.locator('#history-detail-title').textContent(), 'Začátek skladby');
         assert.equal(await page.locator('#history-detail audio').count(), 0);
@@ -2732,7 +2753,15 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(deletionDialogs.slice(-2), ['confirm', 'confirm'], 'Deleting a recording only asks for yes/no confirmation');
         assert.deepEqual(errors, []);
         console.log('PASS: linked recordings, attachment removal, and recording deletion without name entry');
-        recordings.push(captionFixture); // Listen needs a second original for the switch test.
+        recordings.push(captionFixture);
+        await verifyListen();
+    } catch (error) {
+        console.error('Browser errors:', errors);
+        console.error(await page.locator('#vz2-boot-status, #message').allTextContents());
+        await shot('failure'); throw error;
+    } finally { holdMixer?.release(); await browser.close(); }
+
+    async function verifyListen() {
 
         timestampRows.push(...[5000, 10000, 20000, 30000, 40000, 50000].map((timeMs, index) => ({
             id: 110 + index, time_ms: timeMs, kind: 'song_start', body: 'Část ' + (index + 1),
@@ -2764,7 +2793,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         }
         assert.equal((await copyTime()).searchParams.has('listen'), false);
         await page.setViewportSize({ width:390, height:780 });
-        await page.click('#car-mode-menu-open');
+        await page.evaluate(()=>Vz2CarMode.openRecording(Vz2App.getCarContext().recordings.find(r=>r.id===11),{},15000));
         await page.click('#car-share');
         const carUrl = await copyTime();
         assert.equal(carUrl.searchParams.get('listen'), '1');
@@ -2777,22 +2806,22 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             window.playingTicket = Vz2Playback.current();
         });
         const before = [audioRequests, peakRequests];
-        await page.click('#car-mode-menu-open');
-        assert(await page.evaluate(() => Vz2CarMode.getState().playing && playingTicket === Vz2Playback.current() &&
+        await page.evaluate(()=>Vz2CarMode.openRecording(Vz2App.getCarContext().recordings.find(r=>r.id===11),{},15000));
+        assert(await page.evaluate(() => !Vz2CarMode.getState().playing && playingTicket === Vz2Playback.current() &&
             playingAudio === document.querySelector('#looper-audio') && !playingAudio.paused));
-        assert.deepEqual([audioRequests, peakRequests], before);
+        assert.equal(peakRequests,before[1]);
         await page.click('#car-close');
         assert(await page.evaluate(() => !playingAudio.paused && playingTicket === Vz2Playback.current()));
         recordings[0].files[0].title = 'VELMI_DLOUHÝ_NÁZEV_'.repeat(10) + '.wav';
         await page.goto(carUrl.href); await ready();
         await page.waitForFunction(() => document.querySelector('#car-mode').open && Vz2CarMode.getState()?.phase === 'ready');
-        assert(await page.evaluate(() => !Vz2Player.getState().playing && Math.abs(Vz2Player.getState().position - 15) < .1));
+        assert(await page.evaluate(() => !Vz2CarMode.getState().playing && Math.abs(Vz2CarMode.getState().position - 15) < .1));
         for (const width of [390,320]) {
             await page.setViewportSize({width,height:700});
             assert(await page.evaluate(() => {
-                const dialog = document.querySelector('#car-mode'), name = document.querySelector('#car-recording-name');
+                const dialog = document.querySelector('#car-mode'), name = document.querySelector('#car-title');
                 return dialog.scrollWidth <= dialog.clientWidth + 1 && name.scrollWidth > name.clientWidth &&
-                    name.getBoundingClientRect().right <= document.querySelector('#car-recording').getBoundingClientRect().left &&
+                    name.getBoundingClientRect().right <= dialog.getBoundingClientRect().right &&
                     document.querySelector('#car-chapter-list').clientHeight > 100;
             }), 'Long names leave room for actions and chapters at ' + width);
         }
@@ -2804,42 +2833,40 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.click('#car-forward');
         await page.locator('.car-chapter.is-current').filter({hasText:'Část 2'}).waitFor();
         await chapters.filter({hasText:'Část 3'}).click();
-        assert(await page.evaluate(() => !Vz2Player.getState().playing && Math.abs(Vz2Player.getState().position - 20) < .1));
+        assert(await page.evaluate(() => !Vz2CarMode.getState().playing && Math.abs(Vz2CarMode.getState().position - 20) < .1));
         await page.click('#car-play');
-        await page.evaluate(() => { document.querySelector('#looper-audio').currentTime = 29.5; });
+        await page.evaluate(() => { document.querySelector('#car-audio audio').currentTime = 29.5; });
         await page.waitForFunction(() => Vz2CarMode.getState().playing && Vz2CarMode.getState().position > 30);
         await page.click('#car-recording');
         assert.equal(await page.locator('#car-options button').count(), 2, 'Only original single recordings, no mix or song clip');
         assert(await page.evaluate(() => Vz2CarMode.getState().playing));
         await page.locator('#car-options button').last().click();
-        await page.waitForFunction(() => Vz2Player.getState()?.id === '14' && Vz2Player.getState().phase === 'ready');
-        assert(!await page.evaluate(() => Vz2Player.getState().playing));
+        await page.waitForFunction(() => Vz2CarMode.getState()?.id === '14' && Vz2CarMode.getState().phase === 'ready');
+        assert(!await page.evaluate(() => Vz2CarMode.getState().playing));
         await page.setViewportSize({width:1440,height:900});
-        await page.click('#car-continue');
+        await page.click('#car-close');
         await page.setViewportSize({width:390,height:780});
         assert(!await page.locator('#car-mode').isVisible());
         await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=3'); await ready();
         await page.click('#car-mode-menu-open');
         await page.locator('#car-picker').waitFor();
         await page.locator('#car-options button').first().click();
-        await page.waitForFunction(() => Vz2Player.getState()?.id === '11' && Vz2Player.getState().phase === 'ready');
-        assert(!await page.evaluate(() => Vz2Player.getState().playing));
+        await page.waitForFunction(() => Vz2CarMode.getState()?.id === '11' && Vz2CarMode.getState().phase === 'ready');
+        assert(!await page.evaluate(() => Vz2CarMode.getState().playing));
         await page.click('#car-close');
-        await page.click('#recording-11 .recording-toggle');
-        await page.click('#recording-11 .recording-car-entry');
+        await require('./vz2_open_management')(page.locator('#recording-11'));
+        await page.locator('#recording-actions-11').getByRole('button',{name:'Poslech',exact:true}).click();
         await page.locator('#car-mode').waitFor();
-        assert(!await page.evaluate(() => Vz2Player.getState().playing));
+        assert(!await page.evaluate(() => Vz2CarMode.getState().playing));
+        await page.click('#car-close');
+        assert(await page.locator('#recording-actions-11').isVisible());
         for (const view of ['audio','looper']) {
             await page.goto('http://vz2-workspaces.test/index.php?v=2&recording_id=11&listen=1&time_ms=5000&view=' + view);
             await ready();
-            await page.waitForFunction(() => document.querySelector('#car-mode').open && Vz2Player.getState()?.phase === 'ready');
-            assert(await page.evaluate(() => !Vz2Player.getState().playing && Math.abs(Vz2Player.getState().position - 5) < .1));
+            await page.waitForFunction(() => document.querySelector('#car-mode').open && Vz2CarMode.getState()?.phase === 'ready');
+            assert(await page.evaluate(() => !Vz2CarMode.getState().playing && Math.abs(Vz2CarMode.getState().position - 5) < .1));
         }
         assert.deepEqual(errors, []);
-        console.log('PASS: shared Looper, canonical and legacy Listen links, chapters, original picker and continuous playback');
-    } catch (error) {
-        console.error('Browser errors:', errors);
-        console.error(await page.locator('#vz2-boot-status, #message').allTextContents());
-        await shot('failure'); throw error;
-    } finally { holdMixer?.release(); await browser.close(); }
+        console.log('PASS: independent Listen queue, canonical and legacy Listen links, chapters, original picker and continuous playback');
+    }
 })().catch(e => { console.error(e); process.exitCode = 1; });

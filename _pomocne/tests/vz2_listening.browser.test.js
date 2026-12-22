@@ -33,11 +33,24 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
 (async () => {
     const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || chromium.executablePath(), args: ['--autoplay-policy=no-user-gesture-required'] });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    page.setDefaultTimeout(12000);
+    const errors = []; page.on('pageerror', e => {console.error(e);errors.push(e.message);});
+    let rejectRating=false, serial=100;
+    const entries=Array.from({length:20},(_,i)=>({id:i+1,recording_id:11,kind:'song_start',time_ms:i*2000,
+        body:['Začátek zkoušky','Sestup','Labyrint','Oči','Kolotoč','Návrat','Ráno'][i] || 'Úsek '+(i+1),author:'Tester',created_by:18}));
+    for(const time_ms of [1200,3700,5100,5480,9700,14200,17200,17700,24000,30100,33900,35000])
+        entries.push({time_ms,id:++serial,recording_id:11,kind:'note',body:serial%3?'👍':'👎',created_by:18,author:'Radek',can_delete:false});
+    const rehearsal={entries,timestamps_revision:1}, clip={entries:[],timestamps_revision:1};
     let account = 17, failMix = false, audioRequests = 0, blockAudio = false;
     page.on('dialog', d => d.accept());
     await page.route('**/*', async route => {
         const url = new URL(route.request().url());
+        if (url.hostname === 'cdn.jsdelivr.net' && process.env.TABLER_DIST) {
+            if (url.pathname.endsWith('tabler-icons.min.css')) return route.fulfill({path:path.join(process.env.TABLER_DIST,'tabler-icons.min.css')});
+            if (url.pathname.endsWith('tabler-icons.woff2')) return route.fulfill({path:path.join(process.env.TABLER_DIST,'fonts/tabler-icons.woff2'),headers:{'access-control-allow-origin':'*'}});
+        }
+        if (url.pathname === '/php/ajax/vz2_peaks.php') return route.fulfill({json:{ok:true,duration_ms:40000,
+            peaks:Array.from({length:500},(_,i)=>.1+.55*Math.abs(Math.sin(i*.14)*Math.cos(i*.79)))}});
         if (url.hostname !== 'listening.test') return route.abort();
         if (url.pathname === '/index.php') return route.fulfill({ contentType: 'text/html', body: account === 17 ? html : require('./vz2_index_fixture')({...config,userId:account}) });
         if (/^\/(js|css|meat)\//.test(url.pathname)) return route.fulfill({ contentType: url.pathname.endsWith('.js') ? 'text/javascript' : url.pathname.endsWith('.css') ? 'text/css' : 'image/png', body: fs.readFileSync(path.join(root, url.pathname)) });
@@ -59,7 +72,20 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
                 : { ok: true, multitracks: recordings.filter(r => r.kind === 'multitrack').map(r => ({ id: r.id, name: r.title })) } });
         }
         if (url.pathname === '/php/ajax/vz2_history.php') return route.fulfill({ json: {...matrix,userId:account} });
-        if (url.pathname === '/php/ajax/vz2_timestamps.php') return route.fulfill({ json: { ok: true, recording_id: Number(url.searchParams.get('recording_id')), timestamps_revision: 1, duration_ms: 40000, entries: [], can_create: true } });
+        if (url.pathname === '/php/ajax/vz2_timestamps.php') {
+            const body=route.request().postDataJSON();
+            const id=body?.recording_id || Number(url.searchParams.get('recording_id'));
+            const data=id===11 ? rehearsal : clip;
+            let created_timestamp_id;
+            if(body) {
+                if(rejectRating) return route.fulfill({status:503,json:{error:'Chyba zápisu'}});
+                assert.equal(body.timestamps_revision,data.timestamps_revision++);
+                if(body.action==='delete') data.entries.splice(data.entries.findIndex(r=>r.id===body.id),1);
+                else data.entries.push({...body,id:created_timestamp_id=++serial,revision:1,created_by:17,author:'Dušan',can_delete:true});
+            }
+            const dated=data.entries.map(r=>({revision:1,updated_by:r.created_by,created_at:'2026-01-01 00:00:00',updated_at:'2026-01-01 00:00:00',...r}));
+            return route.fulfill({json:{ok:true,recording_id:id,duration_ms:40000,can_create:true,...data,entries:dated,created_timestamp_id}});
+        }
         if (url.pathname === '/php/ajax/vz2_content.php') return route.fulfill({ json: { ok: true, document: null, version: null, posts: [], thread: { id: 1 }, can_edit: false } });
         return route.fulfill({ status: 204, body: '' });
     });
@@ -88,85 +114,183 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready');
         await page.locator('#car-play').click();
         await page.waitForFunction(() => Vz2CarMode.getState()?.position > 5.2);
-        const requests = audioRequests;
+        assert.equal(await page.evaluate(() => Vz2Player.getState()),null);
+        await page.click('#car-up');
+        await page.waitForSelector('#car-undo');
+        assert(await page.evaluate(() => Vz2CarMode.getState().playing));
+        await page.click('#car-play');
+        await page.click('#car-back');
+        await page.click('#car-forward');
+        assert.equal(await page.evaluate(() => Vz2CarMode.getState().position),10);
         await page.evaluate(() => {
-            window.original = document.getElementById('looper-audio');
-            window.ticket = Vz2Playback.current();
-            window.before = original.currentTime;
-            original.loop = true;
+            for(let i=0;i<10;i++) document.querySelector(i%2?'#car-up':'#car-down').click();
         });
-        await page.locator('#car-close').click();
-        assert.equal(new URL(page.url()).searchParams.has('listen'), false);
-        await page.locator('#car-mode-menu-open').click();
-        for (const [width, height] of [[320,568],[740,390],[844,390],[820,1180],[1440,900]]) {
-            await page.setViewportSize({width,height});
-            assert(await page.evaluate(() => {
-                const dialog = document.querySelector('#car-mode');
-                const play = document.querySelector('#car-play').getBoundingClientRect();
-                return dialog.open && dialog.scrollWidth <= dialog.clientWidth + 1 && play.width >= 80 &&
-                    play.bottom <= innerHeight && original === document.getElementById('looper-audio') &&
-                    !original.paused && !original.loop && original.currentTime >= before && ticket === Vz2Playback.current();
-            }), 'same running Looper at ' + width);
-        }
-        assert.equal(audioRequests, requests);
-        await page.evaluate(() => {
-            const entries = Array.from({length:20}, (_,i) => ({
-                id:i+1, recording_id:11, kind:'song_start', time_ms:i*2000, song_collection_id:1,
-                song_title:'Dlouhý název skladby '.repeat(9), body:'', attempt_number:i+1, author:'Tester',
-                created_at:'2026-01-01 00:00:00', updated_at:'2026-01-01 00:00:00'
-            }));
-            Vz2TimestampStore.accept({recording_id:11, timestamps_revision:2, entries});
-        });
-        for (const [width,height,theme] of [[320,568,'dark'],[568,320,'light'],[844,390,'dark'],[1440,900,'light']]) {
-            await page.setViewportSize({width,height});
-            const attempt = page.locator('[data-chapter-id="t2"] .car-attempt span:last-child');
-            await attempt.waitFor();
-            assert.match(await attempt.textContent(), /Pokus 2/);
-            assert(await attempt.evaluate(n => n.getBoundingClientRect().right <= n.closest('button').getBoundingClientRect().right));
-            assert(await page.evaluate(theme => {
-                document.documentElement.dataset.theme = theme;
-                const list = document.querySelector('#car-chapter-list');
-                const dialog = document.querySelector('#car-mode');
-                const play = document.querySelector('#car-play').getBoundingClientRect();
-                const map = document.querySelector('#car-map').getBoundingClientRect();
-                const progress = document.querySelector('.car-progress').getBoundingClientRect();
-                return list.scrollHeight > list.clientHeight && list.clientHeight >= 72 &&
-                    dialog.scrollWidth <= dialog.clientWidth + 1 && dialog.scrollHeight <= dialog.clientHeight + 1 &&
-                    map.width === progress.width && map.height === progress.height && play.bottom <= innerHeight;
-            }, theme), 'chapters and controls fit at ' + width);
-        }
-        await page.evaluate(() => Vz2Player.seek(36));
-        await page.waitForFunction(() => document.querySelector('#car-chapter-list').scrollTop > 0);
-        await page.evaluate(() => {
-            const list = document.querySelector('#car-chapter-list');
-            list.dispatchEvent(new WheelEvent('wheel'));
-            list.scrollTop = 0;
-            Vz2Player.seek(32);
-        });
-        assert.equal(await page.locator('#car-chapter-list').evaluate(list => list.scrollTop), 0);
-        await page.locator('[data-chapter-id="t3"]').click();
-        await page.waitForFunction(() => original.currentTime >= 6 && !original.paused);
-        await page.locator('[data-chapter-id="t4"].is-current').waitFor({timeout:1500});
-        await page.setViewportSize({width:1280,height:550});
-        await page.locator('#car-mode footer').getByText('Pokračovat v Looperu').waitFor();
-        assert.match(await page.locator('#car-mode footer').textContent(),/Toto zobrazení je určeno především pro poslech na mobilních zařízeních./);
-        assert(await page.evaluate(() => document.querySelector('#car-mode:modal').offsetWidth < innerWidth));
-        const beforeClose = audioRequests;
-        await page.locator('#car-continue').click();
-        assert.equal(audioRequests, beforeClose);
-        assert(await page.evaluate(() => !original.paused && ticket === Vz2Playback.current()));
-        await page.evaluate(() => Vz2Player.pause());
-        await page.locator('#car-mode-menu-open').click();
-        await page.locator('#car-forward').click();
-        assert(await page.evaluate(() => original.paused && original.currentTime >= 15));
-        await page.locator('#car-share').click();
-        await page.locator('#car-whole').click();
-        assert.equal(new URL(await page.locator('#car-url').inputValue()).searchParams.get('time_ms'), '0');
-        await page.locator('#car-at').click();
-        assert(Number(new URL(await page.locator('#car-url').inputValue()).searchParams.get('time_ms')) >= 15000);
+        await page.waitForFunction(() => Vz2TimestampStore.peek(11).timestamps_revision === 12);
+        assert.equal(entries.filter(r=>r.time_ms===10000 && r.created_by===17).length,10);
+        await page.click('#car-undo');
+        await page.waitForFunction(() => Vz2TimestampStore.peek(11).timestamps_revision === 13);
+        assert.equal(entries.filter(r=>r.time_ms===10000 && r.created_by===17).length,9);
+        rejectRating=true;
+        await page.click('#car-down');
+        await page.getByText('Chyba zápisu',{exact:true}).waitFor();
+        assert(await page.locator('#car-undo').isHidden());
+        rejectRating=false;
+        await page.click('[data-chapter-id="t3"]');
+        assert.equal(await page.evaluate(() => Vz2CarMode.getState().position),4);
+        await page.click('#car-share');
+        await page.click('#car-whole');
+        assert.equal(new URL(await page.inputValue('#car-url')).searchParams.get('time_ms'),'0');
+        await page.click('#car-at');
+        assert.equal(new URL(await page.inputValue('#car-url')).searchParams.get('time_ms'),'4000');
         await page.keyboard.press('Escape');
+        await page.click('#car-expand');
+        await page.click('#car-close');
+        assert(!new URL(page.url()).searchParams.has('listen'));
+        assert.equal(await page.locator('#car-audio audio').count(),0);
+        await page.click('#car-mode-menu-open');
+        await page.locator('#car-options button').first().click();
+        await page.waitForFunction(() => Vz2CarMode.getState()?.phase==='ready');
+        assert.equal(await page.evaluate(() => Vz2CarMode.getState().position),4);
+        assert(await page.locator('#car-chapter-list').isHidden());
+        await page.click('#car-expand');
+        await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+        const capture = async name => {
+            if(process.env.VZ2_SCREENSHOTS) await page.screenshot({path:path.join(root,'_pomocne/docs/vz2/bod26',name+'.png')});
+        };
+        for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[820,1180],[1180,820],[1440,900]]) {
+            await page.setViewportSize({width,height});
+            await page.waitForTimeout(150);
+            assert(await page.evaluate(()=>{
+                const dialog=document.querySelector('#car-mode'), list=document.querySelector('#car-chapter-list');
+                const play=document.querySelector('#car-play').getBoundingClientRect();
+                const up=document.querySelector('#car-up').getBoundingClientRect();
+                list.scrollTop=100;
+                return dialog.scrollWidth<=dialog.clientWidth+1 && dialog.scrollHeight<=dialog.clientHeight+1 &&
+                    play.width>=64 && up.bottom<=innerHeight && up.width>=90 && list.clientHeight>=72 &&
+                    list.scrollTop>0 && play.top===document.querySelector('#car-play').getBoundingClientRect().top;
+            }), 'geometry '+width);
+            await page.evaluate(()=>document.querySelector('#car-chapter-list').scrollTop=0);
+            await capture('car-'+width);
+        }
+        await page.click('#car-close');
+        await page.evaluate(async () => {
+            window.sourceRecording = Vz2App.getCarContext().recordings[0];
+            await Vz2Player.openLooper(sourceRecording,sourceRecording.files[0],8,true);
+        });
+        await page.waitForFunction(()=>Vz2Player.getState()?.phase==='ready');
+        await page.evaluate(async ()=>{
+            window.original = document.querySelector('#looper-audio');
+            original.loop=true;
+            await Vz2CarMode.openRecording(sourceRecording,{start_ms:2000,end_ms:5000});
+        });
+        await page.click('#car-down');
+        await page.waitForSelector('#car-undo');
+        assert.equal(entries.at(-1).time_ms,2000);
+        assert.equal(await page.evaluate(()=>Vz2CarMode.getState().duration),3);
+        await page.click('#car-play');
+        await page.waitForFunction(()=>Vz2CarMode.getState()?.playing);
+        await page.click('#car-close');
+        assert(await page.evaluate(()=>original.loop && original.currentTime===8 && original.paused && !Vz2Playback.current()));
+        await page.evaluate(()=>{original.loop=false;});
+        await page.evaluate(()=>Vz2CarMode.openRecording(Vz2App.getCarContext().recordings[1]));
+        await page.click('#car-up');
+        await page.waitForSelector('#car-undo');
+        assert.equal(clip.entries.at(-1).time_ms,0);
+        await page.click('#car-close');
+        assert.equal(await page.locator('.ratings-expandable').count(),1);
+        assert.equal(await page.locator('#looper-timestamps li.ts-note').count(),0);
+        await page.evaluate(()=>{
+            document.querySelector('#looper-timestamps details').open=true;
+            document.querySelector('.ratings-expandable button').click();
+        });
+        const tracks=page.locator('.ratings-expandable canvas');
+        assert.equal(await tracks.count(),3);
+        assert.equal(await tracks.evaluateAll(nodes=>new Set(nodes.map(n=>n.getBoundingClientRect().x)).size),1);
+        assert.equal(await page.locator('.ratings-expandable .rating-line>span').first().textContent(),'Dušan');
+        await page.evaluate(()=>document.querySelector('#looper-view-wave').click());
+        for(const wave of [true,false]) for(const thumbs of [true,false]) {
+            await page.evaluate(([wave,thumbs])=>{
+                for(const [id,value] of [['wave',wave],['ratings',thumbs]]) {
+                    const el=document.querySelector('#looper-show-'+id);
+                    if(el.checked!==value) el.click();
+                }
+            },[wave,thumbs]);
+            assert.equal(await page.locator('#looper-rating-track').isVisible(),thumbs);
+            assert.equal(await page.locator('#looper-wave').evaluate(el=>el.clientHeight),90);
+        }
+        await page.evaluate(()=>document.querySelector('#looper-show-ratings').click());
+        await page.evaluate(()=>document.querySelector('#looper-zoom-in').click());
+        await page.waitForFunction(()=>Number(document.querySelector('#looper-wave').dataset.rangeEnd)<40000);
+        const waveBox=await page.locator('#looper-wave').boundingBox();
+        await page.mouse.move(waveBox.x+waveBox.width/2,waveBox.y+waveBox.height-4);
+        await page.mouse.down();
+        await page.mouse.move(waveBox.x+waveBox.width*.7,waveBox.y+waveBox.height-4,{steps:5});
+        await page.mouse.up();
+        await page.waitForFunction(()=>Number(document.querySelector('#looper-wave').dataset.rangeStart)<10000);
+        await page.evaluate(()=>document.querySelector('#looper-zoom-reset').click());
+        await page.waitForFunction(()=>Number(document.querySelector('#looper-wave').dataset.rangeEnd)===40000);
+        await page.evaluate(()=>document.querySelector('#looper-show-wave').click());
+        await page.waitForTimeout(150);
+        await capture('looper');
+        await page.evaluate(()=>Vz2Player.openTimestamps());
+        await tracks.first().scrollIntoViewIfNeeded();
+        await capture('ratings');
+        const dimensions=await tracks.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()));
+        assert(dimensions[0].width>100);
+        assert(dimensions.every(box=>box.x===dimensions[0].x && box.width===dimensions[0].width));
+        const hit = async (index,ms,button='left')=>{
+            const box=await tracks.nth(index).boundingBox();
+            await page.mouse.click(box.x+ms/40000*box.width,box.y+box.height/2,{button});
+        };
+        await hit(0,5480);
+        assert(await page.evaluate(()=>original.paused && original.currentTime===5.48));
+        await hit(2,3700,'right');
+        assert.equal(await page.locator('.rating-menu').count(),0);
+        await tracks.nth(1).evaluate(canvas=>{
+            const box=canvas.getBoundingClientRect();
+            canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',clientX:box.left+.25*box.width,clientY:box.top+10}));
+        });
+        await page.waitForSelector('.rating-menu');
         await page.keyboard.press('Escape');
-        assert(await page.evaluate(() => original.paused && !original.loop && !document.querySelector('#car-mode').open));
+        await page.waitForSelector('.rating-menu',{state:'detached'});
+        await hit(1,10000,'right');
+        assert.equal(await page.locator('.rating-menu button').count(),9);
+        await page.locator('.rating-menu button').first().click();
+        await page.waitForFunction(()=>Vz2TimestampStore.peek(11).entries.filter(r=>r.time_ms===10000 && r.created_by===17).length===8);
+        await page.keyboard.press('Escape');
+        await page.evaluate(()=>document.querySelector('#looper-view-segments').click());
+        assert(await page.locator('#looper-segments .ratings-integrated').isVisible());
+        await page.evaluate(()=>document.querySelector('#looper-view-wave').click());
+        const timing = await page.evaluate(async ()=>{
+            const host=document.createElement('div');
+            document.body.append(host);
+            host.style.cssText='position:fixed;top:0;width:500px';
+            const view=Vz2Ratings.mount(host,{mode:'expandable',expanded:true});
+            view.update([],0,40000);
+            if(!host.hidden) throw Error('Empty row');
+            const data=Array.from({length:5000},(_,i)=>({id:i,created_by:17,author:'Test',body:i%2?'👍':'👎',time_ms:i*8}));
+            view.update(data.slice(0,1),0,40000);
+            const height=host.clientHeight;
+            const start=performance.now();
+            view.update(data,0,40000);
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            const draw=performance.now()-start;
+            const canvas=host.querySelector('canvas'), before=canvas.toDataURL(), t=performance.now();
+            for(let ms=0;ms<1000;ms++) view.move(ms);
+            const move=performance.now()-t;
+            if(host.clientHeight!==height || canvas.toDataURL()!==before) throw Error('Track changed');
+            const oldWidth=canvas.width;
+            host.style.width='360px';
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            if(canvas.width>=oldWidth) throw Error('Resize failed');
+            view.destroy();
+            host.remove();
+            return {draw,move};
+        });
+        console.log('PASS 5000 ratings, 1000 cursor moves (ms)',timing);
+
+        await page.evaluate(()=>document.querySelector('#looper-show-ratings').click());
+        await page.evaluate(()=>Vz2Player.seek(8));
         await page.evaluate(() => {
             window.handlers = {};
             Object.defineProperty(navigator, 'mediaSession', {configurable:true, value:{
@@ -193,8 +317,10 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             Vz2Player.seek(13);
             Vz2Player.closeLooper();
         });
-        await page.goto('http://listening.test/index.php?listen=1&recording_id=11');
+        await page.goto('http://listening.test/index.php?view=looper&recording_id=11');
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
+        assert.equal(await page.isChecked('#looper-show-ratings'),false);
+        await page.waitForFunction(()=>document.querySelector('.ratings-expandable button')?.getAttribute('aria-expanded')==='true');
         assert(await page.evaluate(() => Vz2Player.getState().position === 13 && !Vz2Player.getState().playing));
         await page.evaluate(async () => {
             Vz2Player.closeLooper();
@@ -212,7 +338,7 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         });
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
         assert.equal(await page.evaluate(() => Vz2Player.getState().position), 0);
-        await page.goto('http://listening.test/index.php?listen=1&recording_id=11&time_ms=0');
+        await page.goto('http://listening.test/index.php?view=looper&recording_id=11&time_ms=0');
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
         assert.equal(await page.evaluate(() => Vz2Player.getState().position), 0);
         await page.evaluate(async () => {
@@ -247,23 +373,23 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         assert.equal(await page.locator('#car-options h3').count(), 7);
         assert.equal(await page.locator('#car-options button').count(), 3);
         await page.locator('#car-options button').first().click();
-        await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
-        assert(!await page.locator('#car-chapter-list').isVisible());
+        await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready');
+        assert(await page.locator('#car-chapter-list').isVisible());
         await page.locator('#car-play').click();
-        await page.waitForFunction(() => Vz2Player.getState().playing);
+        await page.waitForFunction(() => Vz2CarMode.getState().playing);
         await page.locator('#car-recording').click();
         await page.getByText('Starší zkoušky', {exact:true}).click();
         await page.locator('#car-options button').last().click();
-        await page.getByText('Změna nahrávky nebyla dokončena.', {exact:true}).waitFor();
-        assert(await page.evaluate(() => Vz2Player.getState().playing && Vz2Player.getState().id === '11'));
+        await page.waitForFunction(()=>Vz2CarMode.getState()?.phase==='error');
+        assert(await page.evaluate(() => !Vz2CarMode.getState().playing));
         await page.locator('#car-recording').click();
         await page.getByText('Starší zkoušky', {exact:true}).click();
         await page.getByText('second.wav', {exact:true}).click();
-        await page.waitForFunction(() => Vz2Player.getState()?.id === '14' && Vz2Player.getState().phase === 'ready');
+        await page.waitForFunction(() => Vz2CarMode.getState()?.id === '14' && Vz2CarMode.getState().phase === 'ready');
         assert(await page.evaluate(() => document.querySelector('#car-mode').open &&
-            !Vz2Player.getState().playing && !Vz2Playback.current()));
+            !Vz2CarMode.getState().playing && !Vz2Playback.current()));
         console.log('PASS system ownership, storage isolation, empty picker, failed replacement, missing APIs');
-        console.log('PASS shared Looper, rotation, controls, desktop, links and coordination');
+        console.log('PASS independent queue, ratings, Looper isolation, rotation, controls, desktop, links and coordination');
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('http://listening.test/index.php?collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
@@ -474,9 +600,8 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         const draft = page.locator('#looper-timestamps [name=label]');
         await draft.fill('Looper draft');
         await page.locator('#car-mode-menu-open').click();
-        await page.locator('#car-recording').click();
         await page.locator('#car-options button').first().click();
-        await page.locator('.draft-guard [value=stay]').click();
+        await page.waitForFunction(()=>Vz2CarMode.getState()?.phase==='ready');
         await page.locator('#car-close').click();
         assert.equal(await draft.inputValue(), 'Looper draft');
         await menuMix();

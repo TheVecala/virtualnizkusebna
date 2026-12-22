@@ -466,3 +466,8 @@ button.permission-locked::after {
 #help-list > #help-count { min-height:32px; }
 #help-list > #help-groups { clear:both; }
 body :is(#looper-copy-link, #mixer-copy-link, .recording-actions button[aria-label="Sdílet"]) { border:0!important; box-shadow:none; }
+
+:root {
+    --color-rating-positive: #85BDA8;
+    --color-rating-negative: #D5A176;
+}

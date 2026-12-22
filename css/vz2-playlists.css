@@ -166,3 +166,4 @@ dialog:where([id^="pl-"])::backdrop { background: var(--color-overlay); }
 #pl-queue-panel { flex:1; max-height:none; }
 #pl-queue .pl-file-line { flex-wrap:nowrap; }
 #pl-queue :is(.pl-file-name,.pl-kind-badge) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#pl-listen { padding: 6px 10px; line-height: 0; }

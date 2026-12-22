@@ -45,6 +45,7 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
             }, data);
             await page.addScriptTag({ path: path.join(root, 'js/vz2-notices.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-model.js') });
+            await page.addScriptTag({ path: path.join(root, 'js/vz2-ratings.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-store.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-playback.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-note-editor.js') });
@@ -168,6 +169,7 @@ const data = { ok: true, recording_id: 1, title: 'Zkouška', can_create: true, t
         }, data);
         await page.addScriptTag({ path: path.join(root, 'js/vz2-notices.js') });
         await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-model.js') });
+            await page.addScriptTag({ path: path.join(root, 'js/vz2-ratings.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-store.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-timestamp-playback.js') });
             await page.addScriptTag({ path: path.join(root, 'js/vz2-note-editor.js') });

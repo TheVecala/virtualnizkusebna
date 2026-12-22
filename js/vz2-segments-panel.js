@@ -55,7 +55,10 @@
             }).join(' '));
             svg.append(path); plot.prepend(svg);
         }
+        const ratingTracks = [];
+        function clearRatings() { ratingTracks.splice(0).forEach(track => track.destroy()); }
         function render() {
+            clearRatings();
             const focus = host.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
             content.replaceChildren(); host.classList.toggle('segment-compact', options.compact);
             if (!models.length) { content.append(el('p', config.emptyMessage ?? 'Vyberte alespoň jednu nahrávku.', 'segment-empty')); return; }
@@ -125,6 +128,13 @@
                 else baseline.append(el('span', 'Konec nahrávky není známý', 'segment-unknown-end'));
                 plot.append(baseline);
                 const cursor = el('div', undefined, 'segment-playhead'); cursor.hidden = true; plot.append(cursor);
+                if (options.ratings && model.recording.ratings?.length) {
+                    const overlay = el('div');
+                    plot.append(overlay);
+                    const track = window.Vz2Ratings.mount(overlay, {mode:'integrated'});
+                    track.update(model.recording.ratings, view.start, view.end);
+                    ratingTracks.push(track);
+                }
                 card.append(plot);
                 if (model.incomplete || model.omitted) card.append(el('p', [model.incomplete ? 'Neúplné úseky a hranice: ' + model.incomplete : '', model.omitted ? 'Značky mimo délku nahrávky: ' + model.omitted : ''].filter(Boolean).join(' · '), 'segment-warning'));
                 surface.append(card);
@@ -210,7 +220,7 @@
                 return true;
             },
             setPlayhead,
-            destroy() { timeline.destroy(); host.replaceChildren(); host.classList.remove('segment-panel', 'segment-compact'); waves.clear(); }
+            destroy() { clearRatings(); timeline.destroy(); host.replaceChildren(); host.classList.remove('segment-panel', 'segment-compact'); waves.clear(); }
         };
     }
     root.Vz2SegmentsPanel = { mount };

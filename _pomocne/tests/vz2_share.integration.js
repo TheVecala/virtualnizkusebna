@@ -95,7 +95,7 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         await position(5500);
         await page.evaluate(()=>window.Vz2Player.closeLooper());
         await open(listen);
-        await position(0);
+        await page.waitForFunction(()=>window.Vz2CarMode.getState()?.phase==="ready" && window.Vz2CarMode.getState().position===0);
         await page.locator('#car-mode').waitFor();
         await page.locator('#car-share').click();
         await page.locator('#vz2-share-dialog').getByRole('button',{name:'Celá nahrávka'}).click();
@@ -218,6 +218,19 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
                 throw error;
             }
             await page.waitForFunction(()=>Number(document.getElementById('pl-seek').value)===1);
+            await page.click('#pl-listen');
+            await page.click('#car-up');
+            await page.locator('#car-undo').waitFor();
+            const ratings = await page.evaluate(()=>Vz2TimestampStore.peek(Vz2CarMode.getState().item.recording_id));
+            const added = ratings.entries.find(row=>row.id===ratings.created_timestamp_id);
+            assert.equal(added.time_ms,3000);
+            assert.equal(added.body,'👍');
+            const denied = await request(clients.bob,timestamps,{action:'delete',recording_id:recording,id:added.id,
+                revision:added.revision,timestamps_revision:ratings.timestamps_revision});
+            assert.equal(denied.status,403);
+            await page.click('#car-undo');
+            await page.waitForFunction(([recording,id])=>!Vz2TimestampStore.peek(recording).entries.some(r=>r.id===id),[recording,added.id]);
+            await page.click('#car-close');
             assert.equal(await page.evaluate(()=>window.mediaStarts),0);
         }
         check(true,'T11a stable duplicate occurrence after reorder and relative position in both playlist hosts');
@@ -247,7 +260,7 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         },mixer);
         check(true,'T11b mixer manifest is matched before opening');
         await open(listen);
-        await position(0);
+        await page.waitForFunction(()=>window.Vz2CarMode.getState()?.phase==="ready" && window.Vz2CarMode.getState().position===0);
         await page.evaluate(() => {
             Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('refused');}}});
             Object.defineProperty(navigator,'share',{configurable:true,value:async()=>{
@@ -266,7 +279,7 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         await dialog.getByRole('button',{name:'Zavřít'}).click();
         check(true,'T11b denied clipboard offers manual copy and cancelled system share does not play');
         await page.locator('#car-play').click();
-        await page.waitForFunction(()=>window.Vz2Player.getState()?.playing && window.mediaStarts===1);
+        await page.waitForFunction(()=>window.Vz2CarMode.getState()?.playing && window.mediaStarts===1);
         await page.evaluate(()=>{
             navigator.clipboard.writeText = async value => { window.copiedShare = value; };
         });
@@ -276,8 +289,8 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         await dialog.getByText('Odkaz zkopírován.').waitFor();
         assert.equal(new URL(await page.evaluate(()=>window.copiedShare)).searchParams.get('time_ms'),'0');
         await dialog.getByRole('button',{name:'Zavřít'}).click();
-        assert(await page.evaluate(()=>window.Vz2Player.getState().playing && window.mediaStarts === 1));
-        check(true,'T11b copying and closing the share menu preserve active Looper playback');
+        assert(await page.evaluate(()=>window.Vz2CarMode.getState().playing && window.mediaStarts === 1));
+        check(true,'T11b copying and closing the share menu preserve active Listen playback');
 
         const at = ms => url('index.php','time',{...fields,view:'looper',time_ms:ms});
         await open(at(1000));

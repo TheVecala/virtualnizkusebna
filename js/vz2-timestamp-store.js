@@ -58,9 +58,28 @@
         if (selection) selections.set(selection.recording_id, selection);
         root.document.dispatchEvent(new CustomEvent('vz2:timestamp-selected', { detail: selection }));
     }
+    // Serialize taps per physical recording. Only retry a confirmed revision conflict.
+    const chains = new Map();
+    function enqueue(id, action) {
+        id = Number(id);
+        const run = async () => {
+            try { return await action(lists.get(id) || await load(id)); }
+            catch (e) {
+                if (e.status !== 409) throw e;
+                return action(await load(id));
+            }
+        };
+        const job = (chains.get(id) || Promise.resolve()).then(run, run);
+        chains.set(id, job);
+        return job.finally(() => {
+            if (chains.get(id) !== job) return;
+            chains.delete(id);
+            root.document.dispatchEvent(new CustomEvent('vz2:timestamp-saving'));
+        });
+    }
     const api = root.Vz2TimestampStore = {
-        settle: id => Promise.all(writes.get(Number(id)) || []),
-        saving: id => id == null ? writes.size > 0 : writes.has(Number(id)),
+        settle: id => Promise.all([...(writes.get(Number(id)) || []), ...(chains.has(Number(id)) ? [chains.get(Number(id))] : [])]),
+        saving: id => id == null ? writes.size + chains.size > 0 : writes.has(Number(id)) || chains.has(Number(id)),
         peek: id => lists.get(Number(id)), load, reload: load, accept,
         save: (id, fields) => request(id, fields),
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -79,11 +98,18 @@
                 return api.remove(id, item, revision, true);
             }
         },
-        async addQuickNote(id, symbol, timeMs) {
-            if (!['👍', '👎'].includes(symbol)) throw Error('Neplatné hodnocení.');
-            const list = await load(id);
-            if (!list.can_create) throw Error('K této nahrávce nelze přidat poznámku.');
-            return api.saveNote(id, { timestamps_revision: list.timestamps_revision, time_ms: Math.max(0, Math.round(timeMs)), body: symbol });
+        addQuickNote(id, symbol, timeMs) {
+            return enqueue(id, list => {
+                if (!['👍', '👎'].includes(symbol)) throw Error('Neplatné hodnocení.');
+                if (!list.can_create) throw Error('K této nahrávce nelze přidat poznámku.');
+                return api.saveNote(id, { timestamps_revision:list.timestamps_revision, time_ms:Math.max(0, Math.round(timeMs)), body:symbol });
+            });
+        },
+        removeRating(id, row) {
+            return enqueue(id, list => {
+                if (!row.can_delete) throw Error('Hodnocení nelze smazat.');
+                return api.remove(id, {timestamp_id:row.id, source:row}, list.timestamps_revision);
+            });
         },
         saveInterval(id, fields) { return request(id, { ...fields, action: 'save_interval' }); },
         saveNote(id, fields) { return request(id, { ...fields, kind: 'note', action: fields.id ? 'update' : 'create' }); }

@@ -128,7 +128,15 @@
             const fromRow = row?.dataset.audioSource;
             window.Vz2Downloads.playSource($('play'), state.source || fromRow);
         }
+        const listen = $('listen');
+        if (root.Vz2CarMode) {
+            listen.innerHTML = root.Vz2Ratings.icon('car');
+            listen.onclick = () => usePlaylistAudio(() =>
+                root.Vz2CarMode.openPlaylist(player, selected, () => sharePlaylist(selected,player.item)));
+        }
         function renderPlayer(state) {
+            listen.hidden = !state.items.length || !root.Vz2CarMode;
+            root.Vz2CarMode?.refresh(player);
             const count = state.items.length;
             $('position').textContent = state.removed ? 'ODEBRÁNO · DOHRÁVÁ' : state.index >= 0 ? `${state.index + 1} Z ${count}` : 'PŘEHRÁVAČ';
             $('now-title').textContent = state.item?.title || 'Žádná vybraná nahrávka';

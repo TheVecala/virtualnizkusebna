@@ -429,8 +429,8 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         await page.setViewportSize({ width: 320, height: 780 });
         await page.goto('http://offline.test/index.php?collection_id=1&recording_id=3&listen=1&view=audio&time_ms=2');
         await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready');
-        assert.equal(await page.locator('#car-mode audio').count(), 0);
-        assert(await page.locator('#looper-audio').evaluate(a => a.paused && a.currentSrc.startsWith('blob:')));
+        assert.equal(await page.locator('#car-mode audio').count(), 1);
+        assert(await page.locator('#car-audio audio').evaluate(a => a.paused && a.currentSrc.startsWith('blob:')));
         const carItems = [
             {id:1, kind:'song_start', time_ms:0, song_collection_id:7, song_title:'Skladba A', attempt_number:1},
             {id:6, kind:'song_end', time_ms:4000, paired_timestamp_id:1},
@@ -452,19 +452,19 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         assert.match(await page.locator('[data-chapter-id="t1"]').textContent(), /Skladba A/);
         assert.match(await page.locator('[data-chapter-id="t3"]').textContent(), /Otevřený/);
         for (const [time, ids] of [[2, ['t1']], [3.5, ['t1', 't4']], [4, ['t4']], [5.5, []], [6, ['t2']], [9, []], [12, ['t3']]]) {
-            await page.locator('#looper-audio').evaluate((a, time) => { Vz2Playback.pause(a); a.currentTime = time; }, time);
+            await page.locator('#car-audio audio').evaluate((a, time) => { Vz2Playback.pause(a); a.currentTime = time; }, time);
             await page.waitForFunction(ids => JSON.stringify([...document.querySelectorAll('.car-chapter.is-current')].map(b => b.dataset.chapterId)) === JSON.stringify(ids), ids);
         }
         await page.locator('[data-chapter-id="t2"]').click();
-        assert(await page.locator('#looper-audio').evaluate(a => a.paused && a.currentTime === 6));
+        assert(await page.locator('#car-audio audio').evaluate(a => a.paused && a.currentTime === 6));
         await page.locator('#car-play').click();
-        await page.waitForFunction(() => !document.querySelector('#looper-audio').paused && document.querySelector('#looper-audio').currentTime >= 6);
-        assert(await page.locator('#looper-audio').evaluate(a => a.currentSrc.startsWith('blob:')));
+        await page.waitForFunction(() => !document.querySelector('#car-audio audio').paused && document.querySelector('#car-audio audio').currentTime >= 6);
+        assert(await page.locator('#car-audio audio').evaluate(a => a.currentSrc.startsWith('blob:')));
         assert(await page.evaluate(() => document.querySelector('#car-mode').scrollWidth <= innerWidth + 1));
         await page.evaluate(entries => Vz2TimestampStore.accept({recording_id:3, timestamps_revision:3,
             entries:entries.map(i => i.id === 2 ? {...i, body:'Nový název'} : i)}), carItems);
         await page.waitForFunction(() => document.querySelector('[data-chapter-id="t2"]').classList.contains('is-current'));
-        assert.equal(await page.locator('#looper-audio').evaluate(a => a.paused), false);
+        assert.equal(await page.locator('#car-audio audio').evaluate(a => a.paused), false);
         assert.deepEqual(errors, []);
         console.log('PASS: car mode uses shared annotations, exact ends, gaps, overlaps, song names and local audio; refresh preserves playback');
 
@@ -474,9 +474,9 @@ const catalog = { ok: true, collections: [{ id: 1, title: 'Skladba', kind: 'song
         }, recordings[2].files[0]);
         await page.reload();
         await page.waitForFunction(() => Vz2CarMode.getState()?.phase === 'ready');
-        assert.match(await page.locator('#looper-audio').getAttribute('src'), /sample3\.wav$/);
+        assert.match(await page.locator('#car-audio audio').getAttribute('src'), /sample3\.wav$/);
         await page.locator('#car-play').click();
-        await page.waitForFunction(() => !document.querySelector('#looper-audio').paused);
+        await page.waitForFunction(() => !document.querySelector('#car-audio audio').paused);
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto('http://offline.test/index.php?collection_id=1');
         await page.click('#song-files > summary');

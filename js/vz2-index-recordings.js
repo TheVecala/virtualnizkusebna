@@ -80,8 +80,8 @@
             { name:'detail', key:'song', label:'Otevřít ve skladbě',
                 visible:({item}) => owner.kind === 'rehearsal' && !!physical(item.sources.clip?.recording_id),
                 onAction:run(({item}) => showOwner(item.sources.clip.recording_id)) },
-            { name:'play', key:'listen', label:'Poslech', visible:({source,rule}) => rule.source !== 'original' && !!physical(source.recording_id),
-                onAction:run(({source}) => root.Vz2CarMode.openRecording(physical(source.recording_id))) },
+            { name:'play', key:'listen', label:'Poslech', visible:({source}) => !!physical(source.recording_id),
+                onAction:run(({source}) => root.Vz2CarMode.openRecording(physical(source.recording_id), source)) },
             { name:'keep_offline', label:(_, source) => source === 'offline' ? 'Odebrat ze zařízení' : 'Podržet v zařízení',
                 onAction:run(({file}) => toggleLocal(file)) },
             { name:'download', onAction:({file}) => {
