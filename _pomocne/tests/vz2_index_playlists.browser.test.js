@@ -7,7 +7,11 @@ const {chromium}=require('playwright');
 const {createHash}=require('node:crypto');
 const root=path.resolve(__dirname,'../..');
 const config={userId:17,csrf:'test',write:true,admin:true,cachePrefix:'playlist-test:'};
-const index=require('./vz2_index_fixture')(config);
+const offlineTest=process.argv.includes('--car-offline');
+const share=offlineTest && require('node:child_process').execFileSync(process.env.PHP_BIN || 'php',[
+    '-r','define("VZ2_DATASET_KEY", "playlist-test"); require "php/inc/vz2_share.php"; vz2_share_assets();'
+],{cwd:root,encoding:'utf8'});
+const index=require('./vz2_index_fixture')(config,{share});
 function wav(seconds) {
     const b = Buffer.alloc(44 + 16000 * seconds);
     b.write('RIFF'); b.writeUInt32LE(b.length - 8, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
@@ -36,8 +40,10 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         const errors=[];
         page.on('pageerror',e=>errors.push(e.message));
         let reject=false, pendingSave;
+        const network={offline:false,fail:0,requests:[]};
         await page.route('**/*',async route=>{
             const req=route.request(), url=new URL(req.url()), p=url.pathname;
+            if(network.offline) return route.continue();
             if(url.hostname!=='playlist.test')return route.abort();
             if(p==='/php/ajax/vz2_playlists.php') {
                 const data={ok:true,userId:17,can_edit:true};
@@ -51,7 +57,9 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
                     playlist.revision++;
                     data.playlist=playlist;
                 } else if(url.searchParams.get('view')==='source') {
-                    const {id,...recording}=item(0,Number(url.searchParams.get('id')));
+                    const sourceId=Number(url.searchParams.get('id'));
+                    const {id,...recording}=url.searchParams.get('type')==='play'
+                        ? playlist.items.find(i=>i.play_id===sourceId) : item(0,sourceId);
                     data.recording=recording;
                 } else if(url.searchParams.has('id')) data.playlist=playlist;
                 else data.playlists=[{...playlist,item_count:playlist.items.length}];
@@ -61,7 +69,10 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
             if(p==='/index.php')return route.fulfill({contentType:'text/html',body:index});
             if(/^\/(js|css|meat)\//.test(p))return route.fulfill({contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'image/png',body:fs.readFileSync(path.join(root,p))});
             if(p==='/php/ajax/vz2_timestamps.php') return route.fulfill({json:{ok:true,
-                recording_id:Number(url.searchParams.get('recording_id')),entries:[],timestamps_revision:1,can_create:true}});
+                recording_id:Number(url.searchParams.get('recording_id')),
+                entries:offlineTest && url.searchParams.get('recording_id')==='2'
+                    ? [{id:15,kind:'song_start',time_ms:5000,body:'Labyrint'}] : [],
+                timestamps_revision:1,can_create:true}});
             if(p==='/php/ajax/vz2.php')return route.fulfill({json:catalog});
             if(p==='/php/ajax/vz2_content.php')return route.fulfill({json:{ok:true,map:null,document:null,posts:[],thread:{id:1}}});
             if(p==='/php/ajax/vz2_plays.php') {
@@ -70,6 +81,12 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
                 return route.fulfill({json:data});
             }
             if(p.startsWith('/sound/')) {
+                if(req.resourceType()==='xhr') {
+                    const id=Number(p.split('/').pop());
+                    network.requests.push(id);
+                    if(network.fail===id) return route.fulfill({status:503,body:''});
+                    if(network.wait) await network.wait;
+                }
                 // Chromium needs byte ranges for currentTime seeks on this intercepted WAV.
                 const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers().range||'');
                 const start=range?Number(range[1]):0;
@@ -80,6 +97,11 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
             }
             return route.fulfill({status:404,body:''});
         });
+        if(offlineTest) {
+            await require('./vz2_car_downloads.browser')({page,network,playlist,item,recordings,bytes});
+            assert.deepEqual(errors,[]);
+            return;
+        }
         await page.goto('http://playlist.test/index.php?v=2&workspace=playlists');
         await page.click('#pl-playlists .pl-playlist-choice');
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);

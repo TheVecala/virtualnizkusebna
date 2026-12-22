@@ -370,5 +370,6 @@ window.MULTITRACK_CONFIG={listUrl:'php/ajax/vz2.php?action=mixer',detailUrl:'php
 <script defer src="js/vz2-overview-filter.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-filter.js')?>"></script>
 <script defer src="js/vz2-overview-render.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-render.js')?>"></script>
 <script defer src="js/vz2-overview.js?v=<?=filemtime(__DIR__.'/js/vz2-overview.js')?>"></script>
+<script defer src="js/vz2-car-downloads.js?v=<?=filemtime(__DIR__.'/js/vz2-car-downloads.js')?>"></script>
 <script defer src="js/vz2-car-mode.js?v=<?=filemtime(__DIR__.'/js/vz2-car-mode.js')?>"></script>
 </body></html>

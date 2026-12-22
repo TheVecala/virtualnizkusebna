@@ -3,6 +3,10 @@
     <button id="car-close" aria-label="Zavřít Poslech" data-icon="x"></button>
     <strong>Poslech v autě</strong>
     <button id="car-recording" aria-label="Vybrat zkoušku" title="Vybrat zkoušku" data-icon="calendar"></button>
+    <button id="car-keep" type="button" aria-label="Podržet v zařízení" title="Podržet v zařízení" disabled>
+      <svg aria-hidden="true" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM11 5h2M12 18v.01"/></svg>
+      <span class="device-audio-dot" aria-hidden="true"></span><small></small>
+    </button>
     <button id="car-share" aria-label="Sdílet" title="Sdílet" data-icon="share"></button>
   </header>
   <div class="car-screen">
@@ -35,4 +39,15 @@
     </section>
   </div>
   <div id="car-audio" hidden></div>
+</dialog>
+<dialog id="car-files" aria-labelledby="car-files-title">
+  <header>
+    <strong id="car-files-title">Podržet v zařízení</strong>
+    <button type="button" id="car-files-close" aria-label="Zavřít výběr"></button>
+  </header>
+  <p>Vyber nahrávky k uložení.</p>
+  <label><input id="car-files-all" type="checkbox">Vybrat všechny neuložené</label>
+  <div id="car-files-list"></div>
+  <output id="car-files-summary"></output>
+  <button type="button" id="car-files-save" disabled>Uložit vybrané</button>
 </dialog>

@@ -160,7 +160,7 @@
         allow(file) { blocked.delete(key(file)); },
         key, local, read, enqueue, cancel, removeKey, snapshot, inventory, storedBlob,
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-        watch(file, element, fn) {
+        watch(file, element, fn, onError) {
             let previous, active = true;
             const listener = () => {
                 if (!active || !element.isConnected) { listeners.delete(listener); return; }
@@ -171,7 +171,9 @@
                 previous = version;
                 local(file).then(blob => {
                     if (active && previous === version && element.isConnected) fn(!!blob, blob);
-                }).catch(() => {});
+                }).catch(error => {
+                    if (active && previous === version && element.isConnected) onError?.(error);
+                });
             };
             listeners.add(listener);
             queueMicrotask(listener);

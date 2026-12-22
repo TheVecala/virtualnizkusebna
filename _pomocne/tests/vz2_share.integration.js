@@ -91,6 +91,13 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
             assert.equal(await page.evaluate(()=>window.mediaStarts),0);
             return link.searchParams;
         }
+        async function keepSource() {
+            await page.click('#car-keep:enabled');
+            await page.waitForSelector('#car-keep[data-state=stored]');
+            assert.equal(await page.evaluate(async()=> (await Vz2Downloads.inventory()).length),1);
+            await page.evaluate(()=>Vz2Downloads.clear());
+            await page.waitForSelector('#car-keep[data-state=missing]');
+        }
         const position = async (ms,id=recording) => {
             await page.waitForFunction(([expected,time])=>{
                 const state=window.Vz2Player?.getState();
@@ -109,6 +116,7 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         await open(listen);
         await page.waitForFunction(()=>window.Vz2CarMode.getState()?.phase==="ready" && window.Vz2CarMode.getState().position===0);
         await page.locator('#car-mode').waitFor();
+        await keepSource();
         await page.locator('#car-share').click();
         await page.locator('#vz2-share-dialog').getByRole('button',{name:'Celá nahrávka'}).click();
         const roundtrip = new URL(await page.getByRole('textbox',{name:'Odkaz'}).inputValue());
@@ -159,6 +167,7 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
         const playFields = {...fields,source:'original',play_id:play};
         await open(url('index.php','time',{...playFields,view:'looper',listen:1,time_ms:3250}));
         await page.waitForFunction(()=>window.Vz2CarMode?.getState()?.phase==='ready');
+        await keepSource();
         const sharedSegment = await reopenCarTime();
         assert.equal(sharedSegment.get('time_ms'),'3250');
         assert.equal(sharedSegment.get('play_id'),String(play));
@@ -257,6 +266,12 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
             assert.equal(sharedItem.get('playlist_item_id'),String(occurrences[1]));
             assert.equal(sharedItem.get('item_time_ms'),'1000');
             assert.equal(await page.evaluate(()=>Vz2CarMode.getState().position),1);
+            await page.click('#car-keep');
+            await page.click('#car-files-save:enabled');
+            await page.waitForSelector('#car-keep[data-state=stored]');
+            assert.equal(await page.evaluate(async()=> (await Vz2Downloads.inventory()).length),1);
+            assert.equal(await page.locator('#car-chapter-list [data-device-source=offline]').count(),2);
+            await page.evaluate(()=>Vz2Downloads.clear());
             await page.click('#car-up');
             await page.locator('#car-undo').waitFor();
             const ratings = await page.evaluate(()=>Vz2TimestampStore.peek(Vz2CarMode.getState().item.recording_id));

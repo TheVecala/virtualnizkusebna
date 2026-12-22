@@ -7,7 +7,7 @@
     const {mount, icon, isRating, preference} = window.Vz2Ratings;
     const timeline = mount($('car-ratings'), {mode:'compact', seek:ms => player.seek((ms-offset()) / 1000)});
     const expanded = preference('chapters', true);
-    const unwatch = [];
+    const unwatch = [], unwatchItems = [];
     let player, playlist, sharePlaylist, memory, current, previous, rows, active, undoTimer, followTimer, unwatchTitle, linkTarget;
     let directLink = false, loadedId, chapterKey, lastSavedSecond;
     const offset = () => player.item?.start_ms || 0;
@@ -44,6 +44,7 @@
         const name = item.file_name || item.file?.display_name || item.file?.original_name || item.title;
         return {name, caption:item.title === name ? '' : item.title};
     }
+    const downloads = window.Vz2CarDownloads.mount(playlistText);
     function chapterText({row,attempt}, clips) {
         const clip = clips.get(row.timestamp_id);
         const file = clip?.files[0];
@@ -70,10 +71,11 @@
             for (const entry of entries) entry.text = chapterText(entry, clips);
         }
         const key = JSON.stringify([duration,entries.map(entry => playlist ?
-            [entry.id,playlistText(entry),entry.available] : [entry.row.id,entry.row.start_ms,entry.until,entry.text,entry.row.song_id])]);
+            [entry.id,playlistText(entry),entry.available,entry.file?.id,entry.file?.sha256] : [entry.row.id,entry.row.start_ms,entry.until,entry.text,entry.row.song_id])]);
         if (chapterKey === key) return;
         chapterKey = key;
         rows = entries;
+        unwatchItems.splice(0).forEach(stop => stop());
         list.replaceChildren();
         const map = $('car-map');
         map.replaceChildren();
@@ -89,6 +91,7 @@
             button.title = join(name,caption);
             if (playlist) {
                 button.append(element('small',index+1),copy);
+                if (entry.available) unwatchItems.push(window.Vz2Downloads.markLocal(copy.firstChild,[entry.file]));
                 button.onclick = () => player.select(index, player.wantsPlay || player.state().playing);
                 button.disabled = !entry.available;
             } else {
@@ -135,12 +138,17 @@
             status('');
             if (id && id !== loadedId) {
                 loadedId = id;
-                store.load(id).catch(e => { if (id === current?.recording_id) status(e.message); });
+                store.load(id).catch(e => {
+                    if (id !== current?.recording_id) return;
+                    if (!(e instanceof TypeError)) status(e.message);
+                    else if (!store.peek(id) && !playlist) status('Bez připojení nelze načíst kapitoly a hodnocení.');
+                });
             }
         }
         if (!previous || previous.item !== item || previous.items !== state.items || previous.data !== data || previous.length !== length) {
             timeline.update(data?.entries.filter(isRating) || [], offset(), offset()+length);
             chapters(state,data,length);
+            downloads.update(state.items);
             previous = {item, items:state.items, data, length};
         }
         const ms = cursor();
@@ -229,12 +237,14 @@
         if (!playlist) player?.destroy();
         hidePicker();
         links?.close();
+        downloads.clear();
         clearTimeout(followTimer);
         followTimer = null;
         hideUndo();
         unwatchTitle?.();
         player = current = previous = playlist = loadedId = chapterKey = null;
         mode.close();
+        unwatchItems.splice(0).forEach(stop => stop());
         list.replaceChildren();
         if (directLink && manual) window.Vz2App.clearListenRoute();
         directLink = false;

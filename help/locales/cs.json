@@ -230,12 +230,12 @@
       "link_2": "Správa úložiště",
       "paragraph_1_runs_1": "V nabídce Akce nahrávky vyber ",
       "paragraph_1_runs_2_strong": "Podržet v zařízení",
-      "paragraph_1_runs_3": ". V Editoru najdeš stejnou akci v nabídce se třemi tečkami.",
+      "paragraph_1_runs_3": ". V Editoru najdeš stejnou akci v nabídce se třemi tečkami. V Poslechu v autě klepni nahoře na ikonu telefonu. U více nahrávek vyber položky a potvrď Uložit vybrané. Úseky stejného souboru se stáhnou jen jednou. Dutá červená tečka označuje částečně uložený playlist. Při chybě klepni na ikonu znovu.",
       "example_1_controls_1_label": "Další možnosti",
       "example_1_controls_2_label": "Podržet v zařízení",
-      "paragraph_2_runs_1": "Po dokončení se tlačítko změní na ",
+      "paragraph_2_runs_1": "V nabídce nahrávky se po dokončení tlačítko změní na ",
       "paragraph_2_runs_2_strong": "Odebrat ze zařízení",
-      "paragraph_2_runs_3": ". Při výpadku připojení můžeš v už otevřené Zkušebně přehrát uloženou verzi. Po zamítnutí přístupu ji nelze použít. Delší hlášení rozbalíš tlačítkem … a zavřeš křížkem. Zavření hlášení nemění dostupnost nahrávky."
+      "paragraph_2_runs_3": ". V Poslechu v autě odškrtnutím nic nesmažeš. Při výpadku připojení můžeš v už otevřené Zkušebně přehrát uloženou verzi. Nové načtení stránky i sdíleného odkazu vyžaduje internet. Po zamítnutí přístupu ji nelze použít. Delší hlášení rozbalíš tlačítkem … a zavřeš křížkem. Zavření hlášení nemění dostupnost nahrávky."
     },
     "offline_storage": {
       "title": "Správa offline úložiště",
