@@ -95,6 +95,10 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         await page.waitForFunction(()=>!original.seeking && original.currentTime>=5);
         await page.click('#pl-listen');
         assert.equal(await page.locator('#car-chapter-list button').count(),2);
+        assert.deepEqual(await page.locator('.car-item-copy strong').allTextContents(),['1.wav','2.wav']);
+        assert.deepEqual(await page.locator('.car-item-copy small').allTextContents(),['Zvuk 1','Zvuk 2']);
+        assert.equal(await page.textContent('#car-name'),'1.wav');
+        assert.equal(await page.textContent('#car-caption'),'Zvuk 1');
         assert(await page.evaluate(()=>Vz2CarMode.getState().playing && original===document.querySelector('#pl-audio-host audio')));
         await page.click('#car-forward');
         assert(await page.evaluate(()=>original.currentTime>=15));

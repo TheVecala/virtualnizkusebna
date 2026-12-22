@@ -1497,6 +1497,7 @@
             return navigate({ collection_id: String(recording.collection_id), recording_id: String(recording.id),
                 view: recording.kind === 'multitrack' ? 'mixer' : 'looper', ...(timeMs == null ? {} : { time_ms: String(Math.max(0, Number(timeMs) || 0)) }) });
         },
+        fileName,
         getCarContext() { return data; },
         clearListenRoute() {
             if (!sharedEntry && qs.get('listen') !== '1') return;

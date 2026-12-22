@@ -1794,6 +1794,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     const state=Vz2CarMode.getState();
                     return [state.item.recording_id,state.duration,state.position,Vz2Player.getState()];
                 }),[recording,duration,0,null]);
+                if (play===1) assert.match(await page.textContent('#car-caption'),/Začátek skladby/);
                 await page.click('#car-close');
                 assert(await row.isVisible());
             }
@@ -2812,7 +2813,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(peakRequests,before[1]);
         await page.click('#car-close');
         assert(await page.evaluate(() => !playingAudio.paused && playingTicket === Vz2Playback.current()));
-        recordings[0].files[0].title = 'VELMI_DLOUHÝ_NÁZEV_'.repeat(10) + '.wav';
+        timestampRows.find(r=>r.id===111).song_title = 'VELMI_DLOUHÝ_NÁZEV_'.repeat(10);
         await page.goto(carUrl.href); await ready();
         await page.waitForFunction(() => document.querySelector('#car-mode').open && Vz2CarMode.getState()?.phase === 'ready');
         assert(await page.evaluate(() => !Vz2CarMode.getState().playing && Math.abs(Vz2CarMode.getState().position - 15) < .1));

@@ -8,7 +8,8 @@
   <div class="car-screen">
     <section class="car-transport" aria-label="Přehrávání">
       <small id="car-recording-name"></small>
-      <h2 id="car-title"></h2>
+      <h2 id="car-title"><span id="car-name"></span></h2>
+      <div id="car-caption"></div>
       <div class="car-bands">
         <div id="car-map" aria-hidden="true"></div>
         <div class="car-progress"><span></span></div>

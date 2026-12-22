@@ -18,7 +18,7 @@ const recording = (id, collection_id, kind, ids) => ({ id, collection_id, kind, 
 const recordings = [recording(11, 2, 'single', [1]), recording(12, 1, 'single', [2]), recording(21, 2, 'multitrack', [3, 4]), recording(22, 1, 'multitrack', [5])];
 const collections = [{ id: 1, title: 'Skladba', kind: 'song' }, { id: 2, title: 'Zkouška', kind: 'rehearsal' }].map(c => ({ ...c, lifecycle: 'active', author: 'Tester', recordings_revision: 1 }));
 const links = [
-    { id: 1, source_recording_id: 11, clip_recording_id: 12, start_ms: 2000, end_ms: 5000, start_body: 'Pokus A' },
+    { id: 1, source_recording_id: 11, clip_recording_id: 12, start_timestamp_id: 2, start_ms: 2000, end_ms: 5000, start_body: 'Pokus A' },
     { id: 2, source_recording_id: 21, clip_recording_id: null, start_ms: 7000, end_ms: 10000, start_body: 'Pokus B' },
     { id: 3, source_recording_id: null, clip_recording_id: 22, start_ms: null, end_ms: null }
 ].map(p => ({ ...p, song_collection_id: 1, rehearsal_collection_id: 2 }));
@@ -38,6 +38,8 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
     let rejectRating=false, serial=100;
     const entries=Array.from({length:20},(_,i)=>({id:i+1,recording_id:11,kind:'song_start',time_ms:i*2000,
         body:['Začátek zkoušky','Sestup','Labyrint','Oči','Kolotoč','Návrat','Ráno'][i] || 'Úsek '+(i+1),author:'Tester',created_by:18}));
+    Object.assign(entries[1],{song_title:"Sestup",body:"Pokus A"});
+    Object.assign(entries[2],{song_title:"Labyrint",body:"Nový přechod"});
     for(const time_ms of [1200,3700,5100,5480,9700,14200,17200,17700,24000,30100,33900,35000])
         entries.push({time_ms,id:++serial,recording_id:11,kind:'note',body:serial%3?'👍':'👎',created_by:18,author:'Radek',can_delete:false});
     const rehearsal={entries,timestamps_revision:1}, clip={entries:[],timestamps_revision:1};
@@ -135,7 +137,12 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         await page.getByText('Chyba zápisu',{exact:true}).waitFor();
         assert(await page.locator('#car-undo').isHidden());
         rejectRating=false;
+        await page.click('[data-chapter-id="t2"]');
+        assert.equal(await page.textContent('#car-name'),'sample2.wav');
+        assert.match(await page.textContent('#car-caption'),/Sestup · Pokus A/);
         await page.click('[data-chapter-id="t3"]');
+        assert.equal(await page.textContent('#car-name'),'Labyrint');
+        assert.equal(await page.textContent('#car-caption'),'Nový přechod');
         assert.equal(await page.evaluate(() => Vz2CarMode.getState().position),4);
         await page.click('#car-share');
         await page.click('#car-whole');

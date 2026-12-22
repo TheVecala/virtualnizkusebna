@@ -102,7 +102,8 @@ body:has(#car-mode[open]) { overflow: hidden; }
 .car-header strong { flex: 1; }
 .car-transport { text-align: center; position: relative; }
 #car-recording-name { display: block; color: var(--color-text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#car-title { margin: 6px 0 12px; font-size: clamp(20px,4vw,30px); line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#car-caption { height: 20px; line-height: 20px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#car-title { margin: 4px 0; font-size: clamp(20px,4vw,30px); line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #car-map:empty { display: none; }
 #car-seek { height: 100%; }
 #car-ratings .rating-rail { height: 22px; }
@@ -121,7 +122,8 @@ body:has(#car-mode[open]) { overflow: hidden; }
 #car-chapter-list { position: relative; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 #car-mode .car-chapter { display: flex; align-items: center; gap: 14px; padding: 0 10px; text-align: left; width: 100%; background: transparent; border: none; border-radius: 8px; }
 .car-chapter small { color: var(--color-text-secondary); flex: none; }
-.car-chapter strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.car-item-copy { min-width: 0; display: grid; gap: 2px; padding-block: 5px; }
+.car-item-copy small, .car-item-copy strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 #car-mode .car-chapter.is-current { background: var(--color-primary-bg); color: var(--color-primary-hover); }
 @media (orientation: portrait), (max-width: 530px) {
     .car-screen { flex-direction: column; gap: 10px; }
@@ -131,6 +133,7 @@ body:has(#car-mode[open]) { overflow: hidden; }
     #car-mode[open] { gap: 4px; padding-block: 4px; max-height: 100dvh; height: 100dvh; }
     #car-title { margin: 2px 0; font-size: 20px; }
     #car-recording-name { display: none; }
+    #car-caption { height: 16px; line-height: 16px; font-size: 13px; }
     .car-bands { padding: 6px 0; }
     .car-time { margin: 4px 0; font-size: 16px; }
     .car-votes { margin: 10px auto 0; }

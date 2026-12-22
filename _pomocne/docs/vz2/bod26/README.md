@@ -8,6 +8,8 @@ Společný dialog `php/inc/vz2_car_view.php` používají index i samostatné Pl
 
 Volba Poslech u zdroje, výstřižku a úseku volá `openRecording`. Kalendář nabízí celé zkoušky. Dočasná fronta má jedinou položku a nepoužívá zápis do Playlistů. Načítá ji stejný přehrávač přes `Vz2Downloads`. Kapitoly počítá `Vz2TimestampModel.chapters` ze začátků skladeb, konců a čísel pokusů. U otevřeného zahrání končí zvýraznění na dalším začátku nebo na konci souboru. V překryvu se zvýrazní všechny aktivní kapitoly.
 
+Záhlaví sleduje aktuální kapitolu. U propojeného výstřižku zobrazuje název souboru, skladbu a dostupný popisek. Bez výstřižku použije název skladby a mimo kapitoly údaje zdrojové nahrávky. U playlistu se název souboru a popisek zobrazují v záhlaví i v seznamu. Shodné údaje se neopakují.
+
 Dialog ponechá původní prostředí otevřené, včetně správy nahrávky nebo rozepsaného editoru. Otevření Poslechu nevolá žádnou změnu zdroje, polohy ani smyčky Looperu. Teprve Play pozastaví jiné audio podle pravidel `Vz2Playback`. Zavření samostatnou frontu zastaví a uvolní. Pokud selže výměna zdroje v kalendáři, je vidět chyba nové fronty a lze znovu vybrat nahrávku. Původní samostatná fronta mezitím skončila.
 
 Pozice v místním úložišti je oddělena podle prostředí a účtu. U souboru závisí na ID, verzi a hranicích, u playlistu se ověřuje i ID konkrétního výskytu. Přímý čas včetně nuly má přednost. Bez místního úložiště poslech funguje bez trvalé paměti. Původní `listen=1` s pohledem audio nebo looper a ověřené odkazy `share_v=1` vedou do Poslechu v pauze. Hodnota looper zůstává součástí formátu odkazu. Sdílení úseku v samostatném Poslechu odkazuje na fyzickou nahrávku v absolutním čase. Odkaz na položku playlistu dál používá relativní čas a běžný režim Playlistů.

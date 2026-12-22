@@ -39,10 +39,38 @@
         followTimer = setTimeout(() => { followTimer = null; follow(); },5000);
     }, {passive:true});
 
+    const join = (...parts) => [...new Set(parts.filter(Boolean))].join(' · ');
+    function playlistText(item) {
+        const name = item.file_name || item.file?.display_name || item.file?.original_name || item.title;
+        return {name, caption:item.title === name ? '' : item.title};
+    }
+    function chapterText({row,attempt}, clips) {
+        const clip = clips.get(row.timestamp_id);
+        const file = clip?.files[0];
+        const label = row.source.body?.trim().replace(/^[↑↓]$/, '');
+        const song = join(row.song_title, attempt && 'Pokus ' + attempt);
+        const name = file ? window.Vz2App.fileName(file) : song || row.label;
+        const caption = join(file && song, label !== name && label, clip?.title !== name && clip?.title);
+        return {name,caption};
+    }
+    function showTitle(text) {
+        const name = text?.name || 'Vyberte zkoušku';
+        $('car-name').textContent = name;
+        $('car-title').title = name;
+        $('car-caption').textContent = $('car-caption').title = text?.caption || '';
+    }
     function chapters(state, data, duration) {
         const entries = playlist ? state.items : data && !state.item?.segment ? model.chapters(data,duration) : [];
+        if (entries.length && !playlist) {
+            const catalog = window.Vz2App.getCarContext();
+            const recordings = new Map(catalog.recordings.map(r => [r.id,r]));
+            const clips = new Map((catalog.recording_links || [])
+                .filter(link => link.source_recording_id === state.item.recording_id && link.clip_recording_id)
+                .map(link => [link.start_timestamp_id, recordings.get(link.clip_recording_id)]));
+            for (const entry of entries) entry.text = chapterText(entry, clips);
+        }
         const key = JSON.stringify([duration,entries.map(entry => playlist ?
-            [entry.id,entry.title,entry.available] : [entry.row.id,entry.row.start_ms,entry.until,entry.row.song_title,entry.row.label,entry.attempt,entry.row.song_id])]);
+            [entry.id,playlistText(entry),entry.available] : [entry.row.id,entry.row.start_ms,entry.until,entry.text,entry.row.song_id])]);
         if (chapterKey === key) return;
         chapterKey = key;
         rows = entries;
@@ -53,20 +81,25 @@
         rows.forEach((entry,index) => {
             const button = element('button','');
             button.className = 'car-chapter';
+            const {name,caption} = playlist ? playlistText(entry) : entry.text;
+            const copy = element('span','');
+            copy.className = 'car-item-copy';
+            copy.append(element('strong',name));
+            if (caption) copy.append(element('small',caption));
+            button.title = join(name,caption);
             if (playlist) {
-                button.append(element('small',index+1),element('strong',entry.title));
+                button.append(element('small',index+1),copy);
                 button.onclick = () => player.select(index, player.wantsPlay || player.state().playing);
                 button.disabled = !entry.available;
             } else {
-                const {row,until,attempt} = entry;
+                const {row,until} = entry;
                 const band = element('span','');
                 band.style.left = row.start_ms / duration * 100 + '%';
                 band.style.width = (until-row.start_ms) / duration * 100 + '%';
                 band.style.backgroundColor = window.Vz2SongColors.song(row.song_id);
                 map.append(band);
                 button.dataset.chapterId = row.id;
-                button.append(element('small',format(row.start_ms/1000)),element('strong',
-                    (row.song_title || row.label) + (attempt ? ' · Pokus ' + attempt : '')));
+                button.append(element('small',format(row.start_ms/1000)),copy);
                 button.onclick = () => player.seek(row.start_ms/1000);
             }
             list.append(button);
@@ -95,7 +128,8 @@
             current = item;
             unwatchTitle?.();
             const title = $('car-title');
-            title.textContent = item?.title || 'Vyberte zkoušku';
+            title.replaceChildren($('car-name'));
+            active = null;
             $('car-recording-name').textContent = playlist?.title || item?.folder || '';
             if (item?.file) unwatchTitle = window.Vz2Downloads.markLocal(title,[item.file]);
             status('');
@@ -115,6 +149,7 @@
         const index = selected.join(',');
         if (index !== active) {
             active = index;
+            showTitle(playlist && item ? playlistText(item) : rows[selected.at(-1)]?.text || item);
             rows.forEach((_,i) => {
                 list.children[i].classList.toggle('is-current',selected.includes(i));
                 list.children[i].setAttribute('aria-current',String(selected.includes(i)));
@@ -171,7 +206,9 @@
         const {id,files,title,collection_id} = recording;
         const folder = window.Vz2App.getCarContext()?.collections.find(c => c.id === collection_id);
         const start = source.start_ms || 0, end = source.end_ms ?? null;
-        const item = {id, recording_id:id, file:files[0], available:true, title:files[0].title || title || files[0].original_name,
+        const name = window.Vz2App.fileName(files[0]) || title;
+        const caption = join(source.song_title,source.label || title);
+        const item = {id, recording_id:id, file:files[0], available:true, name, caption:caption === name ? '' : caption,
             folder:folder?.title, segment:!!start || end != null, start_ms:start, end_ms:end};
         const queue = new window.Vz2PlaylistQueue({host:$('car-audio'), resolve:entry => entry,
             source:(...args) => window.Vz2Downloads.source(...args), onChange:render, endMessage:'Nahrávka dohrála.'});
