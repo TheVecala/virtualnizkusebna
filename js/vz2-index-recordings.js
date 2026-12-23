@@ -1,6 +1,10 @@
 // The catalogue owns physical files and permissions. The list owns play identities.
 (function (root) {
     'use strict';
+    // A clip's own clock starts at zero. Use its position in the original instead.
+    const byStart = (a, b) => (a.range?.start_ms ?? Number.MAX_SAFE_INTEGER)
+        - (b.range?.start_ms ?? Number.MAX_SAFE_INTEGER);
+
     function create({ renderFiles, showOwner, receivePlay, navigate }) {
         const $ = id => document.getElementById(id);
         const host = $('index-plays'), header = $('index-recordings-now');
@@ -179,8 +183,8 @@
                 listKind = owner.kind;
                 const opposite = listKind === 'song' ? 'rehearsal' : 'song';
                 const options = { preferenceKey:'index:' + listKind, initialView:listKind,
-                    // Keep API ordering by the opposite collection, including full recordings and master slots.
                     fixedView:opposite, badgeKind:opposite,
+                    compareWithinGroup:listKind === 'song' ? byStart : null,
                     controls:{ songs:false }, restrict:belongs };
                 if (list) list.configure(options);
                 else {

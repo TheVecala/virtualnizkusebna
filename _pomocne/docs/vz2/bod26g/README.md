@@ -33,3 +33,9 @@ Následující testy v `_pomocne/tests/` prošly.
 - `vz2_offline.browser.test.js` a `vz2_share.test.js` ověřily offline přehrávání a pravidla odkazů. Prošla kontrola syntaxe změněných skriptů, českého JSON i `git diff --check`.
 
 Testy používaly syntetický katalog, testovací zvuk a simulované rozměry v Chromiu. Fyzická zařízení, Safari a integrace s živou databází nebyly ověřeny. V databázovém scénáři `vz2_recordings.browser.js` se očekávání pořadí přesunulo z hlaviček na tlačítka zkoušek. Tento scénář se samostatně nespouštěl.
+
+## Navazující oprava řazení ve Skladbách
+
+Pořadí zdrojových souborů z API dříve převažovalo nad časem začátku. Ve Skladbách nyní společný seznam před spojením skupin seřadí zahrání každé zkoušky podle `range.start_ms` v originálu. Platí to i pro výstřižek přehrávaný ze samostatného souboru. Shodné časy zachovají pořadí z API a položky bez času následují za časovanými. Pořadí zkoušek, masterovaných verzí a seznamy ve Zkouškách a na stránce Nahrávky se nemění.
+
+Test `vz2_index_recordings.browser.test.js --compare` před opravou reprodukoval výstřižek z času 0:00 druhého zdroje až za úsekem z 0:16 prvního zdroje. Po opravě prošel včetně kontroly původního pořadí ve Zkouškách. Prošel také `vz2_plays_list.browser.test.js`.

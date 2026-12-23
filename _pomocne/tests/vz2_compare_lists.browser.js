@@ -22,12 +22,14 @@ exports.prepare = (catalog,recording) => {
     catalog.collections[2].title='S128';
     catalog.collections[3].title='Labyrint s velmi dlouhým názvem skladby na dvě sloky';
     catalog.collections.push({...catalog.collections[2],id:5,title:'S125'});
-    catalog.recordings.push(recording(15,5,'single',[15]));
+    catalog.recordings.push(recording(15,5,'single',[15]),recording(16,3,'single',[16]),recording(17,1,'single',[17]));
     const take=catalog.recording_links[0];
     take.start_body='První pokus';
     catalog.recording_links.push(
         {...take,id:8,clip_recording_id:null,start_body:'Nanečisto',start_ms:9500,end_ms:15000},
         {...take,id:9,clip_recording_id:null,start_body:'Metličky a dlouhý popisek pro kontrolu zkrácení na úzkém panelu',start_ms:16000,end_ms:32000},
+        // The second source comes last from the API, but its clip starts first in S128.
+        {...take,id:13,source_recording_id:16,clip_recording_id:17,start_ms:0,end_ms:2500,start_body:'Úvod'},
         {...take,id:10,clip_recording_id:null,start_body:'Musíš 1',source_recording_id:15,rehearsal_collection_id:5},
         {...take,id:12,clip_recording_id:null,start_body:'Závěr',song_collection_id:4,start_ms:33000,end_ms:38000},
         {...take,id:11,clip_recording_id:null,start_body:'Volná improvizace',song_collection_id:null});
@@ -53,8 +55,8 @@ exports.run = async (page,url) => {
         await page.goto(url);
         await page.evaluate(()=>Vz2Layout.revealRecording());
         await badge.waitFor();
-        assert.deepEqual(await ids(),['play:7','play:8','play:9','play:10']);
-        assert.deepEqual(await host.locator('.vz2-plays-badge').allTextContents(),['S128','S128','S128','S125']);
+        assert.deepEqual(await ids(),['play:13','play:7','play:8','play:9','play:10']);
+        assert.deepEqual(await host.locator('.vz2-plays-badge').allTextContents(),['S128','S128','S128','S128','S125']);
         await capture(host.locator('.vz2-plays-groups'),'song-'+width);
         const expected=await metrics();
         const panelWidth=await host.evaluate(el=>el.clientWidth);
@@ -69,7 +71,7 @@ exports.run = async (page,url) => {
         await badge.click();
         await page.locator('#recording-11').waitFor();
         assert.equal(await badge.textContent(),'Sestup');
-        assert.deepEqual(await ids(),['play:7','play:8','play:9','play:12','play:11']);
+        assert.deepEqual(await ids(),['play:7','play:8','play:9','play:13','play:12','play:11']);
         assert.equal(await host.locator('span[data-badge=neutral]').textContent(),'Nepřiřazeno');
         await capture(host.locator('.vz2-plays-groups'),'rehearsal-'+width);
         const long=host.locator('[data-item="play:12"]');

@@ -717,6 +717,12 @@
                 hasOriginals = full.length > 0;
                 config.onFullRecordings(data, full, searching || pref.availableOnly || pref.songs.length > 0);
             }
+            // M.groups returns filtered copies. Preserve group order and API order for ties.
+            if (config.compareWithinGroup) {
+                for (const group of model) {
+                    group.item_ids.sort((a, b) => config.compareWithinGroup(data.items[a], data.items[b]));
+                }
+            }
             if (flat && model.length) model = [{ id: 'flat', item_ids: model.flatMap(group => group.item_ids) }];
             // A physical deep link must remain reachable even with saved filters.
             if (revealed && data.items[revealed] && (!config.restrict || config.restrict(data.items[revealed]))
