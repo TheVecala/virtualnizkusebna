@@ -32,6 +32,8 @@
 .punk.panel-section-icon { width: 28px; height: 28px; flex-basis: 28px; }
 #collection-kind-icon.punk { width: 25px; height: 25px; }
 #car-mode-menu-open { padding: 0; }
+[data-theme="light"] #car-mode-menu-open { background:var(--color-text-secondary); }
+#car-mode-menu-open .punk { width: 28px; height: 28px; color: #fff; }
 #show-ideas, #show-mixer { display: flex; align-items: center; gap: 6px; }
 #show-mixer .punk, #show-ideas .punk { width: 28px; height: 28px; }
 #player-shell .punk.player-emblem { width: 32px; height: 32px; flex: none; }
@@ -42,7 +44,7 @@
     #mobile-dock #workspace-navigation { --nav-art: 30px; }
     #mobile-dock #workspace-navigation button { gap: 0; padding-block: 1px; }
 }
-body[data-touch] #car-mode-menu-open .punk { width: 38px; height: 38px; }
+body[data-touch] #car-mode-menu-open .punk { width: 32px; height: 32px; }
 body[data-layout=tablet] #workspace-navigation { --nav-art: 40px; }
 body[data-layout=tablet] #sidebar-slot #desktop-panels button { padding: 1px; }
 body[data-layout=tablet] #desktop-panels .punk.section-icon { width: 36px; height: 36px; }

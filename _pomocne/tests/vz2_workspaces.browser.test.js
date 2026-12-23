@@ -1788,7 +1788,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             for (const [play, recording, duration] of [[1,11,5],[2,13,180]]) {
                 const row = page.locator('#index-plays [data-item="play:'+play+'"]');
                 await row.locator('[aria-label="Akce nahrávky"]').click();
-                await row.getByRole('button',{name:'Poslech',exact:true}).click();
+                await row.getByRole('button',{name:'Rychlý poslech',exact:true}).click();
                 await page.waitForFunction(()=>Vz2CarMode.getState()?.phase==='ready');
                 assert.deepEqual(await page.evaluate(()=>{
                     const state=Vz2CarMode.getState();
@@ -2573,7 +2573,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#recording-11 .recording-actions > button:visible').count(), 4, 'Looper, offline, car mode and more actions remain on mobile');
         assert.equal(await page.locator('#recording-11 .vz2-audio-trigger').count(), 0, 'No separate player disclosure button');
         const actions = page.locator('#recording-11 .recording-actions');
-        for (const name of ['Otevřít v editoru','Podržet v zařízení','Poslech','Další'])
+        for (const name of ['Otevřít v editoru','Podržet v zařízení','Rychlý poslech','Další'])
             assert(await actions.getByRole('button',{name,exact:true}).isVisible());
         assert.equal(await page.locator('#recording-11 audio').count(), 0);
         const localRow = id => page.locator('#index-plays [data-item="' + id + '"]');

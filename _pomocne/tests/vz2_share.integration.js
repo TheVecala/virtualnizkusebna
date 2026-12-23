@@ -427,7 +427,7 @@ module.exports = async function testShare({base,clients,request,good,upload,wav,
             assert.equal(await row.locator('input[type=range]').inputValue(),'1250');
             if (embedded) {
                 await row.locator('[aria-label="Akce nahrávky"]').click();
-                await row.getByRole('button',{name:'Poslech',exact:true}).click();
+                await row.getByRole('button',{name:'Rychlý poslech',exact:true}).click();
                 await page.waitForFunction(()=>window.Vz2CarMode?.getState()?.phase==='ready');
                 assert.equal(await page.evaluate(()=>Vz2CarMode.getState().item.sourceKey),'original');
             }

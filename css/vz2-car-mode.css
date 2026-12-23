@@ -1,4 +1,4 @@
-.car-entry { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1px solid var(--color-navigation-border); border-radius: 9px; background: var(--color-primary-bg); color: var(--color-primary-hover); font-size: 23px; }
+.car-entry { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1px solid var(--color-navigation-border); border-radius: 9px; background: transparent; color: var(--color-text); font-size: 23px; }
 .car-entry:hover { border-color: var(--color-primary); background: var(--color-surface-expanded); }
 .car-entry svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .collection-heading-row { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
@@ -99,7 +99,7 @@ body:has(#car-mode[open]) { overflow: hidden; }
     display: grid; place-items: center; padding: 0;
 }
 #car-mode header button { border: 0; background: transparent; min-width: 42px; min-height: 42px; }
-.car-header strong { flex: 1; }
+.car-header strong { flex: 1; margin-inline-start: 5px; }
 .car-transport { text-align: center; position: relative; }
 #car-recording-name { display: block; color: var(--color-text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #car-caption { height: 20px; line-height: 20px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -140,8 +140,16 @@ body:has(#car-mode[open]) { overflow: hidden; }
     #car-mode #car-play { width: 64px; height: 64px; }
 }
 
-#car-mode #car-keep { position:relative; min-width:44px; min-height:44px; opacity:1; }
-#car-keep .device-audio-dot { position:absolute; top:5px; right:1px; margin:0; }
+#car-mode #car-keep { display:flex; align-items:center; gap:4px; min-height:44px; opacity:1; font-size:14px; font-weight:600; }
+.car-keep-icon { position:relative; display:grid; place-items:center; width:36px; height:44px; flex:none; }
+.car-keep-label { line-height:1.15; text-align:left; }
+.car-keep-label span { white-space:nowrap; }
+@media (max-width:480px) {
+    .car-keep-label span { display:block; }
+    #car-mode .car-header { gap:3px; }
+    .car-header strong { font-size:14px; line-height:1.15; }
+}
+#car-keep .device-audio-dot { position:absolute; top:5px; right:4px; margin:0; }
 #car-keep small:not(:empty) {
     position:absolute; bottom:0; padding:1px 5px; border-radius:8px;
     background:var(--color-primary-bg); color:var(--color-primary-hover); font-size:12px; font-weight:700;
@@ -170,7 +178,8 @@ body:has(#car-mode[open]) { overflow: hidden; }
 #car-files-save:disabled { opacity:.55; cursor:default; }
 @media (max-width:380px) {
     #car-mode .car-header { gap:2px; }
-    .car-header strong { font-size:14px; }
+    #car-mode #car-keep { gap:0; font-size:12px; }
+    .car-header strong { font-size:13px; }
 }
 @media (max-height:420px) {
     #car-files[open] { padding-block:4px; max-height:98dvh; }

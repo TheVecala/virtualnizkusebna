@@ -169,7 +169,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button type="button" id="show-ideas" data-workspace-target="ideas" aria-pressed="false"><i class="punk punk-napady" aria-hidden="true"></i>Nápady</button>
 </nav>
 <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>
-<button id="car-mode-menu-open" class="car-entry" type="button" title="Poslech" aria-label="Poslech"><i class="punk punk-poslech" aria-hidden="true"></i></button>
+<button id="car-mode-menu-open" class="car-entry" type="button" title="Rychlý poslech" aria-label="Rychlý poslech"><i class="punk punk-poslech" aria-hidden="true"></i></button>
 <details class="shell-menu"><summary aria-label="Další možnosti" title="Další možnosti"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></summary><nav aria-label="Další možnosti">
 <?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php else:?><button type="button" class="permission-locked" disabled>Správa účtů</button><button type="button" class="permission-locked" disabled>Deník změn</button><?php endif;?>
 <?php require __DIR__ . '/php/inc/vz2_page_links.php'; ?>
@@ -339,7 +339,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
     <p id="car-copy-status" role="status"></p>
   </form>
 </dialog>
-<dialog id="time-link-dialog" aria-labelledby="time-link-title"><form method="dialog"><div class="dialog-header"><h2 id="time-link-title">Odkaz na pozici</h2><button type="button" id="time-link-close" class="modal-close" aria-label="Zavřít">×</button></div><label class="time-link-option"><input id="time-link-car" type="checkbox"> Otevřít v režimu Poslech</label><p>Odkaz otevře nahrávku na aktuálním čase. Přehrávání se spustí stiskem Play.</p><p id="time-link-status" role="status"></p><div class="toolbar"><button id="time-link-copy" type="button">Kopírovat odkaz</button></div></form></dialog>
+<dialog id="time-link-dialog" aria-labelledby="time-link-title"><form method="dialog"><div class="dialog-header"><h2 id="time-link-title">Odkaz na pozici</h2><button type="button" id="time-link-close" class="modal-close" aria-label="Zavřít">×</button></div><label class="time-link-option"><input id="time-link-car" type="checkbox"> Otevřít v režimu Rychlý poslech</label><p>Odkaz otevře nahrávku na aktuálním čase. Přehrávání se spustí stiskem Play.</p><p id="time-link-status" role="status"></p><div class="toolbar"><button id="time-link-copy" type="button">Kopírovat odkaz</button></div></form></dialog>
 <script type="application/json" id="card-help-data"><?=card_help_json_for_page()?></script>
 <script defer src="js/card-help.js?v=<?=filemtime(__DIR__ . '/js/card-help.js')?>"></script>
 <?php vz2_share_assets(); ?>

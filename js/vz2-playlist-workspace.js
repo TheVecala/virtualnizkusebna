@@ -113,7 +113,7 @@
             copy.append(title, node('small', [item.title, {segment:'Úsek',clip:'Výstřižek',file:'Samostatný soubor'}[item.playback_kind], item.source, !item.available ? item.status === 'deleted' ? 'Smazáno' : 'Nedostupné' : ''].filter(Boolean).join(' · '))); return copy;
         }
         function renderSelected() {
-            $('title').textContent = selected?.title || 'Co si dnes pustíme?';
+            $('title').textContent = selected?.title || '';
             $('description').textContent = selected?.description || (selected ? 'Společný playlist kapely.' : 'Vyber společný playlist nebo sestav nový z nahrávek ve zkušebně.');
             $('description').hidden = !selected?.description;
             $('new').hidden = false;

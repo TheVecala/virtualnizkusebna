@@ -737,7 +737,7 @@
                 playlist.type = 'button';
                 playlist.hidden = true;
                 add(work, playlist, 'playlist-add');
-                if (!whole) action(work, 'Poslech', 'car', listen).parentNode.dataset.stay = '';
+                if (!whole) action(work, 'Rychlý poslech', 'car', listen).parentNode.dataset.stay = '';
                 const caption = action(access, 'Podržet v zařízení', 'device-mobile', () => indexRecordings.toggleLocal(file), true, 'recording-offline');
                 caption.parentNode.dataset.stay = '';
                 catalogWatches.push(window.Vz2Downloads.watch(file, caption.parentNode, saved => {

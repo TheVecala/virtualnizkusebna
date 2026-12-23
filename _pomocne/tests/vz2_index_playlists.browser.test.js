@@ -103,6 +103,11 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
             return;
         }
         await page.goto('http://playlist.test/index.php?v=2&workspace=playlists');
+        await page.waitForSelector('#pl-playlists .pl-playlist-choice');
+        assert.equal(await page.textContent('#pl-title'),'');
+        const headphones=page.locator('#car-mode-menu-open .punk');
+        assert.deepEqual(await headphones.evaluate(i=>[getComputedStyle(i).width,getComputedStyle(i).color]),['28px','rgb(255, 255, 255)']);
+        if(process.env.CAR_SHOTS) await page.locator('#topbar').screenshot({path:path.join(process.env.CAR_SHOTS,'topbar.png')});
         await page.click('#pl-playlists .pl-playlist-choice');
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
         assert(await page.evaluate(()=>{

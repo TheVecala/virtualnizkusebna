@@ -29,7 +29,13 @@ module.exports=async function({page,network,playlist,item,recordings,bytes}) {
     await page.goto(single(1));
     await ready();
     await page.waitForSelector('#car-keep:enabled');
-    assert(await page.locator('.car-header').evaluate(h=>h.scrollWidth<=h.clientWidth && h.clientHeight<=48));
+    assert.equal(await page.textContent('.car-header strong'),'Rychlý poslech');
+    assert.equal(await page.textContent('#car-keep .car-keep-label'),'Podržet v zařízení');
+    for (const width of [1440,820,481,390,320]) {
+        await page.setViewportSize({width,height:680});
+        assert(await page.locator('#car-keep .car-keep-label').isVisible());
+        assert(await page.locator('.car-header').evaluate(h=>h.scrollWidth<=h.clientWidth && h.clientHeight<=48),String(width));
+    }
     await shot('recording');
     await page.click('#car-play');
     await page.waitForFunction(()=>Vz2CarMode.getState().playing);
