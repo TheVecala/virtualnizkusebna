@@ -1157,10 +1157,10 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert(metrics.first <= 195 && metrics.visible >= 2 && metrics.fits, JSON.stringify({ width, ...metrics }));
             const text = await panel.evaluate(panel => {
                 const size = selector => parseFloat(getComputedStyle(panel.querySelector(selector)).fontSize);
-                return ['.panel-header h2', '.whole-recording .recording-toggle', '.vz2-plays-badge', '.vz2-plays-technical'].map(size);
+                return ['.panel-header h2', '.whole-recording .recording-menu-toggle', '.vz2-plays-badge', '.vz2-plays-technical'].map(size);
             });
             const compact = width <= 568;
-            assert.deepEqual(text, compact ? [13, 13, 8.424, 8.9505] : [13, 13, 9.36, 9.945]);
+            assert.deepEqual(text, compact ? [13, 13, 10.8, 11.475] : [13, 13, 12, 12.75]);
             assert.equal(await panel.locator('.whole-recording .vz2-local-play, .whole-recording audio').count(),0);
             assert(await page.locator('#topbar #readonly-status').isVisible());
             assert.equal(await search.isVisible(), false);

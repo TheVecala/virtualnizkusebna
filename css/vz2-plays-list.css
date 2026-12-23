@@ -5,6 +5,12 @@
     font: inherit;
     container-type: inline-size;
 }
+/* The index has a compact 13px root. Match the standalone page only in the list. */
+#index-plays .vz2-plays-groups {
+    --vz-spacing-unit: 16px;
+    font: 15px/1.35 system-ui, sans-serif;
+    background: var(--color-background);
+}
 .vz2-plays [hidden] { display: none !important; }
 .vz2-plays button, .vz2-plays summary, .vz2-plays input { font: inherit; }
 .vz2-plays button, .vz2-plays summary { cursor: pointer; }
@@ -76,7 +82,7 @@
     overflow: auto;
 }
 .vz2-plays-choices label { padding: .15rem .35rem; }
-.vz2-plays .vz2-plays-chip, .vz2-plays-badge {
+.vz2-plays .vz2-plays-chip, .vz2-plays .vz2-plays-badge {
     border: 1px solid var(--play-song-color, #6d8075);
     border-radius: var(--vz-control-radius);
 }
@@ -87,9 +93,14 @@
     max-width: 100%;
     overflow-wrap: anywhere;
 }
-.vz2-plays-badge {
+.vz2-plays .vz2-plays-top button { min-height:0; }
+.vz2-plays button.vz2-plays-label { padding:0; text-align:left; border-radius:0; }
+.vz2-plays-main:has(button.vz2-plays-label) { cursor:pointer; }
+.vz2-plays-main:has(button.vz2-plays-label):hover { background:var(--color-surface-expanded); }
+.vz2-plays button.vz2-plays-badge:hover { background:var(--color-control-selected-bg); }
+.vz2-plays .vz2-plays-badge {
     display: inline-block;
-    padding: .06rem .35rem;
+    padding: calc(.06 * var(--vz-spacing-unit, 1rem)) calc(.35 * var(--vz-spacing-unit, 1rem));
     font-size: .8em;
     line-height: 1.3;
     white-space: nowrap;
@@ -98,8 +109,8 @@
     max-width: 46%;
     color: var(--color-text);
 }
-.vz2-plays-badge[data-badge=rehearsal] { border-color: #58727a; color: var(--color-rehearsal-title); }
-.vz2-plays-badge[data-badge=neutral] { border-color: var(--color-border); color: var(--color-text-muted); }
+.vz2-plays .vz2-plays-badge[data-badge=rehearsal] { border-color: #58727a; color: var(--color-rehearsal-title); }
+.vz2-plays .vz2-plays-badge[data-badge=neutral] { border-color: var(--color-border); color: var(--color-text-muted); }
 .vz2-plays-group { border-bottom: 1px solid var(--color-border, #343d33); }
 .vz2-plays-group h3 { margin: 0; font-size: .95em; }
 .vz2-plays .vz2-plays-group-toggle {
@@ -112,15 +123,16 @@
 }
 .vz2-plays-group-toggle::before { content: '▸'; margin-right: .4rem; color: var(--color-primary); }
 .vz2-plays-group-toggle[aria-expanded=true]::before { content: '▾'; }
-.vz2-plays-rows { list-style: none; margin: 0; padding: 0 .35rem .25rem; }
+.vz2-plays-rows { list-style: none; margin: 0; padding: 0 calc(.35 * var(--vz-spacing-unit, 1rem)) calc(.25 * var(--vz-spacing-unit, 1rem)); }
 .vz2-plays-line { position: relative; display: flex; align-items: center; min-width: 0; }
 .vz2-plays .vz2-plays-main {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     flex: 1 1 auto;
     min-width: 0;
-    gap: .5rem;
-    padding: 2px .35rem;
+    gap: calc(.5 * var(--vz-spacing-unit, 1rem));
+    padding: 2px calc(.35 * var(--vz-spacing-unit, 1rem));
     text-align: left;
     min-height: 43px;
     border-radius: var(--vz-control-radius);
@@ -128,7 +140,7 @@
 .vz2-plays button.vz2-plays-main:hover, .vz2-plays .vz2-plays-icon:hover,
 .vz2-plays-menu button:hover, .vz2-plays-group-toggle:hover { background: var(--color-surface-expanded); }
 .vz2-plays-copy { flex: 1 1 auto; min-width: 0; }
-.vz2-plays-top { display: flex; gap: .42rem; align-items: center; min-width: 0; }
+.vz2-plays-top { display: flex; gap: calc(.42 * var(--vz-spacing-unit, 1rem)); align-items: center; min-width: 0; }
 .vz2-plays-label, .vz2-plays-technical {
     display: block;
     overflow: hidden;
@@ -171,7 +183,7 @@
     .vz2-plays .vz2-plays-main { font-size: .9em; gap: 4px; padding-inline: 3px; }
     .vz2-plays-rows { padding-inline: 0; }
     .vz2-plays-top { gap: 4px; }
-    .vz2-plays-badge { padding: 0 3px; line-height: 1.25; }
+    .vz2-plays .vz2-plays-badge { padding: 0 3px; line-height: 1.25; }
     .vz2-plays-toolbar button, .vz2-plays-picker summary { padding-inline: 5px; }
 }
 @container (max-width: 315px) {

@@ -400,7 +400,7 @@
       "paragraph_1_runs_2_strong": "Skladby",
       "paragraph_1_runs_3": ", vyber skladbu a zobraz ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": ". Ve skupině Masterované verze najdeš samostatně vložené zvukové soubory. Skupina se objeví po vložení prvního souboru. Pod ní jsou zahrání ze zkoušek od nejnovější zkoušky. Přehrávání spustíš trojúhelníkem. Hledání otevřeš lupou. Na telefonu na šířku je lupa pod tlačítkem Filtry a hledání. Kliknutím na název rozbalíš detail. Vpravo najdeš podle šířky řádku Otevřít v Looperu, Přidat do playlistu a Sdílet. Zbývající akce otevřeš třemi tečkami. Přes Sdílet můžeš zkopírovat odkaz na nahrávku nebo aktuální čas. U masterované verze zvol Soubory a správa a pak Změnit pořadí.",
+      "paragraph_1_runs_5": ". Ve skupině Masterované verze najdeš samostatně vložené zvukové soubory. Skupina se objeví po vložení prvního souboru. Pod ní jsou zahrání od nejnovější zkoušky. Tlačítkem s označením zkoušky přejdeš do dané zkoušky. Přehrávání spustíš trojúhelníkem. Hledání otevřeš lupou. Na telefonu na šířku je lupa pod tlačítkem Filtry a hledání. Kliknutím na název rozbalíš detail. Vpravo najdeš podle šířky řádku Otevřít v Looperu, Přidat do playlistu a Sdílet. Zbývající akce otevřeš třemi tečkami. Přes Sdílet můžeš zkopírovat odkaz na nahrávku nebo aktuální čas. U masterované verze zvol Soubory a správa a pak Změnit pořadí.",
       "paragraph_2_runs_1": "U propojených úseků můžeš vybírat z více pokusů a přes ",
       "paragraph_2_runs_2_strong": "Najít ve zkoušce",
       "paragraph_2_runs_3": " přejít k původní nahrávce."
@@ -447,7 +447,7 @@
       "link_1": "Procházení zkoušek",
       "link_2": "Přiřazení úseku",
       "link_3": "Matice",
-      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku vlevo. Mezi panely přepínáš na telefonu na šířku nad obsahem a na tabletu vlevo. Nahrávky vybrané zkoušky jsou seskupené podle skladeb. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
+      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku vlevo. Mezi panely přepínáš na telefonu na šířku nad obsahem a na tabletu vlevo. Nahrávky jsou přímo pod sebou. Tlačítkem s názvem skladby přejdeš do skladby, kliknutím na popisek rozbalíš detail nahrávky. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
     },
     "rehearsals_browse": {
       "title": "Jak najít nahrávku ze zkoušky?",

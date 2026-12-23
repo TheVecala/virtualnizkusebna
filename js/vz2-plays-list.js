@@ -30,8 +30,8 @@
     function attr(element, key, value) {
         element.setAttribute(key, String(value));
     }
-    function badge(text, id, type) {
-        const element = node('span', 'vz2-plays-badge', text);
+    function badge(text, id, type, open) {
+        const element = open ? button(text, open, 'vz2-plays-badge') : node('span', 'vz2-plays-badge', text);
         element.dataset.badge = type;
         if (type === 'song') element.style.setProperty('--play-song-color', root.Vz2SongColors.song(id));
         element.title = text;
@@ -456,12 +456,17 @@
             const primary = M.main(data, item, context, config.primaryAction);
             const local = config.localPlayer;
             const inspect = (local || config.inspectUnavailable && !item.available) && item.has_detail && item.actions.detail?.allowed;
+            const kind = config.badgeKind || (currentView() === 'song' ? 'rehearsal' : 'song');
+            const collectionId = item[kind + '_id'];
+            const openCollection = !full && collectionId && config.badgeAction?.(kind, collectionId);
             let toggleDetail;
-            const main = (config.onAction && primary) || inspect ? button('', event => {
+            // The badge and detail must be sibling controls, never nested buttons.
+            const main = !openCollection && ((config.onAction && primary) || inspect) ? button('', event => {
                 if (!local && event.target.closest('.vz2-plays-badge')) return;
                 if (local || inspect) toggleDetail?.();
                 else if (primary.name !== 'add_to_playlist' || !addedItems.has(item.id)) config.onAction(primary);
             }, 'vz2-plays-main') : node('div', 'vz2-plays-main');
+            let detailControl = main;
             const dotHost = node('span', 'vz2-plays-dot-host');
             const dot = node('span', 'device-audio-dot');
             dot.setAttribute('role', 'img');
@@ -474,10 +479,16 @@
                 mark.setAttribute('aria-hidden', 'true');
                 top.append(mark, node('span', 'vz2-plays-label', tech || 'Celá nahrávka zkoušky'));
             } else {
-                top.append(currentView() === 'song'
-                    ? badge(item.rehearsal_title || 'Bez zkoušky', null, item.rehearsal_id ? 'rehearsal' : 'neutral')
-                    : badge(item.song_title || 'Nepřiřazeno', item.song_id, item.song_id ? 'song' : 'neutral'));
-                const label = node('span', 'vz2-plays-label', item.label || '…');
+                const fallback = kind === 'song' ? 'Nepřiřazeno' : 'Bez zkoušky';
+                top.append(badge(item[kind + '_title'] || fallback, collectionId, collectionId ? kind : 'neutral', openCollection));
+                const label = node(openCollection && inspect ? 'button' : 'span', 'vz2-plays-label', item.label || '…');
+                if (openCollection && inspect) {
+                    detailControl = label;
+                    label.type = 'button';
+                    main.onclick = event => {
+                        if (!event.target.closest('.vz2-plays-badge')) toggleDetail();
+                    };
+                }
                 if (!item.label) label.title = 'Bez popisku';
                 top.append(label);
             }
@@ -487,8 +498,8 @@
             config.describeRow?.(copy, item);
             main.append(dotHost, copy);
             const title = [item.song_title, item.rehearsal_title, item.label, item.technical.file_name].filter(Boolean).join(' · ');
-            if (main.tagName === 'BUTTON') {
-                attr(main, 'aria-label', (inspect ? 'Detail nahrávky' : (actionLabels[primary.name] || primary.name)) + ' · ' + title);
+            if (detailControl.tagName === 'BUTTON') {
+                attr(detailControl, 'aria-label', (inspect ? 'Detail nahrávky' : (actionLabels[primary.name] || primary.name)) + ' · ' + title);
             }
             let updateAdded;
             if (primary?.name === 'add_to_playlist' && config.onAction) {
@@ -574,7 +585,7 @@
                         attr(toggle, 'aria-expanded', open);
                         toggle.textContent = open ? '⌃' : '⌄';
                     }
-                    if (inspect) attr(main, 'aria-expanded', open);
+                    if (inspect) attr(detailControl, 'aria-expanded', open);
                     if (open) {
                         showDetail(item.id, panel);
                         if (!details.has(item.id)) loadDetail(item.id);
@@ -587,8 +598,8 @@
                     line.append(toggle);
                 }
                 if (inspect) {
-                    attr(main, 'aria-controls', panel.id);
-                    attr(main, 'aria-expanded', !panel.hidden);
+                    attr(detailControl, 'aria-controls', panel.id);
+                    attr(detailControl, 'aria-expanded', !panel.hidden);
                 }
                 if (!panel.hidden) showDetail(item.id, panel);
             }

@@ -1515,7 +1515,7 @@
             setRoute(params, true);
         }
     };
-    const indexRecordings = window.Vz2IndexRecordings.create({ renderFiles, showOwner, receivePlay });
+    const indexRecordings = window.Vz2IndexRecordings.create({ renderFiles, showOwner, receivePlay, navigate });
     if (share?.available) {
         $('catalog-picker').after(share.button(() => {
             const collection = data?.collections.find(row => row.id === selected);

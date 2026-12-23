@@ -778,7 +778,6 @@ body[data-side][data-layout=mobile] #recordings-views:has(+ #index-plays .vz2-pl
 }
 body[data-side][data-layout=mobile] #index-plays:not(.filters-open) .vz2-plays-toolbar { display: none; }
 body[data-side][data-layout=mobile] #index-plays .vz2-plays-rows { padding-bottom: 0; }
-body[data-side][data-layout=mobile] #index-plays .vz2-plays-group-toggle { min-height: 28px; padding: 2px 5px; font-size: 12px; }
 @media (max-width: 539px) {
     body[data-side] #recordings-filters { padding-inline: 3px; overflow-wrap: normal; }
     body[data-side] #recordings-filters i { display: none; }

@@ -3,6 +3,7 @@
 Navazující [fáze 26D](../bod26d/README.md) upravuje přístup k celým záznamům zkoušky.
 [Fáze 26E](../bod26e/README.md) doplňuje ukládání zvukových souborů přímo z Poslechu a popisuje podmínky poslechu bez připojení.
 [Fáze 26F](../bod26f/README.md) sjednocuje ikonu offline ukládání a upravuje hlavičku Rychlého poslechu.
+[Fáze 26G](../bod26g/README.md) sjednocuje seznamy nahrávek ve Skladbách a Zkouškách se stránkou Nahrávky.
 
 **Ke schválení jako jeden celek.** Větev `work` byla čistá, bez upstreamu, na `7fb717c`. Po načtení `origin/beta` následoval fast-forward na `c34a32a`. Dokončený [bod 25](../bod25/README.md) zahrnuje adaptivní akce, sdílení a navazující opravy Matice a řádku zdroje. Ověření proběhlo mimo produkční data. Commit obsahující tuto zprávu a celou implementaci vypíše z kořene repozitáře `git log -1 --diff-filter=A --format=%H -- _pomocne/docs/vz2/bod26/README.md`.
 

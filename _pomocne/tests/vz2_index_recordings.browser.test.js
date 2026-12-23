@@ -35,6 +35,8 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
     try {
         const page = await browser.newPage({viewport:{width:1440,height:950}});
         page.setDefaultTimeout(9000);
+        const compare = process.argv.includes('--compare') && require('./vz2_compare_lists.browser');
+        if (compare) compare.prepare(catalog,recording);
         const errors = [], writes = [];
         page.on('pageerror', e => errors.push(e.message));
         let lists = 0, downloads = 0, failList = false;
@@ -45,7 +47,8 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
                 writes.push([p,req.headers()['x-csrf-token'],req.postDataJSON()]);
                 return route.fulfill({status:403,json:{ok:false,error:'Odmítnuto v testu'}});
             }
-            if (p === '/index.php') return route.fulfill({contentType:'text/html',body:indexFixture(config)});
+            if (compare && p === '/nahravky.php') return route.fulfill({contentType:'text/html',body:compare.page(root,config)});
+            if (p === '/index.php') return route.fulfill({contentType:'text/html',body:indexFixture(config,compare ? {theme:'dark',share:compare.share} : {})});
             if (/^\/(js|css|meat)\//.test(p)) return route.fulfill({contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'image/png',
                 body:fs.readFileSync(path.join(root,p))});
             if (p === '/php/ajax/vz2.php') return route.fulfill({json:u.searchParams.get('action')==='mixer'?{ok:true,multitracks:[]}:catalog});
@@ -60,6 +63,11 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
                     if (failList) return route.fulfill({status:503,body:''});
                 }
                 const data = plays(u,catalog,config);
+                if (compare && data.items) for (const item of Object.values(data.items)) {
+                    if (item.technical.source === 'original') Object.assign(item.technical,item.range);
+                    item.actions.add_to_playlist = item.id === 'play:8'
+                        ? {allowed:false,possible:true,permitted:false} : item.actions.play;
+                }
                 const full = data.items?.['recording:11'];
                 if (full && config.write) full.actions.add_to_playlist = full.actions.play;
                 return route.fulfill({json:data});
@@ -72,6 +80,12 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
             }
             return route.fulfill({status:204,body:''});
         });
+        if (compare) {
+            await compare.run(page,url);
+            assert.deepEqual(errors,[]);
+            assert.deepEqual(writes,[]);
+            return;
+        }
         const row = id => page.locator('#panel-recordings [data-item="' + id + '"]');
         const single = row('recording:12'), media = '#index-recordings-now audio';
         const search = page.locator('#index-plays input[type=search]');
@@ -83,8 +97,9 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         const headings = page.locator('#index-plays .vz2-plays-group-toggle');
         const views = page.locator('#index-plays [data-view]');
         assert.equal(await views.count(), 0);
-        assert.deepEqual(await headings.allTextContents(), ['Zkouška']);
-        assert.equal(await single.locator('.vz2-plays-badge').textContent(), 'Kapela');
+        assert.equal(await headings.count(),0);
+        assert.equal(await row('play:7').locator('button.vz2-plays-badge').textContent(),'Zkouška');
+        assert.equal(await single.locator('span.vz2-plays-badge').textContent(), 'Bez zkoušky');
         assert.equal(downloads,0);
         assert.equal(await page.locator('#content audio').count(),0);
         assert.equal(await row('recording:13').locator('.vz2-local-play').count(),0);
@@ -251,18 +266,20 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         assert.equal(await page.locator('#song-map-content').evaluate(el => el.hidden),true);
         assert.equal(await page.locator('#rehearsal-timestamps').evaluate(el => el.hidden),false);
         assert.equal(await views.count(), 0);
-        assert.deepEqual(await headings.allTextContents(), ['Kapela']);
+        assert.equal(await headings.count(),0);
+        assert.equal(await row('play:7').locator('button.vz2-plays-badge').textContent(),'Kapela');
         assert.deepEqual(await page.locator('#index-plays [data-item]').evaluateAll(rows => rows.map(n => n.dataset.item)),
             ['play:7']);
-        await headings.first().click();
-        assert.equal(await row('play:7').count(),0);
+        const detail = row('play:7').locator('.vz2-plays-label');
+        await detail.click();
+        await row('play:7').locator('.vz2-plays-detail').waitFor();
+        await detail.click();
         assert(await page.locator('#recording-11').isVisible());
         await page.locator('#index-plays').locator('.search-disclosure > summary').click();
         await search.fill('Kapela');
         await page.locator('#recording-11').waitFor({state:'hidden'});
         await search.fill('');
         await page.locator('#recording-11').waitFor();
-        await headings.first().click();
         await page.goBack();
         await single.locator('input[type=range]').waitFor();
         assert.equal(await single.locator('input[type=range]').inputValue(),'7250');

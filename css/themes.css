@@ -327,9 +327,9 @@
 }
 .device-audio-dot {
     display: inline-block;
-    width: .68rem;
-    height: .68rem;
-    margin-inline-end: .4rem;
+    width: calc(.68 * var(--vz-spacing-unit, 1rem));
+    height: calc(.68 * var(--vz-spacing-unit, 1rem));
+    margin-inline-end: calc(.4 * var(--vz-spacing-unit, 1rem));
     vertical-align: baseline;
     border: 2px solid var(--audio-source-dot);
     border-radius: 50%;

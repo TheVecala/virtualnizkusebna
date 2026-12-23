@@ -1,7 +1,7 @@
 // The catalogue owns physical files and permissions. The list owns play identities.
 (function (root) {
     'use strict';
-    function create({ renderFiles, showOwner, receivePlay }) {
+    function create({ renderFiles, showOwner, receivePlay, navigate }) {
         const $ = id => document.getElementById(id);
         const host = $('index-plays'), header = $('index-recordings-now');
         const filters = $('recordings-filters');
@@ -14,7 +14,7 @@
         const error = text => root.Vz2Notices.show(feedback, text, 'error',
             $('panel-recordings').getClientRects().length ? $('panel-recordings') : header);
         const player = root.Vz2LocalPlayer.create({ header, onOpenLooper:receivePlay, onError:error });
-        let owner, catalog, byId, list, projection, pending, listKind;
+        let owner, catalog, byId, activeCollections, list, projection, pending, listKind;
         let files = [], catalogClips, projectedClips = new Set();
         const isClip = id => catalogClips.has(id) || projectedClips.has(id);
         const belongs = item => !!owner && String(item[owner.kind + '_id']) === String(owner.id);
@@ -165,6 +165,7 @@
                 $('song-files').open = false;
             }
             if (catalog !== data) {
+                activeCollections = new Map(data.collections.filter(c => c.lifecycle === 'active').map(c => [String(c.id), c.kind]));
                 byId = new Map(data.recordings.map(r => [String(r.id),r]));
                 catalogClips = new Set((data.recording_links || []).map(link => String(link.clip_recording_id)));
             }
@@ -176,13 +177,21 @@
             visibility();
             if (owner && listKind !== owner.kind) {
                 listKind = owner.kind;
+                const opposite = listKind === 'song' ? 'rehearsal' : 'song';
                 const options = { preferenceKey:'index:' + listKind, initialView:listKind,
-                    fixedView:listKind === 'song' ? 'rehearsal' : 'song',
+                    // Keep API ordering by the opposite collection, including full recordings and master slots.
+                    fixedView:opposite, badgeKind:opposite,
                     controls:{ songs:false }, restrict:belongs };
                 if (list) list.configure(options);
                 else {
                     list = root.Vz2PlaysList.create(host, {
-                        ...options, context:'recordings', onFullRecordings:updateOriginals, fileSlots, expandGroups:true, localPlayer:player, menuActions,
+                        ...options, context:'recordings', onFullRecordings:updateOriginals, fileSlots, grouped:false, localPlayer:player, menuActions,
+                        badgeAction(kind, id) {
+                            if (activeCollections.get(String(id)) !== kind) return;
+                            return async () => {
+                                if (await navigate({collection_id:String(id)})) root.Vz2Layout.revealRecording();
+                            };
+                        },
                         shareCollection:() => owner?.id,
                         legacyShare:(id,position) => root.Vz2CarMode.openShare(id,'',position),
                         onData(data) {

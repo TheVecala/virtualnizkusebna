@@ -256,7 +256,8 @@ module.exports = async ({ base, clients, good, request, upload, wav, db, check, 
         await page.setViewportSize({width:1440,height:900});
         await page.reload();
         await page.locator('#index-plays [data-item="play:' + take.id + '"]').waitFor();
-        assert.deepEqual(await page.locator('#index-plays .vz2-plays-group-toggle').allTextContents(),
+        assert.equal(await page.locator('#index-plays .vz2-plays-group-toggle').count(),0);
+        assert.deepEqual([...new Set(await page.locator('#index-plays button.vz2-plays-badge').allTextContents())],
             ['Novější zkouška','Cílová zkouška']);
         assert.equal(await panel.locator('summary').textContent(),'Masterované verze (1)');
         assert.equal(await card(clip).count(),0);
