@@ -4,10 +4,15 @@ window.Vz2CarDownloads = (() => {
     const D = window.Vz2Downloads;
     const $ = id => document.getElementById(id);
     const busy = new Set(['checking','queued','downloading','saving']);
+    const captions = {
+        missing: 'Podržet v zařízení', saving: 'Ukládání…', stored: 'V zařízení',
+        partial: 'Částečně v zařízení', failed: 'Zkusit znovu'
+    };
     const size = bytes => bytes > 0 && bytes < 104858 ? '< 0,1 MB' :
         (bytes / 1048576).toLocaleString('cs', {maximumFractionDigits:1}) + ' MB';
     function mount(describe) {
         const keep = $('car-keep'), dialog = $('car-files'), list = $('car-files-list');
+        const label = keep.querySelector('.car-keep-label');
         const all = $('car-files-all'), save = $('car-files-save'), summary = $('car-files-summary');
         const files = new Map(), stops = [];
         let rows = [], signature, frame;
@@ -76,8 +81,10 @@ window.Vz2CarDownloads = (() => {
             keep.querySelector('.device-audio-dot').dataset.partial = String(partial);
             keep.dataset.state = progress ? 'saving' : failure ? 'failed' : complete ? 'stored' : partial ? 'partial' : 'missing';
             keep.querySelector('small').textContent = progress ? (progress.includes('%') ? progress : '…') : failure ? '!' : '';
-            const state = progress ? 'Ukládání · ' + progress : failure ? 'Uložení selhalo. ' + failure + ' Zkusit znovu' :
-                complete ? 'Již v zařízení' : partial ? 'Částečně v zařízení' : 'Podržet v zařízení';
+            const caption = captions[keep.dataset.state];
+            const state = progress ? 'Ukládání · ' + progress : failure ? 'Uložení selhalo. ' + failure + ' ' + caption :
+                complete ? 'Již v zařízení' : caption;
+            if (label.textContent !== caption) label.textContent = caption;
             keep.title = state;
             keep.setAttribute('aria-description',state);
             keep.disabled = rows.length <= 1 && (!files.size || !!progress || complete || checking);

@@ -17,7 +17,7 @@ module.exports=async function({page,network,playlist,item,recordings,bytes}) {
     const save=()=>page.click('#car-files-save');
     const rows=page.locator('#car-files-list input');
     const close=()=>page.click('#car-files-close');
-    const base='http://playlist.test/index.php?v=2&share_v=1&listen=1&';
+    const base=network.origin+'/index.php?v=2&share_v=1&listen=1&';
     const link=base+'target=playlist&workspace=playlists&playlist_id=9';
     const single=id=>base+'target=time&view=looper&source=recording&time_ms=2500&recording_id='+id+
         '&file_id='+id+'&sha256='+recordings[id-1].files[0].sha256;
@@ -29,13 +29,35 @@ module.exports=async function({page,network,playlist,item,recordings,bytes}) {
     await page.goto(single(1));
     await ready();
     await page.waitForSelector('#car-keep:enabled');
-    assert.equal(await page.textContent('.car-header strong'),'Rychlý poslech');
-    assert.equal(await page.textContent('#car-keep .car-keep-label'),'Podržet v zařízení');
-    for (const width of [1440,820,481,390,320]) {
-        await page.setViewportSize({width,height:680});
-        assert(await page.locator('#car-keep .car-keep-label').isVisible());
-        assert(await page.locator('.car-header').evaluate(h=>h.scrollWidth<=h.clientWidth && h.clientHeight<=48),String(width));
+    const header=page.locator('.car-header');
+    const capture=async (name,label)=>{
+        assert.equal(await page.textContent('.car-keep-label'),label);
+        const boxes=await header.evaluate(h=>{
+            if(h.scrollWidth>h.clientWidth || h.clientHeight>66) throw Error('Header overflow');
+            return [...h.querySelectorAll('button:not([hidden])')].map(b=>{
+                const r=b.getBoundingClientRect();
+                if (b.scrollWidth>b.clientWidth+1 || b.scrollHeight>b.clientHeight+1 || r.width<44 || r.height<44) throw Error(b.id+' overflow');
+                return [r.x,r.y,r.width,r.height];
+            });
+        });
+        const icon=header.locator('.car-keep-icon [data-icon]:visible');
+        const status=await page.getAttribute('#car-keep','data-state');
+        if (status==='saving') assert.equal(await icon.count(),0);
+        else assert.equal(await icon.getAttribute('data-icon'),status==='stored'?'check':'wifi-off');
+        if(process.env.CAR_SHOTS) {
+            const {x,y,width,height}=await header.boundingBox();
+            await page.screenshot({path:path.join(process.env.CAR_SHOTS,name+'.png'),
+                clip:{x:x-6,y:y-6,width:width+12,height:height+12}});
+        }
+        return boxes;
+    };
+    assert.equal(await header.locator('strong').count(),0);
+    assert.deepEqual(await header.locator('button').evaluateAll(bs=>bs.map(b=>b.id)),['car-recording','car-keep','car-share','car-close']);
+    for (const [width,height] of [[1440,900],[820,1180],[1180,820],[844,390],[568,320],[390,844],[320,680]]) {
+        await page.setViewportSize({width,height});
+        await capture('header-'+width,'Podržet v zařízení');
     }
+    const before=await capture('missing','Podržet v zařízení');
     await shot('recording');
     await page.click('#car-play');
     await page.waitForFunction(()=>Vz2CarMode.getState().playing);
@@ -49,9 +71,11 @@ module.exports=async function({page,network,playlist,item,recordings,bytes}) {
     network.wait=new Promise(resolve=>release=resolve);
     await press();
     await state('saving');
-    await page.waitForSelector('#car-keep small:not(:empty)');
-    release();
+    await page.waitForFunction(()=>document.querySelector('#car-keep small').textContent==='50 %');
+    assert.deepEqual(await capture('saving','Ukládání…'),before);
+    release(); network.wait=null;
     await state('stored');
+    assert.deepEqual(await capture('stored','V zařízení'),before);
     assert(await page.evaluate(()=>!interrupted && !firstAudio.paused && firstAudio.currentTime>startTime &&
         Vz2CarMode.getState().item.recording_id===1 && !Vz2Player.getState()));
     assert.deepEqual(network.requests,[1]);
@@ -68,6 +92,8 @@ module.exports=async function({page,network,playlist,item,recordings,bytes}) {
     await page.goto(link);
     await ready();
     await state('partial');
+    assert(await page.locator('#car-recording').isHidden());
+    await capture('partial-mobile','Částečně v zařízení');
     await press();
     await page.waitForFunction(()=>document.querySelectorAll('#car-files-list input:enabled').length===3);
     assert.deepEqual(await rows.evaluateAll(nodes=>nodes.map(n=>[n.checked,n.disabled])),
@@ -94,6 +120,7 @@ module.exports=async function({page,network,playlist,item,recordings,bytes}) {
     assert.match(await total(),/1 položka · 0,9 MB/);
     await close();
     await shot('partial');
+    const playlistBoxes=await capture('partial-header','Částečně v zařízení');
     await connect(true);
     const select=async i=>page.locator('#car-chapter-list button').nth(i).click();
     await select(1);
@@ -114,8 +141,10 @@ module.exports=async function({page,network,playlist,item,recordings,bytes}) {
     console.log('PASS selected segments, unique sizes and requests, offline switching and missing file');
     network.fail=3;
     await press(); await save(); await state('failed');
+    assert.deepEqual(await capture('failed','Zkusit znovu'),playlistBoxes);
     network.fail=0;
     await press(); await save(); await state('stored');
+    assert.deepEqual(await capture('complete','V zařízení'),playlistBoxes);
     assert.deepEqual(network.requests,[1,2,3,3]);
     await press();
     assert.equal(await page.locator('#car-files-list input:checked:disabled').count(),4);

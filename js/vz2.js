@@ -738,7 +738,7 @@
                 playlist.hidden = true;
                 add(work, playlist, 'playlist-add');
                 if (!whole) action(work, 'Rychlý poslech', 'car', listen).parentNode.dataset.stay = '';
-                const caption = action(access, 'Podržet v zařízení', 'device-mobile', () => indexRecordings.toggleLocal(file), true, 'recording-offline');
+                const caption = action(access, 'Podržet v zařízení', 'wifi-off', () => indexRecordings.toggleLocal(file), true, 'recording-offline');
                 caption.parentNode.dataset.stay = '';
                 catalogWatches.push(window.Vz2Downloads.watch(file, caption.parentNode, saved => {
                     caption.textContent = saved ? 'Odebrat ze zařízení' : 'Podržet v zařízení';

@@ -240,6 +240,7 @@ const url = 'http://index.test/index.php?v=2&collection_id=1';
         await source.click({position:{x:5,y:bounds.height/2}});
         await dialog.waitFor();
         assert.deepEqual(await source.boundingBox(),bounds);
+        assert.equal(await dialog.locator(".recording-offline .ti-wifi-off").count(),1);
         assert.equal(await dialog.getByText('Změnit pořadí').count(),0);
         await page.keyboard.press('Escape');
         assert(await page.locator('#recording-body-11').isHidden());

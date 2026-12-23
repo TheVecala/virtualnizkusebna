@@ -16,7 +16,7 @@
         const h = Math.floor(seconds/3600);
         return (h ? String(h).padStart(2,'0') + ':' : '') + model.format((seconds%3600)*1000);
     };
-    for (const button of mode.querySelectorAll('[data-icon]')) button.innerHTML = icon(button.dataset.icon);
+    for (const target of mode.querySelectorAll('[data-icon]')) target.innerHTML = icon(target.dataset.icon);
     function element(tag, text) {
         const node = document.createElement(tag);
         node.textContent = text;

@@ -63,7 +63,7 @@
         song:'M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
         manage:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18',
         find:'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6',
-        keep_offline:'M12 3v9M8 8l4 4 4-4M3 15h18v6H3zM7 18h.01',
+        keep_offline:root.Vz2Downloads?.offlineIconPath,
         download:'M12 3v12M7 10l5 5 5-5M4 16v4h16v-4',
         editLink:'M4 16l12-12a2.83 2.83 0 0 1 4 4L8 20H4zM14 6l4 4',
         restart:'M5 5v14M19 5L8 12l11 7z',

@@ -1,14 +1,15 @@
 <dialog id="car-mode" aria-label="Rychlý poslech">
   <header class="car-header">
-    <button id="car-close" aria-label="Zavřít Rychlý poslech" data-icon="x"></button>
-    <strong>Rychlý poslech</strong>
-    <button id="car-recording" aria-label="Vybrat zkoušku" title="Vybrat zkoušku" data-icon="calendar"></button>
-    <button id="car-keep" type="button" aria-label="Podržet v zařízení" title="Podržet v zařízení" disabled>
-      <span class="car-keep-icon"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM11 5h2M12 18v.01"/></svg>
-      <span class="device-audio-dot" aria-hidden="true"></span><small></small></span>
-      <span class="car-keep-label">Podržet <span>v zařízení</span></span>
+    <button id="car-recording" aria-label="Vybrat zkoušku" title="Vybrat zkoušku"><span data-icon="calendar"></span>Zkouška</button>
+    <button id="car-keep" type="button" title="Podržet v zařízení" disabled>
+      <span class="car-keep-icon" aria-hidden="true">
+        <span data-icon="wifi-off"></span><span data-icon="check"></span>
+        <span class="device-audio-dot"></span><small></small>
+      </span>
+      <span class="car-keep-label">Podržet v zařízení</span>
     </button>
-    <button id="car-share" aria-label="Sdílet" title="Sdílet" data-icon="share"></button>
+    <button id="car-share" title="Sdílet"><span data-icon="share"></span>Sdílet</button>
+    <button id="car-close" aria-label="Zavřít Rychlý poslech" data-icon="x"></button>
   </header>
   <div class="car-screen">
     <section class="car-transport" aria-label="Přehrávání">

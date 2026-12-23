@@ -91,7 +91,7 @@
             const looper = editor && new URL(editor.href).searchParams.get('view') === 'looper';
             if (editor) manager.add(manager.work, editor, looper ? 'looper' : 'adjustments-horizontal');
             keep.dataset.stay = '';
-            caption = manager.add(manager.access, keep, 'device-mobile');
+            caption = manager.add(manager.access, keep, 'wifi-off');
             const share = window.Vz2Share;
             if (looper && file.sha256 && share?.available) {
                 const params = new URL(editor.href).searchParams;

@@ -35,16 +35,29 @@ const item=(id,recording_id)=>({id,recording_id,item_kind:'recording',play_id:nu
 const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:1,items:[item(10,1),item(11,2)]};
 (async()=>{
     const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+    let server;
     try {
         const page=await browser.newPage({viewport:{width:1440,height:940}});
         const errors=[];
         page.on('pageerror',e=>errors.push(e.message));
         let reject=false, pendingSave;
         const network={offline:false,fail:0,requests:[]};
+        if (offlineTest) {
+            // A real, paced response lets Chromium generate intermediate XHR progress events.
+            server=require('node:http').createServer(async (req,res)=>{
+                if (req.url!=='/sound/1') return res.writeHead(404).end();
+                res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':bytes.length});
+                res.write(bytes.subarray(0,bytes.length/2));
+                await network.wait;
+                res.end(bytes.subarray(bytes.length/2));
+            });
+            await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+            network.origin='http://127.0.0.1:'+server.address().port;
+        }
         await page.route('**/*',async route=>{
             const req=route.request(), url=new URL(req.url()), p=url.pathname;
             if(network.offline) return route.continue();
-            if(url.hostname!=='playlist.test')return route.abort();
+            if(url.origin!==(network.origin || 'http://playlist.test'))return route.abort();
             if(p==='/php/ajax/vz2_playlists.php') {
                 const data={ok:true,userId:17,can_edit:true};
                 if(req.method()==='POST') {
@@ -85,7 +98,7 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
                     const id=Number(p.split('/').pop());
                     network.requests.push(id);
                     if(network.fail===id) return route.fulfill({status:503,body:''});
-                    if(network.wait) await network.wait;
+                    if(network.wait && id===1) return route.continue();
                 }
                 // Chromium needs byte ranges for currentTime seeks on this intercepted WAV.
                 const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers().range||'');
@@ -234,5 +247,5 @@ const playlist={id:9,title:'Kapela',description:'Test',author:'Tester',revision:
         assert(Math.abs(state.position-await page.evaluate(()=>nextAudio.currentTime))<0.5);
         assert.deepEqual(errors,[]);
         console.log('PASS T8 index, live edit, 409, both contexts, auto-next during save, mobile controls and Looper transfer');
-    } finally {await browser.close();}
+    } finally {await browser.close(); server?.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
