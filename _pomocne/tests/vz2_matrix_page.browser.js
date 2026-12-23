@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const { setTimeout: delay } = require('node:timers/promises');
 
 module.exports = async ({ base, clients, request, check, compact, song, rehearsal, old, archived, songs, rehearsals,
     ids, sourcePath, clip, original, multi, timedStart }) => {
@@ -18,7 +17,7 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         page.on('pageerror', e => errors.push(e.message));
         const get = id => page.locator('#' + id);
         const list = get('history-list');
-        const player = get('history-player');
+        const play = id => row(id).locator('.vz2-local-play');
         const matrix = get('history-matrix');
         const row = id => list.locator('[data-item="' + id + '"]');
         const button = id => row(id).locator('button.vz2-plays-main');
@@ -87,9 +86,11 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         assert.equal(await list.locator('.vz2-plays-row').count(), 4);
         for (const id of [ids.open, ids.openLinked, ids.standalone, ids.multi, ids.clip]) assert.equal(await row(id).count(), 0, id);
         for (const id of [ids.linked, ids.plain, ids.clipOnly, ids.hybrid]) assert.equal(await row(id).count(), 1, id);
-        assert.equal(await list.locator('.matrix-multitrack').count(), 1);
+        assert.equal(await list.locator('.matrix-multitrack').count(), 2);
+        const set = id => list.locator('.matrix-multitrack[data-play-id="' + id.split(':')[1] + '"]');
+        assert.equal(await set(ids.hybrid).getByRole('link').count(), 1);
         assert(await list.locator('.vz2-plays-toolbar').isHidden());
-        const mixer = list.locator('.matrix-multitrack').getByRole('link');
+        const mixer = set(ids.multi).getByRole('link');
         const mixerTarget = new URL(await mixer.getAttribute('href'), base);
         assert.equal(mixerTarget.searchParams.get('recording_id'), String(multi));
         assert.equal(mixerTarget.searchParams.get('view'), 'mixer');
@@ -99,14 +100,14 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         await shot('04-vice-zahrani');
         await page.setViewportSize({ width:1440, height:1000 });
 
-        const multiDetails = list.getByText('Podrobnosti vícestopé nahrávky', { exact:true });
+        const multiDetails = set(ids.multi).getByText('Podrobnosti vícestopé nahrávky', { exact:true });
         assert.equal(requests.filter(({url}) => url.pathname.endsWith('/vz2_timestamps.php')).length, 0);
         await multiDetails.click();
         await list.getByText('Popis původní vícestopé sady.', { exact:true }).waitFor();
         await list.getByText('Poznámka k jednotlivým stopám', { exact:false }).waitFor();
         await multiDetails.click();
 
-        await row(ids.linked).getByRole('button', { name:/rozbalit|detail/i }).click();
+        await row(ids.linked).locator('.vz2-plays-main').click();
         await row(ids.linked).getByText('Uvnitř', { exact:false }).waitFor();
         assert.equal(details().length, 1);
         assert.match(await row(ids.linked).innerText(), /Delší popis pro detail/);
@@ -116,13 +117,13 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         const data = (await request(clients.admin, 'php/ajax/vz2_plays.php?context=matrix')).json();
         const preferred = data.files[data.items[ids.linked].sources.clip.file_id];
         assert.equal(preferred.original_name, 'Propojený výstřižek.wav');
-        await button(ids.linked).press('Enter');
+        await play(ids.linked).press('Enter');
         await waitAudio(0, .8);
         assert.equal(await get('history-audio').locator('audio').getAttribute('src'), preferred.url);
-        await button(ids.plain).press('Enter');
+        await play(ids.plain).press('Enter');
         await waitAudio(.5, 1.4);
         assert.equal(await get('history-audio').locator('audio').count(), 1);
-        await player.getByText('Zahrání dohrálo.').waitFor();
+        await row(ids.plain).getByText('Nahrávka dohrála.').waitFor();
         assert(await get('history-audio').locator('audio').evaluate(audio => audio.paused && audio.currentTime < 1.65));
 
         const source = data.files[data.items[ids.plain].sources.original.file_id];
@@ -132,13 +133,14 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         }, source);
         await row(ids.plain).getByRole('img', { name:'V zařízení' }).waitFor();
         await page.route(url => url.searchParams.get('id') === ids.plain, route => route.abort(), { times:1 });
-        await button(ids.plain).press('Enter');
+        await play(ids.plain).press('Enter');
         await waitAudio(.5, 1.4);
         assert.match(await get('history-audio').locator('audio').getAttribute('src'), /^blob:/);
+        await play(ids.plain).press('Enter'); // pause, the following Play must revalidate
         fs.renameSync(sourcePath, sourcePath + '.held');
         try {
-            await button(ids.plain).press('Enter');
-            await player.getByText('Audio už není dostupné.', { exact:false }).waitFor();
+            await play(ids.plain).press('Enter');
+            await list.getByText('Audio už není dostupné.', { exact:false }).waitFor();
             assert.equal(await get('history-audio').locator('audio').count(), 0);
             await row(ids.plain).getByRole('img', { name:'Audio nedostupné' }).waitFor();
         } finally { fs.renameSync(sourcePath + '.held', sourcePath); }
@@ -165,14 +167,14 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         await edit(ids.linked);
         await get('history-clip-select').selectOption('');
         await get('history-detail').getByRole('button', { name:'Odpojit výstřižek' }).click();
-        await row(ids.linked).getByText(/První původní soubor\.wav/).waitFor();
+        await row(ids.linked).locator('.vz2-plays-technical').filter({hasText:'První původní soubor'}).waitFor();
         assert.equal(projectionRequests().length, beforeEdit + 1);
         assert.equal(await count().textContent(), String(compact.plays.filter(p => p.song_collection_id === song
             && p.rehearsal_collection_id === rehearsal).length));
         await edit(ids.linked);
         await get('history-clip-select').selectOption(String(clip));
         await get('history-detail').getByRole('button', { name:'Připojit výstřižek' }).click();
-        await row(ids.linked).getByText('Propojený výstřižek.wav', { exact:true }).waitFor();
+        await row(ids.linked).locator('.vz2-plays-technical').filter({hasText:'Propojený výstřižek.wav'}).waitFor();
         await options(ids.linked).click();
         const sections = page.waitForURL(/useky\.php/);
         await row(ids.linked).getByRole('button', { name:'Otevřít v Úsecích' }).click();
@@ -191,7 +193,7 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         await edit(ids.linked);
         await get('history-clip-select').selectOption('');
         await get('history-detail').getByRole('button', { name:'Odpojit výstřižek' }).click();
-        await row(ids.linked).getByText(/První původní soubor\.wav/).waitFor();
+        await row(ids.linked).locator('.vz2-plays-technical').filter({hasText:'První původní soubor'}).waitFor();
         await edit(ids.linked);
         page.once('dialog', dialog => dialog.accept());
         await get('history-detail').getByRole('button', { name:'Odebrat úsek z historie' }).click();
@@ -208,9 +210,9 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         await login('guest');
         await count().press('Enter');
         await button(ids.linked).waitFor();
-        assert(await get('history-list-add').isHidden());
+        assert(await get('history-list-add').isDisabled());
         await options(ids.linked).click();
-        assert.equal(await row(ids.linked).getByRole('button', { name:'Upravit vazbu' }).count(), 0);
+        assert.equal(await row(ids.linked).getByRole('button', { name:'Upravit vazbu' }).isDisabled(), true);
         await closeCell();
         await login('alice');
         await count().press('Enter');
@@ -226,7 +228,33 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         const mobileFilter = get('history-filter').locator('summary');
         assert(await mobileFilter.locator('svg').isVisible());
         await mobileFilter.tap();
-        await get('history-song-filter').locator('label').filter({ hasText:'Žádaná skladba' }).tap();
+        const songsBox = get('history-song-filter'), rehearsalsBox = get('history-rehearsal-filter');
+        const allSongs = get('history-song-filter-all'), allRehearsals = get('history-rehearsal-filter-all');
+        assert((await rehearsalsBox.boundingBox()).x < (await songsBox.boundingBox()).x);
+        for (const [box,all] of [[songsBox,allSongs],[rehearsalsBox,allRehearsals]]) {
+            assert(await all.isChecked());
+            assert.equal(await box.locator('input:not(:checked)').count(),0);
+            await box.locator('input').first().uncheck();
+            assert(await all.evaluate(el => el.indeterminate && !el.checked));
+        }
+        const expected = (await songsBox.locator(':checked').count()) * (await rehearsalsBox.locator(':checked').count());
+        assert.equal(await matrix.locator('td').count(),expected);
+        await page.reload();
+        await matrix.locator('table').waitFor();
+        await mobileFilter.tap();
+        assert.equal(await matrix.locator('td').count(),expected);
+        for (const [box,all] of [[songsBox,allSongs],[rehearsalsBox,allRehearsals]]) {
+            assert(!await box.locator('input').first().isChecked());
+            await all.tap();
+            assert.equal(await box.locator('input:not(:checked)').count(),0);
+        }
+        await allSongs.uncheck();
+        assert.equal(await matrix.locator('td').count(),0);
+        await page.reload();
+        await matrix.locator('.history-empty').waitFor();
+        await mobileFilter.tap();
+        assert.equal(await songsBox.locator('input:checked').count(),0);
+        await songsBox.locator('label').filter({ hasText:'Žádaná skladba' }).tap();
         assert.equal(await matrix.locator('thead th').count(), 2);
         await get('history-song-filter-all').tap();
         await get('history-song-filter-close').tap();
@@ -255,24 +283,36 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         await matrix.locator('table').waitFor();
         const slowGrid = Math.round(performance.now() - slowStart);
         const beforeSlow = projectionRequests().length;
-        const firstProjection = page.waitForResponse(r => isProjection(new URL(r.url())));
         const cellStart = performance.now();
-        const pendingProjection = page.waitForRequest(r => isProjection(new URL(r.url())));
-        await count().press('Enter');
-        await pendingProjection;
-        await closeCell();
+        // A completed projection is intentionally cached. Hold the request until
+        // close even when the browser takes longer to click than the network RTT.
+        async function closeDuring(match, open) {
+            let release;
+            const gate = new Promise(resolve => { release = resolve; });
+            await page.route(match, async route => {
+                await gate;
+                await route.continue().catch(() => {}); // The cell may already have aborted.
+            }, { times:1 });
+            const pending = page.waitForRequest(r => match(new URL(r.url())));
+            try {
+                await open();
+                const request = await pending;
+                const cancelled = page.waitForEvent('requestfailed', r => r === request);
+                await closeCell();
+                release();
+                await cancelled;
+            } finally { release(); }
+        }
+        await closeDuring(isProjection, () => count().press('Enter'));
+        const firstProjection = page.waitForResponse(r => isProjection(new URL(r.url())));
         await count(song, old).press('Enter');
         await button(ids.old).waitFor();
         const cellTime = Math.round(performance.now() - cellStart);
         const projectionBytes = (await (await firstProjection).body()).length;
-        assert.equal(projectionRequests().length, beforeSlow + 1);
+        assert.equal(projectionRequests().length, beforeSlow + 2);
         assert.equal(await row(ids.linked).count(), 0);
         const oldDetail = url => url.searchParams.get('id') === ids.old && url.pathname.endsWith('/vz2_plays.php');
-        await page.route(oldDetail, async route => { await delay(400); await route.continue().catch(() => {}); }, { times:1 });
-        const pendingDetail = page.waitForRequest(r => oldDetail(new URL(r.url())));
-        await row(ids.old).getByRole('button', { name:'Detail zahrání' }).click();
-        await pendingDetail;
-        await closeCell();
+        await closeDuring(oldDetail, () => row(ids.old).locator('.vz2-plays-main').click());
         await count().press('Enter');
         await button(ids.linked).waitFor();
         assert.equal(await row(ids.old).count(), 0);
@@ -287,13 +327,13 @@ module.exports = async ({ base, clients, request, check, compact, song, rehearsa
         await count().press('Enter');
         await list.getByRole('button', { name:'Zkusit znovu' }).click();
         await button(ids.linked).waitFor();
-        check(true, 'browser: throttled large grid, one shared in-flight projection, aborted obsolete detail and retry');
+        check(true, 'browser: throttled large grid, aborted pending projection on close, aborted obsolete detail and retry');
         const toMixer = page.waitForURL(/view=mixer/);
-        await list.locator('.matrix-multitrack').getByRole('link').click();
+        await set(ids.multi).getByRole('link').click();
         await toMixer;
         await page.waitForFunction(id => {
-            const state = window.Vz2Player?.getState();
-            return Number(state?.id) === id && state.mode === 'mixer' && state.phase === 'ready';
+            const state = window.MultitrackApp?.getState();
+            return Number(state?.id) === id && document.body.classList.contains('mix-workspace') && state.phase === 'ready';
         }, multi);
         check(true, 'browser: standalone mixer link opens the original recording in the index');
 

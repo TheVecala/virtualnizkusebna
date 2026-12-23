@@ -106,13 +106,21 @@ const root = path.resolve(__dirname, '../..');
         assert.deepEqual(abort, { playback: 'AbortError', saved: 5, absent: null });
         const failures = await page.evaluate(async () => {
             const outcomes = [];
-            for (const data of [{ url: '/missing' }, { url: '/network' }, { url: '/short', byte_size: 10 }]) {
-                try { await Vz2Downloads.read({ ...file, id: 5, ...data }, { download: true }); outcomes.push('unexpected success'); }
+            // A 404 blocks this version even if another URL is supplied. Exercise
+            // transport and length errors on independent, still authorized files.
+            for (const data of [
+                { id: 5, url: '/missing' }, { id: 5, url: '/audio' },
+                { id: 6, url: '/network' }, { id: 7, url: '/short', byte_size: 10 }
+            ]) {
+                try { await Vz2Downloads.read({ ...file, ...data }, { download: true }); outcomes.push('unexpected success'); }
                 catch (e) { outcomes.push(e.message); }
             }
             return outcomes;
         });
-        assert.match(failures[0], /není dostupné/); assert.match(failures[1], /selhalo/); assert.match(failures[2], /celé/);
+        assert.match(failures[0], /není dostupné/);
+        assert.match(failures[1], /již není dostupná/);
+        assert.match(failures[2], /selhalo/);
+        assert.match(failures[3], /celé/);
         assert.deepEqual(errors, []);
         console.log('PASS audio cancellation: before/during storage, active HTTP, independent save queue; HTTP/network/size errors are rejected');
     } finally { release(); await browser.close(); }

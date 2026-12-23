@@ -43,6 +43,7 @@ function vz2_plays_file_rows(mysqli $db, ?array $ids = null): array {
 }
 
 function vz2_plays_rows(mysqli $db, ?int $id = null): array {
+    $attempt = vz2_attempt_number_sql();
     // Limit a detail's attempt numbering to the play's own rehearsal and song.
     $scope = $id === null ? '' : ' JOIN vz2_rehearsal_plays target ON target.id=?
         AND target.rehearsal_collection_id=p.rehearsal_collection_id
@@ -52,10 +53,7 @@ function vz2_plays_rows(mysqli $db, ?int $id = null): array {
         SELECT p.id,p.song_collection_id,p.rehearsal_collection_id,p.song_title_snapshot,p.rehearsal_title_snapshot,
             p.source_recording_id,p.clip_recording_id,p.start_timestamp_id,
             st.time_ms start_ms,st.body start_body,et.time_ms end_ms,
-            CASE WHEN st.id IS NOT NULL AND p.song_collection_id IS NOT NULL THEN ROW_NUMBER() OVER (
-                PARTITION BY p.rehearsal_collection_id,p.song_collection_id
-                ORDER BY st.id IS NULL,r.sort_order,r.id,st.time_ms,p.id
-            ) END attempt_number
+            $attempt attempt_number
         FROM vz2_rehearsal_plays p$scope
         JOIN vz2_collections h ON h.id=p.rehearsal_collection_id AND h.kind='rehearsal' AND h.lifecycle='active'
         LEFT JOIN vz2_recordings r ON r.id=p.source_recording_id

@@ -8,12 +8,7 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const TimestampModel = require('../../js/vz2-timestamp-model.js');
 const config = { csrf: 'test', write: true, admin: false, cachePrefix: 'playback-variant:' };
-const php = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
-const html = php.slice(php.indexOf('<!doctype html>'))
-    .replace("<?php readfile(__DIR__ . '/css/themes.css'); ?>", fs.readFileSync(path.join(root, 'css/themes.css'), 'utf8'))
-    .replace(/<\?php require __DIR__ \. '(\/php\/inc\/vz2_(?:segments|overview)_view\.php)'; \?>/g,
-        (_, view) => fs.readFileSync(path.join(root, view), 'utf8'))
-    .replace(/<\?=json_encode\(\$config,[\s\S]*?\?>/, JSON.stringify(config)).replace(/<\?[\s\S]*?\?>/g, '');
+const html = require('./vz2_index_fixture')(config);
 const wav = Buffer.alloc(44 + 8000 * 40 * 2);
 wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
 wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
@@ -47,6 +42,10 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
     const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => acceptDialog ? d.accept() : d.dismiss());
     await page.route('**/*', async route => {
         const url = new URL(route.request().url()), p = url.pathname;
+        if (url.hostname === 'cdn.jsdelivr.net' && process.env.TABLER_DIST) {
+            if (p.endsWith('tabler-icons.min.css')) return route.fulfill({path:path.join(process.env.TABLER_DIST,'tabler-icons.min.css')});
+            if (p.endsWith('tabler-icons.woff2')) return route.fulfill({path:path.join(process.env.TABLER_DIST,'fonts/tabler-icons.woff2'),headers:{'access-control-allow-origin':'*'}});
+        }
         if (url.hostname !== 'playback.test') return route.abort();
         if (p === '/index.php') return route.fulfill({ contentType: 'text/html', body: html });
         if (/^\/(js|css|meat)\//.test(p)) return route.fulfill({ contentType: p.endsWith('.js') ? 'text/javascript' : p.endsWith('.css') ? 'text/css' : 'image/png', body: fs.readFileSync(path.join(root, p)) });
@@ -57,6 +56,8 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
             return route.fulfill({ status: range ? 206 : 200, contentType: 'audio/wav', body: wav.subarray(start, end + 1),
                 headers: { 'accept-ranges': 'bytes', ...(range ? { 'content-range': `bytes ${start}-${end}/${wav.length}` } : {}) } });
         }
+        if (url.pathname === '/php/ajax/vz2_plays.php')
+            return route.fulfill({ json:require('./vz2_index_plays_fixture')(url, catalog, config) });
         if (p === '/php/ajax/vz2.php') return route.fulfill({ json: url.searchParams.get('action') === 'mixer' ? { ok: true, multitracks: [] } : catalog });
         if (p === '/php/ajax/vz2_peaks.php') { if (route.request().method() === 'POST') { peakWrites++; return route.fulfill({ status: 201, json: { ok: true } }); } peakRequests++; if (url.searchParams.get('id') === '12') return route.fulfill({ status: missingWaveStatus, json: { ok: false } }); return route.fulfill({ json: { ok: true, duration_ms: 40000, peaks: Array.from({ length: 200 }, (_, i) => .2 + Math.abs(Math.sin(i)) * .5) } }); }
         if (p === '/php/ajax/vz2_timestamps.php') {
@@ -80,25 +81,101 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
     const drawer = page.locator('#looper-timestamps'), actions = page.locator('#looper-action-row > .looper-timestamp-actions');
     const toggle = actions.locator('button').first();
     try {
+        if (process.argv.includes('--whole-recording')) {
+            page.setDefaultTimeout(6000);
+            entries = [];
+            recordings[0].timestamps = recordings[0].annotations = [];
+            for (const [width,height,id,count] of [[320,680,11,1],[390,844,12,2],[844,390,12,2],
+                [820,1180,11,2],[1180,820,12,2],[1440,900,11,2]]) {
+                catalog.recordings = recordings.slice(0,count);
+                await page.setViewportSize({width,height});
+                await page.goto('http://playback.test/index.php?collection_id=1');
+                await page.waitForFunction(()=>!document.documentElement.classList.contains('vz2-booting'));
+                await page.evaluate(()=>Vz2Layout.revealRecording());
+                const card = page.locator('#recording-'+id), menu = page.locator('#recording-actions-'+id);
+                await card.waitFor();
+                assert.equal(await page.locator('.whole-recording').count(),count);
+                assert.equal(await card.locator('.recording-title strong').textContent(),'Záznam · ');
+                assert.equal(await card.locator('button').count(),1);
+                await card.locator('.recording-menu-toggle').click();
+                await page.evaluate(()=>document.fonts.ready);
+                const pair = menu.locator('.recording-open button');
+                assert.deepEqual(await pair.allTextContents(),['Otevřít v přehrávači','Otevřít v editoru']);
+                assert.equal(await menu.getByText('Poslech',{exact:true}).count(),0);
+                assert(await menu.getByText('Podržet v zařízení').isVisible());
+                assert(await menu.getByText('Sdílet').isVisible());
+                assert(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth));
+                const [left,right] = await pair.evaluateAll(nodes=>nodes.map(b=>{
+                    const r=b.getBoundingClientRect();
+                    return [r.x,r.y,r.width,r.height,b.firstElementChild.getBoundingClientRect().bottom<=b.lastElementChild.getBoundingClientRect().top];
+                }));
+                assert(left[0]<right[0] && left[3]===96 && left[4]);
+                assert(left[1]===right[1] && Math.abs(left[2]-right[2])<0.1 && right[3]===96 && right[4]);
+                if (process.env.PLAYBACK_SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.PLAYBACK_SCREENSHOT_DIR,'management-'+width+'.png')});
+                await pair.first().click();
+                await page.waitForFunction(()=>Vz2CarMode.getState()?.phase==='ready');
+                assert.deepEqual(await page.evaluate(()=>{
+                    const s=Vz2CarMode.getState();
+                    return [s.item.recording_id,s.duration,s.item.segment,Vz2Player.getState()];
+                }),[id,40,false,null]);
+                assert(await page.locator('#car-chapters').isHidden());
+                await page.click('#car-play');
+                await page.waitForFunction(()=>Vz2CarMode.getState().playing);
+                await page.click('#car-close');
+                assert(await menu.isVisible());
+                await pair.last().click();
+                await page.waitForFunction(()=>Vz2Player.getState()?.phase==='ready');
+                const current = await state();
+                assert.equal(current.id,String(id));
+                assert(current.fullscreen && !current.collapsed && !current.range && current.duration===40);
+                console.log('PASS whole recording',width,id);
+            }
+            const editor = page.locator('.vz2-annotation-editor[open]');
+            for (const [name,text] of [['poznámka','Poznámka'],['skladba','První úsek']]) {
+                await page.evaluate(()=>Vz2Player.seek(3));
+                await actions.getByRole('button',{name,exact:true}).click();
+                await editor.locator('[name=label]').fill(text);
+                if (name==='skladba') {
+                    await page.evaluate(()=>Vz2Player.seek(12));
+                    await editor.locator('[data-capture=end]').click();
+                }
+                await editor.locator('.annotation-save').click();
+                await editor.locator('.annotation-save-status').filter({hasText:'Uloženo'}).waitFor();
+                await editor.locator('.annotation-close').click();
+            }
+            assert.deepEqual(writes.map(r=>[r.recording_id,r.kind,r.time_ms,r.end_time_ms??null]),[[11,'note',3000,null],[11,'song_start',3000,12000]]);
+            await page.reload();
+            await page.click('#recording-11 .recording-menu-toggle');
+            await page.click('#recording-actions-11 .recording-open button:first-child');
+            await page.locator('#car-chapter-list').getByText('První úsek').waitFor();
+            assert.equal(await page.evaluate(()=>Vz2CarMode.getState().duration),40);
+            await page.click('#car-close');
+            await page.click('#recording-actions-11 .recording-looper-entry');
+            await page.waitForFunction(()=>Vz2Player.getState()?.phase==='ready');
+            assert((await state()).fullscreen && (await state()).duration===40);
+            recordings[1].files[0].url = null;
+            recordings[1].files[0].state = recordings[1].audio_state = 'missing';
+            await page.reload();
+            await page.click('#recording-12 .recording-menu-toggle');
+            assert.equal(await page.locator('#recording-actions-12 .recording-open').count(),0);
+            assert.deepEqual(errors,[]);
+            console.log('PASS note, interval, full playback and editor with chapter, missing file');
+            return;
+        }
         await page.goto('http://playback.test/index.php?collection_id=1');
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
-        await page.locator('#recording-11 .recording-toggle').click();
-        const mini = page.locator('#recording-11');
-        await page.waitForFunction(() => document.querySelector('#recording-11 audio').readyState >= 1);
-        assert.equal(await mini.locator('.vz2-audio-transport button').count(), 1);
-        assert.equal(await mini.locator('.recording-timestamps').count(), 0);
-        assert.equal(await mini.locator('.recording-looper-entry').textContent(), 'Otevřít v editoru');
-        assert.equal(await mini.locator('.recording-offline').textContent(), 'Podržet v zařízení');
-        await mini.getByRole('button', { name: 'Přehrát', exact: true }).click();
-        await page.waitForFunction(() => !document.querySelector('#recording-11 audio').paused);
-        assert.equal(await state(), null, 'quick listening does not open the Looper');
-        await mini.locator('input[type=range]').evaluate(e => { e.value = 5; e.dispatchEvent(new Event('input')); });
-        await mini.getByRole('button', { name: 'Pozastavit', exact: true }).click();
-        await mini.locator('.recording-offline').click();
-        await page.waitForFunction(() => document.querySelector('#recording-11 .recording-offline').textContent === 'Odebrat ze zařízení');
-        assert.match(await mini.locator('.recording-audio-source').textContent(), /Uloženo v zařízení/);
-        await mini.locator('.recording-looper-entry').click();
+        const source = page.locator('#recording-11');
+        const menu = page.locator('#recording-actions-11');
+        await source.waitFor();
+        assert.equal(await page.locator('#index-recordings-now audio').count(), 0);
+        assert.equal(await source.locator('.vz2-local-play, audio, .recording-timestamps').count(), 0);
+        await source.locator('.recording-menu-toggle').click();
+        await menu.getByText('Podržet v zařízení').click();
+        await source.locator('[data-device-source=offline]').waitFor();
+        assert(await menu.getByText('Odebrat ze zařízení').isVisible());
+        await menu.locator('.recording-looper-entry').click();
         await page.waitForFunction(() => Vz2Player.getState()?.phase === 'ready');
+        await page.evaluate(() => Vz2Player.seek(5));
         assert(Math.abs((await state()).position - 5) < .2);
         assert.equal(await drawer.isVisible(), false);
         assert(await page.locator('#looper-wave').isVisible());
@@ -237,7 +314,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         assert.equal(await page.locator('#looper-segments [data-segment-id="t5"]').count(), 1);
         await actions.getByRole('button', { name: 'Přidat poznámku: palec nahoru', exact: true }).click();
         await page.waitForFunction(() => document.querySelectorAll('#looper-segments .segment-note').length === 3);
-        console.log('PASS quick player, text offline state, independent position views and timestamp drawer, seek/loop and live timestamp updates');
+        console.log('PASS source dialog, text offline state, independent position views and timestamp drawer, seek/loop and live timestamp updates');
         const beforeTimestampChange = { state: await state(), range: await readViewport(), peaks: peakRequests, audio: scriptAudioRequests };
         const liveTakeId = await page.evaluate(async () => {
             const result = await Vz2TimestampStore.saveInterval(11, { kind: 'song_start', time_ms: 4000, end_time_ms: 8000, body: 'Živý úsek' });
@@ -283,7 +360,12 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
                 assert(visualBox.y >= controlsBox.y + controlsBox.height && visualBox.y + visualBox.height <= bar.y + 1,
                     'position views stay between transport and timestamp actions at ' + width);
                 const bounds = await drawer.boundingBox();
-                assert(bounds.y >= bar.y + bar.height - 1 && bounds.height > 100, 'drawer stays below transport at ' + width);
+                // The workspace drawer occupies the free side of the docked player.
+                const shell = await page.locator('#player-shell').boundingBox();
+                const bottom = await page.locator('#workspace').getAttribute('data-player-position') === 'bottom';
+                assert(bounds.height > 100 && bounds.y >= -1 && bounds.y + bounds.height <= page.viewportSize().height + 1);
+                assert(bottom ? bounds.y + bounds.height <= shell.y + 1 : bounds.y >= shell.y + shell.height - 1,
+                    'drawer must not overlap the docked player at ' + width + JSON.stringify({ bounds, shell, bottom }));
                 assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no horizontal overflow at ' + width);
                 assert(await drawer.evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'drawer fits at ' + width);
                 if (process.env.PLAYBACK_SCREENSHOT_DIR && [390, 1440].includes(width)) {
@@ -334,6 +416,12 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await editor.locator('.annotation-error').filter({ hasText: /fetch/i }).waitFor();
         assert.equal(await editor.locator('[name=label]').inputValue(), 'Úsek ze společného přehrávače');
         failWrite = false;
+        const submitted = writes.length;
+        await editor.locator('.annotation-add-passages').click();
+        assert.equal(writes.length, submitted, 'Unknown outcome requires comparison before retry');
+        await editor.locator('.interval-reload').click();
+        await editor.locator('.annotation-rebase').click();
+        assert.equal(await editor.locator('[name=label]').inputValue(), 'Úsek ze společného přehrávače');
         await editor.locator('.annotation-add-passages').click();
         await page.waitForFunction(() => document.querySelector('.annotation-inline[open]')?.dataset.kind === 'passage');
         await page.waitForFunction(() => Number(document.getElementById('looper-wave').dataset.rangeStart) === 14321);
@@ -373,16 +461,20 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await page.waitForFunction(() => Number(document.getElementById('looper-wave').dataset.rangeEnd) > 12000);
         assert(Number(await canvas.getAttribute('data-range-end')) > 12000, 'zoom out expands a focused take');
         await actions.getByRole('button', { name: 'poznámka', exact: true }).click();
+        await page.locator('.draft-guard [value=discard]').click();
         await page.waitForFunction(() => document.querySelector('.annotation-inline[open]')?.dataset.kind === 'note');
         await editor.locator('[name=label]').fill('Nezahodit');
         acceptDialog = false;
         await actions.getByRole('button', { name: 'skladba', exact: true }).click();
+        await page.locator('.draft-guard [value=stay]').click();
         assert.equal(await editor.getAttribute('data-kind'), 'note');
         assert.equal(await editor.locator('[name=label]').inputValue(), 'Nezahodit');
         await page.locator('#player-close').evaluate(e => e.click());
+        await page.locator('.draft-guard [value=stay]').click();
         assert.equal((await state()).id, '11', 'closing the player can be cancelled without losing the draft');
         acceptDialog = true;
         await actions.getByRole('button', { name: 'skladba', exact: true }).click();
+        await page.locator('.draft-guard [value=discard]').click();
         await page.waitForFunction(() => document.querySelector('.annotation-inline[open]')?.dataset.kind === 'take');
         await editor.locator('.annotation-close').click();
         await drawer.locator('.ts-list [data-annotation-id="t' + takeId + '"]').getByRole('button', { name: 'Upravit', exact: true }).click();
@@ -398,6 +490,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
             await page.setViewportSize({ width, height: 844 });
             for (const [label, kind] of [['skladba', 'take'], ['pasáž', 'passage'], ['poznámka', 'note']]) {
                 await actions.getByRole('button', { name: label, exact: true }).click();
+                if (await page.locator('.draft-guard').isVisible()) await page.locator('.draft-guard [value=discard]').click();
                 await page.waitForFunction(kind => document.querySelector('.annotation-inline[open]')?.dataset.kind === kind, kind);
                 assert(await drawer.isVisible(), 'resizing keeps the active editor open');
                 const formBox = await editor.boundingBox(), listBox = await drawer.locator('.vz2-timestamps').boundingBox();
@@ -445,6 +538,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
             if (await page.locator('#player-fullscreen').getAttribute('aria-pressed') !== String(fullscreen)) await page.locator('#player-fullscreen').click();
             for (const [label, kind, choice] of [['skladba', 'take', 'song'], ['pasáž', 'passage', 'passage_type']]) {
                 await actions.getByRole('button', { name: label, exact: true }).click();
+                if (await page.locator('.draft-guard').isVisible()) await page.locator('.draft-guard [value=discard]').click();
                 await page.waitForFunction(kind => document.querySelector('.annotation-inline[open]')?.dataset.kind === kind, kind);
                 if (kind === 'passage') {
                     await editor.locator('[data-choice=parent] > button').click();
@@ -469,10 +563,12 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         await page.locator('#looper-view-slider').click();
         const peaksBeforeNextRecording = peakRequests;
         await page.locator('#player-close').evaluate(e => e.click());
+        await page.locator('.draft-guard [value=discard]').click();
+        await page.waitForFunction(() => Vz2Player.getState() === null);
         assert.equal(await state(), null);
         const audioDownloadsBeforeMissingWave = scriptAudioRequests;
-        await page.locator('#recording-12 .recording-toggle').click();
-        await page.locator('#recording-12 .recording-looper-entry').click();
+        await page.click('#recording-12 .recording-menu-toggle');
+        await page.click('#recording-actions-12 .recording-looper-entry');
         await page.waitForFunction(() => Vz2Player.getState()?.id === '12' && Vz2Player.getState().phase === 'ready');
         assert(await page.locator('#looper-wave').isVisible(), 'a new recording opens with the wave even after using the slider');
         await page.waitForFunction(() => document.getElementById('looper-status').textContent.includes('Načítání křivky selhalo'));
@@ -520,7 +616,7 @@ let peakRequests = 0, peakWrites = 0, missingWaveStatus = 503, scriptAudioReques
         assert.match(await page.locator('#looper-segments').textContent(), /zatím nemá časové značky/);
         writable = false;
         await reload.click();
-        await page.waitForFunction(() => document.querySelector('#looper-action-row > .looper-timestamp-actions').textContent && document.querySelector('#looper-action-row > .looper-timestamp-actions > button:nth-child(2)').hidden);
+        await actions.locator('button.permission-locked:disabled').first().waitFor();
         assert(await reload.isVisible(), 'refresh remains available in read-only mode');
         assert.deepEqual(errors, []);
         console.log('PASS close/reopen cleanup, empty recording, read-only controls, no JavaScript errors');

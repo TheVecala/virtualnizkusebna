@@ -26,8 +26,8 @@
 .matrix-page .history-heading h1 { font-size: clamp(16px, 2.2vw, 24px); margin: 0; }
 .matrix-page .history-heading :is(p, .history-emblem) { display: none; }
 .matrix-page .history-filter-menu { max-width: calc(100vw - 30px); }
-.matrix-page #history-list { width: min(660px, calc(100vw - 16px)); max-height: min(85dvh, 85vh); }
-.matrix-page #history-list #history-plays .vz2-plays-toolbar { display: none; }
+.matrix-page #history-list { width: min(660px, calc(100vw - 16px)); max-height: min(calc(var(--vz2-vh, 1vh) * 85), 85vh); }
+#history-list #history-plays .vz2-plays-toolbar { display: none; }
 #history-download-status, #history-multitracks-heading { margin: 8px 0 4px; font-size: 13px; }
 .matrix-page #history-list .history-attempts { padding: 0; }
 .matrix-multitrack {
@@ -42,17 +42,19 @@
     display: inline-block; vertical-align: middle; width: 18px; height: 18px;
     fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round;
 }
-.matrix-player {
-    border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-panel);
-    padding: 6px 10px; margin: 0 0 8px; min-width: 0;
+#history-plays .vz2-plays { background: transparent; }
+#history-plays .matrix-origin {
+    display: block; font-size: .75em; margin-top: 3px; white-space: normal;
+    overflow-wrap: anywhere; color: var(--color-text-muted);
 }
-.matrix-transport, .matrix-position { display: flex; align-items: center; gap: 8px; }
-.matrix-transport strong { min-width: 0; overflow-wrap: anywhere; }
-.matrix-position input { min-width: 0; flex: 1; }
-.matrix-position output { font-variant-numeric: tabular-nums; }
-#history-player-status { margin: 4px 0 0; }
+#history-plays .history-origin-badge { display: inline-block; font-size: inherit; }
+#history-list .matrix-multitrack .history-open-mixer { display: inline-flex; gap: 5px; align-items: center; }
+#history-list .vz2-plays-detail { overflow-wrap: anywhere; }
+#history-list .vz2-plays-notice:empty, #history-download-status:empty { display: none; }
 @media (max-width: 767px) {
-    .matrix-page .history-header { display: block; }
+    .matrix-page .history-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; }
+    .matrix-page #history-orientation { grid-area: 1 / 2; }
+    .matrix-page #history-controls-slot { grid-column: 1 / -1; margin: 0; }
     .matrix-page #history-controls-slot #history-controls { justify-content: start; padding-top: 4px; }
     .matrix-page .history-filter-menu { left: 0; right: auto; }
     .matrix-page #history-filter { position: static; }

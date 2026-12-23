@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/remember.php';
 // Malé společné funkce pro login a administraci.
 // Volající nejprve načte config.php. Žádná automatická inicializace databáze.
 function auth_db(): mysqli {
@@ -31,7 +32,7 @@ function auth_require_admin(): void {
 }
 
 function auth_forget_identity(): void {
-    unset($_SESSION['logged_in_single'], $_SESSION['user_id'], $_SESSION['user_name'],
+    unset($_SESSION['auth_device'], $_SESSION['logged_in_single'], $_SESSION['user_id'], $_SESSION['user_name'],
         $_SESSION['role'], $_SESSION['auth_fingerprint'], $_SESSION['auth_csrf']);
 }
 
@@ -52,6 +53,7 @@ function auth_fingerprint(string $hash, int $generation): string {
 // změna role/hesla i vypnutí hosta, aniž by se přepisovaly jeho kontroly práv.
 function auth_refresh_session(): void {
     auth_vz2_entry_guard();
+    auth_device_refresh();
     if (($_SESSION['logged_in_single'] ?? null) !== true) {
         return;
     }
@@ -132,7 +134,7 @@ function auth_record_login_failure(mysqli $db, string $sourceKey): void {
     $stmt->execute();
 }
 
-function auth_login(string $username, string $password): bool {
+function auth_login(string $username, string $password, bool $remember = false): bool {
     $username = auth_normalize_username($username);
     $validInput = auth_valid_username($username) && $password !== ''
         && strlen($password) <= 72 && strpos($password, "\0") === false;
@@ -170,6 +172,11 @@ function auth_login(string $username, string $password): bool {
         } elseif ($identity === null) {
             auth_record_login_failure($db, $sourceKey);
         }
+        $device = null;
+        if ($identity !== null && auth_device_enabled()) {
+            auth_device_revoke($db);
+            if ($remember && $identity['id'] !== null) $device = auth_device_issue($db, $identity);
+        }
         $db->commit();
     } catch (Throwable $e) {
         $db->rollback();
@@ -178,6 +185,15 @@ function auth_login(string $username, string $password): bool {
     if ($identity === null) {
         return false;
     }
+    auth_set_identity($identity, $device[0] ?? null);
+    if ($device) {
+        $_SESSION['auth_csrf'] = $device[3];
+        auth_device_cookie($device[1], $device[2]);
+    } elseif (auth_device_token()) auth_device_cookie('', 1);
+    return true;
+}
+
+function auth_set_identity(array $identity, ?int $device): void {
     if (!session_regenerate_id(true)) {
         throw new RuntimeException('Nepodařilo se obnovit session.');
     }
@@ -186,8 +202,8 @@ function auth_login(string $username, string $password): bool {
     $_SESSION['user_name'] = $identity['name'];
     $_SESSION['role'] = $identity['role'];
     $_SESSION['auth_fingerprint'] = auth_fingerprint($identity['password_hash'], (int) $identity['auth_generation']);
+    $_SESSION['auth_device'] = $device;
     unset($_SESSION['auth_csrf']);
-    return true;
 }
 
 function auth_csrf_token(): string {

@@ -20,7 +20,7 @@ try {
     }
     $context = $_GET['context'] ?? 'recordings';
     if (!in_array($context, ['recordings', 'playlists', 'segments', 'matrix'], true)) {
-        throw new Vz2Error('Neplatný kontext zahrání.');
+        throw new Vz2Error('Neplatný kontext nahrávky.');
     }
     $identity = null;
     if (isset($_GET['id'])) {
@@ -31,7 +31,7 @@ try {
     }
     $canEditPlaylist = vz2_playlists_can_edit();
     session_write_close();
-    echo json_encode(['ok'=>true] + vz2_plays_read(vz2_db(), $context, $identity, $canEditPlaylist),
+    echo json_encode(['ok'=>true, 'userId'=>(int)($_SESSION['user_id'] ?? 0)] + vz2_plays_read(vz2_db(), $context, $identity, $canEditPlaylist),
         JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 } catch (Vz2Error $e) {
     http_response_code($e->status);
@@ -39,5 +39,5 @@ try {
 } catch (Throwable $e) {
     error_log('VZ2 plays failed: '.get_class($e).' '.$e->getMessage());
     http_response_code(500);
-    echo '{"ok":false,"error":"Zahrání se nepodařilo načíst."}';
+    echo '{"ok":false,"error":"Nahrávky se nepodařilo načíst."}';
 }

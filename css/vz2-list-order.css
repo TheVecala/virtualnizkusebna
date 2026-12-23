@@ -1,0 +1,10 @@
+.ordering > :not(.order-row) { display:none!important; }
+.order-bar, .order-row { display:flex; align-items:center; gap:3px; width:100%; min-width:0; }
+.order-bar { flex-wrap:wrap; position:sticky; top:0; background:var(--color-panel); z-index:4; padding-block:4px; }
+.order-bar strong { margin-right:auto; font-size:13px; }
+.order-bar [role=alert] { color:var(--color-danger); }
+.order-row button:last-child svg { transform:rotate(180deg); }
+.order-row.selected { background:var(--color-primary-bg); box-shadow:inset 3px 0 var(--color-primary); }
+.order-row button { min-height:36px; min-width:36px; background:transparent; border:0; padding:5px; }
+.order-row button:first-child { flex:1; min-width:0; padding-left:9px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.order-row:not(.selected) button:not(:first-child) { visibility:hidden; }

@@ -37,7 +37,7 @@ exports.scenarios = async function (args, fixture) {
         const list = page.locator('#list');
         const group = name => list.getByRole('button', { name, exact:true });
         const row = id => list.locator('[data-item="' + id + '"]');
-        const detailButton = id => row(id).getByRole('button', { name:'Detail zahrání' });
+        const detailButton = id => row(id).getByRole('button', { name:'Podrobnosti nahrávky' });
         const main = id => row(id).locator('button.vz2-plays-main');
         const search = list.getByRole('searchbox');
         const count = (detail = false) => requests.filter(url => url.includes(api) && isDetail(url) === detail).length;
@@ -142,18 +142,20 @@ exports.scenarios = async function (args, fixture) {
         await shot('06-detail');
         check(true, 'live API → both ordered views and lazy detail; keyboard, listed responsive widths and no startup media');
 
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         const picker = list.locator('.vz2-plays-choices');
         await picker.getByLabel('Žádaná skladba').check();
         await picker.getByLabel('Archivovaná skladba').check();
         assert.equal(await row(ids.long).count(), 0);
         await list.getByLabel('Pouze dostupné nahrávky').check();
         assert.equal(await row(ids.historic).count(), 0);
+        await list.locator('.search-disclosure > summary').click();
         await search.fill('prvni PUVODNI');
         assert.equal(await row(ids.timed).count(), 1);
         await search.fill('PROPOJENY VYSTRIZEK');
         assert.equal(await list.locator('[data-item]').count(), 1);
         await search.fill('');
+        await search.press('Escape');
         assert.equal(await row(ids.hybrid).count(), 1);
         await shot('05-vice-skladeb');
         await list.getByRole('button', { name:'Odebrat skladbu Archivovaná skladba' }).click();
@@ -219,7 +221,7 @@ exports.scenarios = async function (args, fixture) {
         await login();
         await mount('recordings');
         assert.equal(await list.locator('[data-view=rehearsal]').getAttribute('aria-pressed'), 'true');
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         await picker.getByLabel('Žádaná skladba').check();
         await list.getByLabel('Pouze dostupné nahrávky').check();
         await page.reload();

@@ -34,6 +34,7 @@
                 source: entry, end_source: end, boundary: entry.kind === 'note' ? 'point' : endMs === null ? 'open' : take ? 'paired' : 'explicit' });
         }
         for (const item of items) {
+            if (!item.parent_id) continue;
             const parent = items.find(p => p.kind === 'take' && p.id === item.parent_id);
             if (parent) { item.song_id = parent.song_id; item.song_title = parent.song_title; }
         }
@@ -78,7 +79,20 @@
         const seconds = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
         return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
     }
-    const api = { format: compactFormat, parse, version, passageTypes, time, normalize, items, timelineLabel, endOf, containingTakes, activeTakes };
+    function chapters(list, duration) {
+        const takes = items(list)
+            .filter(row => row.kind === 'take' && row.start_ms < duration)
+            .sort((a,b) => a.start_ms - b.start_ms);
+        const counts = new Map(), seen = new Map();
+        for (const row of takes) if (row.song_id) counts.set(row.song_id, (counts.get(row.song_id) || 0) + 1);
+        return takes.map((row, i) => {
+            const n = (seen.get(row.song_id) || 0) + 1;
+            seen.set(row.song_id, n);
+            const attempt = row.source?.attempt_number ?? (counts.get(row.song_id) > 1 ? n : null);
+            return {row, attempt, until:Math.min(duration, row.end_ms ?? takes[i + 1]?.start_ms ?? duration)};
+        });
+    }
+    const api = { chapters, format: compactFormat, parse, version, passageTypes, time, normalize, items, timelineLabel, endOf, containingTakes, activeTakes };
     if (typeof module !== 'undefined') module.exports = api;
     root.Vz2TimestampModel = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -60,7 +60,7 @@ function request(array &$client, string $path, ?array $post = null, array $optio
     $location = '';
     $retryAfter = null;
     foreach ($responseHeaders as $header) {
-        if (preg_match('/^Set-Cookie: (PHPSESSID=[^;]*)/i', $header, $match)) {
+        if (preg_match('/^Set-Cookie: (VZ2SID[a-f0-9]+=[^;]*)/i', $header, $match)) {
             $client['cookie'] = $match[1];
         }
         if (stripos($header, 'Location: ') === 0) {
@@ -102,11 +102,11 @@ try {
     } while ($db->more_results() && $db->next_result());
     check((int) $db->query('SELECT guest_enabled FROM auth_settings WHERE id = 1')->fetch_row()[0] === 0, 'migration disables guest');
 
-    foreach (['index.php', 'admin.php', 'config.theme.php', 'php/auth.php', 'php/inc/session.php', 'php/inc/card_help.php', 'php/inc/card_help_assets.php', 'css/vz2-song-map-symbol.css', 'js/vz2-song-map-svg.js', 'help/catalog.json', 'help/locales/cs.json',
+    foreach (['index.php', 'admin.php', 'config.theme.php', 'php/auth.php', 'php/inc/remember.php', 'php/inc/vz2_identity.php', 'php/inc/session.php', 'php/inc/card_help.php', 'php/inc/card_help_assets.php', 'css/vz2-song-map-symbol.css', 'js/vz2-song-map-svg.js', 'help/catalog.json', 'help/locales/cs.json',
         ...array_map(static fn($file) => 'help/cards/' . basename($file), glob($root . '/help/cards/*.json')),
         ...array_map(static fn($file) => 'help/images/' . basename($file), glob($root . '/help/images/*')),
-        'php/loginbox4.php', 'php/login/connect.php', 'php/inc/browser_compat.php', 'css/browser-compat.css', 'css/dialog-polyfill.css', 'js/browser-compat.js', 'php/inc/admin_storage.php',
-        'php/inc/admin_storage_view.php', 'php/inc/vz2_core.php', 'css/themes.css', 'css/vz2.css',
+        'php/loginbox4.php', 'php/inc/vz2_share.php', 'js/vz2-share-contract.json', 'js/vz2-share.js', 'php/login/connect.php', 'php/inc/browser_compat.php', 'css/browser-compat.css', 'css/dialog-polyfill.css', 'js/browser-compat.js', 'php/inc/admin_storage.php',
+        'php/inc/admin_storage_view.php', 'php/inc/vz2_core.php', 'php/inc/vz2_song_details.php', 'css/themes.css', 'css/vz2.css',
         'js/multitrack.js', 'js/vz2-song-map.js', 'js/vz2-song-map-model.js', 'css/help.css', 'css/admin.css', 'css/card-help.css', 'js/card-help.js'] as $file) {
         if (!is_dir(dirname($temp . '/' . $file))) mkdir(dirname($temp . '/' . $file), 0777, true);
         copy($root . '/' . $file, $temp . '/' . $file);
@@ -125,9 +125,9 @@ try {
         do { if ($result = $db->store_result()) $result->free(); } while ($db->more_results() && $db->next_result());
     }
     mkdir($temp . '/tools');
-    file_put_contents($temp . '/_legacy_session.php', '<?php session_start(); $_SESSION = ["logged_in_single" => true, "role" => "admin"];');
+    file_put_contents($temp . '/_legacy_session.php', '<?php require __DIR__."/php/inc/session.php"; app_session_start(); $_SESSION += ["logged_in_single" => true, "role" => "admin"];');
     // Identity probe exists only in this disposable fixture, at an allowed diagnostics entry.
-    file_put_contents($temp . '/tools/vz2_preflight.php', '<?php session_start(); require dirname(__DIR__)."/config.php"; header("Content-Type: application/json"); echo json_encode(["logged" => $_SESSION["logged_in_single"] ?? false, "id" => $_SESSION["user_id"] ?? null, "name" => $_SESSION["user_name"] ?? null, "role" => $_SESSION["role"] ?? null, "edit" => ma_pravo("edit_text"), "delete" => ma_pravo("delete_val")]);');
+    file_put_contents($temp . '/tools/vz2_preflight.php', '<?php require dirname(__DIR__)."/php/inc/session.php"; app_session_start(); require dirname(__DIR__)."/config.php"; header("Content-Type: application/json"); echo json_encode(["logged" => $_SESSION["logged_in_single"] ?? false, "id" => $_SESSION["user_id"] ?? null, "name" => $_SESSION["user_name"] ?? null, "role" => $_SESSION["role"] ?? null, "edit" => ma_pravo("edit_text"), "delete" => ma_pravo("delete_val")]);');
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $httpPort = (int) substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
     fclose($socket);
@@ -171,12 +171,13 @@ try {
     }
     $personalSession = ['logged_in_single'=>true, 'user_id'=>1, 'user_name'=>'Dušan', 'role'=>'admin',
         'auth_fingerprint'=>hash('sha256', $beforeMigration[0]['password_hash'])];
-    file_put_contents($temp . '/_personal_session.php', '<?php session_start(); $_SESSION = ' . var_export($personalSession, true) . ';');
+    file_put_contents($temp . '/_personal_session.php', '<?php require __DIR__."/php/inc/session.php"; app_session_start(); $_SESSION += ' . var_export($personalSession, true) . ';');
     file_put_contents($temp . '/config.php', $config);
     $admin = [];
     $musician = [];
     $musicianId = '2';
-    check(login($admin, 'dusan', 'Admin-secret-1')['status'] === 302, 'fixture admin login');
+    $adminLogin = login($admin, 'dusan', 'Admin-secret-1');
+    check($adminLogin['status'] === 302, 'fixture admin login (HTTP '.$adminLogin['status'].')');
     check(login($musician, 'petr', 'Musician-secret-1')['status'] === 302, 'fixture musician login');
     $existingPersonal = [];
     request($existingPersonal, '_personal_session.php');

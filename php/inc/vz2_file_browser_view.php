@@ -24,9 +24,9 @@ function vz2_file_browser_nodes(array $nodes, int $depth = 0): void {
         <?php } else { ?>
 <li class="file-entry" data-file-kind="<?= auth_h($node['kind']) ?>">
     <?php if (isset($node['audio'])): ?>
-        <details class="file-actions" data-audio="<?= auth_h(json_encode($node['audio'], JSON_THROW_ON_ERROR)) ?>">
-            <summary><span class="file-icon" aria-hidden="true"></span><span class="file-name"><?= auth_h($node['name']) ?></span><span class="file-menu-indicator" aria-hidden="true">⋯</span></summary>
-            <div class="file-action-list" role="group" aria-label="Akce souboru">
+        <div class="file-actions" data-audio="<?= auth_h(json_encode($node['audio'], JSON_THROW_ON_ERROR)) ?>">
+            <button type="button" aria-haspopup="dialog"><span class="file-icon" aria-hidden="true"></span><span class="file-name"><?= auth_h($node['name']) ?></span><span class="file-menu-indicator" aria-hidden="true">•••</span></button>
+            <div hidden class="file-action-list" role="group" aria-label="Akce souboru">
                 <?php if (isset($node['open'])): ?>
                     <a href="<?= auth_h($node['open']) ?>"><?= auth_h($node['open_label']) ?></a>
                 <?php endif; ?>
@@ -34,7 +34,7 @@ function vz2_file_browser_nodes(array $nodes, int $depth = 0): void {
                 <button type="button" class="file-keep">Podržet v zařízení</button>
                 <small class="file-action-status" role="status" hidden></small>
             </div>
-        </details>
+        </div>
     <?php elseif (isset($node['document']) || isset($node['preview'])): ?>
         <button type="button" class="file-name file-direct" data-preview="<?= auth_h($node['document'] ?? $node['preview']) ?>"<?= isset($node['document']) ? ' data-document' : '' ?>><span class="file-icon" aria-hidden="true"></span><?= auth_h($node['name']) ?></button>
     <?php else: ?>

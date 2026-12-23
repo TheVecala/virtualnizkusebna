@@ -13,9 +13,15 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         page.on('pageerror',e=>errors.push(e.message));
         await page.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Cesta na zkoušku');
-        if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
-        assert.equal(await page.locator('#pl-queue button').count(),2);
-        await page.locator('#pl-queue button').first().click();
+        assert.equal(await page.locator('#pl-queue-toggle').count(),0);
+        assert.equal(await page.locator('#pl-queue .pl-queue-row').count(),2);
+        assert.equal(await page.locator('#pl-meta,#pl-looper').count(),0);
+        const [other] = await Promise.all([page.waitForEvent('popup'), page.locator('#pl-queue .pl-open-editor').nth(1).click()]);
+        await other.waitForFunction(()=>window.Vz2Player?.getState()?.phase==='ready');
+        assert.equal(await other.evaluate(()=>window.Vz2Player.getState().playing),false);
+        await other.close();
+        check(true,'playlist browser: an unselected item opens directly in the paused editor');
+        await page.locator('#pl-queue .pl-queue-row').first().click();
         await page.waitForFunction(()=>{const a=document.querySelector('#pl-audio-host audio');return a && !a.paused && a.currentTime>0;});
         assert.equal(await page.locator('#pl-now-title').textContent(),'Druhá nahrávka');
         // Natural end advances exactly once, and the final item stops.
@@ -25,9 +31,10 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.evaluate(()=>{const a=document.querySelector('#pl-audio-host audio');a.currentTime=a.duration-.1;});
         await page.waitForFunction(()=>document.querySelector('#pl-player-status').textContent==='Playlist dohrál.');
         check(true,'playlist browser: real audio advances automatically and stops after the final recording');
-        await page.locator('#pl-queue button').first().click();
+        await page.locator('#pl-queue .pl-queue-row').first().click();
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
         await page.click('#pl-play');
+        const originalId = await page.locator('#pl-queue .pl-queue-row').first().getAttribute('data-item-id');
         const identity = await page.evaluate(()=>{window.retainedAudio=document.querySelector('#pl-audio-host audio');return window.retainedAudio.currentTime;});
         await page.getByRole('button',{name:'Upravit playlist: Cesta na zkoušku',exact:true}).click();
         await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
@@ -37,16 +44,22 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.waitForFunction(()=>!document.querySelector('#pl-editor').open);
         assert.equal(await page.evaluate(()=>document.querySelector('#pl-audio-host audio')===window.retainedAudio),true);
         assert.equal(await page.locator('#pl-now-title').textContent(),'Druhá nahrávka');
-        assert.equal(await page.locator('#pl-snapshot').isVisible(),true);
+        assert.equal(await page.locator('#pl-queue .pl-queue-row').nth(1).getAttribute('aria-current'),'true');
+        assert.equal(await page.locator('#pl-queue .pl-queue-row').nth(1).getAttribute('data-item-id'),originalId);
         assert(Math.abs(await page.evaluate(()=>document.querySelector('#pl-audio-host audio').currentTime)-identity)<.4);
-        check(true,'playlist browser: editing shared order preserves current audio, position and snapshot queue');
-        await page.getByRole('button',{name:/Sdílet playlist: Cesta na zkoušku/}).click();
-        await page.waitForSelector('#pl-share-dialog[open]');
-        assert.equal(await page.locator('#pl-share-url').inputValue(),base+'playlisty.php?playlist_id='+playlist.id);
-        await page.locator('[data-close=pl-share-dialog]').click();
+        check(true,'playlist browser: editing shared order preserves current audio, position and active occurrence in the live queue');
+        await page.locator('#pl-playlists .pl-playlist-entry').filter({hasText:'Cesta na zkoušku'}).getByRole('button',{name:'Sdílet',exact:true}).click();
+        const dialog = page.getByRole('dialog',{name:'Sdílet',exact:true});
+        const link = new URL(await dialog.getByRole('textbox',{name:'Odkaz'}).inputValue());
+        assert.equal(link.pathname,new URL('playlisty.php',base).pathname);
+        assert.equal(link.searchParams.get('share_v'),'1');
+        assert.equal(link.searchParams.get('target'),'playlist');
+        assert.equal(link.searchParams.get('playlist_id'),String(playlist.id));
+        await dialog.getByRole('button',{name:'Zavřít'}).click();
         await page.click('#pl-new');
         await page.waitForFunction(()=>document.querySelector('#pl-editor').open && document.querySelector('#pl-editor-status').textContent==='');
         await page.fill('#pl-name','Mobilní playlist');
+        await page.locator('#pl-sources').locator('.search-disclosure > summary').click();
         await page.locator('#pl-sources').getByRole('searchbox').fill('Prvni');
         await page.locator('#pl-sources').getByRole('button',{name:/Přidat do playlistu.*První nahrávka/}).press('Enter');
         await page.click('#pl-save');
@@ -54,8 +67,17 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         await page.reload();
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent==='Mobilní playlist');
         await page.setViewportSize({width:390,height:844});
-        if (await page.locator('#pl-queue-toggle').getAttribute('aria-expanded')==='false') await page.click('#pl-queue-toggle');
+        assert.equal(await page.locator('#pl-queue-toggle').count(),0);
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        for (const width of [320,390,820,1280]) {
+            await page.setViewportSize({width,height:844});
+            assert(await page.locator('#pl-queue li').first().evaluate(li => {
+                const [row, editor, share] = ['.pl-queue-row','.pl-open-editor','.vz2-share-button'].map(s=>li.querySelector(s).getBoundingClientRect());
+                return row.right <= editor.left && editor.right <= share.left && share.right <= li.getBoundingClientRect().right + 1 &&
+                    share.top < row.bottom && share.bottom > row.top && li.scrollWidth <= li.clientWidth + 1;
+            }), 'queue actions fit on one line at ' + width);
+        }
+        await page.setViewportSize({width:390,height:844});
         assert(await page.locator('#pl-play').isVisible());
         const output=path.resolve(__dirname,'../.runtime/playlists');fs.mkdirSync(output,{recursive:true});
         await page.screenshot({path:path.join(output,'mobile.png'),fullPage:true});
@@ -64,17 +86,37 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         check(true,'playlist browser: create, search without diacritics, persist, share, and mobile queue without horizontal overflow');
         // Slow source resolution must not undo a pause during loading.
         await page.route('**/vz2_playlists.php?view=source*',async route=>{await new Promise(r=>setTimeout(r,350));await route.continue();});
-        await page.locator('#pl-queue button').first().click();
+        await page.locator('#pl-queue .pl-queue-row').first().click();
         await page.click('#pl-play');
         await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
         assert.equal(await page.evaluate(()=>document.querySelector('#pl-audio-host audio').paused),true);
         await page.unroute('**/vz2_playlists.php?view=source*');
         check(true,'playlist browser: pause during loading prevents delayed autoplay');
+        // Simulate denied popups, then let Chromium open the authenticated editor.
+        await page.evaluate(()=>{window.realOpen=window.open;window.open=()=>null;});
+        await page.click('#pl-play');
+        await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio').currentTime>0);
+        await page.click('#pl-queue [aria-current=true] + .pl-open-editor');
+        await page.locator('#pl-status').filter({hasText:'Povolte otevření karty'}).waitFor();
+        assert(await page.evaluate(()=>!document.querySelector('#pl-audio-host audio').paused));
+        await page.evaluate(()=>{window.open=window.realOpen;});
+        const popup=page.waitForEvent('popup');
+        await page.click('#pl-queue [aria-current=true] + .pl-open-editor');
+        const editor=await popup;
+        await editor.waitForFunction(()=>window.Vz2Player?.getState()?.phase==='ready');
+        await page.waitForFunction(()=>document.querySelector('#pl-audio-host audio').paused);
+        assert(await page.evaluate(()=>!document.querySelector('#pl-audio-host audio').ended));
+        const state=await editor.evaluate(()=>window.Vz2Player.getState());
+        assert.equal(state.playing,false);
+        assert.equal(await editor.getAttribute('#looper-loop','aria-pressed'),'false');
+        assert(Math.abs(state.position-await page.evaluate(()=>document.querySelector('#pl-audio-host audio').currentTime))<.5);
+        await editor.close();
+        check(true,'playlist browser: blocked editor keeps playing, successful popup receives position and pauses both');
         // Deleted sources are skipped rather than trapping the queue.
         await page.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await page.waitForFunction(()=>document.querySelector('#pl-title').textContent.includes('upraveno'));
-        await page.route('**/vz2_playlists.php?view=source*',async route=>route.fulfill({json:{ok:true,recording:null}}));
-        await page.locator('#pl-queue button').first().click();
+        await page.route('**/vz2_playlists.php?view=source*',async route=>route.fulfill({json:{ok:true,userId:await page.evaluate(()=>VZ2.userId),recording:null}}));
+        await page.locator('#pl-queue .pl-queue-row').first().click();
         await page.waitForFunction(()=>document.querySelector('#pl-player-status').textContent==='Žádná další dostupná nahrávka.');
         assert.equal(await page.locator('#pl-audio-host audio').count(),0);
         assert.deepEqual(errors,[]);
@@ -82,8 +124,31 @@ module.exports = async ({ base, clients, check, playlist, request }) => {
         const gc=clients.guest.cookie.split('=');await guest.addCookies([{name:gc[0],value:gc.slice(1).join('='),url:base}]);
         const gp=await guest.newPage();await gp.goto(base+'playlisty.php?playlist_id='+playlist.id);
         await gp.waitForFunction(()=>document.querySelector('#pl-title').textContent.includes('upraveno'));
-        assert.equal(await gp.locator('#pl-new').isVisible(),false);assert.equal(await gp.getByRole('button',{name:/Upravit playlist:/}).count(),0);
+        assert(await gp.locator('#pl-new').isDisabled()); assert(await gp.getByRole('button',{name:/Upravit playlist:/}).first().isDisabled());
         check(true,'playlist browser: all-unavailable queue terminates and guests receive read-only UI');
+        for(const [session,canEdit] of [[context,true],[guest,false]]) {
+            const index=await session.newPage();
+            index.on('pageerror',e=>errors.push(e.message));
+            await index.goto(base+'index.php?v=2');
+            await index.click('[data-workspace-target=playlists]');
+            await index.click('.pl-playlist-choice[data-playlist-id="'+playlist.id+'"]');
+            await index.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.readyState>=1);
+            assert.equal(await index.locator('#pl-new').isEnabled(),canEdit);
+            assert.equal(await index.locator('[aria-label^="Upravit playlist:"]').first().isEnabled(),canEdit);
+            assert(await index.evaluate(()=>document.querySelector('#pl-audio-host audio').paused));
+            await index.click('#pl-play');
+            await index.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.currentTime>0);
+            await index.click('[data-workspace-target=songs]');
+            await index.waitForFunction(()=>document.querySelector('#pl-audio-host audio')?.paused);
+            await index.click('[data-workspace-target=playlists]');
+            assert(await index.evaluate(()=>{
+                const a=document.querySelector('#pl-audio-host audio');
+                return a.paused && a.currentTime>0;
+            }));
+            await index.close();
+        }
+        assert.deepEqual(errors,[]);
+        check(true,'playlist browser: authenticated index respects editor and guest roles and returns paused');
         await guest.close();await context.close();
     } finally { await browser.close(); }
 };

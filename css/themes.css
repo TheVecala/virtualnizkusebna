@@ -1,4 +1,13 @@
 /* Zkušebna 2.0: semantic colors shared by the app, login, help and admin pages. */
+:root {
+  --vz-gap: 4px;
+  --vz-inset: 8px;
+  --vz-control-radius: 5px;
+  --vz-panel-radius: 10px;
+  --vz-control-size: 30px;
+  --vz-touch-size: 40px;
+  --vz-dialog-padding: clamp(10px, 2vw, 14px);
+}
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
@@ -106,10 +115,12 @@
   --color-timestamp-note: #A9C7CF;
   --color-timestamp-editor-border: #83936B;
   --color-timestamp-editor-ring: #A8B87940;
-  --color-source-offline: #6BF389;
-  --color-source-offline-bg: #183923;
-  --color-source-web: #FF8F94;
-  --color-source-web-bg: #4C2027;
+  --color-dot-offline: #80B781;
+  --color-dot-web: #D0807C;
+  --color-source-offline: #99CE9A;
+  --color-source-offline-bg: #263D2D;
+  --color-source-web: #E1A19B;
+  --color-source-web-bg: #472C2E;
 
   /* Mixer */
   --color-mixer-notice-bg: #2C3B2E;
@@ -255,10 +266,12 @@
   --color-timestamp-note: #356274;
   --color-timestamp-editor-border: #9CAC91;
   --color-timestamp-editor-ring: #5E722B40;
-  --color-source-offline: #16632C;
-  --color-source-offline-bg: #D9F7DF;
-  --color-source-web: #A3182A;
-  --color-source-web-bg: #FCE0E3;
+  --color-dot-offline: #518156;
+  --color-dot-web: #B45B58;
+  --color-source-offline: #33633D;
+  --color-source-offline-bg: #E1EFE0;
+  --color-source-web: #944344;
+  --color-source-web-bg: #F5E5E3;
 
   /* Mixer */
   --color-mixer-notice-bg: #EEF4E9;
@@ -301,12 +314,12 @@
 [data-device-source=offline], [data-play-source=offline] {
     --audio-source-color: var(--color-source-offline);
     --audio-source-bg: var(--color-source-offline-bg);
-    --audio-source-dot: #12ce4c;
+    --audio-source-dot: var(--color-dot-offline);
 }
 [data-device-source=web], [data-play-source=web] {
     --audio-source-color: var(--color-source-web);
     --audio-source-bg: var(--color-source-web-bg);
-    --audio-source-dot: #ee3b50;
+    --audio-source-dot: var(--color-dot-web);
 }
 [data-device-source]:not(button) {
     color: var(--color-text);
@@ -314,9 +327,9 @@
 }
 .device-audio-dot {
     display: inline-block;
-    width: .68rem;
-    height: .68rem;
-    margin-inline-end: .4rem;
+    width: calc(.68 * var(--vz-spacing-unit, 1rem));
+    height: calc(.68 * var(--vz-spacing-unit, 1rem));
+    margin-inline-end: calc(.4 * var(--vz-spacing-unit, 1rem));
     vertical-align: baseline;
     border: 2px solid var(--audio-source-dot);
     border-radius: 50%;
@@ -373,23 +386,88 @@ button[data-play-source] {
 .search-disclosure > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .search-disclosure > input { box-sizing: border-box; max-width: 100%; }
 .search-icon {
-    position: relative;
-    display: inline-block;
-    box-sizing: border-box;
-    width: 11px;
-    height: 11px;
-    border: 1.5px solid currentColor;
-    border-radius: 50%;
-    margin: 0 4px 4px 0;
+    display:inline-block; width:18px; height:18px; background:currentColor;
+    mask:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='10' cy='10' r='7'/><path d='m21 21-6-6'/></svg>") center / contain no-repeat;
 }
-.search-icon::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 100%;
-    width: 6px;
-    height: 1.5px;
-    background: currentColor;
-    transform: translate(-1px, -1.5px) rotate(45deg);
-    transform-origin: left center;
+
+
+/* VZ2 status slots share these rules on both standalone and embedded pages. */
+.vz2-notice-anchor { position: relative; }
+.vz2-notices {
+    position: absolute; z-index: 25; inset: 3px 4px auto;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+    pointer-events: none;
+}
+/* Leave the play and row actions on both sides accessible. */
+.vz2-local-controls > .vz2-notices { inset: auto min(145px, 30%) 100% 42px; }
+.vz2-local-controls:has(.vz2-notice[data-level=error]:not([hidden])) > .vz2-notices { inset: 0 0 auto; align-items: center; }
+.vz2-local-controls:has(.vz2-notice[data-level=error]:not([hidden])) > :not(.vz2-notices) { visibility: hidden; }
+.vz2-local-controls .vz2-notice .message-close { order: -2; }
+.vz2-local-controls .vz2-notice .message-more { order: -1; }
+.vz2-local-controls .vz2-notices .vz2-notice { padding-inline: 0 7px !important; }
+.vz2-local-controls:not(:has(.vz2-notice[data-level=error])) .vz2-notices .vz2-notice.is-expanded { position: absolute; top: -38px; }
+#workspace-frame > .vz2-notices { inset: auto 6px 6px; }
+
+.vz2-notices > .vz2-notice:not([hidden]) {
+    display: flex !important; align-items: flex-start; gap: 0;
+    box-sizing: border-box; width: max-content; min-width: 0; max-width: min(100%, 34rem);
+    height: auto; min-height: 0; max-height: none; margin: 0 !important; padding: 0 2px 0 9px !important;
+    background: var(--color-panel); color: var(--color-text); border: 1px solid var(--color-border);
+    border-radius: 6px; box-shadow: 0 2px 5px #0003; font: 500 13px/1.35 system-ui,sans-serif;
+    text-align: left; white-space: normal; overflow: visible;
+}
+.vz2-notices > .vz2-notice[data-level=error] { color: var(--color-danger); border-color: var(--color-danger-border); }
+.vz2-notices > .vz2-notice[data-level=warning] { color: var(--color-warning); }
+.vz2-notices > .vz2-notice[hidden], .vz2-notices button[hidden] { display: none !important; }
+.vz2-notices .vz2-notice-text[data-source]::before {
+    content: attr(data-source);
+    font-weight: 650;
+}
+.vz2-notices .vz2-notice-text {
+    min-width: 0; padding-block: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vz2-notices .is-expanded .vz2-notice-text {
+    max-height: min(30vh, 12rem); white-space: pre-wrap; overflow-wrap: anywhere;
+    overflow: auto; pointer-events: auto; overscroll-behavior: contain;
+}
+.vz2-notices .vz2-notice button {
+    pointer-events: auto; cursor: pointer; margin: 0; padding: 0 4px; background: transparent;
+    border: 0; color: inherit; position: static; flex: none; min-width: 30px; min-height: 30px;
+    font: 18px/1 system-ui,sans-serif;
+}
+.vz2-notices a { pointer-events: auto; }
+.vz2-notices .vz2-notice button:not(.message-more):not(.message-close) { font-size: 13px; white-space: nowrap; }
+.vz2-notices button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
+.vz2-notices .message-close::before { content: '×'; }
+.vz2-notices .message-more::before { content: '…'; }
+.vz2-notices .message-more[aria-expanded=true]::before { content: '−'; }
+@media (pointer: coarse) {
+    .vz2-notices .vz2-notice button { min-width: 36px; min-height: 36px; }
+}
+
+/* Common action targets keep their size regardless of permission. */
+body button.vz2-share-button, body #car-share, body #pl-queue .action-looper, body button.row-action {
+    display:inline-grid; place-items:center; box-sizing:border-box; flex:0 0 34px;
+    width:34px; min-width:34px; min-height:34px; height:34px; margin:0; padding:0;
+    border:0!important; box-shadow:none; background:transparent; color:inherit;
+}
+body button.vz2-share-button:hover, body .row-action:hover, body .action-looper:hover { color:var(--color-primary-hover); }
+body button.permission-locked:disabled { position:relative; opacity:.55; cursor:not-allowed; }
+button.permission-locked::after {
+    content:""; position:absolute; right:0; bottom:0; width:13px; height:13px; pointer-events:none;
+    background:currentColor; mask:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='11' width='14' height='10' rx='2'/><path d='M8 11V7a4 4 0 0 1 8 0v4M12 15v2'/></svg>") center / contain no-repeat;
+}
+.row-action::before { content:""; width:18px; height:18px; background:currentColor; mask:var(--action-icon); }
+.action-looper::before { content:""; display:inline-block; width:20px; height:20px; vertical-align:middle; background:currentColor;
+    mask:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 16H6L9 10L13 22L17 8L21 22L25 12L28 16H29'/><path d='M3 9V3H9 M23 3H29V9 M29 23V29H23 M9 29H3V23'/></svg>") center / contain no-repeat; }
+#segments-open.action-looper::before { margin-right:6px; }
+
+#help-list > .search-disclosure { float:right; }
+#help-list > #help-count { min-height:32px; }
+#help-list > #help-groups { clear:both; }
+body :is(#looper-copy-link, #mixer-copy-link, .recording-actions button[aria-label="Sdílet"]) { border:0!important; box-shadow:none; }
+
+:root {
+    --color-rating-positive: #85BDA8;
+    --color-rating-negative: #D5A176;
 }

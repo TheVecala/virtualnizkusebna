@@ -40,14 +40,17 @@ $config = isset($tree) ? ['cachePrefix'=>'vz2:'.VZ2_DATASET_KEY.':'.VZ2_ENVIRONM
 <head>
 <meta charset="utf-8">
 <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Soubory · Zkušebna DK!</title>
-<?php foreach (['themes', 'vz2-file-browser'] as $name): ?>
+<?php foreach (['themes', 'vz2-file-browser', 'vz2-recording-dialog'] as $name): ?>
 <link rel="stylesheet" href="css/<?= $name ?>.css?v=<?= filemtime(__DIR__.'/css/'.$name.'.css') ?>">
 <?php endforeach; ?>
 <script>window.VZ2=<?= json_encode($config, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;</script>
-<?php if ($config !== null) foreach (['vz2-cache', 'vz2-downloads', 'vz2-file-browser'] as $name): ?>
+<?php if ($config !== null) { require_once __DIR__.'/php/inc/vz2_share.php'; vz2_share_assets(); } ?>
+<?php if ($config !== null) foreach (['vz2-cache', 'vz2-downloads', 'vz2-recording-dialog', 'vz2-file-browser'] as $name): ?>
 <script defer src="js/<?= $name ?>.js?v=<?= filemtime(__DIR__.'/js/'.$name.'.js') ?>"></script>
 <?php endforeach; ?>
 <?php if ($config !== null) require __DIR__ . '/php/inc/card_help_assets.php'; ?>

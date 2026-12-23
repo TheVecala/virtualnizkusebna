@@ -20,7 +20,7 @@ module.exports = async ({ base, clients, request, db, check, temp, web, media, p
     const configure = (dir, config, writable) => write(path.join(dir, 'config.php'), config.replace(
         "define('VZ2_WRITES_ENABLED',true)", "define('VZ2_WRITES_ENABLED'," + writable + ')'));
     configure(alpha, alphaConfig, false);
-    const sessions = path.join(temp, 'alpha-sessions'); fs.mkdirSync(sessions);
+    const sessions = temp; // Intentionally share PHP session storage across installations.
     // Test fixture simulates an old password-only session; never part of deployment.
     write(path.join(alpha, 'old-session.php'), "<?php session_start(); $_SESSION=['logged_in_single'=>true,'role'=>'admin'];");
     const log = fs.openSync(path.join(temp, 'alpha-http.log'), 'a');
@@ -47,6 +47,12 @@ module.exports = async ({ base, clients, request, db, check, temp, web, media, p
             'alpha invalidates legacy shared-password admin session');
         const login = await call(admin, 'index.php', { submit_single: '1', username: 'admin', heslo: 'admin-test' }, true);
         assert.equal(login.status, 302, login.text);
+        const alphaName = admin.cookie.split('=')[0];
+        const [betaName, betaId] = clients.admin.cookie.split('=');
+        check(alphaName !== betaName && (await call({cookie:clients.admin.cookie}, 'admin.php')).status === 403,
+            'separate session cookies on same host');
+        check((await call({cookie:alphaName+'='+betaId}, 'admin.php')).status === 403,
+            'renamed beta SID rejected even with shared PHP storage');
         const page = await call(admin, 'index.php?v=1');
         const alphaUi = JSON.parse(page.text.match(/window.VZ2=(.*?);/)[1]); admin.csrf = alphaUi.csrf;
         const betaPage = await request(clients.admin, 'index.php?v=2');

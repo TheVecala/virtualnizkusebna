@@ -23,7 +23,7 @@
     }
 
     function message(text, error = false, target = status) {
-        target.textContent = text;
+        window.Vz2Notices.show(target, text, error ? 'error' : 'success');
         target.classList.toggle('is-error', error);
     }
 
@@ -98,16 +98,17 @@
             player.destroy();
             const link = node('a', '', 'Otevřít v mixéru');
             link.href = audio.mixer_url;
-            note.append('Mix nelze přehrát. ', link);
+            window.Vz2Notices.show(note, 'Mix nelze přehrát.', 'error', root);
+            note.append(link);
         }
-        async function play() {
+        let previewTicket;
+        async function play(ticket) {
             loading = true;
-            try { await mixer.play(); }
+            try { if (ticket) await mixer.continuePreview(ticket); else await mixer.play(); }
             catch { if (activeMix === player) fail(); return; }
             if (activeMix !== player) return;
             loading = false;
-            if (!mixer.getState()?.playing) { fail(); return; }
-            note.textContent = '';
+            window.Vz2Notices.show(note, '');
             sync();
         }
         function sync() {
@@ -116,7 +117,8 @@
             window.Vz2Downloads.playSource(button, state?.source);
             if (!state || ['error', 'archived'].includes(state.phase)) { fail(); return; }
             if (state.phase !== 'ready') { frame = requestAnimationFrame(sync); return; }
-            if (loading) { void play(); return; }
+            if (loading && previewTicket?.current()) { void play(previewTicket); return; }
+            if (loading) { loading = false; window.Vz2Notices.show(note, ''); }
             const position = Math.max(0, state.position - start);
             const duration = state.duration - start;
             seek.disabled = false;
@@ -135,7 +137,7 @@
             mixer.destroy();
             seek.value = '0'; seek.disabled = true;
             elapsed.textContent = clock(0);
-            note.textContent = '';
+            window.Vz2Notices.show(note, '');
             setButton(false);
         } };
         function loadAndPlay() {
@@ -143,8 +145,8 @@
             activeMix = player;
             loading = true;
             setButton(false, true);
-            note.textContent = 'Načítám stopy…';
-            try { mixer.loadPreview(audio.mix, start, end); sync(); }
+            window.Vz2Notices.show(note, 'Načítám stopy…', 'info', root);
+            try { mixer.loadPreview(audio.mix, start, end); previewTicket = mixer.reservePreview(); sync(); }
             catch { fail(); }
         }
         setButton(false);
@@ -166,7 +168,7 @@
         expanded.close();
         expanded = null;
     }
-    window.addEventListener('pagehide', closePreview);
+    window.addEventListener('pagehide', event => { if (!event.persisted) closePreview(); });
 
     function playback(audio) {
         const button = node('button', 'best-play-toggle');
@@ -251,7 +253,7 @@
         const visible = others.filter(play => [play.rehearsal_title, attemptLabel(play), play.label, play.file_name]
             .join(' ').toLocaleLowerCase('cs').includes(query));
         $('no-candidates').hidden = visible.length > 0;
-        $('no-candidates').textContent = others.length ? 'Hledání neodpovídá žádné zahrání.' : 'Všechna zahrání už jsou ve výběru.';
+        $('no-candidates').textContent = others.length ? 'Hledání neodpovídá žádná nahrávka.' : 'Všechny nahrávky už jsou ve výběru.';
         candidates.append(...visible.map(play => row(play, null, 'candidates', true)));
     }
 
@@ -316,10 +318,10 @@
             panel.setAttribute('aria-labelledby', heading.id);
             const header = node('header', 'best-panel-header');
             header.append(heading);
-            if (data.can_edit && data.plays.length && (list.owner_id === null || list.owner_id === data.viewer_id)) {
+            if (data.plays.length) {
                 const button = action('Upravit pořadí', 'Upravit pořadí · ' + title, 'edit', () => beginEdit(list));
                 button.setAttribute('aria-haspopup', 'dialog');
-                header.append(button);
+                header.append(window.Vz2Controls.permit(button, data.can_edit && list.owner_id === data.viewer_id));
             }
             panel.append(header);
             const ranked = list.play_ids.map(id => byId.get(id)).filter(Boolean);

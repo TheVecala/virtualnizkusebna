@@ -15,6 +15,7 @@ module.exports = async ({ base, clients, check }) => {
         assert.match(await rows.filter({ hasText: 'Otevřená pasáž přehledu' }).textContent(), /Doplnit konec/);
         assert.equal(await rows.filter({ hasText: 'Poznámka na konci' }).count(), 1);
         assert.match(await rows.filter({ hasText: 'Poznámka na konci' }).locator('.overview-marker-time').innerText(), /02:00\n– 03:00/);
+        await page.locator('#overview-settings-open').click();
         await page.locator('#overview-filters > summary').click();
         await page.locator('input[data-filter="rehearsal_marker_passage"]').uncheck();
         assert.equal(await passage.count(), 0);

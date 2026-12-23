@@ -5,7 +5,7 @@ Samostatná přihlášená stránka [Úseky nahrávek](../../useky.php) je dostu
 - Vybrané zahrání otevře původní nahrávku na jeho začátku. Přehrávač zůstane pozastavený a můžeš pracovat s celou nahrávkou.
 - Pokud originál chybí a existuje použitelný výstřižek, otevře se od začátku se svými značkami. Historie bez dostupného audia zůstává šedá a nabízí informativní detail.
 - Celou zkoušku můžeš otevřít od začátku v pohledu **Podle zkoušek**. Vícestopé nahrávky najdeš pod stejnojmenným rozbalovacím výběrem a pro poslech je otevřeš v Mixéru.
-- Otevřené osy můžeš porovnat nad sebou nebo v nastavení přepnout na jednu nahrávku. Tlačítko u názvu nahrávky ji odebere z osy. Klepnutím na značku přímo na časové ose vybereš konkrétní interval; dvojklik spustí jeho poslech.
+- Prázdný hlavní panel nabízí nahrávky z poslední zkoušky, pěti nebo deseti zkoušek. Osy se vždy řadí pod sebe. Tlačítko u názvu nahrávky ji odebere z osy. Klepnutím na značku přímo na časové ose vybereš konkrétní interval; dvojklik spustí jeho poslech.
 
 ## Společná data a význam pásů
 
@@ -14,7 +14,7 @@ Samostatná přihlášená stránka [Úseky nahrávek](../../useky.php) je dostu
 - Pasáž používá výhradně uložený konec. Pasáž bez konce zůstává rozpracovaným bodem bez smyčky. Příslušnost k pokusu je explicitní vazba. Panel, Looper i export používají společný kontrakt `Vz2TimestampModel`.
 - Poznámky jsou body. Shodné časy a překryvy mají oddělené řádky. Pokud délka není známá, osa končí poslední značkou a není vydávána za délku audia.
 - Katalog nově vrací také `recording_links[].start_timestamp_id` a `end_timestamp_id`, aby přiřazení skladby nebylo závislé na shodě časů. Jde pouze o rozšíření odpovědi existujícími sloupci.
-- Barvy: typ, stabilní identita skladby, identita nahrávky, jednotná. Bez přiřazené skladby je šedá. Barva není ukládána do značky.
+- Barvu určuje stabilní identita skladby. Úseky bez přiřazené skladby jsou šedé. Barva není ukládána do značky.
 - Společné měřítko znamená stejný čas od začátku každé nahrávky, nikoli synchronizaci podle času pořízení. Volba „Každá na celou šířku“ délky normalizuje pouze pro zobrazení.
 
 ## Rozhraní pro začlenění

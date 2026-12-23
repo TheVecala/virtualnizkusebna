@@ -1,0 +1,81 @@
+/* Use the entire supplied drawing, including its frame, in the section colour. */
+.punk-diskuse { --drawing: url("../meat/vz-punk/diskuse.png"); }
+.punk-looper { --drawing: url("../meat/vz-punk/looper.png"); }
+.punk-matice { --drawing: url("../meat/vz-punk/matice.png"); }
+.punk-mixer { --drawing: url("../meat/vz-punk/mixer.png"); }
+.punk-nahravky { --drawing: url("../meat/vz-punk/nahravky.png"); }
+.punk-napady { --drawing: url("../meat/vz-punk/napady.png"); }
+.punk-playlisty { --drawing: url("../meat/vz-punk/playlisty.png"); }
+.punk-poslech { --drawing: url("../meat/vz-punk/poslech.png"); }
+.punk-skladby { --drawing: url("../meat/vz-punk/skladby.png"); }
+.punk-tabelatura { --drawing: url("../meat/vz-punk/tabelatura.png"); }
+.punk-text-akordy { --drawing: url("../meat/vz-punk/text-akordy.png"); }
+.punk-useky { --drawing: url("../meat/vz-punk/useky.png"); }
+.punk-zkousky { --drawing: url("../meat/vz-punk/zkousky.png"); }
+
+.punk {
+    display: inline-block; vertical-align: middle; flex: none;
+    width: 32px; height: 32px; border-radius: 0;
+    background: #292f2b var(--drawing) center / contain no-repeat;
+}
+@supports (mask-image: url("")) or (-webkit-mask-image: url("")) {
+    .punk {
+        background: currentColor;
+        -webkit-mask: var(--drawing) center / contain no-repeat;
+        mask: var(--drawing) center / contain no-repeat;
+    }
+}
+#workspace-navigation .punk.workspace-nav-icon { display: block; width: var(--nav-art, 32px); height: var(--nav-art, 32px); }
+#workspace-navigation button[aria-pressed=false] .punk { opacity: .84; }
+#desktop-panels .punk.section-icon { width: 30px; height: 30px; }
+#desktop-panels button { padding: 1px 3px; }
+.punk.panel-section-icon { width: 28px; height: 28px; flex-basis: 28px; }
+#collection-kind-icon.punk { width: 25px; height: 25px; }
+#car-mode-menu-open { padding: 0; }
+[data-theme="light"] #car-mode-menu-open { background:var(--color-text-secondary); }
+#car-mode-menu-open .punk { width: 28px; height: 28px; color: #fff; }
+#show-ideas, #show-mixer { display: flex; align-items: center; gap: 6px; }
+#show-mixer .punk, #show-ideas .punk { width: 28px; height: 28px; }
+#player-shell .punk.player-emblem { width: 32px; height: 32px; flex: none; }
+#player-shell[data-mode=mixer] .player-emblem { --drawing: url("../meat/vz-punk/mixer.png"); }
+.punk.pl-player-mark { border: none; padding: 0; }
+
+@media (max-width: 767px) {
+    #mobile-dock #workspace-navigation { --nav-art: 30px; }
+    #mobile-dock #workspace-navigation button { gap: 0; padding-block: 1px; }
+}
+body[data-touch] #car-mode-menu-open .punk { width: 32px; height: 32px; }
+body[data-layout=tablet] #workspace-navigation { --nav-art: 40px; }
+body[data-layout=tablet] #sidebar-slot #desktop-panels button { padding: 1px; }
+body[data-layout=tablet] #desktop-panels .punk.section-icon { width: 36px; height: 36px; }
+body[data-nav-strip] #workspace-navigation { --nav-art: clamp(26px, calc(16vh - 16px), 42px); }
+body[data-nav-strip] #workspace-navigation button { gap: 0; }
+body[data-side][data-layout=mobile] #desktop-panels .punk.section-icon { width: 30px; height: 30px; }
+@media (max-height: 450px) {
+    body[data-side]:not([data-nav-strip]) #workspace-navigation { --nav-art: 26px; }
+}
+
+/* Keep the six captions on the same baseline, including the Tabler overview. */
+body #workspace-navigation button .workspace-nav-icon.ti-list-details {
+    display: grid; place-items: center;
+    width: var(--nav-art, 32px); height: var(--nav-art, 32px);
+    font-size: min(25px, var(--nav-art, 32px));
+}
+body[data-side] #player-shell[data-mode=empty] .player-ident {
+    flex-direction: row; align-items: center; gap: 5px;
+}
+body[data-side] #player-shell[data-mode=empty] .punk.player-emblem {
+    display: block; position: static; transform: none; width: 30px; height: 30px;
+}
+body[data-layout=tablet] #sidebar-slot #desktop-panels button { display: grid; gap: 1px; }
+@media (min-width: 961px) {
+    body[data-layout=tablet] #sidebar-slot #desktop-panels {
+        grid-template-columns: 1fr .8fr 1.18fr 1fr;
+        padding-inline: 3px;
+    }
+}
+body[data-side] #player-shell:not(.player-fullscreen):not([data-mode=empty]) .player-emblem { display: none; }
+@media (max-width: 767px) {
+    body:not([data-side]) .panel-header #catalog-picker { gap: 2px; padding-inline: 3px; }
+    body:not([data-side]) .panel-header #collection-kind-icon { width: 21px; height: 21px; }
+}

@@ -106,10 +106,10 @@ module.exports = async ({ base, clients, request, good, upload, wav, db, check }
         check(true, 'one browser-created identity across open, complete and assigned states in all four real contexts');
 
         await openRecordings();
-        await row(identity).locator('button.vz2-plays-main').press('Enter');
-        await waitPlaying('#recordings-audio audio', 1.107);
+        await row(identity).locator('.vz2-local-play').press('Enter');
+        await waitPlaying('#recordings-header audio', 1.107);
         await openMatrix();
-        await row(identity).locator('button.vz2-plays-main').press('Enter');
+        await row(identity).locator('.vz2-local-play').press('Enter');
         await waitPlaying('#history-audio audio', 1.107);
         await $('history-list').getByRole('button', { name:'Zavřít seznam', exact:true }).click();
 

@@ -43,13 +43,15 @@ module.exports = async ({ base, clients, good, upload, wav, request, check, temp
         page.on('pageerror', error => errors.push(error.message));
         await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
         await page.goto(base + 'index.php?v=2&collection_id=' + collection.id);
+        await page.click('#song-files > summary');
         const card = page.locator('#recording-' + recording.id);
-        await card.locator('.recording-toggle').click();
-        await card.getByRole('button', { name: 'Otevřít v editoru' }).click();
+        await require('./vz2_open_management')(card);
+        await page.locator('#recording-actions-' + recording.id).getByRole('button', { name: 'Otevřít v editoru' }).click();
         await page.waitForFunction(id => {
             const state = window.Vz2Player?.getState();
             return state?.id === String(id) && state.phase === 'ready';
         }, recording.id);
+        await page.click('#looper-view-wave');
         const startMarker = page.locator('.looper-wave-marker[data-kind=song_start]');
         const endMarker = page.locator('.looper-wave-marker[data-kind=song_end]');
         const passageMarker = page.locator('.looper-wave-marker[data-kind=passage]');
@@ -78,7 +80,8 @@ module.exports = async ({ base, clients, good, upload, wav, request, check, temp
         await page.setViewportSize({ width: 1872, height: 844 });
         await page.locator('#player-fullscreen').click();
         const timestamps = page.locator('#looper-timestamps .vz2-timestamps');
-        await timestamps.locator('.ts-summary').click();
+        if (!await timestamps.locator('ol').isVisible()) await page.getByRole('button', { name: 'Otevřít časové značky', exact: true }).click();
+        await timestamps.locator('ol').waitFor();
         const layout = await timestamps.evaluate(shell => {
             const list = shell.querySelector('ol').getBoundingClientRect();
             const rows = [...shell.querySelectorAll('li .ts-row-main')].map(item => ({

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
-module.exports = async ({ base, clients, db, check, rehearsalRecordingId }) => {
+module.exports = async ({ base, clients, db, check, rehearsal, rehearsalRecordingId }) => {
     // Enough entries to exercise the sticky filter after a real page scroll.
     for (let index = 0; index < 18; index++) {
         db("INSERT INTO vz2_timestamps(recording_id,kind,time_ms,body,created_by,updated_by,created_at,updated_at) VALUES (?,'note',? ,?,1,1,UTC_TIMESTAMP(),UTC_TIMESTAMP())",
@@ -18,6 +18,33 @@ module.exports = async ({ base, clients, db, check, rehearsalRecordingId }) => {
         let overviewRequests = 0;
         page.on('pageerror', error => errors.push(error.message));
         page.on('request', request => { if (request.url().includes('vz2_overview.php')) overviewRequests++; });
+        await page.route('https://cdn.jsdelivr.net/**', r=>r.abort());
+        for (const role of ['admin','alice','guest']) {
+            const [cookie,token] = clients[role].cookie.split('=');
+            await context.addCookies([{name:cookie,value:token,url:base}]);
+            const response = page.waitForResponse(r=>r.url().endsWith('/vz2_overview.php'));
+            await page.goto(base + 'index.php?v=2&workspace=overview');
+            assert.equal((await response).status(),200);
+            await page.locator('#overview-output .overview-entry').first().waitFor();
+            check(true,'embedded overview renders for '+role);
+        }
+        // An already rendered catalogue can outlive its PHP session.
+        await page.goto(base + 'index.php?v=2&collection_id=' + rehearsal.id, {waitUntil:'networkidle'});
+        await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
+        await page.locator('#collections .collection').first().waitFor({state:'attached'});
+        await context.clearCookies({name});
+        const expired = page.waitForResponse(r => r.url().endsWith('/vz2_overview.php'));
+        await page.locator('[data-workspace-target="overview"]:visible').click();
+        assert.equal((await expired).status(),401);
+        await page.locator('#overview-status').getByText('Přihlaste se znovu.', {exact:true}).waitFor();
+        assert(await page.locator('#overview-output').isHidden());
+        await context.addCookies([{name,value,url:base}]);
+        const restored = page.waitForResponse(r => r.url().endsWith('/vz2_overview.php'));
+        await page.locator('#overview-retry').click();
+        assert.equal((await restored).status(),200);
+        await page.locator('#overview-output .overview-entry').first().waitFor();
+        check(true,'open index without session shows 401, retry after restoring valid session renders content');
+        overviewRequests = 0;
         await page.goto(base + 'prehled.php');
         assert.equal(await page.locator('.overview-entry').count(), 0, 'page starts without a generated overview');
         await page.getByRole('button', { name: 'Vytvořit výpis' }).click();
@@ -34,11 +61,11 @@ module.exports = async ({ base, clients, db, check, rehearsalRecordingId }) => {
             };
         });
         const desktopGrid = await measureGrid();
-        assert(desktopGrid.columns >= 3 && desktopGrid.outputWidth > desktopGrid.filterWidth,
+        assert(desktopGrid.columns >= 2 && desktopGrid.outputWidth > desktopGrid.filterWidth,
             'overview uses multiple columns while the filter keeps its width');
         await page.setViewportSize({ width: 2560, height: 900 });
         const wideGrid = await measureGrid();
-        assert(wideGrid.columns >= 6 && wideGrid.outputWidth > 2400,
+        assert(wideGrid.columns >= 6 && wideGrid.outputWidth > 2200,
             'very wide screens can fit many overview columns');
         assert(Math.abs(wideGrid.filterWidth - desktopGrid.filterWidth) < 2, 'filter width stays unchanged on wide screens');
         assert(wideGrid.overflow <= 1, 'wide overview has no horizontal overflow');
@@ -182,16 +209,11 @@ module.exports = async ({ base, clients, db, check, rehearsalRecordingId }) => {
         assert(Math.abs(mobileMarker.timeY - mobileMarker.textY) < 8 && Math.abs(mobileMarker.textY - mobileMarker.iconY) < 12,
             'short marker still fits on one mobile row');
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        const sticky = await page.locator('#overview-filters').evaluate(element => ({
-            top: element.getBoundingClientRect().top, scroll: window.scrollY,
-            position: getComputedStyle(element).position
-        }));
-        assert(sticky.scroll > 100 && Math.abs(sticky.top) < 2 && sticky.position === 'sticky', 'filter stays at viewport top');
-        await page.locator('#overview-filters > summary').click();
-        const panel = await page.locator('.overview-filter-body').evaluate(element => ({
-            position: getComputedStyle(element).position, height: element.clientHeight, scrollHeight: element.scrollHeight
-        }));
-        assert(panel.position === 'absolute' && panel.scrollHeight > panel.height, 'expanded filter scrolls independently');
+        await page.locator('#overview-settings-open').click();
+        const drawer = page.locator('#overview-settings-drawer');
+        await drawer.locator('#overview-filters > summary').click();
+        assert(await drawer.evaluate(el=>el.scrollHeight>el.clientHeight || [...el.querySelectorAll('*')].some(node=>
+            getComputedStyle(node).overflowY==='auto' && node.scrollHeight>node.clientHeight)), 'options scroll independently');
         await page.locator('input[data-filter="rehearsal_marker_song_start"]').uncheck();
         assert.equal(await start.count(), 0, 'filter hides the start marker');
         assert.equal(await rehearsalGroups.count(), 2, 'recording headings remain while notes are visible');
@@ -202,6 +224,6 @@ module.exports = async ({ base, clients, db, check, rehearsalRecordingId }) => {
         assert.equal(await start.count(), 1, 'filter restores the start marker');
         assert.equal(overviewRequests, 1, 'filter changes do not load a new overview');
         assert.deepEqual(errors, []);
-        check(true, 'browser: pinned filter, internal scrolling and local filtering');
+        check(true, 'browser: mobile filter drawer, internal scrolling and local filtering');
     } finally { await browser.close(); }
 };

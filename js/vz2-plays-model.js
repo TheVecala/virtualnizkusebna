@@ -32,15 +32,27 @@
     function groups(data, index, state, restriction) {
         const selected = new Set(state.songs);
         const terms = normalize(state.query).split(/\s+/).filter(Boolean);
-        return data.groups[state.view].map(group => ({ ...group, item_ids: group.item_ids.filter(id => {
+        function matches(id, fullOnly = false) {
             const item = data.items[id];
             if (!item) return false;
-            if (item.kind === 'rehearsal_recording' && (state.view === 'song' || selected.size)) return false;
+            const full = item.kind === 'rehearsal_recording';
+            if (fullOnly && !full) return false;
+            if (full && !fullOnly && (state.view === 'song' || selected.size)) return false;
             return (!restriction || restriction(item))
                 && (!state.availableOnly || item.available)
                 && (!selected.size || selected.has(item.song_id))
                 && terms.every(term => index.get(id).includes(term));
-        }) })).filter(group => group.item_ids.length);
+        }
+        const result = data.groups[state.view].map(group => ({
+            ...group, item_ids: group.item_ids.filter(id => matches(id))
+        })).filter(group => group.item_ids.length);
+        // Only the selected rehearsal shows whole recordings above the song groups.
+        // Reuse the API's rehearsal ordering without changing the source groups.
+        if (state.prependFull && state.view === 'song' && !selected.size) {
+            const ids = data.groups.rehearsal.flatMap(group => group.item_ids.filter(id => matches(id, true)));
+            if (ids.length) result.unshift({ id: 'full', fullRecordings: true, item_ids: ids });
+        }
+        return result;
     }
     function time(ms) {
         const seconds = Math.floor(ms / 1000);
@@ -67,7 +79,12 @@
         // An editor can open a whole recording or a surviving clip.
         return result || (!name && context === 'segments' ? action(data, item, 'play') : null);
     }
-    const api = { contexts, preferences, searchIndex, groups, normalize, time, technical, action, main };
+    const newestRehearsal = (a,b) => b.sort_order - a.sort_order || b.id - a.id;
+    function linkedOrder(a,b) {
+        return newestRehearsal(a.owner,b.owner) || a.recording.sort_order - b.recording.sort_order ||
+            a.recording.id - b.recording.id || a.link.start_ms - b.link.start_ms || a.link.id - b.link.id;
+    }
+    const api = { newestRehearsal, linkedOrder, contexts, preferences, searchIndex, groups, normalize, time, technical, action, main };
     if (typeof module !== 'undefined') module.exports = api;
     root.Vz2PlaysModel = api;
 })(typeof window === 'undefined' ? globalThis : window);

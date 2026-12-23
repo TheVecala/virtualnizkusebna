@@ -9,6 +9,8 @@
             body: body ? JSON.stringify(body) : undefined
         });
         const result = await response.json().catch(() => null);
+        signal?.throwIfAborted();
+        root.Vz2PlaySource?.checkSession(response.ok ? result : null, response.status);
         if (!response.ok || !result?.ok) {
             const error = new Error(result?.error || 'Playlisty se nepodařilo načíst.');
             error.status = response.status;
@@ -16,6 +18,7 @@
         }
         return result;
     }
+    const refused = new Set();
     root.Vz2PlaylistStore = {
         list: signal => request({}, null, signal),
         get: (id, signal) => request({ id }, null, signal),
@@ -24,7 +27,29 @@
             if (typeof item !== 'object') item = { recording_id: item };
             const type = item.item_kind === 'play' ? 'play' : 'recording';
             const id = type === 'play' ? item.play_id : item.recording_id;
-            return id ? (await request({ view: 'source', id, type }, null, signal)).recording : null;
+            if (!id) return null;
+            const key = JSON.stringify([type,id,item.file?.id,item.file?.sha256,item.file?.byte_size]);
+            try {
+                const fresh = (await request({ view:'source', id, type }, null, signal)).recording;
+                if (fresh?.available && fresh.file?.id === item.file?.id && fresh.file?.sha256 === item.file?.sha256 &&
+                    fresh.start_ms === item.start_ms && fresh.end_ms === item.end_ms) refused.delete(key);
+                else refused.add(key);
+                return fresh;
+            } catch (error) {
+                signal?.throwIfAborted();
+                if ([401,403,404].includes(error.status)) refused.add(key);
+                if (error instanceof TypeError && item.available && item.file?.url && !refused.has(key) &&
+                    await root.Vz2Downloads.local(item.file).catch(() => null)) {
+                    signal?.throwIfAborted();
+                    root.Vz2PlaySource?.checkSession();
+                    if (!refused.has(key)) return {...item, localOnly:true};
+                }
+                if (error instanceof TypeError && !signal?.aborted) {
+                    if (refused.has(key)) throw TypeError('Přístup k této nahrávce je nutné znovu ověřit.');
+                    throw root.Vz2Downloads.connectionError();
+                }
+                throw error;
+            }
         },
         save: (playlist, signal) => request({}, { ...playlist, action: playlist.id ? 'save' : 'create' }, signal),
         remove: (id, revision) => request({}, { action: 'delete', id, revision })

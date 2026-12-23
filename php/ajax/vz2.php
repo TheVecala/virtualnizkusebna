@@ -18,6 +18,7 @@ try {
             $before=isset($_GET['before']) && is_string($_GET['before']) && preg_match('/\A[1-9][0-9]{0,19}\z/',$_GET['before'])?$_GET['before']:null;
             $result=['entries'=>vz2_rows(vz2_db(),'SELECT id,actor_name,occurred_at,environment,action,target_type,target_id,target_title,detail FROM vz2_activity_log'.($before?' WHERE id<?':'').' ORDER BY id DESC LIMIT 50',$before?[$before]:[])];
         }else throw new Vz2Error('Neznámé čtení.');
+        if(in_array($action,['catalog','mixer'],true))$result['userId']=(int)($_SESSION['user_id']??0);
     }elseif($method==='POST'){
         if(str_contains($_SERVER['CONTENT_TYPE']??'','application/json'))$in=json_decode(file_get_contents('php://input'),true,32,JSON_THROW_ON_ERROR);
         else $in=$_POST;
@@ -25,6 +26,8 @@ try {
         try{auth_check_csrf(['csrf'=>$_SERVER['HTTP_X_CSRF_TOKEN']??($in['csrf']??null)]);}catch(InvalidArgumentException $e){throw new Vz2Error('Neplatný bezpečnostní token.',403);}
         $action=$in['action']??'';
         if($action==='logout'){
+            auth_device_revoke(auth_db());
+            if (auth_device_enabled()) auth_device_cookie('', 1);
             auth_forget_identity();session_regenerate_id(true);
             echo '{"ok":true}';exit;
         }

@@ -16,24 +16,7 @@
     const menus = [...tree.querySelectorAll('.file-actions')];
     let request, unfilteredOpen, updatePending = false;
 
-    function closeMenus(except) {
-        for (const menu of menus) {
-            if (menu.open && menu !== except) menu.open = false;
-        }
-    }
-
-    document.addEventListener('click', event => closeMenus(event.target.closest('.file-actions')));
-    document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        const open = menus.find(menu => menu.open);
-        if (!open) return;
-        event.preventDefault();
-        closeMenus();
-        open.querySelector('summary').focus();
-    });
-
     function applyFilter(revealMatches = false) {
-        if (revealMatches) closeMenus();
         const kind = filter.value;
         const source = availability.value;
         const filtered = kind !== 'all' || source !== 'all';
@@ -46,13 +29,7 @@
             const onDevice = row.dataset.deviceSource === 'offline';
             const matchesKind = kind === 'all' || row.dataset.fileKind === kind;
             row.hidden = !matchesKind || (source !== 'all' && onDevice !== (source === 'offline'));
-            if (row.hidden) {
-                if (!wasHidden) {
-                    const menu = row.querySelector('.file-actions');
-                    if (menu) menu.open = false;
-                }
-                continue;
-            }
+            if (row.hidden) continue;
             count++;
             // Keep only directories containing a match. Cache changes open only new matches.
             for (let folder = row.parentElement.closest('[data-file-folder]'); folder; folder = folder.parentElement.closest('[data-file-folder]')) {
@@ -98,15 +75,43 @@
         content.replaceChildren();
     }
     preview.addEventListener('close', closeContent);
-    for (const menu of menus) {
+    for (const [index,menu] of menus.entries()) {
         const file = JSON.parse(menu.dataset.audio);
         const name = menu.querySelector('.file-name');
         const keep = menu.querySelector('.file-keep');
+        const trigger = menu.firstElementChild;
         const feedback = menu.querySelector('.file-action-status');
+        let manager, caption;
+        // A large directory tree only needs dialogs for files actually opened.
+        trigger.onclick = () => {
+            if (manager) return manager.open();
+            manager = window.Vz2RecordingDialog.create({id:'file-actions-' + index, name:name.textContent, helpKey:'files'});
+            trigger.setAttribute('aria-controls', manager.dialog.id);
+            const editor = menu.querySelector('a[href*="view="]');
+            const looper = editor && new URL(editor.href).searchParams.get('view') === 'looper';
+            if (editor) manager.add(manager.work, editor, looper ? 'looper' : 'adjustments-horizontal');
+            keep.dataset.stay = '';
+            caption = manager.add(manager.access, keep, 'wifi-off');
+            const share = window.Vz2Share;
+            if (looper && file.sha256 && share?.available) {
+                const params = new URL(editor.href).searchParams;
+                const target = {page:'index.php', ...share.physical(Number(params.get('recording_id')), file),
+                    collection_id:Number(params.get('collection_id')), target:'recording', view:'looper'};
+                const send = document.createElement('button');
+                send.type = 'button';
+                send.onclick = () => share.present([{label:'Nahrávka',target}]);
+                manager.add(manager.access, send, 'share', 'Sdílet');
+            }
+            manager.add(manager.access, menu.querySelector('a'), 'download');
+            manager.access.append(feedback);
+            updateAction();
+            manager.open();
+        };
         let busy = false, saved = false;
         function updateAction() {
+            if (!caption) return;
             keep.disabled = busy || saved;
-            keep.textContent = saved ? 'V zařízení' : busy ? 'Stahuji…' : 'Podržet v zařízení';
+            caption.textContent = saved ? 'V zařízení' : busy ? 'Stahuji…' : 'Podržet v zařízení';
         }
         const row = menu.closest('.file-entry');
         window.Vz2Downloads.markLocal(name, [file], source => {

@@ -34,8 +34,8 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
     const apply = () => detail.getByRole('button', { name: 'Použít', exact: true }).click();
     const save = async revision => {
         await apply();
-        await control('Uložit mapu').click();
-        await host.getByText('Mapa uložena · verze ' + revision, { exact: true }).waitFor();
+        await control('Uložit tabelaturu').click();
+        await host.getByText('Tabelatura uložena · verze ' + revision, { exact: true }).waitFor();
     };
     const selection = async (start, end = start) => { await text.focus(); await text.evaluate((el, [a,b]) => el.setSelectionRange(a,b), [start,end]); };
     const seed = async (value, start, end = start) => { await text.fill(value); await selection(start,end); };
@@ -98,13 +98,13 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await open(); await text.fill(''); assert(await bars.first().evaluate(el => el.classList.contains('has-detail')));
         const fail = route => route.request().method() === 'POST' ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Test save failure' }) }) : route.continue();
         await page.route('**/php/ajax/vz2_content.php',fail);
-        await apply(); await control('Uložit mapu').click();
+        await apply(); await control('Uložit tabelaturu').click();
         await host.getByText('Test save failure', { exact: true }).waitFor();
         await open(); assert.equal(await text.inputValue(), ''); await close();
         assert(await bars.first().evaluate(el => el.classList.contains('has-detail'))); assert.equal(versions(), 2);
         await page.unroute('**/php/ajax/vz2_content.php', fail);
-        await control('Uložit mapu').click();
-        await host.getByText('Mapa uložena · verze 3', { exact: true }).waitFor();
+        await control('Uložit tabelaturu').click();
+        await host.getByText('Tabelatura uložena · verze 3', { exact: true }).waitFor();
         assert.equal(versions(), 3); assert(!await bars.first().evaluate(el => el.classList.contains('has-detail')));
         await open(); await text.fill(' \n\t '); await save(4);
         assert.equal(versions(), 4); assert(!await bars.first().evaluate(el => el.classList.contains('has-detail')));
@@ -145,7 +145,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await open(); await text.fill('local conflict'); await apply();
         const latest = await getMap(); const rival = JSON.parse(latest.version.body); rival.sections[0].bars[0].detail = 'other writer';
         assert.equal((await request(clients.admin, endpoint, { action: 'document_save', kind: 'song_map', collection_id: song.id, document_id: latest.document.id, current_revision: latest.document.current_revision, body: JSON.stringify(rival) })).status, 200);
-        await control('Uložit mapu').click();
+        await control('Uložit tabelaturu').click();
         await host.getByText('Dokument mezitím někdo změnil.', { exact: false }).waitFor();
         await open(); assert.equal(await text.inputValue(), 'local conflict'); await close();
         assert.equal(JSON.parse((await getMap()).version.body).sections[0].bars[0].detail, 'other writer');

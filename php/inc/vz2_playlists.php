@@ -12,7 +12,7 @@ function vz2_playlists_can_edit(): bool {
 function vz2_playlist_sources(mysqli $db): array {
     $recordings = vz2_rows($db, "SELECT r.id,r.title,r.lifecycle,c.id collection_id,c.title source,c.kind collection_kind,c.lifecycle collection_lifecycle
         FROM vz2_recordings r JOIN vz2_collections c ON c.id=r.collection_id
-        WHERE r.kind='single' ORDER BY c.kind,c.sort_order,r.sort_order,r.id");
+        WHERE r.kind='single' ORDER BY ".vz2_collection_order('c').",r.sort_order,r.id");
     $files = vz2_rows($db, "SELECT f.* FROM vz2_audio_files f JOIN vz2_recordings r ON r.id=f.recording_id
         WHERE r.kind='single' ORDER BY f.sort_order,f.id");
     $byRecording = [];
@@ -55,7 +55,7 @@ function vz2_playlist_plays(mysqli $db): array {
         LEFT JOIN vz2_collections s ON s.id=p.song_collection_id
         LEFT JOIN vz2_collections h ON h.id=p.rehearsal_collection_id
         LEFT JOIN vz2_timestamps st ON st.id=p.start_timestamp_id
-        LEFT JOIN vz2_timestamps et ON et.id=p.end_timestamp_id ORDER BY h.sort_order,p.id');
+        LEFT JOIN vz2_timestamps et ON et.id=p.end_timestamp_id ORDER BY h.sort_order DESC,h.id DESC,p.id');
     $result = [];
     foreach ($plays as $p) {
         $source = $recordings[$p['source_recording_id']] ?? null;
@@ -76,7 +76,7 @@ function vz2_playlist_plays(mysqli $db): array {
         $label = trim($p['label'] ?? '');
         $name = $p['song_title'] ?? $p['song_title_snapshot'];
         if ($name === null) {
-            $name = $label !== '' && $label !== '↑' ? $label : 'Nepřiřazené zahrání';
+            $name = $label !== '' && $label !== '↑' ? $label : 'Nepřiřazená nahrávka';
         } elseif ($label !== '' && $label !== '↑' && $label !== $name) {
             $name .= ' · '.$label;
         }
@@ -177,10 +177,10 @@ function vz2_playlists_write(array $in): array {
                 $validated[] = $existing[$itemId]; // Identity is immutable; retain unavailable entries.
             } else {
                 $isPlay = isset($item['play_id']);
-                if ($isPlay && isset($item['recording_id'])) throw new Vz2Error('Vyberte nahrávku nebo zahrání, ne oba zdroje.');
+                if ($isPlay && isset($item['recording_id'])) throw new Vz2Error('Vyberte nahrávku nebo pokus, ne oba zdroje.');
                 $target = vz2_id($item[$isPlay ? 'play_id' : 'recording_id'] ?? null);
                 $source = $sources[($isPlay ? 'play:' : '').$target] ?? null;
-                if (!$source || !$source['available']) throw new Vz2Error('Přidat lze pouze dostupnou jednostopou nahrávku nebo zahrání.', 422);
+                if (!$source || !$source['available']) throw new Vz2Error('Přidat lze pouze dostupnou jednostopou nahrávku nebo pokus.', 422);
                 $validated[] = ['id'=>null, 'recording_id'=>$isPlay ? null : $target, 'play_id'=>$isPlay ? $target : null,
                     'item_kind'=>$isPlay ? 'play' : 'recording', 'file_name_snapshot'=>$source['file_name'],
                     'title_snapshot'=>$source['title'], 'source_snapshot'=>$source['source']];

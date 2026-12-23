@@ -4,7 +4,7 @@ require_once __DIR__ . '/config.theme.php';
 define('DB_HOST', 'localhost');
 define('DB_USER', 'hanakdusan');
 define('DB_PASS', 'serepes6');
-define('DB_NAME', '18810_virtualni_zkusebna');
+define('DB_NAME', '18810_VZ2');
 
 // ── Web ──
 define('SITE_URL',  'https://zkusebna_beta.dusanovakapela.cz');

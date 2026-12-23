@@ -165,7 +165,7 @@
         loading = true;
         trigger.disabled = true;
         retry.hidden = true;
-        status.textContent = 'Sestavuji aktuální výpis…';
+        window.Vz2Notices.show(status, 'Sestavuji aktuální výpis…');
         try {
             const response = await fetch('php/ajax/vz2_overview.php', { credentials: 'same-origin', cache: 'no-store' });
             const data = await response.json();
@@ -173,10 +173,10 @@
             snapshot = data;
             updateCollectionChoices(data);
             renderSnapshot();
-            status.textContent = generate ? 'Hotovo. Dalším kliknutím výpis aktualizujete.' : '';
+            window.Vz2Notices.show(status, generate ? 'Hotovo. Dalším kliknutím výpis aktualizujete.' : '', 'success');
             if (generate) generate.textContent = 'Aktualizovat výpis';
         } catch (error) {
-            status.textContent = error.message || 'Výpis se nepodařilo načíst.';
+            window.Vz2Notices.show(status, error.message || 'Výpis se nepodařilo načíst.', 'error');
             retry.hidden = !workspace;
         } finally {
             loading = false;

@@ -134,7 +134,7 @@ function vz2_best_take_plays(mysqli $db, ?int $songId, array $ids = []): array {
         LEFT JOIN vz2_recordings r ON r.id=p.source_recording_id
         LEFT JOIN vz2_timestamps st ON st.id=p.start_timestamp_id
         LEFT JOIN vz2_timestamps et ON et.id=p.end_timestamp_id
-        WHERE $filter AND $counted ORDER BY h.sort_order,h.id,r.sort_order,r.id,st.time_ms,p.id", $songId !== null ? [$songId] : $ids);
+        WHERE $filter AND $counted ORDER BY h.sort_order DESC,h.id DESC,r.sort_order,r.id,st.time_ms,p.id", $songId !== null ? [$songId] : $ids);
     $recordingIds = array_values(array_unique(array_filter(array_merge(
         array_column($plays, 'source_recording_id'), array_column($plays, 'clip_recording_id')
     ))));
@@ -186,8 +186,10 @@ function vz2_best_take_audio(?array $recording, int $start = 0, ?int $end = null
         $audio['files'] = $files;
         $audio['mix'] = ['id'=>(int)$recording['id'], 'name'=>$audio['file_name'],
             'metadataUrl'=>'php/ajax/vz2.php?action=mixer&id='.$recording['id']];
-        $audio['mixer_url'] = 'index.php?'.http_build_query(['v'=>2, 'collection_id'=>$recording['collection_id'],
-            'recording_id'=>$recording['id'], 'view'=>'mixer', 'time_ms'=>$start]);
+        require_once __DIR__.'/vz2_share.php';
+        $audio['mixer_url'] = 'index.php?'.http_build_query(['v'=>2, 'share_v'=>1, 'target'=>'mixer',
+            'dataset'=>vz2_share_dataset(), 'recording_id'=>$recording['id'], 'view'=>'mixer',
+            'manifest_sha256'=>vz2_share_manifest($recording['files']), 'time_ms'=>$start]);
     } else {
         $audio['file'] = $files[0];
     }
@@ -198,7 +200,7 @@ function vz2_best_takes_save(array $in): array {
     return vz2_write(function (mysqli $db) use ($in): array {
         vz2_permission('reorder');
         $actor = vz2_best_take_viewer();
-        if ($actor === null) throw new Vz2Error('Výběry zahrání upravují pouze muzikanti.', 403);
+        if ($actor === null) throw new Vz2Error('Výběry nahrávek upravují pouze muzikanti.', 403);
         $ownerId = isset($in['owner_id']) ? vz2_id($in['owner_id']) : null;
         if ($ownerId !== null && $ownerId !== $actor) throw new Vz2Error('Upravit můžete jen svůj osobní výběr.', 403);
         $songId = vz2_id($in['song_id'] ?? null);
@@ -206,9 +208,9 @@ function vz2_best_takes_save(array $in): array {
         if ($song['kind'] !== 'song') throw new Vz2Error('Vyberte skladbu.');
         vz2_active($song);
         $playIds = $in['play_ids'] ?? null;
-        if (!is_array($playIds) || !array_is_list($playIds)) throw new Vz2Error('Neplatný seznam zahrání.');
+        if (!is_array($playIds) || !array_is_list($playIds)) throw new Vz2Error('Neplatný seznam nahrávek.');
         $playIds = array_map('vz2_id', $playIds);
-        if (count($playIds) !== count(array_unique($playIds))) throw new Vz2Error('Každé zahrání smí být ve výběru jednou.');
+        if (count($playIds) !== count(array_unique($playIds))) throw new Vz2Error('Každá nahrávka smí být ve výběru jednou.');
 
         $lists = vz2_rows($db, 'SELECT id,revision FROM vz2_best_take_lists WHERE song_collection_id=? AND owner_key=? FOR UPDATE', [$songId, $ownerId ?? 0]);
         $list = $lists[0] ?? ['id'=>null, 'revision'=>1];
@@ -218,7 +220,7 @@ function vz2_best_takes_save(array $in): array {
         $counted = vz2_counted_play_sql();
         $valid = array_map('intval', array_column(vz2_rows($db,
             "SELECT p.id FROM vz2_rehearsal_plays p WHERE p.song_collection_id=? AND $counted", [$songId]), 'id'));
-        if (array_diff($playIds, $valid)) throw new Vz2Error('Některé zahrání už ke skladbě nepatří. Obnovte seznam.', 409);
+        if (array_diff($playIds, $valid)) throw new Vz2Error('Některá nahrávka už ke skladbě nepatří. Obnovte seznam.', 409);
 
         $revision = (int)$list['revision'] + 1;
         $reservedPositions = [];
@@ -242,7 +244,7 @@ function vz2_best_takes_save(array $in): array {
             ++$position;
         }
         vz2_log($db, 'best_takes.saved', 'collection', $songId, $song['title'],
-            ($ownerId === null ? 'Sdílený výběr' : 'Osobní výběr').' · Vybraná zahrání: '.count($playIds));
+            ($ownerId === null ? 'Sdílený výběr' : 'Osobní výběr').' · Vybrané nahrávky: '.count($playIds));
         return ['revision'=>$revision, 'play_ids'=>$playIds];
     });
 }

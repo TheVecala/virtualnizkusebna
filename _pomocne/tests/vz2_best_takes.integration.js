@@ -40,6 +40,9 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     const first = await addInterval(sourceId, 'První <zahrání>');
     const earlier = await addInterval(sourceId, 'První <zahrání>', 250, 750);
     const mixer = await addInterval(mixerId, 'Vícestopá verze', 1500, 3000);
+    const chapters = (await call('alice', timestamps + '?recording_id=' + sourceId)).json().annotations;
+    assert.deepEqual(chapters.filter(row => row.kind === 'take').map(row => [row.source.history_play_id, row.source.attempt_number]),
+        [[earlier, 1], [first, 2]]);
     async function addClip(songId, clipId) {
         const response = await call('alice', history, { action: 'create', song_collection_id: songId,
             rehearsal_collection_id: rehearsal.id, clip_recording_id: clipId });
@@ -173,7 +176,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
         async function signIn(password = 'alice-test') {
             await tab.getByLabel('Uživatelské jméno').fill('alice');
             await tab.getByLabel('Heslo', { exact: true }).fill(password);
-            await tab.getByRole('button', { name: 'Vstoupit do zkušebny' }).click();
+            await tab.getByRole('button', { name: 'Přihlásit jednorázově' }).click();
         }
         await tab.goto(base + 'srovnavac.php');
         await signIn();

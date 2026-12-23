@@ -79,7 +79,7 @@ function vz2_history_clip(mysqli $db, int $clipId, ?int $songId, ?int $playId = 
     }
     $link = vz2_rows($db, 'SELECT id FROM vz2_rehearsal_plays WHERE clip_recording_id=? FOR UPDATE', [$clipId])[0] ?? null;
     if ($link && (int)$link['id'] !== $playId) {
-        throw new Vz2Error('Výstřižek je již propojený s jiným zahráním.', 409);
+        throw new Vz2Error('Výstřižek je již propojený s jiným pokusem.', 409);
     }
 }
 
@@ -131,7 +131,7 @@ function vz2_history_update_play(mysqli $db, array $in, string $action): void {
     }
     $clipId = vz2_timestamp_optional_id($in['clip_recording_id'] ?? null);
     if ($clipId === null && !$start) {
-        throw new Vz2Error('Výstřižek je jediným zdrojem tohoto zahrání. Můžete jej nahradit nebo smazat zahrání.', 409);
+        throw new Vz2Error('Výstřižek je jediným zdrojem tohoto pokusu. Můžete jej nahradit nebo odebrat pokus z historie.', 409);
     }
     if ($clipId !== null && $clipId !== (int)$play['clip_recording_id']) {
         vz2_history_clip($db, $clipId, $songId, $id);

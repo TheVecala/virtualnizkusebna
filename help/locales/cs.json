@@ -12,7 +12,7 @@
     "rehearsals": "Zkoušky",
     "matrix": "Matice",
     "play_history": "Historie hraní",
-    "songmap": "Mapa skladby",
+    "songmap": "Tabelatura",
     "collaboration": "Spolupráce členů kapely",
     "management": "Správa nahrávek a souborů",
     "management_removal": "Odstraňování nahrávek a souborů",
@@ -28,7 +28,7 @@
     "lyrics": "Text a akordy",
     "rehearsals": "Zkoušky",
     "matrix": "Matice",
-    "songmap": "Mapa skladby",
+    "songmap": "Tabelatura",
     "discussion": "Diskuse",
     "comments": "Poznámky k nahrávce",
     "ideas": "Nápady",
@@ -160,7 +160,7 @@
       "link_3": "Vytváření úseků",
       "paragraph_1_runs_1": "Looper najdeš pod tlačítkem ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
-      "paragraph_1_runs_3": " u běžné nahrávky. Přeskoč rovnou na vybranou část a pusť si ji ve smyčce, když ji chceš procvičit.",
+      "paragraph_1_runs_3": " u běžné nahrávky. Na tabletu a na telefonu na šířku najdeš sbalený Looper vlevo dole. Rozbalí se přes celou plochu a po zmenšení se vrátíš k původním panelům. Na stránce Nahrávky rozbalíš názvem detail, trojúhelníkem spustíš poslech. Čas úseku se počítá od nuly, tlačítka −10 a +10 posunou přehrávání o deset sekund. Ikonou vlny v rozích otevřeš Looper v jiné kartě. U výstřižku můžeš v nabídce zvolit originál. Po úspěšném předání se poslech pozastaví. Smyčku zapneš sám. Rychlý poslech otevře zkoušku, úsek nebo soubor. Po zavření se zvuk zastaví a vrátíš se na původní místo. Smyčky i pozice Looperu zůstanou zachované. Kalendář nabídne zkoušky, kapitolu vybereš klepnutím. V záhlaví uvidíš název a popisek aktuální kapitoly. Pokud má vlastní výstřižek, zobrazí se jeho název. V nabídce Sdílet můžeš poslat začátek aktuální kapitoly nebo přesný čas. Když posloucháš samostatný úsek nebo výstřižek, příjemce otevře stejný zdroj v pauze. Palcem uložíš hodnocení i v pauze. Poslední zápis můžeš krátce vrátit. V seznamu značek Looperu rozbalíš hodnocení podle autorů. Klepnutím na tečku nastavíš čas, pravým tlačítkem nebo podržením ve vlastním řádku otevřeš smazání. Přepínač Palce zobrazí tečky i při vypnutém Wave. Nabídka Sdílet v Looperu přidá označený rozsah, smyčku nebo časovou značku, pokud je máš vybranou. Příjemce otevře odkaz v pauze a přístup se ověří po jeho přihlášení.",
       "example_1_controls_1_label": "Otevřít v editoru",
       "example_1_controls_2_label": "Smyčka"
     },
@@ -185,7 +185,7 @@
       "paragraph_1_runs_2_strong": "Smyčka",
       "paragraph_1_runs_3": ". Po dosažení konce začne hrát znovu od začátku úseku.",
       "example_1_controls_1_label": "Smyčka",
-      "paragraph_2_runs_1": "Stejná ikona v horní liště přehrávače zapíná opakování celé nahrávky."
+      "paragraph_2_runs_1": "Kliknutím na křivku nastav čas a tlačítky A a B označ začátek a konec. Funguje to i bez práva zápisu. Tlačítka − a + posunou nastavenou hranici ve výchozím nastavení o 50 ms. Podržením posun opakuješ i při přehrávání. Tlačítkem Smyčka se symbolem opakování ji zapneš nebo vypneš. Hranice zůstanou i po přechodu do Poslechu. Tlačítkem × je zrušíš. Bez hranic se opakuje celá nahrávka."
     },
     "multitrack_intro": {
       "title": "Co je vícestopá nahrávka?",
@@ -228,14 +228,14 @@
       "title": "Jak stáhnout nahrávku?",
       "link_1": "Co se stahuje?",
       "link_2": "Správa úložiště",
-      "paragraph_1_runs_1": "U nahrávky stiskni ",
+      "paragraph_1_runs_1": "V nabídce Akce nahrávky vyber ",
       "paragraph_1_runs_2_strong": "Podržet v zařízení",
-      "paragraph_1_runs_3": ". V Editoru najdeš stejnou akci v nabídce se třemi tečkami.",
+      "paragraph_1_runs_3": ". V Editoru najdeš stejnou akci v nabídce se třemi tečkami. V horní liště Rychlého poslechu klepni na Podržet v zařízení s ikonou přeškrtnuté Wi-Fi. Během stahování uvidíš procenta, po dokončení fajfku a text V zařízení. U více nahrávek vyber položky a potvrď Uložit vybrané. Úseky stejného souboru se stáhnou jen jednou. Dutá červená tečka označuje částečně uložený playlist. Při chybě klepni na Zkusit znovu.",
       "example_1_controls_1_label": "Další možnosti",
       "example_1_controls_2_label": "Podržet v zařízení",
-      "paragraph_2_runs_1": "Po dokončení se tlačítko změní na ",
+      "paragraph_2_runs_1": "V nabídce nahrávky se po dokončení tlačítko změní na ",
       "paragraph_2_runs_2_strong": "Odebrat ze zařízení",
-      "paragraph_2_runs_3": ". Stahuj předem přes Wi-Fi, ať při poslechu šetříš mobilní data."
+      "paragraph_2_runs_3": ". V Rychlém poslechu odškrtnutím nic nesmažeš. Při výpadku připojení můžeš v už otevřené Zkušebně přehrát uloženou verzi. Nové načtení stránky i sdíleného odkazu vyžaduje internet. Po zamítnutí přístupu ji nelze použít. Delší hlášení rozbalíš tlačítkem … a zavřeš křížkem. Zavření hlášení nemění dostupnost nahrávky."
     },
     "offline_storage": {
       "title": "Správa offline úložiště",
@@ -245,10 +245,10 @@
       "paragraph_1_runs_2_strong": "Správa souborů v zařízení",
       "paragraph_1_runs_3": ". V části ",
       "paragraph_1_runs_4_strong": "Soubory v zařízení",
-      "paragraph_1_runs_5": " uvidíš stažené kopie a kolik místa zabírají.",
+      "paragraph_1_runs_5": " uvidíš kopie dostupné podle aktuálního katalogu a kolik místa zabírají.",
       "example_1_controls_1_label": "Odebrat místní kopii",
       "example_1_controls_2_label": "Odebrat vše",
-      "paragraph_2_runs_1": "Místo uvolníš odebráním vybraných kopií nebo všech najednou. Uložené kopie patří tomuto zařízení a prohlížeči. Na jiném zařízení je stáhni znovu. Místní kopie zůstanou v prohlížeči i po odstranění audia ze serveru.",
+      "paragraph_2_runs_1": "Místo uvolníš odebráním vybraných kopií nebo všech najednou. Uložené kopie patří tomuto zařízení a prohlížeči. Na jiném zařízení je stáhni znovu. Po odstranění audia ze serveru zůstane kopie v prohlížeči, ale už ji tu nelze uložit do počítače. Volba Odebrat vše smaže i nezobrazené kopie tohoto prostředí.",
       "link_3": "Server a zařízení"
     },
     "recordings_player": {
@@ -256,7 +256,7 @@
       "link_1": "Zdroj přehrávání",
       "link_2": "Nahrávky zkoušek",
       "link_3": "Looper",
-      "paragraph_1_runs_1": "V seznamu nahrávek stačí stisknout přehrávání. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
+      "paragraph_1_runs_1": "V režimu Playlisty vyber seznam a spusť poslech v záhlaví. Tlačítko Rychlý poslech zvětší ovládání a umožní hodnotit palci. V záhlaví i v seznamu uvidíš název souboru a jeho popisek. Po zavření pokračuje stejný playlist. Pod přehrávačem vždy vidíš seznam. Ikonou vlny v rozích otevřeš nahrávku v Looperu. Tužkou můžeš podle oprávnění upravit pořadí. Při zavírání změny ulož, zahoď nebo zůstaň v editoru. Při konfliktu nebo ztrátě spojení před dalším uložením porovnej návrh se stavem na serveru. Nabídkou Sdílet můžeš poslat celý playlist, položku nebo její aktuální čas. Odkaz na položku ji najde i po přeřazení. Když odkaz vytvoříš v Rychlém poslechu, otevře se v něm i příjemci. Po uložení se přehraje další položka podle nového pořadí. I odebraná nahrávka dohraje, pokud je stále dostupná. Když odejdeš z režimu Playlisty, přehrávání se pozastaví. Ve Skladbách a Zkouškách otevřeš klepnutím na název detail zahrání. Trojúhelník spustí poslech. Pokud filtr skryje přehrávané zahrání, můžeš ho pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": ".",
       "example_1_controls_1_label": "Otevřít v editoru",
@@ -276,7 +276,7 @@
       "link_2": "Looper",
       "link_3": "Celá zkouška",
       "paragraph_1_runs_1": "Úsek je označený začátek a konec určité části nahrávky. Odkazuje na původní zvukový soubor.",
-      "paragraph_2_runs_1": "Na stránce Úseky vyber zahrání podle skladby nebo zkoušky. Otevře se původní nahrávka pozastavená na začátku zahrání. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
+      "paragraph_2_runs_1": "V prázdném panelu Úseků vyber poslední zkoušku, pět nebo deset zkoušek. Otevřou se celé nahrávky bez výstřižků. Po odebrání všech nahrávek se předvolby znovu zobrazí. Jednotlivé nahrávky přidáš ze seznamu nebo hromadným výběrem. Kliknutím na název nad osou se vrátíš k poslední pozici. Při výběru úseku ze seznamu se zobrazí jeho začátek. Otevře se původní nahrávka pozastavená na začátku úseku. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
       "image_1_alt": "Olivově zvýrazněný úsek má svislé hranice Začátek a Konec. Křivka pokračuje po obou stranách."
     },
     "recordings_create_segment": {
@@ -344,7 +344,7 @@
       "paragraph_1_runs_5": " rozbalí ovládání jednotlivých stop.",
       "example_1_controls_1_label": "Otevřít v Mixéru",
       "example_1_controls_2_label": "Mix",
-      "paragraph_2_runs_1": "U běžné nahrávky nastavuješ hlasitost celého zvuku. V Mixéru si upravíš každý nástroj zvlášť."
+      "paragraph_2_runs_1": "Mixér otevřeš i z hlavního menu. Vyber sadu a stiskni Načíst. Zpět tě vrátí do Zkušebny. Přechod pozastaví zvuk a zachová Looper. Mixér si pro každou sadu v tomto prohlížeči pamatuje polohu, hlasitost a nastavení stop, pokud má povolené ukládání."
     },
     "mixer_tracks": {
       "title": "Jak upravit jednotlivé stopy?",
@@ -374,7 +374,7 @@
       "title": "Jedna skladba, více nahrávek",
       "link_1": "Nahrávky skladby",
       "link_2": "Text a akordy",
-      "link_3": "Mapa skladby",
+      "link_3": "Tabelatura",
       "paragraph_1_runs_1": "Každá skladba může mít několik nahrávek z různých zkoušek. Díky tomu můžeš porovnávat, jak se skladba postupně vyvíjí.",
       "image_1_alt": "Jedna skladba je propojená s nahrávkami ze tří zkoušek."
     },
@@ -382,14 +382,14 @@
       "title": "Vše ke skladbě na jednom místě",
       "link_1": "Nahrávky",
       "link_2": "Text a akordy",
-      "link_3": "Mapa skladby",
+      "link_3": "Tabelatura",
       "icon_rows_1_items_1_title": "Nahrávky",
       "icon_rows_1_items_1_runs_1": "Poslech různých verzí skladby.",
       "icon_rows_1_items_2_title": "Text a akordy",
       "icon_rows_1_items_2_runs_1": "Text skladby a harmonický doprovod.",
-      "icon_rows_1_items_3_title": "Mapa skladby",
+      "icon_rows_1_items_3_title": "Tabelatura",
       "icon_rows_1_items_3_runs_1": "Grafický přehled průběhu skladby.",
-      "paragraph_1_runs_1": "Jednotlivé části si můžeš zobrazit podle toho, co právě potřebuješ."
+      "paragraph_1_runs_1": "Na telefonu na šířku přepínáš panely čtyřmi ikonami nad obsahem. Šest hlavních sekcí najdeš úplně vlevo nebo na menším displeji v horní nabídce ☰. Na tabletu vybíráš panely vlevo. Na tabletu na šířku se vedle sebe vejdou až dva. Klepnutím na jeden ze dvou zapnutých panelů ho skryješ. Při otočení na výšku uvidíš naposledy použitý panel."
     },
     "song_recordings_select": {
       "title": "Jak si vybrat nahrávku skladby?",
@@ -400,7 +400,7 @@
       "paragraph_1_runs_2_strong": "Skladby",
       "paragraph_1_runs_3": ", vyber skladbu a zobraz ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": ". Rozbal vybranou položku a stiskni přehrávání.",
+      "paragraph_1_runs_5": ". Ve skupině Masterované verze najdeš samostatně vložené zvukové soubory. Skupina se objeví po vložení prvního souboru. Pod ní jsou zahrání od nejnovější zkoušky. V každé zkoušce jsou úseky a výstřižky seřazené podle začátku v původním záznamu. Zahrání bez známého času jsou na konci dané zkoušky. Tlačítkem s označením zkoušky přejdeš do dané zkoušky. Přehrávání spustíš trojúhelníkem. Hledání otevřeš lupou. Na telefonu na šířku je lupa pod tlačítkem Filtry a hledání. Kliknutím na název rozbalíš detail. Vpravo najdeš podle šířky řádku Otevřít v Looperu, Přidat do playlistu a Sdílet. Zbývající akce otevřeš třemi tečkami. Přes Sdílet můžeš zkopírovat odkaz na nahrávku nebo aktuální čas. U masterované verze zvol Soubory a správa a pak Změnit pořadí.",
       "paragraph_2_runs_1": "U propojených úseků můžeš vybírat z více pokusů a přes ",
       "paragraph_2_runs_2_strong": "Najít ve zkoušce",
       "paragraph_2_runs_3": " přejít k původní nahrávce."
@@ -421,7 +421,7 @@
       "paragraph_1_runs_2_strong": "Otevřít v editoru",
       "paragraph_1_runs_3": " a potom ",
       "paragraph_1_runs_4_strong": "Porovnat úseky",
-      "paragraph_1_runs_5": ". Otevře se plocha Úseky s vybranou nahrávkou. Na samostatné stránce Úseky můžeš navíc vybrat další zahrání ze seznamu a porovnávat jejich časové osy."
+      "paragraph_1_runs_5": ". Úseky převezmou aktuální čas a ostatní osy zůstanou otevřené. Další nahrávky se řadí pod sebe. Barva úseku odpovídá skladbě. Osy mají společné měřítko, v relativním zobrazení každá vyplní celou šířku. Křivky zapneš volbou Wave. Posun mimo úsek přepne poslech na celou nahrávku. Tlačítko Od začátku úseku spustí vybraný úsek znovu. Volba Otevřít v editoru předá aktuální místo do pozastaveného Looperu bez spuštění smyčky."
     },
     "lyrics_intro": {
       "title": "Kde najdu text a akordy?",
@@ -435,7 +435,7 @@
     "lyrics_edit": {
       "title": "Jak upravit text a akordy?",
       "link_1": "Zobrazení textu",
-      "link_2": "Mapa skladby",
+      "link_2": "Tabelatura",
       "paragraph_1_runs_1": "Pokud máš oprávnění k úpravám, v panelu ",
       "paragraph_1_runs_2_strong": "Text a akordy",
       "paragraph_1_runs_3": " zvol ",
@@ -447,7 +447,7 @@
       "link_1": "Procházení zkoušek",
       "link_2": "Přiřazení úseku",
       "link_3": "Matice",
-      "paragraph_1_runs_1": "Nahrávky se ve Zkouškách seskupují pod jednotlivé zkoušky. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
+      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku vlevo. Mezi panely přepínáš na telefonu na šířku nad obsahem a na tabletu vlevo. Nahrávky jsou přímo pod sebou. Tlačítkem s názvem skladby přejdeš do skladby, kliknutím na popisek rozbalíš detail nahrávky. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
     },
     "rehearsals_browse": {
       "title": "Jak najít nahrávku ze zkoušky?",
@@ -458,7 +458,7 @@
       "paragraph_1_runs_2_strong": "Zkoušky",
       "paragraph_1_runs_3": ", vyber zkoušku ze seznamu a v panelu ",
       "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": " rozbal položku, kterou chceš poslouchat.",
+      "paragraph_1_runs_5": " najdeš nahoře celé záznamy zkoušky. Klikni kamkoli na řádek Záznam. Tlačítkem Otevřít v přehrávači spustíš Rychlý poslech i u záznamu bez kapitol. Tlačítkem Otevřít v editoru otevřeš celý záznam v maximalizovaném Looperu. Pod celými nahrávkami uvidíš jednotlivá zahrání podle skladeb. Zobrazují se i nepřiřazená zahrání. Hledání otevřeš lupou. Na telefonu na šířku je lupa pod tlačítkem Filtry a hledání. Název otevře detail a trojúhelník spustí poslech. V nabídce dostupných nahrávek můžeš podle oprávnění zvolit Přidat do playlistu bez přerušení poslechu.",
       "paragraph_2_runs_1": "Celý záznam můžeš stáhnout předem a poslouchat ho ze zařízení."
     },
     "rehearsals_assign": {
@@ -474,7 +474,7 @@
       "link_1": "Historie hraní",
       "link_2": "Poslech nahrávek",
       "link_3": "Zkoušky",
-      "paragraph_1_runs_1": "Matice propojuje skladby a jednotlivé zkoušky. Matice je dostupná i jako samostatná stránka v hlavním menu. Na jednom místě vidíš, kdy jste skladbu hráli a ke kterým zkouškám existují nahrávky. Ukázka má skladby v řádcích.",
+      "paragraph_1_runs_1": "Matice propojuje skladby a jednotlivé zkoušky. Matice je dostupná i jako samostatná stránka v hlavním menu. Na jednom místě vidíš, kdy jste skladbu hráli a ke kterým zkouškám existují nahrávky. Vlevo zaškrtni zkoušky a vpravo skladby, které chceš vidět. Volbou Vše označíš celý seznam. Pak můžeš jednotlivé položky odškrtnout. Prázdný výběr skryje celý seznam. Prohlížeč si výběr pamatuje. Tlačítkem Prohodit osy v záhlaví vyměníš řádky a sloupce. Ukázka má skladby v řádcích.",
       "matrix_example_1_songs_1": "Skladba 1",
       "matrix_example_1_songs_2": "Skladba 2",
       "matrix_example_1_songs_3": "Skladba 3",
@@ -501,9 +501,9 @@
       "link_1": "Více pokusů",
       "link_2": "Stavy buněk",
       "link_3": "Běžné přehrávání",
-      "paragraph_1_runs_1": "Na samostatné stránce Matice otevři buňku a klikni na zahrání. Přehrávač spustí dostupný výstřižek nebo vymezený úsek originálu. V pracovní ploše hlavní Zkušebny vyber přehrávač v detailu pokusu.",
+      "paragraph_1_runs_1": "Otevři buňku. Trojúhelník spustí výstřižek, pokud je dostupný, jinak úsek originálu. Oba zdroje můžeš vybrat v nabídce u řádku. Název rozbalí informace a poznámky. Ikona vlny v rozích otevře aktuální zdroj v Looperu bez spuštění. Ze samostatné Matice se editor otevře na kartě Zkušebny.",
       "icon_rows_1_items_1_title": "Audio je dostupné",
-      "icon_rows_1_items_1_runs_1": "Vícestopé vazby pod seznamem otevřeš v Mixéru. Šipka u běžného zahrání rozbalí jeho poznámky a zdroje.",
+      "icon_rows_1_items_1_runs_1": "Vícestopé nahrávky otevřeš pod seznamem v Mixéru. Zavřením buňky ukončíš pouze její poslech.",
       "icon_rows_1_items_2_title": "Audio není dostupné",
       "icon_rows_1_items_2_runs_1": "Záznam může být v Matici i bez přehratelného souboru."
     },
@@ -511,7 +511,7 @@
       "title": "Více pokusů na jedné zkoušce",
       "link_1": "Stavy buněk",
       "link_2": "Nahrávky skladby",
-      "paragraph_1_runs_1": "Vyšší číslo v buňce značí více záznamů téže skladby na jedné zkoušce. Na samostatné stránce jsou všechna běžná zahrání téže buňky v jednom seznamu. Propojený výstřižek a úsek se počítají jako jedno zahrání.",
+      "paragraph_1_runs_1": "Vyšší číslo v buňce značí více záznamů téže skladby na jedné zkoušce. Výstřižek propojený s úsekem se počítá jako jeden pokus. Vícestopá nahrávka může mít vlastní odkaz pod seznamem. Tlačítko Sdílet v otevřené buňce vytvoří odkaz na buňku. Nabídka zahrání umožní odkaz na konkrétní pokus.",
       "paragraph_2_runs_1": "V Matici můžeš prohodit osy a omezit výběr jen na některé skladby nebo zkoušky.",
       "link_3": "Co zůstane v historii"
     },
@@ -531,9 +531,9 @@
     "songmap_intro": {
       "title": "Neztrať se ve skladbě",
       "link_1": "Význam symbolů",
-      "link_2": "Hraní podle mapy",
-      "link_3": "Vytváření mapy",
-      "paragraph_1_runs_1": "Mapa skladby znázorňuje její průběh po jednotlivých taktech. Pomáhá ti orientovat se v částech skladby, přechodech a pauzách.",
+      "link_2": "Hraní podle tabelatury",
+      "link_3": "Vytváření tabelatury",
+      "paragraph_1_runs_1": "Tabelatura znázorňuje průběh skladby po jednotlivých taktech. Pomáhá ti orientovat se v částech skladby, přechodech a pauzách.",
       "song_map_1_alt": "Tři sekce po osmi taktech se symboly hi-hat, ride, přechodů, pauzy a stopu.",
       "song_map_1_sections_1_title": "INTRO",
       "song_map_1_sections_2_title": "SLOKA",
@@ -541,9 +541,9 @@
       "paragraph_2_runs_1": "Místo dlouhého slovního popisu máš před sebou stručný grafický zápis."
     },
     "songmap_symbols": {
-      "title": "Jak číst symboly Mapy skladby?",
+      "title": "Jak číst symboly Tabelatury?",
       "link_1": "Pauza a stop",
-      "link_2": "Hraní podle mapy",
+      "link_2": "Hraní podle tabelatury",
       "link_3": "Úprava taktů",
       "paragraph_1_runs_1": "Hranatý obrys značí takt s hi-hat, zaoblený takt s ride. Tečka označuje přechod v příslušné pozici, křížek pauzu a hvězdička úder na crash.",
       "song_map_1_alt": "Ukázka šesti symbolů v pořadí uvedeném v textu.",
@@ -552,26 +552,26 @@
     "songmap_pauses": {
       "title": "Pauza v taktu, celý takt a stop",
       "link_1": "Význam symbolů",
-      "link_2": "Mapa skladby",
+      "link_2": "Tabelatura",
       "paragraph_1_runs_1": "Křížek uvnitř taktu vyznačuje pauzu v jedné pozici. Pomlčka představuje celý takt pauzy. Plný čtverec označuje stop.",
       "song_map_1_alt": "Tři příklady v pořadí uvedeném v textu.",
       "song_map_1_sections_1_title": "Pauza v taktu, celý takt, stop"
     },
     "songmap_play": {
-      "title": "Jak se při hraní orientovat v mapě?",
+      "title": "Jak se při hraní orientovat v tabelatuře?",
       "link_1": "Význam symbolů",
       "link_2": "Procvičování v Looperu",
-      "link_3": "Úprava mapy",
+      "link_3": "Úprava tabelatury",
       "paragraph_1_runs_1": "V panelu ",
-      "paragraph_1_runs_2_strong": "Mapa skladby",
+      "paragraph_1_runs_2_strong": "Tabelatura",
       "paragraph_1_runs_3": " se řiď názvy sekcí a čti takty zleva doprava. Kliknutím na takt otevřeš jeho detail, kde si přečteš případnou poznámku.",
       "paragraph_2_runs_1": "Při procvičování si můžeš pustit odpovídající úsek nahrávky v Looperu."
     },
     "songmap_edit": {
-      "title": "Jak vytvořit nebo upravit mapu?",
+      "title": "Jak vytvořit nebo upravit tabelaturu?",
       "link_1": "Zápis poslechem",
       "link_2": "Význam symbolů",
-      "paragraph_1_runs_1": "V Mapě skladby klikni na Edit. V ",
+      "paragraph_1_runs_1": "V Tabelatuře klikni na Edit. V ",
       "paragraph_1_runs_2_strong": "Úpravě pasáží",
       "paragraph_1_runs_3": " přidej ",
       "paragraph_1_runs_4_strong": "+ Sekce",
@@ -579,20 +579,20 @@
       "paragraph_1_runs_6_strong": "Úpravě detailu taktů",
       "paragraph_1_runs_7": " vyber takt a uprav jeho symbol nebo poznámku.",
       "paragraph_2_runs_1": "Změny potvrď tlačítkem ",
-      "paragraph_2_runs_2_strong": "Uložit mapu",
+      "paragraph_2_runs_2_strong": "Uložit tabelaturu",
       "paragraph_2_runs_3": ". K úpravám potřebuješ oprávnění.",
       "link_3": "Historie verzí"
     },
     "songmap_listen": {
       "title": "Jak zapsat takty při poslechu?",
-      "link_1": "Vytváření mapy",
-      "link_2": "Hraní podle mapy",
+      "link_1": "Vytváření tabelatury",
+      "link_2": "Hraní podle tabelatury",
       "paragraph_1_runs_1": "V režimu ",
       "paragraph_1_runs_2_strong": "Zápis poslechem",
       "paragraph_1_runs_3": " přidávej podle nahrávky tlačítky takty hi-hat nebo ride. Volbou ",
       "paragraph_1_runs_4_strong": "+ nová pasáž a takt",
       "paragraph_1_runs_5": " založíš další pasáž i s prvním taktem.",
-      "paragraph_2_runs_1": "Podrobnosti můžeš doplnit později v editoru taktů. Hotovou mapu ulož."
+      "paragraph_2_runs_1": "Podrobnosti můžeš doplnit později v editoru taktů. Hotovou tabelaturu ulož."
     },
     "history_records": {
       "title": "Co najdeš v historii hraní?",
@@ -614,7 +614,7 @@
       "title": "Co je společné a co je tvoje?",
       "block_1": "Společný zápis může postupně doplňovat více lidí. U vlastního příspěvku zůstává uvedený jeho autor, i když ho později upraví správce.",
       "block_2_1_title": "Společný obsah",
-      "block_2_1_text": "Popisek skladby a zkoušky, text a akordy, Mapa skladby.",
+      "block_2_1_text": "Popisek skladby a zkoušky, text a akordy, Tabelatura.",
       "block_2_2_title": "Vlastní příspěvky",
       "block_2_2_text": "Diskusní příspěvky, textové nápady a poznámky v čase nahrávky.",
       "link_1": "Kdo může upravovat?",
@@ -636,16 +636,16 @@
     "collaboration_descriptions": {
       "title": "Jak upravit společný popisek?",
       "block_1": "U vybrané skladby otevři tužku vedle údajů o skladbě nebo + BPM, takt a info. U zkoušky použij tužku nebo + Popisek zkoušky. S oprávněním ke komentování můžeš upravit popisek i u skladby nebo zkoušky, kterou založil někdo jiný.",
-      "block_2": "Popisek nahrávky nebo údaje o příloze upravuje jejich původní vlastník s příslušným oprávněním nebo správce.",
+      "block_2": "Popisek nahrávky nebo údaje o příloze upravuje jejich původní vlastník s příslušným oprávněním nebo správce. Při zavírání rozpracovaného popisku můžeš změny uložit, zahodit nebo se vrátit k úpravě. Po konfliktu nebo ztrátě spojení porovnej rozepsané údaje s aktuální verzí.",
       "link_1": "Skladby",
       "link_2": "Zkoušky",
       "link_3": "Nahrávky"
     },
     "collaboration_shared_documents": {
       "title": "Společný zápis ke skladbě",
-      "block_1": "Muzikanti s oprávněním upravovat text mohou přidat novou verzi Textu a akordů i Mapy skladby. Ke stejné práci se může vrátit jiný člen. Pokud mezitím uložil změnu někdo jiný, aplikace tě upozorní na novější revizi.",
+      "block_1": "Muzikanti s oprávněním upravovat text mohou přidat novou verzi Textu a akordů i Tabelatury. Ke stejné práci se může vrátit jiný člen. Pokud mezitím uložil změnu někdo jiný, aplikace tě upozorní na novější revizi.",
       "link_1": "Text a akordy",
-      "link_2": "Mapa skladby",
+      "link_2": "Tabelatura",
       "link_3": "Historie verzí"
     },
     "collaboration_comments": {
@@ -743,14 +743,14 @@
     },
     "collaboration_versions": {
       "title": "Jak najít starší verzi dokumentu?",
-      "block_1": "V otevřeném Textu a akordech zvol Historie verzí. V Mapě skladby otevři Historie mapy a u verze stiskni Zobrazit. Podle data, jména a čísla najdeš verzi, kterou hledáš.",
+      "block_1": "V otevřeném Textu a akordech zvol Historie verzí. V Tabelatuře otevři Historie tabelatury a u verze stiskni Zobrazit. Podle data, jména a čísla najdeš verzi, kterou hledáš.",
       "link_1": "Obnovení verze",
       "link_2": "Přehled historií",
       "link_3": "Společný dokument"
     },
     "collaboration_restore": {
       "title": "Jak obnovit starší verzi?",
-      "block_1": "Pokud můžeš dokument upravovat, vyber starší verzi a použij Obnovit jako novou verzi. V Mapě skladby použij Obnovit tuto verzi a potvrď výběr. Obnovený obsah se uloží jako další verze a dřívější verze zůstanou v historii.",
+      "block_1": "Pokud můžeš dokument upravovat, vyber starší verzi a použij Obnovit jako novou verzi. V Tabelatuře použij Obnovit tuto verzi a potvrď výběr. Obnovený obsah se uloží jako další verze a dřívější verze zůstanou v historii.",
       "link_1": "Najít starší verzi",
       "link_2": "Kdo má oprávnění?"
     },
@@ -762,6 +762,7 @@
       "link_3": "Souborové operace"
     },
     "collaboration_roles": {
+      "login_cookie": "Přihlašovací cookies slouží jen k přihlášení. Na vlastním zařízení zvol Přihlásit. Přihlášení platí 90 dní od posledního použití. Pak tě Zkušebna pozná i po restartu. Volbou Odhlásit zrušíš přihlášení v tomto prohlížeči. Na sdíleném zařízení zvol Přihlásit jednorázově. Host má vždy jen tuto možnost.",
       "title": "Host, muzikant a administrátor",
       "block_1_1_title": "Host",
       "block_1_1_text": "Pokud je vstup hosta povolený, může prohlížet obsah a poslouchat nahrávky.",
@@ -837,7 +838,7 @@
     },
     "management_collections": {
       "title": "Jak vytvořit a uspořádat složky?",
-      "block_1": "V katalogu Skladeb nebo Zkoušek zvol Nová skladba nebo Nová zkouška a ulož název. V nabídce existující složky může oprávněný uživatel přejmenovat její název. Šipkami může člen s příslušným právem měnit sdílené pořadí složek, nahrávek i stop.",
+      "block_1": "V katalogu Skladeb nebo Zkoušek zvol Nová skladba nebo Nová zkouška a ulož název. V nabídce existující složky může oprávněný uživatel přejmenovat její název. Šipkami v katalogu změníš pořadí složek. Pro ruční řazení souborů zvol ve správě nahrávky Změnit pořadí. Kliknutím vyber položku a šipkami ji přesuň. Můžeš postupně přesunout více položek. Hotovo uloží pořadí pro všechny, Zrušit vrátí původní pořadí.",
       "block_2": "Přiřazením úseku ke skladbě zpřístupníš pokus i bez přesouvání původního audia.",
       "link_1": "Přiřazení úseku",
       "link_2": "Nápady",
@@ -845,7 +846,7 @@
     },
     "management_operations": {
       "title": "Co můžeš s nahrávkou udělat?",
-      "block_1": "U původní nahrávky rozbal nabídku Další. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
+      "block_1": "Ve Skladbách rozbal Masterované verze. Ve Zkouškách otevřeš správu kliknutím kamkoli na řádek Záznam. Vlevo nahoře otevřeš přehrávač, vpravo editor. U přehrávatelného řádku vyber pod třemi tečkami Soubory a správa. Najdeš tu sdílení a stažení. Pokud se všechny akce nevejdou, rozbal Další možnosti. Zámeček označuje akce, ke kterým nemáš oprávnění. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
       "block_2": "Pro přílohy jsou příslušné akce v rozbalené položce. Přehled Soubory slouží hlavně k procházení a stažení.",
       "link_1": "Přehled souborů",
       "link_2": "Odstraňování",
@@ -870,7 +871,7 @@
     },
     "management_file_browser": {
       "title": "Kde najdeš jednotlivé soubory?",
-      "block_1": "Stránka Soubory třídí dostupné položky podle skladeb, zkoušek a archivu. U vícestopé nahrávky uvidíš jednotlivé stopy. Audio můžeš stáhnout jako soubor nebo podržet v zařízení pro použití ve Zkušebně.",
+      "block_1": "Stránka Soubory třídí dostupné položky podle skladeb, zkoušek a archivu. U vícestopé nahrávky uvidíš jednotlivé stopy. Kliknutím na název audia otevřeš správu nahrávky. Soubor můžeš stáhnout nebo podržet v zařízení. Podle druhu a dostupnosti souboru tu najdeš také sdílení a otevření v editoru nebo Mixéru.",
       "link_1": "Server a zařízení",
       "link_2": "Přílohy",
       "link_3": "Organizace nahrávek"

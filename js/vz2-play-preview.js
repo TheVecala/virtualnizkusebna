@@ -4,28 +4,40 @@
     const refused = new Set();
     const version = file => JSON.stringify([file.id, file.sha256, file.byte_size, file.url]);
 
+    function detail(context, id, signal) {
+        const url = 'php/ajax/vz2_plays.php?' + new URLSearchParams({ context, id });
+        return fetch(url, { signal, cache:'no-store', credentials:'same-origin' });
+    }
+
     async function resolve(item, signal, context, { accept = () => true } = {}) {
         const key = context + ':' + item.id + ':' + version(item.file);
-        const url = 'php/ajax/vz2_plays.php?' + new URLSearchParams({ context, id:item.id });
         let response;
-        try { response = await fetch(url, { signal }); }
+        try { response = await detail(context, item.id, signal); }
         catch (error) {
             if (!signal.aborted && error instanceof TypeError && !refused.has(key)
                 && await root.Vz2Downloads.local(item.file).catch(() => null)
                 && !signal.aborted && !refused.has(key)) return item;
+            if (!signal.aborted && error instanceof TypeError) {
+                if (refused.has(key)) throw TypeError('Přístup k této nahrávce je nutné znovu ověřit.');
+                throw root.Vz2Downloads.connectionError();
+            }
             throw error;
         }
+        signal.throwIfAborted();
+        if (context === 'playlists') root.Vz2PlaySource?.checkSession(null, response.status);
         if (!response.ok) {
             const message = {
                 401:'Přihlášení vypršelo. Obnov stránku a přihlas se.',
-                403:'K zahrání nemáš přístup.',
-                404:'Zahrání už není dostupné.'
+                403:'K nahrávce nemáš přístup.',
+                404:'Nahrávka už není dostupná.'
             }[response.status];
             if (message) refused.add(key);
             throw Object.assign(Error(message || 'Aktuální dostupnost nahrávky nelze ověřit.'),
                 { refused:!!message, status:response.status });
         }
         const data = await response.json();
+        signal.throwIfAborted();
+        if (context === 'playlists') root.Vz2PlaySource?.checkSession(data);
         const playback = data.version === 1 && data.context === context && data.item?.id === item.id && accept(data.item)
             ? root.Vz2PlaysModel.action(data, data.item, 'play') : null;
         if (!playback?.file?.url) {
@@ -43,5 +55,5 @@
             technical:root.Vz2PlaysModel.technical(item) };
     }
 
-    root.Vz2PlayPreview = { queueItem, resolve };
+    root.Vz2PlayPreview = { queueItem, resolve, detail };
 })(window);

@@ -44,7 +44,7 @@
 <label><input type="checkbox" data-filter="song_details" checked> Popisek, tempo a takt</label>
 <label><input type="checkbox" data-filter="song_lyrics" checked> Text a akordy</label>
 <label><input type="checkbox" data-filter="song_tablature" checked> Tabulatura</label>
-<label><input type="checkbox" data-filter="song_map_sections" checked> Sekce mapy skladby</label>
+<label><input type="checkbox" data-filter="song_map_sections" checked> Sekce tabelatury</label>
 <label><input type="checkbox" data-filter="song_map_details" checked> Detaily taktů</label>
 <label><input type="checkbox" data-filter="song_summary" checked> Souhrny</label>
 <label><input type="checkbox" data-filter="song_attachment" checked> Poznámky k přílohám</label>

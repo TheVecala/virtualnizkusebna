@@ -491,7 +491,8 @@ for($i=0;$i<7;$i++){
     $before=$status();
     $start=hrtime(true);
     $target=$argv[2]??null;
-    $result=['ok'=>true]+($target==='matrix' ? vz2_history_data($db,false)
+    // Match the HTTP envelope for the fixture administrator.
+    $result=['ok'=>true,'userId'=>1]+($target==='matrix' ? vz2_history_data($db,false)
         : vz2_plays_read($db,'recordings',$target===null?null:['play',(int)$target],true));
     $json=json_encode($result,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
     $samples[]=['sql'=>$status()-$before,'ms'=>(hrtime(true)-$start)/1000000,

@@ -13,6 +13,14 @@ final class Vz2Error extends RuntimeException {
 }
 
 function vz2_enabled(): bool { return defined('VZ2_ENABLED') && VZ2_ENABLED === true; }
+// Rehearsals use the catalogue sequence (also used by recent presets).
+// New collections receive MAX(sort_order)+1. Manual changes keep their precedence.
+function vz2_collection_order(string $alias = '', bool $songsByTitle = false): string {
+    $c = $alias === 'c' ? 'c.' : '';
+    $song = $songsByTitle ? 'title' : 'sort_order';
+    return "{$c}kind, CASE WHEN {$c}kind='rehearsal' THEN {$c}sort_order END DESC, "
+        ."CASE WHEN {$c}kind='rehearsal' THEN {$c}id END DESC, {$c}{$song}, {$c}id";
+}
 function vz2_ready(bool $write = false): void {
     if (!vz2_enabled()) throw new Vz2Error('VZ2 zatím není zapnutá.', 503);
     if (!defined('VZ2_ENVIRONMENT') || !in_array(VZ2_ENVIRONMENT, ['alpha', 'beta'], true)

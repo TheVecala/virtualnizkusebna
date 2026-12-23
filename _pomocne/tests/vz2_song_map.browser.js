@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 module.exports = async ({ base, clients, good, request, db, check, temp }) => {
-    const song = await good('admin', { action: 'collection_create', kind: 'song', title: 'Mapa — browser' });
-    const other = await good('admin', { action: 'collection_create', kind: 'song', title: 'Mapa — jiná skladba' });
+    const song = await good('admin', { action: 'collection_create', kind: 'song', title: 'Tabelatura — browser' });
+    const other = await good('admin', { action: 'collection_create', kind: 'song', title: 'Tabelatura — jiná skladba' });
     const endpoint = 'php/ajax/vz2_content.php';
     const getMap = () => request(clients.admin, endpoint + '?' + new URLSearchParams({ action: 'document', collection_id: song.id, kind: 'song_map' }));
     // Old text and history must survive replacing their UI slot.
@@ -18,13 +18,13 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
         await page.route('https://cdn.jsdelivr.net/**', r => r.abort());
         await page.goto(base + 'index.php?v=2&collection_id=' + song.id);
-        await page.waitForFunction(() => document.querySelector('#tablature-content .song-map') || document.getElementById('tablature-content').textContent.includes('Tato skladba zatím nemá mapu.'));
+        await page.waitForFunction(() => document.querySelector('#tablature-content .song-map') || document.getElementById('tablature-content').textContent.includes('Tato skladba zatím nemá tabelaturu.'));
         return page;
     }
     const mapHost = page => page.locator('#tablature-content');
     const menu = page => page.locator('#tablature-actions');
     const openMenu = async page => {
-        const toggle = menu(page).getByRole('button', { name: 'Nabídka mapy' });
+        const toggle = menu(page).getByRole('button', { name: 'Nabídka tabelatury' });
         if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
     };
     const menuAction = async (page, name) => {
@@ -40,8 +40,8 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
     const bars = page => mapHost(page).locator('.song-map-bar');
     const dialog = (page, name) => page.getByRole('dialog', { name, exact: true });
     const save = async (page, revision) => {
-        await editAction(page, 'Uložit mapu');
-        await mapHost(page).getByText('Mapa uložena · verze ' + revision, { exact: true }).waitFor();
+        await editAction(page, 'Uložit tabelaturu');
+        await mapHost(page).getByText('Tabelatura uložena · verze ' + revision, { exact: true }).waitFor();
     };
     try {
         const page = await pageFor(), host = mapHost(page);
@@ -51,7 +51,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await editAction(page, 'Edit');
         assert.equal(await host.locator('.song-map-section').count(), 0);
         const empty = host.locator('.song-map-empty');
-        assert(await host.getByRole('button', { name: 'Uložit mapu', exact: true }).isDisabled());
+        assert(await host.getByRole('button', { name: 'Uložit tabelaturu', exact: true }).isDisabled());
         assert.equal(await host.locator('[aria-pressed=true][data-edit-mode]').textContent(), 'Detail taktů');
         assert.equal(await page.evaluate(() => window.Vz2SongMap.canLeave(-1)), true);
         await mode(page, 'Zápis poslechem');
@@ -164,7 +164,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         assert.equal((await getMap()).json().document, null, 'modal does not autosave');
         await save(page, 1);
         assert.equal(await host.getByRole('button', { name: 'Úprava pasáží', exact: true }).getAttribute('aria-pressed'), 'true');
-        await host.getByText('Mapa uložena · verze 1', { exact: true }).waitFor({ state: 'hidden', timeout: 5000 });
+        await host.getByText('Tabelatura uložena · verze 1', { exact: true }).waitFor({ state: 'hidden', timeout: 5000 });
         const saved = (await getMap()).json();
         const map = JSON.parse(saved.version.body);
         assert.equal(map.schema_version, 2);
@@ -217,15 +217,15 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await page.evaluate(() => window.dispatchEvent(new Event('online'))); await (await refreshed).finished();
         assert.match(await bars(page).first().getAttribute('aria-label'), /Hi-hat.*pauza.*crash/);
         await save(page, 2);
-        await menuAction(page, 'Historie mapy');
-        const history = dialog(page, 'Historie mapy');
+        await menuAction(page, 'Historie tabelatury');
+        const history = dialog(page, 'Historie tabelatury');
         await history.locator('.song-map-history-row').nth(1).getByRole('button', { name: 'Zobrazit', exact: true }).click();
         const version = dialog(page, 'Verze 1');
         await version.locator('.song-map-section').last().waitFor();
         assert.equal(await version.locator('.song-map-section').last().locator('.song-map-bar').count(), 0);
         await version.getByRole('button', { name: 'Obnovit tuto verzi', exact: true }).click();
-        await dialog(page, 'Obnovit Mapu').getByRole('button', { name: 'Obnovit tuto verzi', exact: true }).click();
-        await host.getByText('Mapa uložena · verze 3', { exact: true }).waitFor();
+        await dialog(page, 'Obnovit Tabelaturu').getByRole('button', { name: 'Obnovit tuto verzi', exact: true }).click();
+        await host.getByText('Tabelatura uložena · verze 3', { exact: true }).waitFor();
         assert.equal((await getMap()).json().version.body, saved.version.body);
         const racer = await pageFor();
         await mode(racer, 'Úprava detailu taktů');
@@ -235,7 +235,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await racerEditor.getByRole('button', { name: 'Použít', exact: true }).click();
         await bars(page).first().click(); await edit().locator('[data-target="4-state"]').click(); await commit();
         await save(page, 4);
-        await editAction(racer, 'Uložit mapu');
+        await editAction(racer, 'Uložit tabelaturu');
         await mapHost(racer).getByText('Dokument mezitím někdo změnil.', { exact: false }).waitFor();
         await openMenu(racer);
         await menu(racer).getByRole('button', { name: 'Porovnat aktuální verzi', exact: true }).waitFor();
@@ -250,7 +250,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await page.setViewportSize({ width: 390, height: 900 });
         await page.locator('[data-mobile-panel=tablature]').click();
         await openMenu(page);
-        const toggle = menu(page).getByRole('button', { name: 'Nabídka mapy' });
+        const toggle = menu(page).getByRole('button', { name: 'Nabídka tabelatury' });
         assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
         const reload = page.locator('#tablature-reload');
         const [toggleBox, reloadBox] = await Promise.all([toggle.boundingBox(), reload.boundingBox()]);
@@ -273,7 +273,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         for (const width of [1440, 1024, 768, 390, 320]) {
             await page.setViewportSize({ width, height: 900 });
             if (width < 768) await page.locator('[data-mobile-panel=tablature]').click();
-            if (width >= 768 && width < 1200) await page.getByLabel('Levý panel', { exact: true }).selectOption('tablature');
+            if (width >= 768 && width < 1200 && !await host.isVisible()) await page.locator('[data-desktop-panel=tablature]').click();
             const row = await host.locator('.song-map-row').first().evaluate(n => {
                 const cells = [...n.children].map(b => b.getBoundingClientRect());
                 return { count: cells.length, positions: cells.map(b => b.top), overflow: n.scrollWidth > n.clientWidth + 1, groupGap: cells[4].left - cells[3].right, cellGap: cells[1].left - cells[0].right };
@@ -307,7 +307,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         assert.equal(await host.locator('.song-map-save-state').textContent(), 'Neuloženo');
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.locator('#panel-tablature .panel-fullscreen-button').click();
-        await menu(page).getByRole('button', { name: 'Historie mapy', exact: true }).waitFor();
+        await menu(page).getByRole('button', { name: 'Historie tabelatury', exact: true }).waitFor();
         assert(!(await toggle.isVisible()), 'wide desktop panel shows actions inline');
         await page.locator('#panel-tablature .panel-fullscreen-button').click();
         const leave = page.evaluate(id => window.Vz2SongMap.canLeave(id), other.id);
@@ -329,8 +329,8 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         assert.equal((await getMap()).json().document.current_revision, 5);
         const guest = await pageFor('guest');
         await openMenu(guest);
-        assert.equal(await mapHost(guest).getByRole('button', { name: 'Edit', exact: true }).count(), 0);
-        assert.equal(await guest.locator('#tablature-actions').getByRole('button', { name: 'Uložit mapu', exact: true }).count(), 0);
+        assert.equal(await mapHost(guest).getByRole('button', { name: 'Edit', exact: true }).isDisabled(), true);
+        assert.equal(await guest.locator('#tablature-actions').getByRole('button', { name: 'Uložit tabelaturu', exact: true }).count(), 0);
         if (await menu(guest).locator(':popover-open').count()) await guest.keyboard.press('Escape');
         await bars(guest).first().click(); assert(await dialog(guest, 'Detail taktu').locator('textarea').getAttribute('readonly') !== null);
         check(true, 'map browser: compact MAPA at five viewport widths, fixed 8/4+4, no horizontal overflow, dirty panel/navigation guard and guest read-only Detail');

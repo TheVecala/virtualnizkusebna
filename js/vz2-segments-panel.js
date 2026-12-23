@@ -34,7 +34,17 @@
         function renderWave(model, plot, view) {
             const data = waves.get(String(model.id));
             if (!options.wave) return;
-            if (!data?.peaks?.length) { plot.append(el('span', data?.message || 'Křivka není načtená', 'segment-wave-message')); return; }
+            if (!data?.peaks?.length) {
+                const message = el('span', data?.message || 'Křivka není načtená', 'segment-wave-message');
+                if (data?.retry) {
+                    const retry = el('button', 'Zkusit znovu');
+                    retry.type = 'button';
+                    retry.onclick = e => { e.stopPropagation(); data.retry(); };
+                    message.append(' ', retry);
+                }
+                plot.prepend(message);
+                return;
+            }
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.classList.add('segment-wave'); svg.setAttribute('viewBox', '0 0 1000 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
             svg.style.width = '100%';
@@ -43,9 +53,12 @@
                 const x = (i / data.peaks.length * data.duration_ms - view.start) / (view.end - view.start) * 1000;
                 return x < 0 || x > 1000 ? '' : 'M' + x.toFixed(2) + ',' + (50 - v * 47).toFixed(2) + 'v' + (v * 94).toFixed(2);
             }).join(' '));
-            svg.append(path); plot.append(svg);
+            svg.append(path); plot.prepend(svg);
         }
+        const ratingTracks = [];
+        function clearRatings() { ratingTracks.splice(0).forEach(track => track.destroy()); }
         function render() {
+            clearRatings();
             const focus = host.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
             content.replaceChildren(); host.classList.toggle('segment-compact', options.compact);
             if (!models.length) { content.append(el('p', config.emptyMessage ?? 'Vyberte alespoň jednu nahrávku.', 'segment-empty')); return; }
@@ -59,7 +72,12 @@
                     : { start: range.start * duration, end: range.end * duration };
                 const card = el('section', undefined, 'segment-recording'); card.dataset.recordingId = model.id;
                 const header = el('header', undefined, 'segment-recording-header');
-                const title = el('strong', model.name);
+                const title = el(config.onResume ? 'button' : 'strong', model.name);
+                if (config.onResume) {
+                    title.type = 'button';
+                    title.title = 'Přejít na poslední pozici';
+                    title.onclick = () => config.onResume(model.recording);
+                }
                 if (!options.compact) window.Vz2Downloads?.markLocal(title, model.recording.files || []);
                 header.append(title, el('span', (model.collection?.title || '') + ' · ' + (model.duration_ms === null ? 'Délka neznámá; osa po poslední značku' : M.format(model.duration_ms))));
                 card.append(header);
@@ -110,6 +128,13 @@
                 else baseline.append(el('span', 'Konec nahrávky není známý', 'segment-unknown-end'));
                 plot.append(baseline);
                 const cursor = el('div', undefined, 'segment-playhead'); cursor.hidden = true; plot.append(cursor);
+                if (options.ratings && model.recording.ratings?.length) {
+                    const overlay = el('div');
+                    plot.append(overlay);
+                    const track = window.Vz2Ratings.mount(overlay, {mode:'integrated'});
+                    track.update(model.recording.ratings, view.start, view.end);
+                    ratingTracks.push(track);
+                }
                 card.append(plot);
                 if (model.incomplete || model.omitted) card.append(el('p', [model.incomplete ? 'Neúplné úseky a hranice: ' + model.incomplete : '', model.omitted ? 'Značky mimo délku nahrávky: ' + model.omitted : ''].filter(Boolean).join(' · '), 'segment-warning'));
                 surface.append(card);
@@ -121,6 +146,7 @@
         function setPlayhead(id, ms) {
             playhead = { recording_id: id, time_ms: ms };
             for (const plot of host.querySelectorAll('.segment-plot')) {
+                if (config.onResume) plot.closest('.segment-recording').classList.toggle('is-current', String(id) === plot.dataset.recordingId);
                 const cursor = plot.querySelector('.segment-playhead');
                 const from = Number(plot.dataset.viewStart), to = Number(plot.dataset.viewEnd);
                 cursor.hidden = String(id) !== plot.dataset.recordingId || ms === null || ms < from || ms > to;
@@ -160,6 +186,12 @@
         });
         if (config.controls !== false) host.append(root.Vz2Timeline.controls(timeline));
         return {
+            viewport: () => ({...viewportRange}),
+            restoreViewport(range) {
+                viewportRange = root.Vz2Timeline.clamp(range);
+                options.zoom = 1 / (viewportRange.end - viewportRange.start);
+                render();
+            },
             setDraftRange,
             setData(recordings, context = {}) { models = recordings.map(r => M.build(r, context)); render(); },
             setOptions(next) {
@@ -169,7 +201,13 @@
                 }
                 options = { ...options, ...next }; render();
             },
-            setWaveform(id, data) { waves.set(String(id), data); render(); },
+            setWaveform(id, data) {
+                waves.set(String(id), data);
+                const plot = host.querySelector('.segment-plot[data-recording-id="' + CSS.escape(String(id)) + '"]');
+                if (!plot) return;
+                plot.querySelector('.segment-wave, .segment-wave-message')?.remove();
+                renderWave({id}, plot, {start:Number(plot.dataset.viewStart), end:Number(plot.dataset.viewEnd)});
+            },
             clearWaveform(id) { waves.delete(String(id)); },
             clearWaveforms() { waves.clear(); },
             clearSelection() { selected = null; host.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false')); setPlayhead(null, null); },
@@ -182,7 +220,7 @@
                 return true;
             },
             setPlayhead,
-            destroy() { timeline.destroy(); host.replaceChildren(); host.classList.remove('segment-panel', 'segment-compact'); waves.clear(); }
+            destroy() { clearRatings(); timeline.destroy(); host.replaceChildren(); host.classList.remove('segment-panel', 'segment-compact'); waves.clear(); }
         };
     }
     root.Vz2SegmentsPanel = { mount };

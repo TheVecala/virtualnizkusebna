@@ -163,7 +163,7 @@ function vz2_timestamp_mutate(array $in): array {
             }
             if ($row && $row['kind'] === 'song_end' && $kind !== 'song_end'
                 && vz2_rows($db, 'SELECT id FROM vz2_rehearsal_plays WHERE end_timestamp_id=?', [$row['id']])) {
-                throw new Vz2Error('Typ konce zahrání nelze změnit. Konec můžete odebrat.', 409);
+                throw new Vz2Error('Typ konce úseku nelze změnit. Konec můžete odebrat.', 409);
             }
             $time=vz2_timestamp_ms($in['time_ms']??null,$recording,isset($row['time_ms'])?(int)$row['time_ms']:null);
             $type=$kind==='passage'?($in['passage_type']??$row['passage_type']??'custom'):null;
@@ -217,6 +217,7 @@ function vz2_timestamp_mutate(array $in): array {
         vz2_query($db,'UPDATE vz2_recordings SET timestamps_revision=timestamps_revision+1 WHERE id=?',[$id]);
         vz2_log($db,'timestamp.'.($deleting?'deleted':($creating?'created':'updated')),'timestamp',$timestampId,$recording['title'],'Nahrávka #'.$id.'; '.$kind.' @ '.$time.' ms');
         $result=vz2_timestamp_list($db,$id);
+        if($creating)$result['created_timestamp_id']=$timestampId;
         if($detachedHistory)$result['detached_history_links']=$detachedHistory;
         return $result;
     });

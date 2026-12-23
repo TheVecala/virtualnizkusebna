@@ -9,9 +9,9 @@ const root = path.resolve(__dirname, '../..');
 const css = ['themes.css', 'vz2.css', 'vz2-workspaces.css', 'multitrack.css']
     .map(name => fs.readFileSync(path.join(root, 'css', name), 'utf8')).join('\n');
 const expect = {
-    dark: { background: 'rgb(27, 32, 29)', song: 'rgb(226, 196, 119)', rehearsal: 'rgb(159, 196, 163)',
+    dark: { background: 'rgb(27, 32, 29)', song: 'rgb(226, 196, 119)', mobileRehearsal: 'rgb(194, 209, 154)', rehearsal: 'rgb(198, 230, 192)',
         recording: 'rgb(213, 220, 194)', dialog: 'rgb(41, 47, 43)', mixer: 'rgb(48, 56, 49)' },
-    light: { background: 'rgb(243, 242, 233)', song: 'rgb(135, 96, 24)', rehearsal: 'rgb(66, 117, 80)',
+    light: { background: 'rgb(243, 242, 233)', song: 'rgb(135, 96, 24)', mobileRehearsal: 'rgb(77, 97, 35)', rehearsal: 'rgb(46, 105, 60)',
         recording: 'rgb(52, 62, 50)', dialog: 'rgb(255, 255, 255)', mixer: 'rgb(248, 249, 244)' }
 };
 
@@ -61,7 +61,7 @@ const expect = {
                     assert.equal(colors.mixer, expected.mixer);
                     if (width === 390) assert(colors.pickerHeight <= 40, `Picker grew to ${colors.pickerHeight}px`);
                     await page.evaluate(() => { document.body.dataset.collectionKind = 'rehearsal'; });
-                    assert.equal(await page.locator('#collection-title-name').evaluate(node => getComputedStyle(node).color), expected.rehearsal);
+                    assert.equal(await page.locator('#collection-title-name').evaluate(node => getComputedStyle(node).color), width < 768 ? expected.mobileRehearsal : expected.rehearsal);
                     if (process.env.VZ2_THEME_SCREENSHOT_DIR) {
                         await page.screenshot({ path: path.join(process.env.VZ2_THEME_SCREENSHOT_DIR, `${theme}-${width}.png`) });
                     }

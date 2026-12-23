@@ -25,7 +25,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         const projection = () => requests.filter(({url}) => isProjection(url));
         const timestampGets = () => requests.filter(({url,method}) => url.pathname.endsWith('/vz2_timestamps.php') && method === 'GET');
         const media = () => requests.filter(({url,type}) => type === 'media' || url.pathname.endsWith('/vz2_peaks.php'));
-        const panel = recording => page.locator('.segment-recording[data-recording-id="' + recording + '"]');
+        const panel = recording => page.locator('#segments-panel .segment-recording[data-recording-id="' + recording + '"]');
         const shots = process.env.VZ2_SEGMENTS_PICKER_SCREENSHOTS;
         if (shots) fs.mkdirSync(shots, { recursive:true });
         const shot = async name => {
@@ -40,7 +40,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
             await panel(recording).waitFor();
             await page.waitForFunction(({ recording, milliseconds, ready }) => {
                 const audio = document.querySelector('#segments-audio');
-                const plot = document.querySelector('.segment-plot[data-recording-id="' + recording + '"]');
+                const plot = document.querySelector('#segments-panel .segment-plot[data-recording-id="' + recording + '"]');
                 return audio.paused && Math.abs(Number(plot?.getAttribute('aria-valuenow')) - milliseconds) < 1
                     && (!ready || audio.readyState >= 1 && Math.abs(audio.currentTime * 1000 - milliseconds) < 2);
             }, { recording, milliseconds, ready });
@@ -48,6 +48,8 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         const firstProjection = page.waitForResponse(response => isProjection(new URL(response.url())));
         await open('alice');
         const projectionBytes = (await (await firstProjection).body()).length;
+        await group('Novější zkouška').waitFor();
+        await list.getByRole('button',{name:'Podle skladeb'}).click();
         await group('Žádaná skladba').waitFor();
         assert.equal(await list.locator('.vz2-plays-row').count(), 0);
         assert.equal(await list.getByLabel('Pouze dostupné nahrávky').isChecked(), false);
@@ -115,12 +117,13 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         await choose(ids.clipOnly);
         await selected(recordings.clipOnly, 0);
         assert.match(await get('segments-selected-info').innerText(), /Výstřižek/);
+        await list.locator('.search-disclosure > summary').click();
         await search.fill('Rozpracované odstranění');
         assert.equal(await main(ids.rejected).count(), 0);
         await search.fill('Archivní výstřižek');
         assert.equal(await main(ids.historic).count(), 0);
         assert(await row(ids.historic).evaluate(el => el.classList.contains('is-unavailable')));
-        await row(ids.historic).getByRole('button', { name:/detail/i }).click();
+        await row(ids.historic).getByRole('button', { name:'Podrobnosti nahrávky' }).click();
         await row(ids.historic).locator('.vz2-plays-detail').waitFor();
         await selected(recordings.clipOnly, 0);
         await search.fill('');
@@ -144,6 +147,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         try {
             await get('segments-play').click();
             await get('segments-audio-status').getByText(/změnil|už není dostupný/).waitFor();
+            assert.equal(await get('segments-audio').getAttribute('src'),null);
             assert(await get('segments-audio').evaluate(a => a.paused));
             await page.route('**/php/ajax/vz2_plays.php?*', route => route.abort(), { times:1 });
             await get('segments-play').click();
@@ -182,6 +186,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         assert.equal(await panel(recordings.oldRecording).count(), 0);
         check(true, 'late timestamp response cannot override the latest selection');
 
+        if (!await search.isVisible()) await list.locator('.search-disclosure > summary').click();
         await search.fill('Ruční začátek');
         await choose(ids.linked);
         await selected(recordings.original, 1000);
@@ -190,9 +195,9 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         await get('segments-edit').click();
         const body = modal.locator('[name=label]');
         await body.fill('Rozpracovaný jiný popisek');
-        const guard = page.waitForEvent('dialog');
+        const guard = page.locator('.draft-guard');
         await main(ids.plain).evaluate(el => el.click());
-        await (await guard).dismiss();
+        await guard.getByText('Zůstat').click();
         assert.equal(await body.inputValue(), 'Rozpracovaný jiný popisek');
         await selected(recordings.original, 1000);
         const oldCount = projection().length;
@@ -280,11 +285,12 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         await retry;
         assert.equal(await groupToggle.getAttribute('aria-expanded'), 'true');
         await list.getByLabel('Pouze dostupné nahrávky').check();
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         await list.locator('.vz2-plays-choices').getByLabel('Žádaná skladba', { exact:true }).check();
         await list.locator('.vz2-plays-choices').getByLabel('Abecedně první', { exact:true }).check();
-        await list.getByText('+ Skladba', { exact:true }).click();
+        await list.getByText('Filtr skladeb', { exact:true }).click();
         assert.equal(await row(ids.original).count(), 0);
+        if (!await search.isVisible()) await list.locator('.search-disclosure > summary').click();
         await search.fill('Pokus');
         await main(ids.open).scrollIntoViewIfNeeded();
         const top = await list.evaluate(el => el.scrollTop);
@@ -321,7 +327,7 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         await group('Novější zkouška').click();
         await choose(ids.open);
         await selected(recordings.original, 3000);
-        assert(await get('segments-new-take').isHidden());
+        assert(await get('segments-new-take').isDisabled());
         await open('admin');
         await group('Novější zkouška').click();
         await choose(ids.open);
@@ -329,8 +335,107 @@ module.exports = async ({ base, clients, request, check, sourcePath, recordings,
         assert(await get('segments-new-take').isVisible());
         await open('alice', 'index.php?v=2&workspace=segments&recording_id=' + recordings.original + '&segment_id=recording');
         await panel(recordings.original).waitFor();
-        assert.equal(await list.count(), 0);
+        assert.equal(await list.count(), 1);
         assert.equal(await get('segments-recordings').count(), 1);
+        await page.setViewportSize({width:1440,height:950});
+        await group('Novější zkouška').click();
+        await choose(ids.open);
+        await selected(recordings.original,3000);
+        await get('segments-audio').evaluate(a=>{a.currentTime=3.625;});
+        await get('segments-finish').click();
+        const draft=page.locator('.vz2-interval-editor[open]');
+        await draft.waitFor();
+        assert.equal(await draft.locator('[data-edit-time=end]').textContent(),await page.evaluate(()=>Vz2TimestampModel.format(3625)));
+        await draft.locator('.annotation-close').click();
+        await page.locator('.draft-guard').getByText('Zahodit změny').click();
+        await draft.waitFor({state:'detached'});
+        await get('segments-open').click();
+        await page.waitForFunction(()=>window.Vz2Player.getState()?.phase==='ready').catch(async e=>{
+            console.log('Transfer diagnostics',await get('segments-status').innerText(),await page.evaluate(()=>Vz2Player.getState()),errors);
+            throw e;
+        });
+        const received=await page.evaluate(()=>Vz2Player.getState());
+        assert.equal(received.id,String(recordings.original));
+        assert.equal(received.playing,false);
+        assert(Math.abs(received.position-3.625)<.05);
+        assert.equal(received.range.start,3000);
+        const beforeFailure=await get('segments-audio').elementHandle();
+        const blocked=url=>url.pathname.endsWith('/vz2_files.php') && url.searchParams.get('type')==='audio';
+        const offline=route=>route.abort();
+        await page.route(blocked,offline);
+        await choose(ids.plain);
+        await get('segments-status').filter({hasText:'Audio se nepodařilo načíst'}).waitFor();
+        await page.unroute(blocked,offline);
+        assert(await beforeFailure.evaluate(a=>a===document.getElementById('segments-audio')));
+        await selected(recordings.original,3625);
+        check(true,'T9 rejected candidate retains element and time, finish uses live cursor');
+        await choose(ids.plain);
+        await selected(recordings.later,500);
+        await panel(recordings.original).locator('header button').click();
+        await selected(recordings.original,3625);
+        await choose(ids.plain);
+        await selected(recordings.later,500);
+        await page.evaluate(()=>Vz2Player.seek(2.25));
+        await get('looper-compare-segments').click();
+        await selected(recordings.original,2250);
+        assert.equal(await panel(recordings.original).count(),1);
+        assert.equal(await panel(recordings.later).count(),1);
+        assert.equal(await page.evaluate(()=>Vz2Player.getState().playing),false);
+        check(true,'T9 index: two-way physical transfer, time, open boundary and independent rows');
+
+        for (const url of ['useky.php','index.php?v=2&workspace=segments']) {
+            await open('alice',url);
+            const presets=get('segments-empty');
+            await presets.waitFor();
+            assert.equal(await page.locator('.segment-recording').count(),0);
+            await presets.locator('[data-recent="10"]').click();
+            await panel(recordings.original).waitFor();
+            assert.equal(await panel(recordings.clip).count(),0);
+            assert.equal(await panel(recordings.original).count(),1);
+            assert.equal(await get('segments-audio').getAttribute('src'),null);
+            for (const width of [320,390,768,820,1050,1199,1200,1440]) {
+                await page.setViewportSize({width,height:850});
+                await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),url+' '+width);
+            }
+            if (url==='useky.php') {
+                await group('Novější zkouška').click();
+                await choose(ids.open);
+                await selected(recordings.original,3000);
+                await get('segments-play').click();
+                await page.waitForFunction(()=>!document.querySelector('#segments-audio').paused);
+                const popup=page.waitForEvent('popup');
+                await get('segments-open').click();
+                const editor=await popup;
+                await editor.waitForFunction(()=>window.Vz2Player?.getState()?.phase==='ready');
+                await page.waitForFunction(()=>document.querySelector('#segments-audio').paused);
+                assert(await get('segments-audio').evaluate(a=>!a.ended));
+                const remote=await editor.evaluate(()=>Vz2Player.getState());
+                assert(!remote.playing && remote.range.start===3000);
+                assert(Math.abs(remote.position-await get('segments-audio').evaluate(a=>a.currentTime))<.5);
+                await editor.close();
+                check(true,'T9 standalone playing transfer acknowledged by editor tab');
+                const restored = () => page.evaluate(() => {
+                    dispatchEvent(new PageTransitionEvent('pagehide', {persisted:true}));
+                    dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}));
+                });
+                const before = await get('segments-audio').getAttribute('src');
+                assert(before);
+                const catalog = url => url.pathname.endsWith('/vz2.php') && url.searchParams.get('action') === 'catalog';
+                const verified = page.waitForResponse(r => catalog(new URL(r.url())), {timeout:5000});
+                await restored();
+                assert((await verified).ok());
+                assert.equal(await get('segments-audio').getAttribute('src'), before);
+                await page.route(catalog, route => route.fulfill({status:403}), {times:1});
+                await restored();
+                await page.waitForFunction(() => !document.querySelector('#segments-audio').hasAttribute('src'));
+                assert(await get('segments-audio').evaluate(a => a.paused));
+                check(true,'T9 standalone persisted return revalidates the loaded version without autoplay and disconnects on 403');
+            }
+            await get('segments-clear').click();
+            await presets.waitFor();
+        }
+        check(true,'T9 both PHP hosts: empty, presets, clip exclusion, clear and eight viewport widths');
         assert.deepEqual(errors, []);
         check(true, 'reload preserves view and collapses groups, mobile drawer, guest/admin rights, and original index workspace');
         console.log('Segments initial requests: 1 projection (' + projectionBytes + ' JSON bytes), 0 catalog, 0 timestamps, 0 media. Warm same-source switch: 0 extra timestamp/media requests.');

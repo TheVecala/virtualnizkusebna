@@ -188,7 +188,8 @@
         const clampStart = value => Math.max(0, Math.min(Math.max(0, duration() - span()), value));
         const seek = ms => {
             if (!adapter?.canPlay?.()) return;
-            root.Vz2TimestampPlayback?.stop(); adapter.seek(Math.max(0, Math.min(duration() || Infinity, ms)));
+            if (root.Vz2TimestampPlayback?.state?.()?.adapter === adapter) root.Vz2TimestampPlayback.stop();
+            adapter.seek(Math.max(0, Math.min(duration() || Infinity, ms)));
         };
         const fitRange = (from, to) => {
             if (Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from) pendingFit = { from, to };

@@ -17,8 +17,7 @@
         if (kind === 'song_end') return '↓';
         throw new Error('U pasáže a poznámky vyplňte text.');
     }
-    function songIntervalFor(entry, entries) {
-        const items = Model.normalize({ id: 0, entries });
+    function songIntervalFor(entry, entries, items = Model.normalize({id:0,entries})) {
         const item = items.find(i => i.timestamp_id === Number(entry.id));
         const own = item?.kind === 'take' ? item : items.find(i => i.id === item?.parent_id && i.kind === 'take');
         const candidates = own ? [own] : entry.kind === 'note' ? items.filter(i => i.kind === 'take' && i.end_ms !== null && i.start_ms <= entry.time_ms && entry.time_ms < i.end_ms) : [];
@@ -60,7 +59,7 @@
     root.Vz2Timestamps = api;
     const panels = new Set();
     document.addEventListener('vz2:timestamp-selected', e => panels.forEach(p => {
-        if (!p.adapter) return;
+        if (!p.adapter || e.detail && Number(p.id) !== e.detail.recording_id) return;
         p.container?.querySelectorAll('[data-annotation-id]').forEach(row => row.classList.toggle('ts-selected',
             Number(p.id) === e.detail?.recording_id && row.dataset.annotationId === e.detail?.item_id));
     }));
@@ -126,7 +125,7 @@
             const status = exportDialog.querySelector('.ts-export-status');
             try {
                 await navigator.clipboard.writeText(tabular(activeExportPanel.list.entries, [...filters.querySelectorAll('input:checked')].map(i => i.value), activeExportPanel.list.duration_ms));
-                exportDialog.close(); activeExportPanel.error('Tabulka zkopírována.');
+                exportDialog.close(); activeExportPanel.error('Tabulka zkopírována.', 'success');
             } catch (e) { status.textContent = 'Kopírování se nezdařilo. Použijte export TXT.'; }
         });
         exportDialog.querySelectorAll('.ts-export-close').forEach(close => close.addEventListener('click', () => exportDialog.close()));
@@ -171,11 +170,12 @@
         content.className = 'ts-content'; toolbar.className = 'toolbar';
         list.className = 'ts-list';
         status.setAttribute('role', 'status'); status.className = 'error';
+        const report = (text, level = 'error') => root.Vz2Notices.show(status, text, level, content);
         let openingEditor = false;
         const edit = onEdit ? button('Edit', async () => {
             openingEditor = true; edit.disabled = true;
             try { await onEdit(); }
-            catch (e) { status.textContent = e.message; }
+            catch (e) { report(e.message); }
             finally { openingEditor = false; if (!panel.dead) edit.disabled = !canEdit(); }
         }) : null;
         const canEdit = () => panel.list?.can_create || panel.list?.entries.some(row => row.can_edit || row.can_delete);
@@ -191,7 +191,7 @@
             control.className = 'ts-quick-note'; control.title = label; control.setAttribute('aria-label', label); control.disabled = true;
         }
         const reload = iconButton('Obnovit značky', 'refresh', () => panel.load());
-        const stop = button('Vypnout smyčku', api.stopLoop); stop.hidden = true;
+        const stop = button('Vypnout smyčku', () => Playback.clear(panel)); stop.hidden = true;
         const exportButton = button('Export', () => openExport(panel)); exportButton.disabled = true;
         toolbar.append(add, addPassage, addNote, ...(adapter ? [quickUp, quickDown] : []), reload, stop, exportButton);
         content.append(status);
@@ -200,11 +200,11 @@
         let mobileActions, mobileAdd, mobilePassage, mobileNote, mobileQuickUp, mobileQuickDown, mobileToggle, resizeObserver, playerObserver, mobileMedia;
         const looperPanel = container.id === 'looper-timestamps';
         const mixerPanel = container.id === 'mixer-timestamps';
-        const player = looperPanel || mixerPanel ? document.getElementById('player-shell') : null;
+        const player = mixerPanel ? document.getElementById('mixer-panel') : looperPanel ? document.getElementById('player-shell') : null;
         const workspace = player?.closest('#workspace');
         const workspaceFrame = looperPanel ? document.getElementById('workspace-frame') : null;
         const desktopMedia = workspace && matchMedia('(min-width: 1200px)');
-        const editorHost = looperPanel ? el('div') : null;
+        const editorHost = player ? el('div') : null;
         if (editorHost) { editorHost.className = 'ts-editor-host'; editorHost.hidden = true; container.prepend(editorHost); }
         const actionsRow = looperPanel ? document.getElementById('looper-action-row') : null;
         const pinnedOpen = () => looperPanel && player.classList.contains('player-fullscreen');
@@ -248,6 +248,7 @@
             if (open) { shell.open = true; positionDrawer(); }
         };
         const onDrawerKey = e => {
+            if (document.querySelector('dialog[open], .rating-menu')) return;
             if (e.key === 'Escape' && !pinnedOpen() && container.classList.contains('ts-drawer-open') && !Notes.isOpen() && !root.Vz2TimestampEditor.isOpen() && !exportDialog?.open) {
                 toggleDrawer(false); mobileToggle.focus();
             }
@@ -288,33 +289,51 @@
             mobileMedia.addEventListener('change', onMobileChange);
             window.addEventListener('resize', positionDrawer); document.addEventListener('keydown', onDrawerKey);
         }
-        const panel = { id, adapter, container, shell, editorHost, containerId: container.id, inlineHost: actionsRow || mobileActions || shell, pinnedOpen,
+        if (looperPanel) {
+            for (const control of [quickUp,mobileQuickUp]) control.innerHTML = root.Vz2Ratings.icon('thumb-up');
+            for (const control of [quickDown,mobileQuickDown]) control.innerHTML = root.Vz2Ratings.icon('thumb-down');
+        }
+        const ratingRow = el('li');
+        const expansion = looperPanel && root.Vz2Ratings.preference('expanded', false);
+        const ratings = looperPanel && root.Vz2Ratings.mount(ratingRow, {
+            mode:'expandable', userId:root.VZ2.userId, expanded:expansion.read(), onExpand:expansion.write,
+            seek:ms => { if (adapter.canPlay()) adapter.seek(ms); },
+            async remove(row) {
+                try { await Store.removeRating(id,row); }
+                catch (error) { report(error.message); }
+            }
+        });
+        const panel = { ratings, id, adapter, container, shell, editorHost, containerId: container.id, inlineHost: actionsRow || mobileActions || shell, pinnedOpen,
             export: () => openExport(panel),
             drawerOpen: mobileActions ? () => container.classList.contains('ts-drawer-open') : null,
             closeDrawer: mobileActions ? () => toggleDrawer(false) : null,
             openDrawer: mobileActions ? () => toggleDrawer(true) : null,
-            list: null, dead: false, quickBusy: false, quickButtons: [quickUp, quickDown, mobileQuickUp, mobileQuickDown].filter(Boolean), error: text => { status.textContent = text; },
+            list: null, dead: false, quickBusy: false, quickButtons: [quickUp, quickDown, mobileQuickUp, mobileQuickDown].filter(Boolean), error: report,
             update(value) {
                 if (this.list && value.timestamps_revision < this.list.timestamps_revision) return;
+                if (this.loop && !this.loop.sharedRange) this.loop = Model.items(value).find(i => i.id === this.loop.id && i.end_ms != null);
                 this.list = value; list.replaceChildren();
-                if (edit) edit.disabled = openingEditor || !canEdit();
-                for (const control of [add, addPassage, addNote]) { control.hidden = !value.can_create; control.disabled = !value.can_create; }
+                if (edit) root.Vz2Controls.permit(edit,canEdit()).disabled = openingEditor || !canEdit();
+                for (const control of [add, addPassage, addNote]) { control.hidden = false; root.Vz2Controls.permit(control, value.can_create); }
                 exportButton.disabled = false;
-                for (const control of [quickUp, quickDown]) { control.hidden = !value.can_create; control.disabled = !value.can_create || this.quickBusy; }
+                for (const control of [quickUp, quickDown]) { control.hidden = false; root.Vz2Controls.permit(control, value.can_create); control.disabled = !value.can_create || this.quickBusy; }
                 if (mobileActions) {
-                    for (const control of [mobileAdd, mobilePassage, mobileNote].filter(Boolean)) { control.hidden = !value.can_create; control.disabled = !value.can_create; }
-                    for (const control of [mobileQuickUp, mobileQuickDown]) { control.hidden = !value.can_create; control.disabled = !value.can_create || this.quickBusy; }
+                    for (const control of [mobileAdd, mobilePassage, mobileNote].filter(Boolean)) { control.hidden = false; root.Vz2Controls.permit(control, value.can_create); }
+                    for (const control of [mobileQuickUp, mobileQuickDown]) { control.hidden = false; root.Vz2Controls.permit(control, value.can_create); control.disabled = !value.can_create || this.quickBusy; }
                 }
-                if (!value.entries.length) list.append(el('li', 'Zatím žádné časové značky.'));
+                const ordinary = mixerPanel ? value.entries : value.entries.filter(row => !root.Vz2Ratings.isRating(row));
+                if (!ordinary.length && (!ratings || !value.entries.length)) list.append(el('li', 'Zatím žádné časové značky.'));
                 let takeNumber = 0;
-                Model.items(value).forEach(annotation => {
+                const annotations = Model.items({...value,entries:ordinary});
+                annotations.forEach(annotation => {
                     const row = annotation.source;
+                    if (!mixerPanel && root.Vz2Ratings.isRating(row)) return;
                     const item = el('li'); item.className = 'ts-' + row.kind; item.dataset.annotationId = annotation.id;
                     if (adapter) {
-                        item.classList.toggle('ts-selected', Store.selection()?.recording_id === Number(id) && Store.selection()?.item_id === annotation.id);
+                        item.classList.toggle('ts-selected', Store.selection(id)?.recording_id === Number(id) && Store.selection(id)?.item_id === annotation.id);
                         item.addEventListener('click', () => Store.select({ recording_id: id, item_id: annotation.id }));
                     }
-                    const songInterval = songIntervalFor(row, value.entries);
+                    const songInterval = songIntervalFor(row, ordinary, annotations);
                     if (songInterval) {
                         item.classList.add('ts-song-linked'); item.dataset.songStartId = songInterval.start.id;
                         if (Number(row.id) === Number(songInterval.start.id)) item.classList.add('ts-song-linked-start');
@@ -323,8 +342,8 @@
                     }
                     const timeLabel = compactFormat(row.time_ms) + (annotation.end_ms === null ? '' : ' – ' + compactFormat(annotation.end_ms));
                     const timeControl = adapter ? button(timeLabel, async () => {
-                        try { api.stopLoop(); await adapter.playRange(row.time_ms); }
-                        catch (e) { status.textContent = e.message; }
+                        try { Playback.clear(this); await adapter.playRange(row.time_ms); }
+                        catch (e) { report(e.message); }
                     }) : el('span', timeLabel);
                     timeControl.className = 'ts-time';
                     if (adapter) {
@@ -353,20 +372,22 @@
                     if (adapter && row.kind !== 'note' && row.kind !== 'song_end') {
                         const repeat = iconButton('Smyčka', 'repeat', async () => {
                             try { await Playback.play(this.adapter, annotation, { repeat: true, owner: this, onError: this.error }); }
-                            catch (e) { status.textContent = e.message; }
+                            catch (e) { report(e.message); }
                         }); repeat.dataset.playback = end == null ? 'unknown' : 'loop';
                         repeat.dataset.startMs = annotation.start_ms;
                         repeat.title = end == null ? 'Konec úseku není známý.' : format(row.time_ms) + ' – ' + format(end); actions.append(repeat);
                     }
                     const interval = ['take', 'passage'].includes(annotation.kind);
+                    if (!onEdit && !annotation.can_edit) actions.append(root.Vz2Controls.permit(iconButton('Upravit','pencil',()=>{}),false));
+                    if (!onEdit && !annotation.can_delete) actions.append(root.Vz2Controls.permit(iconButton('Smazat','trash',()=>{}),false));
                     if (!onEdit && annotation.can_edit) {
                         actions.append(iconButton('Upravit', 'pencil', () => interval ? openIntervalEditor(this, annotation.kind, annotation) : openEditor(this, row)));
                         if (interval && end === null) actions.append(iconButton(annotation.kind === 'take' ? 'Ukončit úsek' : 'Ukončit pasáž', 'flag-check', () => openIntervalEditor(this, annotation.kind, annotation, true)));
                     }
                     if (!onEdit && annotation.can_delete) actions.append(iconButton('Smazat', 'trash', async () => {
                         if (!confirm((interval ? 'Smazat časové značky vybraného úseku? Nahrávka zůstane zachovaná.' : 'Smazat tuto časovou značku?') + '\n' + row.body)) return;
-                        try { const result = await Store.removeWithHistory(id, annotation, value.timestamps_revision); if (result) { publish(result); status.textContent = 'Značka odstraněna.'; } }
-                        catch (e) { status.textContent = e.message; }
+                        try { const result = await Store.removeWithHistory(id, annotation, value.timestamps_revision); if (result) { publish(result); report('Značka odstraněna.', 'success'); } }
+                        catch (e) { report(e.message); }
                     }));
                     if (interval && end === null) text.append(' ', el('small', '— Doplnit konec'));
                     if (row.kind === 'song_end' && !row.paired_timestamp_id) text.append(' ', el('small', '— konec bez začátku'));
@@ -376,7 +397,14 @@
                     rowMain.append(timeControl);
                     if (boundary) rowMain.append(boundary);
                     rowMain.append(text, authors, actions); item.append(rowMain); list.append(item);
-                }); this.playback();
+                });
+                if (ratings) {
+                    const data = value.entries.filter(root.Vz2Ratings.isRating);
+                    if (data.length) list.append(ratingRow);
+                    ratings.update(data, 0, adapter.durationMs() || data.reduce((max,r)=>Math.max(max,r.time_ms),1));
+                    ratings.move(adapter.currentTimeMs());
+                }
+                this.playback();
                 if (typeof this.adapter?.timestampsChanged === 'function') this.adapter.timestampsChanged(value.entries);
             },
             playback() {
@@ -387,7 +415,7 @@
                     b.disabled = b.dataset.playback === 'unknown' || !adapter.canPlay()
                         || (duration != null && Number(b.dataset.startMs) >= duration);
                 });
-                stop.hidden = Playback.state()?.owner !== this;
+                stop.hidden = !this.loop && Playback.state()?.owner !== this;
             },
             async load() {
                 reload.disabled = true;
@@ -395,12 +423,13 @@
                     const value = await request(id);
                     if (!this.dead) {
                         if (this.list !== value) this.update(value);
-                        status.textContent = '';
+                        report('');
                     }
-                } catch (e) { status.textContent = e.message; }
+                } catch (e) { report(e.message); }
                 finally { reload.disabled = false; }
             },
             destroy() {
+                if (ratings) ratings.destroy();
                 this.dead = true; panels.delete(this); if (Playback.state()?.owner === this) api.stopLoop(); shell.remove();
                 Notes.detach(this);
                 if (editorHost) { root.Vz2TimestampEditor.detach(this); editorHost.remove(); }

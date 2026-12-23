@@ -88,17 +88,18 @@ module.exports = async ({ base, clients, good, request, check, temp, upload, wav
         await page.reload(); assert.deepEqual(await visible(), ['discussion']);
         await resize(1024, 800);
         assert.deepEqual(await visible(), ['recordings', 'lyrics']);
-        await page.getByLabel('Levý panel', { exact: true }).selectOption('lyrics');
-        assert.deepEqual(await visible(), ['lyrics', 'recordings']);
-        assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Levý panel');
-        await page.getByLabel('Pravý panel', { exact: true }).selectOption('discussion');
+        await toggle('recordings').click();
+        assert.deepEqual(await visible(), ['lyrics']);
+        assert(await toggle('lyrics').isDisabled());
+        await toggle('discussion').click();
+        assert.equal(await page.locator('#content-area .panel-header select').count(), 0);
         await page.reload(); assert.deepEqual(await visible(), ['lyrics', 'discussion']);
         await resize(390, 800);
         await page.locator('[data-mobile-panel=tablature]').click();
         await page.reload(); assert.deepEqual(await visible(), ['tablature']);
         await resize(1024, 800); assert.deepEqual(await visible(), ['lyrics', 'discussion']);
         await resize(1440, 900); assert.deepEqual(await visible(), ['discussion']);
-        check(true, 'layout: independent scrolling, last desktop panel protected, tablet swap, separate persisted choices');
+        check(true, 'layout: independent scrolling, last desktop panel protected, shared panel controls, separate persisted choices');
         await resize(390, 400);
         await page.locator('#catalog-picker').click();
         await page.locator('#create-collection-open').click();
@@ -120,7 +121,7 @@ module.exports = async ({ base, clients, good, request, check, temp, upload, wav
         assert(await page.locator('#sidebar-slot #sidebar').isVisible());
         check(true, 'layout: mobile creation, short viewport/keyboard-sized resize, rehearsal dialog and sidebar migration');
         await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.includes('layout:')) localStorage.setItem(key, '{broken'); });
-        await page.reload(); assert.deepEqual(await visible(), ['recordings', 'lyrics', 'discussion']);
+        await page.reload(); assert.deepEqual(await visible(), ['recordings', 'lyrics', 'tablature', 'discussion']);
         assert.deepEqual(errors, []);
         check(true, 'layout: invalid stored preferences recover defaults; no JavaScript errors');
     } finally { await browser.close(); }

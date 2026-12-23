@@ -1,9 +1,28 @@
 (function () {
     'use strict';
     const $ = id => document.getElementById(id);
-    const names = { recordings: 'Nahrávky', lyrics: 'Text a akordy', tablature: 'Mapa skladby', discussion: 'Diskuse' };
+    const names = { recordings: 'Nahrávky', lyrics: 'Text a akordy', tablature: 'Tabelatura', discussion: 'Diskuse' };
     const ids = Object.keys(names), prefix = window.VZ2.cachePrefix + 'layout:';
-    const desktop = matchMedia('(min-width: 1200px)'), mobile = matchMedia('(max-width: 767px)');
+    const coarse = matchMedia('(pointer: coarse)'), hover = matchMedia('(hover: hover)');
+    const touchAvailable = matchMedia('(any-pointer: coarse)');
+    function measure(previous) {
+        const width = document.documentElement.clientWidth, height = window.innerHeight;
+        const touch = coarse.matches || (!hover.matches && (touchAvailable.matches || navigator.maxTouchPoints > 0));
+        // A keyboard or browser toolbar can shrink the height without a rotation.
+        if (previous && touch === previous.touch && width === previous.width &&
+            document.activeElement?.matches('input, textarea, [contenteditable=true]')) return previous;
+        const landscape = width > height;
+        const phone = touch && Math.min(width, height) < 600;
+        const mode = touch ? (phone ? 'mobile' : 'tablet')
+            : width >= 1200 ? 'desktop' : width < 768 ? 'mobile' : 'tablet';
+        const side = touch && (!phone || landscape);
+        const rail = side ? Math.max(190, Math.min(350, Math.round(width / (phone ? 3 : 4)))) : 0;
+        const limit = mode === 'desktop' ? 4 : mode === 'mobile' || (side && (!landscape || width - rail < 704)) ? 1 : 2;
+        return { width, touch, mode, side, rail, limit };
+    }
+    let viewport = measure();
+    const drawer = () => viewport.mode === 'mobile' && !viewport.side;
+    const fixedSidebar = () => viewport.mode === 'desktop' || viewport.side;
     function read(key, fallback, valid) {
         try { const value = JSON.parse(localStorage.getItem(prefix + key)); return valid(value) ? value : fallback; }
         catch (_) { return fallback; }
@@ -23,11 +42,17 @@
     const sidebar = $('sidebar-slot'), catalogDialog = $('catalog-dialog'), dialogSlot = $('catalog-dialog-slot');
     const catalogOpeners = [$('catalog-picker'), $('sidebar-open')];
     const playerPositions = player.querySelectorAll('.player-position-button');
-    const playerPosition = { looper: workspace.dataset.playerPosition, mixer: 'top' };
-    const playerKind = () => player.dataset.mode === 'mixer' ? 'mixer' : 'looper';
-    const mixerInWorkspace = () => desktop.matches && playerKind() === 'mixer';
+    let playerPosition = workspace.dataset.playerPosition;
+    let coveredPanel = null;
     function setPanelFullscreen(panel) {
-        if (fullscreenPanel === panel) panel = null;
+        const previous = fullscreenPanel;
+        if (previous === panel) panel = null;
+        if (previous === player) {
+            if (!panel) panel = coveredPanel;
+            coveredPanel = null;
+        } else if (panel === player && viewport.side) {
+            coveredPanel = previous;
+        }
         if (fullscreenPanel) {
             fullscreenPanel.classList.remove('panel-fullscreen');
             updateFullscreenButton(fullscreenPanel, false);
@@ -41,21 +66,27 @@
             fullscreenHandlers.get(panel)?.enter?.();
         }
         apply();
+        if (document.querySelector('dialog[open]') || document.body.classList.contains('mix-workspace')) return;
+        if (panel === player && viewport.side && (!player.contains(document.activeElement) ||
+            !document.activeElement.getClientRects().length)) $('player-fullscreen').focus({ preventScroll: true });
+        if (previous === player && viewport.side) {
+            const target = panel?.querySelector('.panel-fullscreen-button') || $('player-collapse');
+            target.focus({ preventScroll: true });
+        }
     }
     function updateFullscreenButton(panel, active) {
         const control = panel.querySelector('.panel-fullscreen-button');
         if (!control) return;
-        const label = panel === player && mixerInWorkspace()
-            ? (active ? 'Obnovit předchozí polohu' : 'Celá plocha')
-            : (active ? 'Ukončit celou obrazovku' : 'Celá obrazovka');
+        const label = active ? 'Ukončit celou obrazovku' : 'Celá obrazovka';
         const name = panel.getAttribute('aria-label') || $(panel.getAttribute('aria-labelledby'))?.textContent;
         control.setAttribute('aria-label', name ? label + ': ' + name : label);
         control.setAttribute('aria-pressed', String(active));
         control.title = label;
-        control.firstElementChild.className = active ? 'ti ti-minimize' : 'ti ti-maximize';
+        control.firstElementChild.className = active ? 'ti ti-arrow-left' : 'ti ti-maximize';
+        control.classList.toggle('workspace-back', active);
     }
     function addFullscreenButton(panel) {
-        const header = panel.querySelector(':scope > .panel-header, :scope > .player-header');
+        const header = panel.querySelector(':scope > .panel-header, :scope > .player-header, :scope > #pl-player .pl-playlist-heading');
         if (!header) return;
         const existing = header.querySelector('.panel-fullscreen-button');
         if (existing?.dataset.fullscreenBound) return existing;
@@ -64,7 +95,10 @@
         const icon = document.createElement('i'); icon.className = 'ti ti-maximize'; icon.setAttribute('aria-hidden', 'true');
         if (!existing) control.append(icon);
         control.dataset.fullscreenBound = 'true';
-        control.addEventListener('click', () => setPanelFullscreen(panel));
+        control.addEventListener('click', () => {
+            setPanelFullscreen(panel);
+            if (control.getClientRects().length) control.focus({ preventScroll:true });
+        });
         if (!existing) {
             header.append(control);
         }
@@ -84,23 +118,49 @@
         group.className = 'panel-view-controls';
         fullscreen.before(group);
         group.append(reload, fullscreen);
+        if (key === 'history') fullscreen.before($('history-orientation'));
         return group;
     }
     const states = {
         song: {
             desktop: read('song:desktop', read('desktop', ids.slice(0, 3), validSet), validSet),
-            tablet: read('song:tablet', read('tablet', ['recordings', 'lyrics'], a => validSet(a) && a.length === 2), a => validSet(a) && a.length === 2),
+            tablet: read('song:tablet', read('tablet', ['recordings', 'lyrics'], a => validSet(a) && a.length <= 2), a => validSet(a) && a.length <= 2),
             mobile: read('song:mobile', read('mobile', 'recordings', validId), validId)
         },
         rehearsal: {
             desktop: read('rehearsal:desktop', ['recordings', 'lyrics', 'tablature', 'discussion'], validSet),
-            tablet: read('rehearsal:tablet', ['recordings', 'lyrics'], a => validSet(a) && a.length === 2),
+            tablet: read('rehearsal:tablet', ['recordings', 'lyrics'], a => validSet(a) && a.length <= 2),
             mobile: read('rehearsal:mobile', 'recordings', validId)
         }
     };
     let state = states.song;
     function save(mode) { try { localStorage.setItem(prefix + collectionKind + ':' + mode, JSON.stringify(state[mode])); } catch (_) { /* Keep the in-memory choice. */ } }
-    function mode() { return desktop.matches ? 'desktop' : mobile.matches ? 'mobile' : 'tablet'; }
+    function visiblePanels() {
+        const { mode, limit } = viewport;
+        const selected = mode === 'mobile' ? [state.mobile] : state[mode];
+        const shown = limit === 1 && mode === 'tablet' ? [state.last || selected[0]] : selected.slice();
+        const full = fullscreenPanel?.dataset.panel;
+        if (full && !shown.includes(full)) shown.splice(0, 1, full);
+        return shown;
+    }
+    function chooseTablet(id) {
+        const pair = state.tablet;
+        if (!pair.includes(id)) {
+            if (viewport.limit === 1) pair[Math.max(0, pair.indexOf(state.last))] = id;
+            else if (pair.length < 2) pair.push(id);
+            else pair[pair[0] === (state.last || pair[0]) ? 1 : 0] = id;
+        } else if (viewport.limit === 2 && pair.length > 1) {
+            pair.splice(pair.indexOf(id), 1);
+        }
+        state.last = pair.includes(id) ? id : pair[0];
+        save('tablet');
+    }
+    function rememberPanel(event) {
+        const id = event.target.closest('#content-area > [data-panel]')?.dataset.panel;
+        if (viewport.mode === 'tablet' && state.tablet.includes(id)) state.last = id;
+    }
+    document.addEventListener('focusin', rememberPanel);
+    document.addEventListener('pointerdown', rememberPanel);
     function setCatalogExpanded(open) {
         catalogOpeners.forEach(control => control.setAttribute('aria-expanded', String(open)));
     }
@@ -109,7 +169,7 @@
         setCatalogExpanded(false);
     }
     function placeCatalog() {
-        if (!catalogDialog.open || mobile.matches) return;
+        if (!catalogDialog.open || drawer()) return;
         const anchor = $('catalog-picker').getBoundingClientRect();
         const viewportTop = window.visualViewport?.offsetTop || 0;
         const height = window.visualViewport?.height || innerHeight;
@@ -121,12 +181,12 @@
         catalogDialog.style.setProperty('--catalog-left', Math.max(8, Math.min(anchor.left, innerWidth - 428)) + 'px');
     }
     function openCatalog() {
-        if (desktop.matches || (!mobile.matches && !isCollection())) return;
+        if (fixedSidebar() || (!drawer() && !isCollection())) return;
         if (catalogDialog.open) { closeCatalog(); return; }
         catalogDialog.showModal();
         setCatalogExpanded(true);
         placeCatalog();
-        const focus = mobile.matches ? $('sidebar-close')
+        const focus = drawer() ? $('sidebar-close')
             : $('collections').querySelector('.collection > button') || $('create-collection-open') || $('catalog-close');
         focus.focus({ preventScroll: true });
     }
@@ -164,15 +224,8 @@
         if (tabs.hidden === !inSidebar) return;
         const recordings = $('segments-recordings-pane'), settings = $('segments-settings-pane');
         const toolbar = $('segments-toolbar'), options = $('segments-display-options');
-        const sources = $('segments-sources'), sourceTools = $('segments-source-tools'), list = $('segments-recordings');
-        sources.hidden = inSidebar;
-        if (inSidebar) {
-            moveControls('segments-count', 'segments-picker-count-slot');
-            recordings.append(sourceTools, list);
-            settings.append(toolbar, options);
-        } else {
-            sources.querySelector('summary').append($('segments-count'));
-            sources.append(sourceTools, list);
+        if (inSidebar) settings.append(toolbar, options);
+        else {
             recordings.before(toolbar);
             recordings.after(options);
         }
@@ -186,28 +239,29 @@
         $('overview-filters').open = inSidebar;
         setSidebarTabs(tabs, inSidebar);
     }
-    function placeSidebar() {
-        if (mobile.matches && sidebar.parentElement !== dialogSlot) {
+    function placeSidebar(landscapePhone, narrow) {
+        if (drawer() && sidebar.parentElement !== dialogSlot) {
             closeCatalog();
             dialogSlot.append(sidebar);
-        } else if (!mobile.matches && sidebar.parentElement === dialogSlot) {
+        } else if (!drawer() && sidebar.parentElement === dialogSlot) {
             closeCatalog();
             workspace.before(sidebar);
         }
-        const asideSlot = desktop.matches || mobile.matches ? sidebar : dialogSlot;
+        const asideSlot = fixedSidebar() || drawer() ? sidebar : dialogSlot;
         if ($('sidebar').parentElement !== asideSlot) {
             closeCatalog();
             asideSlot.append($('sidebar'));
         }
-        sidebar.hidden = !desktop.matches && !mobile.matches;
+        sidebar.hidden = !fixedSidebar() && !drawer();
         const catalogHeader = $('catalog-heading-mobile').parentElement;
-        if (mobile.matches && catalogHeader.parentElement !== $('sidebar-drawer-header')) $('sidebar-close').before(catalogHeader);
-        else if (!mobile.matches && catalogHeader.parentElement !== $('sidebar')) $('sidebar').prepend(catalogHeader);
+        if (drawer() && catalogHeader.parentElement !== $('sidebar-drawer-header')) $('sidebar-close').before(catalogHeader);
+        else if (!drawer() && catalogHeader.parentElement !== $('sidebar')) $('sidebar').prepend(catalogHeader);
         const navigation = $('workspace-navigation');
         const ideas = $('show-ideas');
-        if (desktop.matches || mobile.matches) {
-            const slot = mobile.matches ? $('mobile-dock') : sidebar;
-            const menu = document.querySelector('.shell-menu nav');
+        if (fixedSidebar() || drawer()) {
+            const menu = document.querySelector('.shell-menu > nav');
+            const slot = drawer() ? $('mobile-dock') : narrow ? menu
+                : landscapePhone ? sidebar.parentElement : sidebar;
             if (ideas.parentElement !== menu) menu.prepend(ideas);
             if (navigation.parentElement !== slot) slot.prepend(navigation);
         } else if (navigation.parentElement !== $('topbar')) {
@@ -217,17 +271,15 @@
     }
     function updatePlayerPosition() {
         const full = fullscreenPanel === player;
-        const kind = playerKind();
-        const position = desktop.matches ? playerPosition[kind] : kind === 'looper' ? 'bottom' : 'top';
+        const position = viewport.mode === 'desktop' ? playerPosition : 'bottom';
         if (workspace.dataset.playerPosition !== position) workspace.dataset.playerPosition = position;
-        $('workspace-frame').inert = full && mixerInWorkspace();
         updateFullscreenButton(player, full);
         playerPositions.forEach(button => button.setAttribute('aria-pressed',
             String(!full && button.dataset.playerPosition === workspace.dataset.playerPosition)));
     }
     function apply() {
-        if (desktop.matches && catalogDialog.open) closeCatalog();
-        const current = mode(), shown = current === 'mobile' ? [state.mobile] : state[current], collection = isCollection();
+        if (fixedSidebar() && catalogDialog.open) closeCatalog();
+        const current = viewport.mode, shown = visiblePanels(), collection = isCollection();
         $('panel-lyrics').setAttribute('aria-label', panelName('lyrics'));
         $('panel-lyrics').querySelector('.panel-header h2').textContent = panelName('lyrics');
         $('panel-tablature').setAttribute('aria-label', panelName('tablature'));
@@ -244,15 +296,11 @@
             control.title = panelName('lyrics');
         });
         document.querySelectorAll('[data-desktop-panel="tablature"], [data-mobile-panel="tablature"]').forEach(control => {
-            const label = collectionKind === 'rehearsal' ? 'Značky' : 'Mapa';
+            const label = collectionKind === 'rehearsal' ? 'Značky' : 'Tabelatura';
             const text = control.querySelector('.section-button-label');
             if (text) text.textContent = label;
             control.setAttribute('aria-label', panelName('tablature'));
             control.title = panelName('tablature');
-        });
-        document.querySelectorAll('.panel-header select option').forEach(option => {
-            option.textContent = panelName(option.value);
-            option.hidden = option.disabled = !availableIds().includes(option.value);
         });
         if (fullscreenPanel && fullscreenPanel !== player) {
             const surface = fullscreenPanel.closest('[data-workspace]')?.dataset.workspace;
@@ -260,12 +308,18 @@
                 (fullscreenPanel.dataset.panel && !shown.includes(fullscreenPanel.dataset.panel))) setPanelFullscreen(null);
         }
         document.body.dataset.layout = current;
+        document.body.toggleAttribute('data-side', viewport.side);
+        document.body.toggleAttribute('data-touch', viewport.touch);
+        document.body.style.setProperty('--rail-width', viewport.rail + 'px');
         document.body.dataset.workspace = activeWorkspace;
         document.body.dataset.collectionKind = collectionKind;
         surfaces.forEach((panel, key) => panel.hidden = key === 'panels' ? !collection : key !== activeWorkspace);
-        $('collection-header').hidden = !collection;
-        $('desktop-panels').hidden = !desktop.matches;
+        const landscapePhone = viewport.side && current === 'mobile';
+        const inlineTitle = landscapePhone && shown.includes('recordings');
+        $('collection-header').hidden = !collection || inlineTitle;
+        $('desktop-panels').hidden = !collection || drawer();
         $('sidebar').hidden = !collection;
+        $('pl-sidebar').hidden = activeWorkspace !== 'playlists';
         $('song-workspace').setAttribute('aria-label', collectionKind === 'rehearsal' ? 'Pracovní plocha zkoušky' : 'Pracovní plocha skladby');
         document.querySelectorAll('[data-workspace-target]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.workspaceTarget === activeWorkspace)));
         const label = collectionKind === 'rehearsal' ? 'Zkoušky' : 'Skladby';
@@ -276,32 +330,51 @@
         if (create) create.hidden = !collection;
         $('sidebar-open').hidden = ideasOpen;
         $('collection-kind-inline').textContent = collectionKind === 'rehearsal' ? 'Zkouška:' : 'Skladba:';
-        $('collection-kind-icon').className = 'ti ' + (collectionKind === 'rehearsal' ? 'ti-microphone' : 'ti-music');
-        catalogDialog.setAttribute('aria-label', mobile.matches ? 'Levý panel' : label);
+        $('collection-kind-icon').className = 'punk ' + (collectionKind === 'rehearsal' ? 'punk-zkousky' : 'punk-skladby');
+        catalogDialog.setAttribute('aria-label', drawer() ? 'Levý panel' : label);
         const picker = $('catalog-picker'), titleName = $('collection-title-name');
         picker.title = collectionKind === 'rehearsal' ? 'Vybrat zkoušku' : 'Vybrat skladbu';
-        picker.hidden = desktop.matches;
-        if (desktop.matches && titleName.parentElement === picker) picker.before(titleName);
-        else if (!desktop.matches && titleName.parentElement !== picker) picker.querySelector('.catalog-chevron').before(titleName);
+        picker.hidden = fixedSidebar();
+        if (fixedSidebar() && titleName.parentElement === picker) picker.before(titleName);
+        else if (!fixedSidebar() && titleName.parentElement !== picker) picker.querySelector('.catalog-chevron').before(titleName);
         const mobilePanels = $('mobile-panels');
-        mobilePanels.hidden = !collection || !mobile.matches;
+        mobilePanels.hidden = !collection || !drawer();
         $('mobile-sections-dock').hidden = mobilePanels.hidden;
         const collectionHeader = $('collection-header');
         const collectionHeading = $('collection-title').closest('.workspace-heading');
-        if (collection && mobile.matches) {
-            const header = $('panel-' + state.mobile).querySelector('.panel-header');
-            if (collectionHeading.parentElement !== header) header.prepend(collectionHeading);
-        } else if (collectionHeading.parentElement !== collectionHeader) collectionHeader.prepend(collectionHeading);
-        placeSidebar();
+        const narrow = landscapePhone && viewport.width < 720;
+        document.body.toggleAttribute('data-nav-strip', landscapePhone && !narrow);
+        placeSidebar(landscapePhone, narrow);
+        const activePanel = $('panel-' + state.mobile);
+        const activeHeader = activePanel.querySelector('.panel-header');
+        const panelButtons = $('desktop-panels');
+        // On small landscape phones keep the collection name and its actions
+        // above the catalogue so the panel switcher never crowds out controls.
+        const headingSlot = collection && narrow && fullscreenPanel !== activePanel ? sidebar
+            : collection && (drawer() || inlineTitle) ? activeHeader : collectionHeader;
+        if (collectionHeading.parentElement !== headingSlot) headingSlot.prepend(collectionHeading);
+        if (landscapePhone && collection) {
+            const target = inlineTitle ? activeHeader : collectionHeader;
+            if (panelButtons.parentElement !== target) target.append(panelButtons);
+        } else if (viewport.side && !landscapePhone) {
+            if (panelButtons.parentElement !== sidebar) $('workspace-navigation').after(panelButtons);
+        } else if (panelButtons.parentElement !== collectionHeader) collectionHeader.append(panelButtons);
+        // Keep the live player in its original parent. Only the status text moves.
+        const notices = $('workspace-notices');
+        const status = $('readonly-status');
+        const statusSlot = landscapePhone ? document.querySelector('.topbar-account') : notices;
+        if (status && status.parentElement !== statusSlot) statusSlot.append(status);
+        if (viewport.side && notices.parentElement === workspace) $('workspace-frame').prepend(notices);
+        else if (!viewport.side && notices.parentElement !== workspace) player.before(notices);
         updatePlayerPosition();
-        const historyInSidebar = (desktop.matches || mobile.matches) && fullscreenPanel !== $('history-workspace');
+        const historyInSidebar = (fixedSidebar() || drawer()) && fullscreenPanel !== $('history-workspace');
         const historySlot = historyInSidebar ? 'history-sidebar-slot' : 'history-controls-slot';
         if ($('history-controls').parentElement !== $(historySlot)) {
             moveControls('history-controls', historySlot);
             $('history-filter').open = historyInSidebar;
         }
         $('history-sidebar-slot').hidden = !historyInSidebar || activeWorkspace !== 'history';
-        const toolInSidebar = (desktop.matches || mobile.matches) && ['segments', 'overview'].includes(activeWorkspace)
+        const toolInSidebar = (fixedSidebar() || drawer()) && ['segments', 'overview'].includes(activeWorkspace)
             && fullscreenPanel !== surfaces.get(activeWorkspace);
         placeSegmentsControls(toolInSidebar && activeWorkspace === 'segments');
         placeOverviewControls(toolInSidebar && activeWorkspace === 'overview');
@@ -309,19 +382,14 @@
         document.querySelectorAll('[data-idea-section]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.ideaSection === ideaSection)));
         document.querySelectorAll('[data-idea-panel]').forEach(panel => panel.hidden = panel.dataset.ideaPanel !== ideaSection);
         ids.forEach(id => {
-            const panel = $('panel-' + id), select = panel.querySelector('select');
+            const panel = $('panel-' + id);
             panel.hidden = !shown.includes(id) || !availableIds().includes(id);
             panel.style.order = String(current === 'tablet' ? shown.indexOf(id) : ids.indexOf(id));
-            if (select) {
-                select.value = id;
-                select.setAttribute('aria-label', current === 'tablet' && shown.includes(id) ? (shown.indexOf(id) === 0 ? 'Levý panel' : 'Pravý panel') : 'Výběr panelu: ' + panelName(id));
-            }
         });
         document.querySelectorAll('[data-desktop-panel]').forEach(b => {
-            const selected = state.desktop.includes(b.dataset.desktopPanel);
-            b.hidden = !availableIds().includes(b.dataset.desktopPanel);
+            const selected = shown.includes(b.dataset.desktopPanel);
             b.setAttribute('aria-pressed', String(selected));
-            b.disabled = selected && state.desktop.length === 1;
+            b.disabled = selected && shown.length === 1;
         });
         document.querySelectorAll('[data-mobile-panel]').forEach(b => {
             b.hidden = !availableIds().includes(b.dataset.mobilePanel);
@@ -330,26 +398,15 @@
         placeCatalog();
     }
     playerPositions.forEach(button => button.addEventListener('click', () => {
-        playerPosition[playerKind()] = button.dataset.playerPosition;
+        playerPosition = button.dataset.playerPosition;
         if (fullscreenPanel === player) setPanelFullscreen(null);
         else updatePlayerPosition();
     }));
-    ids.forEach(id => {
-        const controls = addPanelControls($('panel-' + id), id);
-        const select = document.createElement('select');
-        for (const [value, label] of Object.entries(names)) { const o = document.createElement('option'); o.value = value; o.textContent = label; select.append(o); }
-        select.addEventListener('change', async () => {
-            const slot = state.tablet.indexOf(id), other = 1 - slot, next = select.value;
-            if (slot < 0) return;
-            if (state.tablet[other] === next) state.tablet[other] = id;
-            state.tablet[slot] = next; save('tablet'); apply();
-            $('panel-' + next).querySelector('select').focus({ preventScroll: true });
-        });
-        const header = $('panel-' + id).querySelector('.panel-header');
-        header.insertBefore(select, header.querySelector('.panel-header-actions') || controls);
-    });
+    ids.forEach(id => addPanelControls($('panel-' + id), id));
     document.querySelectorAll('[data-desktop-panel]').forEach(b => b.addEventListener('click', async () => {
         const id = b.dataset.desktopPanel;
+        if (viewport.mode === 'tablet') { chooseTablet(id); apply(); return; }
+        if (viewport.mode === 'mobile') { state.mobile = id; save('mobile'); apply(); return; }
         if (state.desktop.includes(id)) { if (state.desktop.length > 1) state.desktop = state.desktop.filter(x => x !== id); }
         else state.desktop.push(id);
         save('desktop'); apply();
@@ -448,27 +505,50 @@
         if (menu) { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); }
     });
     document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape' || e.defaultPrevented || !fullscreenPanel || document.querySelector('dialog[open]')) return;
+        if (e.key !== 'Escape' || e.defaultPrevented || !fullscreenPanel || document.querySelector('dialog[open], body.mix-workspace')) return;
         const menu = fullscreenPanel.querySelector('details[open]:not(.vz2-timestamps, #segments-sources)');
         if (menu) { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); return; }
         const control = fullscreenPanel.querySelector('.panel-fullscreen-button');
-        setPanelFullscreen(fullscreenPanel); control.focus({ preventScroll: true }); e.preventDefault();
+        const leavingSidePlayer = fullscreenPanel === player && viewport.side;
+        setPanelFullscreen(null);
+        if (!leavingSidePlayer) control.focus({ preventScroll: true });
+        e.preventDefault();
     });
     document.addEventListener('keydown', e => {
-        if (e.key !== 'Tab' || !fullscreenPanel || (fullscreenPanel === player && mixerInWorkspace()) || document.querySelector('dialog[open]')) return;
+        if (e.key !== 'Tab' || !fullscreenPanel || document.querySelector('dialog[open], body.mix-workspace')) return;
         const controls = [...fullscreenPanel.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex]')]
             .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
         const first = controls[0], last = controls.at(-1);
         if (e.shiftKey && document.activeElement === first) { last?.focus(); e.preventDefault(); }
         else if (!e.shiftKey && document.activeElement === last) { first?.focus(); e.preventDefault(); }
     });
-    desktop.addEventListener('change', apply); mobile.addEventListener('change', apply);
+    let scheduled = false;
+    function scheduleLayout() {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+            scheduled = false;
+            const next = measure(viewport);
+            if (next.mode === viewport.mode && next.side === viewport.side && next.limit === viewport.limit &&
+                next.rail === viewport.rail && next.touch === viewport.touch) { viewport = next; return; }
+            const focus = document.activeElement;
+            viewport = next;
+            apply();
+            document.dispatchEvent(new CustomEvent('vz2:layout-changed'));
+            if (focus !== document.body && document.activeElement === document.body && focus.getClientRects().length)
+                focus.focus({ preventScroll:true });
+        });
+    }
+    for (const media of [coarse, hover, touchAvailable]) media.addEventListener('change', scheduleLayout);
+    window.addEventListener('resize', scheduleLayout);
+    window.visualViewport?.addEventListener('resize', scheduleLayout);
     function showWorkspace(key) {
         if (key === 'panels') key = collectionKind === 'rehearsal' ? 'rehearsals' : 'songs';
         if (!['songs', 'rehearsals'].includes(key) && !isAuxiliaryWorkspace(key)) return;
         const changed = key !== activeWorkspace;
+        if (changed) coveredPanel = null;
         activeWorkspace = key; ideasOpen = key === 'ideas';
-        if (changed || !mobile.matches) closeCatalog();
+        if (changed || !drawer()) closeCatalog();
         apply();
         if (changed) document.dispatchEvent(new CustomEvent('vz2:workspace-changed', { detail: { workspace: key } }));
     }
@@ -491,20 +571,27 @@
     window.Vz2Layout = {
         closeCatalog, hideIdeas, showWorkspace, isAuxiliaryWorkspace, updatePlayerPosition,
         getWorkspace: () => activeWorkspace,
+        usesSidePanel: () => viewport.side,
+        maximizePlayer() { if (fullscreenPanel !== player) setPanelFullscreen(player); },
         setCollectionKind(kind) { collectionKind = kind === 'rehearsal' ? 'rehearsal' : 'song'; state = states[collectionKind]; apply(); },
         registerFullscreen(panel, handlers = {}) { fullscreenHandlers.set(panel, handlers); addFullscreenButton(panel); },
         exitFullscreen(panel) { if (fullscreenPanel === panel) setPanelFullscreen(null); },
         showIdeas() { showWorkspace('ideas'); },
         revealRecording() {
-            if (desktop.matches && fullscreenPanel === player) setPanelFullscreen(null);
+            if (fixedSidebar() && fullscreenPanel === player) {
+                coveredPanel = null;
+                setPanelFullscreen(null);
+            }
             showWorkspace(collectionKind === 'rehearsal' ? 'rehearsals' : 'songs');
-            const current = mode();
+            const current = viewport.mode;
             if (current === 'mobile') state.mobile = 'recordings';
             else if (!state[current].includes('recordings')) {
                 if (current === 'tablet') state.tablet[0] = 'recordings'; else state.desktop.push('recordings');
             }
+            if (current === 'tablet') state.last = 'recordings';
             save(current); apply();
         }
     };
+    addFullscreenButton(surfaces.get('playlists'));
     apply();
 }());

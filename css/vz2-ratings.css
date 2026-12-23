@@ -1,0 +1,22 @@
+.ratings { min-width: 0; overflow: hidden; }
+.rating-line { display: flex; align-items: center; min-width: 0; }
+.ratings .rating-line > :first-child:not(.rating-rail) {
+    flex: 0 0 min(46%, 132px); box-sizing: border-box; padding: 0 4px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px;
+}
+.ratings .rating-line button { display: flex; align-items: center; gap: 3px; background: transparent; border: none; color: inherit; }
+.rating-line svg { width: 17px; }
+.rating-line svg:nth-child(2) { color: var(--color-rating-positive); }
+.rating-line svg:nth-child(3) { color: var(--color-rating-negative); }
+.rating-rail { flex: 1; position: relative; min-width: 0; height: 32px; cursor: pointer; overflow: hidden; }
+.rating-rail::before, .rating-rail::after { content: ''; position: absolute; background: currentColor; pointer-events: none; }
+.rating-rail::before { inset: 50% 0 auto; height: 1px; opacity: .16; }
+.rating-rail::after { top: 15%; bottom: 15%; width: 1px; left: var(--rating-cursor); opacity: .6; }
+.rating-rail canvas { display: block; position: absolute; width: 100%; height: 100%; }
+.ratings-integrated { position: absolute; bottom: 2px; left: 0; right: 0; z-index: 4; pointer-events: none; }
+.ratings-integrated .rating-rail { height: 10px; }
+.ratings-integrated .rating-rail::before, .ratings-integrated .rating-rail::after { display: none; }
+.rating-menu { position: fixed; inset: auto; margin: 0; padding: 4px; background: var(--color-surface); max-height: 45vh; max-width: 95vw; border: 1px solid var(--color-border); }
+.rating-menu button { display: block; min-height: 44px; }
+.vz2-timestamps li.ratings-expandable { display: block; border: 0; background: transparent; padding: 0; }
+#looper-action-row .ts-quick-note svg, #looper-timestamps .ts-quick-note svg { width: 18px; height: 18px; vertical-align: middle; }

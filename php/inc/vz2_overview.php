@@ -9,7 +9,7 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
     $scope = static fn(string $column): string => $songId === null ? '' : " AND $column=?";
     $groups = ['rehearsal'=>[], 'song'=>[]];
     $kindById = [];
-    $collections = vz2_rows($db, "SELECT id,kind,title,lifecycle,created_at,song_description,song_tempos,song_meters FROM vz2_collections WHERE lifecycle IN ('active','archived')" . ($songId === null ? '' : " AND kind='song' AND lifecycle='active'".$scope('id')) . ' ORDER BY kind,sort_order,id', $params);
+    $collections = vz2_rows($db, "SELECT id,kind,title,lifecycle,created_at,song_description,song_tempos,song_meters FROM vz2_collections WHERE lifecycle IN ('active','archived')" . ($songId === null ? '' : " AND kind='song' AND lifecycle='active'".$scope('id')) . ' ORDER BY '.vz2_collection_order(), $params);
     foreach ($collections as $collection) {
         $kind = $collection['kind'];
         $id = (int)$collection['id'];
@@ -65,7 +65,7 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
             if ($mapSections) {
                 $totalBars = $barNumber - 1;
                 $barLabel = $totalBars === 1 ? 'takt' : ($totalBars >= 2 && $totalBars <= 4 ? 'takty' : 'taktů');
-                $append((int)$document['collection_id'], ['type'=>'map','label'=>'Mapa',
+                $append((int)$document['collection_id'], ['type'=>'map','label'=>'Tabelatura',
                     'body'=>$totalBars.' '.$barLabel, 'sections'=>$mapSections,
                     'at'=>$document['updated_at'], 'author'=>$document['author']]);
             }

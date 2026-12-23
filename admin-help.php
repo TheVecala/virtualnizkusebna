@@ -15,6 +15,9 @@ $label = static fn(string $key): string => auth_h($help['admin']->$key ?? $key);
 <html lang="<?= auth_h($help['language']) ?>" data-theme="<?= site_theme() ?>">
 <head>
   <meta charset="utf-8">
+  <?php require __DIR__.'/php/inc/browser_compat.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_identity.php'; ?>
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= $label('title') ?> · Zkušebna DK!</title>
   <link rel="stylesheet" href="css/themes.css?v=<?= filemtime(__DIR__ . '/css/themes.css') ?>">
@@ -69,6 +72,7 @@ $label = static fn(string $key): string => auth_h($help['admin']->$key ?? $key);
   <script defer src="js/vz2-song-map-model.js?v=<?= filemtime(__DIR__ . '/js/vz2-song-map-model.js') ?>"></script>
   <script defer src="js/vz2-song-map-svg.js?v=<?= filemtime(__DIR__ . '/js/vz2-song-map-svg.js') ?>"></script>
   <script defer src="js/card-help.js?v=<?= filemtime(__DIR__ . '/js/card-help.js') ?>"></script>
+  <script defer src="js/vz2-controls.js?v=<?= filemtime(__DIR__ . '/js/vz2-controls.js') ?>"></script>
   <script defer src="js/admin-help.js?v=<?= filemtime(__DIR__ . '/js/admin-help.js') ?>"></script>
 </body>
 </html>

@@ -36,6 +36,7 @@ const phpString = value => "'" + String(value).replace(/\\/g, '\\\\').replace(/'
 for (const dir of ['php', 'js', 'css', 'meat', 'help']) fs.cpSync(path.join(root, dir), path.join(web, dir), { recursive: true });
 for (const dir of ['migrations', 'tools']) fs.cpSync(path.join(root, '_pomocne', dir), path.join(web, dir), { recursive: true });
 for (const file of ['index.php', 'admin.php', 'admin-help.php', 'help.php', 'prehled.php', 'useky.php', 'srovnavac.php', 'playlisty.php', 'nahravky.php', 'matice.php', 'navod-playlist.php', 'soubory.php', 'live.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
+if (process.env.VZ2_TEST_SUITE === 'share') fs.symlinkSync(web, path.join(web, 'instalace'), 'junction');
 write(path.join(media, '.vz2-storage-id'), database);
 write(path.join(temp, 'db.php'), `<?php
 if(PHP_SAPI!=='cli')exit;
@@ -158,6 +159,11 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             server = spawn(php, ['-d', 'opcache.enable=0', '-d', 'disable_functions=link', '-d', 'session.save_path=' + temp, '-d', 'upload_max_filesize=8M', '-d', 'post_max_size=32M', '-S', '127.0.0.1:' + port, '-t', web, router], { cwd: web, windowsHide: true, stdio: ['ignore', log, log] });
         } finally { fs.closeSync(log); }
         for (let i = 0; i < 50; i++) { try { await request(clients.anon, 'index.php?v=2'); break; } catch (_) { await new Promise(r => setTimeout(r, 100)); } }
+        if (process.env.VZ2_TEST_SUITE === 'remember') {
+            await require('./remember.integration')({ web, temp, db, check, base, php });
+            console.log('PASS ' + checks + ' checks');
+            return;
+        }
         for (const name of ['admin', 'alice', 'bob', 'guest']) await login(name);
         for (const name of ['anon', 'alice', 'guest']) {
             check((await request(clients[name], 'admin-help.php')).status === 403, 'help overview denies ' + name);
@@ -274,6 +280,14 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             check((await request(clients.anon, 'maintenance.html')).status === 200, 'maintenance target exists');
         } finally { write(entryPath, normalEntry); }
         check((await request(clients.admin, 'index.php?v=2')).status === 200, 'application resumes after maintenance switch is disabled');
+        if (process.env.VZ2_TEST_SUITE === 'index-recordings') {
+            await require('./vz2_recordings.browser')({ base, clients, good, request, db, check, temp, upload, wav });
+            console.log('PASS index recordings suite: ' + checks + ' checks'); return;
+        }
+        if (process.env.VZ2_TEST_SUITE === 'share') {
+            await require('./vz2_share.integration')({base,clients,request,good,upload,wav,db,check});
+            console.log('PASS sharing suite: ' + checks + ' checks'); return;
+        }
         if (playMigrationSuite || process.env.VZ2_TEST_SUITE === 'play-identity') {
             await require('./vz2_play_identity.integration')({ clients, request, good, upload, wav, db, check, media });
             console.log('PASS stable play identity suite: ' + checks + ' checks'); return;

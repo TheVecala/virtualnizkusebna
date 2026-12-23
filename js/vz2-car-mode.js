@@ -1,435 +1,403 @@
 (function () {
     'use strict';
-    const Model = window.Vz2TimestampModel, Store = window.Vz2TimestampStore;
     const $ = id => document.getElementById(id);
-    const mode = $('car-mode'), picker = $('car-picker'), linkDialog = $('time-link-dialog');
-    let audio = $('car-audio');
-    const audioHost = audio.parentElement;
-    const mobile = matchMedia('(max-width: 767px)');
-    let context, browseCollectionId, browseKind = 'song', pickerLevel = 'recordings';
-    let timestampList = null, timestampId = null, timestampSerial = 0, activeChapter = null;
-    let previousFocus = null, pendingSelection = null, linkTarget = null, ratingBusy = false;
-    let single = null, audioSerial = 0;
-    const format = seconds => Model.format(Math.max(0, Number(seconds) || 0) * 1000);
-    const text = (tag, content, className) => {
+    const mode = $('car-mode'), picker = $('car-picker'), links = $('car-links');
+    const list = $('car-chapter-list'), slider = $('car-seek');
+    const store = window.Vz2TimestampStore, model = window.Vz2TimestampModel;
+    const {mount, icon, isRating, preference} = window.Vz2Ratings;
+    const timeline = mount($('car-ratings'), {mode:'compact', seek:ms => player.seek((ms-offset()) / 1000)});
+    const expanded = preference('chapters', true);
+    const unwatch = [], unwatchItems = [];
+    let player, playlist, sharePlaylist, memory, current, previous, rows, active, undoTimer, followTimer, unwatchTitle, linkTarget;
+    let directLink = false, loadedId, chapterKey, lastSavedSecond;
+    const offset = () => player.item?.start_ms || 0;
+    const cursor = () => offset() + Math.round(player.state().position * 1000);
+    const format = seconds => {
+        const h = Math.floor(seconds/3600);
+        return (h ? String(h).padStart(2,'0') + ':' : '') + model.format((seconds%3600)*1000);
+    };
+    for (const target of mode.querySelectorAll('[data-icon]')) target.innerHTML = icon(target.dataset.icon);
+    function element(tag, text) {
         const node = document.createElement(tag);
-        node.textContent = content;
-        if (className) node.className = className;
+        node.textContent = text;
         return node;
-    };
-    const currentRecording = () => context?.recordings.find(row => String(row.id) === String(context.player?.id));
-    const collection = id => context?.collections.find(row => String(row.id) === String(id) && row.lifecycle === 'active');
-    const fileName = file => {
-        const name = file?.title || file?.display_name || file?.original_name || '';
-        const ext = file?.format || /\.([^.]+)$/.exec(file?.original_name || file?.display_name || '')?.[1];
-        return name && ext && !name.toLowerCase().endsWith('.' + ext.toLowerCase()) ? name + '.' + ext : name;
-    };
-    const recordingName = recording => {
-        if (!recording) return 'Vybrat nahrávku';
-        const names = (recording.files || []).map(fileName).filter(Boolean);
-        return recording.kind === 'single' ? names[0] || recording.title || 'Nahrávka'
-            : names.length > 1 ? names[0] + ' +' + (names.length - 1) : names[0] || recording.title || 'Vícestopá nahrávka';
-    };
-    const available = recording => recording?.lifecycle === 'active' && recording.files?.some(file => file.url);
-    function playerState() {
-        if (!single) return window.Vz2Player.getState();
-        const duration = Number.isFinite(audio.duration) ? audio.duration : Number(single.file.duration_ms || 0) / 1000;
-        return { id: single.id, mode: 'audio', source: single.audioSource ? single.audioSource.local ? 'offline' : 'web' : null, phase: single.phase, loading: single.phase === 'loading',
-            playing: single.phase === 'ready' && !audio.paused && !audio.ended,
-            position: single.phase === 'ready' ? audio.currentTime : single.seconds, duration };
     }
-    function readContext() {
-        const app = window.Vz2App?.getCarContext();
-        return app && { ...app, player: playerState() };
+    function status(text) { $('car-status').textContent = text; }
+    function expand(open) {
+        list.hidden = !open;
+        $('car-expand').setAttribute('aria-expanded', open);
+        $('car-expand').innerHTML = (playlist ? 'Nahrávky' : 'Kapitoly') + icon(open ? 'chevron-down' : 'chevron-right');
+        if (open) follow();
     }
-    function releaseSingle() {
-        ++audioSerial;
-        const previous = single;
-        single = null;
-        audio.pause(); audio.removeAttribute('src'); audio.load();
-        previous?.abort.abort(); previous?.audioSource?.release();
+    $('car-expand').onclick = () => { expanded.write(list.hidden); expand(list.hidden); };
+    function follow() {
+        const row = list.querySelector('.is-current');
+        if (row && !followTimer && !list.hidden) list.scrollTop = row.offsetTop - (list.clientHeight-row.offsetHeight)/2;
     }
-    async function openSingle(recording, seconds = 0, recovering = false) {
-        const file = recording.files.find(item => item.url);
-        if (!file) { setStatus('Audio není dostupné.', true); return; }
-        releaseSingle();
-        const current = { id: String(recording.id), file, phase: 'loading', seconds: Math.max(0, Number(seconds) || 0), abort: new AbortController(), audioSource: null, autoRetried: false, recovering };
-        single = current;
-        const serial = audioSerial;
-        audio.loop = false;
-        tick();
-        try {
-            const source = await window.Vz2Downloads.source(file, { signal: current.abort.signal });
-            if (serial !== audioSerial || single !== current) { source.release(); return; }
-            current.audioSource = source; audio.src = source.url;
-            audio.load();
-        } catch (error) { if (single === current) { current.phase = 'error'; setStatus(error.message, true); tick(); } }
+    for (const event of ['wheel','touchmove','pointerdown','keydown']) list.addEventListener(event, () => {
+        clearTimeout(followTimer);
+        followTimer = setTimeout(() => { followTimer = null; follow(); },5000);
+    }, {passive:true});
+
+    const join = (...parts) => [...new Set(parts.filter(Boolean))].join(' · ');
+    function playlistText(item) {
+        const name = item.file_name || item.file?.display_name || item.file?.original_name || item.title;
+        return {name, caption:item.title === name ? '' : item.title};
     }
-    function onAudio(type, handler) {
-        audioHost.addEventListener(type, event => { if (event.target === audio) handler(); }, true);
+    const downloads = window.Vz2CarDownloads.mount(playlistText);
+    function chapterText({row,attempt}, clips) {
+        const clip = clips.get(row.timestamp_id);
+        const file = clip?.files[0];
+        const label = row.source.body?.trim().replace(/^[↑↓]$/, '');
+        const song = join(row.song_title, attempt && 'Pokus ' + attempt);
+        const name = file ? window.Vz2App.fileName(file) : song || row.label;
+        const caption = join(file && song, label !== name && label, clip?.title !== name && clip?.title);
+        return {name,caption};
     }
-    onAudio('loadedmetadata', () => {
-        if (!single) return;
-        const duration = Number.isFinite(audio.duration) ? Math.max(0, audio.duration) : single.seconds;
-        audio.currentTime = Math.min(duration, single.seconds);
-        single.phase = 'ready';
-        if (single.recovering) { single.recovering = false; setStatus(audio.paused ? 'Nahrávka je připravená. Stiskni Play.' : ''); }
-        tick();
-    });
-    function retrySingle(current, requestPlay = false) {
-        if (single !== current) return;
-        if (!current.audioSource) {
-            const recording = context?.recordings.find(row => String(row.id) === current.id);
-            if (recording) { setStatus('Znovu načítám nahrávku…'); void openSingle(recording, current.seconds, true); }
-            return;
+    function showTitle(text) {
+        const name = text?.name || 'Vyberte zkoušku';
+        $('car-name').textContent = name;
+        $('car-title').title = name;
+        $('car-caption').textContent = $('car-caption').title = text?.caption || '';
+    }
+    function chapters(state, data, duration) {
+        const entries = playlist ? state.items : data && !state.item?.segment ? model.chapters(data,duration) : [];
+        if (entries.length && !playlist) {
+            const catalog = window.Vz2App.getCarContext();
+            const recordings = new Map(catalog.recordings.map(r => [r.id,r]));
+            const clips = new Map((catalog.recording_links || [])
+                .filter(link => link.source_recording_id === state.item.recording_id && link.clip_recording_id)
+                .map(link => [link.start_timestamp_id, recordings.get(link.clip_recording_id)]));
+            for (const entry of entries) entry.text = chapterText(entry, clips);
         }
-        current.phase = 'loading'; current.recovering = true;
-        setStatus('Znovu načítám nahrávku…'); tick();
-        audio.src = current.audioSource.url; audio.load();
-        if (requestPlay) audio.play().catch(() => {
-            if (single === current && current.phase !== 'error') setStatus('Nahrávka se načítá. Po načtení stiskni Play.');
-        });
-    }
-    onAudio('timeupdate', () => {
-        if (single?.phase === 'ready' && Number.isFinite(audio.currentTime)) single.seconds = audio.currentTime;
-    });
-    onAudio('error', () => {
-        const current = single;
-        if (!current) return;
-        if (!current.autoRetried && current.audioSource) {
-            current.autoRetried = true; retrySingle(current); return;
-        }
-        current.phase = 'error'; current.recovering = false;
-        setStatus('Audio nelze načíst. Stiskni Play pro další pokus.', true); tick();
-    });
-    onAudio('play', () => {
-        document.querySelectorAll('audio').forEach(other => { if (other !== audio) other.pause(); });
-        window.MultitrackApp?.pause();
-        if (single) single.autoRetried = false;
-    });
-    function syncSingle() {
-        if (mode.hidden || !mobile.matches) return;
-        const app = window.Vz2App?.getCarContext();
-        if (!app) return;
-        const query = new URLSearchParams(location.search);
-        const routeRecording = app.recordings.find(row => String(row.id) === query.get('recording_id'));
-        const underlying = app.player;
-        const selected = routeRecording || (underlying?.mode === 'looper' ? app.recordings.find(row => String(row.id) === underlying.id) : null);
-        if (selected?.kind === 'single' && available(selected)) {
-            if (!single || single.id !== String(selected.id)) {
-                const transfer = underlying?.mode === 'looper' && String(underlying.id) === String(selected.id) ? underlying : null;
-                if (underlying?.mode === 'looper') window.Vz2Player.closeLooper();
-                const requestedMs = Number(query.get('time_ms') || 0);
-                const seconds = transfer?.position ?? (Number.isFinite(requestedMs) ? Math.max(0, requestedMs) / 1000 : 0);
-                openSingle(selected, seconds);
+        const key = JSON.stringify([duration,entries.map(entry => playlist ?
+            [entry.id,playlistText(entry),entry.available,entry.file?.id,entry.file?.sha256] : [entry.row.id,entry.row.start_ms,entry.until,entry.text,entry.row.song_id])]);
+        if (chapterKey === key) return;
+        chapterKey = key;
+        rows = entries;
+        unwatchItems.splice(0).forEach(stop => stop());
+        list.replaceChildren();
+        const map = $('car-map');
+        map.replaceChildren();
+        active = null;
+        rows.forEach((entry,index) => {
+            const button = element('button','');
+            button.className = 'car-chapter';
+            const {name,caption} = playlist ? playlistText(entry) : entry.text;
+            const copy = element('span','');
+            copy.className = 'car-item-copy';
+            copy.append(element('strong',name));
+            if (caption) copy.append(element('small',caption));
+            button.title = join(name,caption);
+            if (playlist) {
+                button.append(element('small',index+1),copy);
+                if (entry.available) unwatchItems.push(window.Vz2Downloads.markLocal(copy.firstChild,[entry.file]));
+                button.onclick = () => player.select(index, player.wantsPlay || player.state().playing);
+                button.disabled = !entry.available;
+            } else {
+                const {row,until} = entry;
+                const band = element('span','');
+                band.style.left = row.start_ms / duration * 100 + '%';
+                band.style.width = (until-row.start_ms) / duration * 100 + '%';
+                band.style.backgroundColor = window.Vz2SongColors.song(row.song_id);
+                map.append(band);
+                button.dataset.chapterId = row.id;
+                button.append(element('small',format(row.start_ms/1000)),copy);
+                button.onclick = () => player.seek(row.start_ms/1000);
             }
-        } else if (single && routeRecording?.kind === 'multitrack') releaseSingle();
+            list.append(button);
+        });
+        $('car-chapters').hidden = !rows.length;
+        expand(expanded.read());
     }
-    function seek(seconds) {
-        window.Vz2TimestampPlayback.stop();
-        if (!single) return window.Vz2Player.seek(seconds);
-        const duration = Number.isFinite(audio.duration) ? audio.duration : Number(single.file.duration_ms || 0) / 1000;
-        const position = Math.max(0, Math.min(duration || 0, Number(seconds) || 0));
-        single.seconds = position;
-        if (single.phase === 'ready') audio.currentTime = position;
-        tick();
+    function remember(force = true) {
+        if (player?.phase !== 'ready') return;
+        const {item,position} = player.state();
+        const second = Math.floor(position);
+        if (!force && lastSavedSecond === second && player.state().playing) return;
+        lastSavedSecond = second;
+        memory.write({id:item.id, file:item.file.id, hash:item.file.sha256, start:offset(), end:item.end_ms, position});
     }
-    async function play() {
-        window.Vz2TimestampPlayback.stop();
-        if (single) {
-            if (single.phase === 'ready') { await audio.play(); setStatus(''); }
-            else if (single.phase === 'error') { single.autoRetried = true; retrySingle(single, true); }
+    function render() {
+        if (!mode.open || !player) return;
+        const state = player.state(), {item, position, duration, playing} = state;
+        const ready = state.phase === 'ready';
+        const id = item?.recording_id;
+        const data = store.peek(id);
+        const length = Math.round(duration*1000);
+        if (current !== item) {
+            hideUndo();
+            lastSavedSecond = null;
+            current = item;
+            unwatchTitle?.();
+            const title = $('car-title');
+            title.replaceChildren($('car-name'));
+            active = null;
+            $('car-recording-name').textContent = playlist?.title || item?.folder || '';
+            if (item?.file) unwatchTitle = window.Vz2Downloads.markLocal(title,[item.file]);
+            status('');
+            if (id && id !== loadedId) {
+                loadedId = id;
+                store.load(id).catch(e => {
+                    if (id !== current?.recording_id) return;
+                    if (!(e instanceof TypeError)) status(e.message);
+                    else if (!store.peek(id) && !playlist) status('Bez připojení nelze načíst kapitoly a hodnocení.');
+                });
+            }
         }
-        else await window.Vz2Player.play();
-        tick();
-    }
-    function pause() { if (single) audio.pause(); else window.Vz2Player.pause(); tick(); }
-    function setStatus(value, error = false) {
-        $('car-status').textContent = value;
-        $('car-status').classList.toggle('is-error', error);
-    }
-    function refreshContext() {
-        syncSingle();
-        context = readContext();
-        const recording = currentRecording();
-        const folder = collection(recording?.collection_id) || collection(context?.selected);
-        const folderName = folder?.title || 'Vybrat složku';
-        const name = recordingName(recording);
-        $('car-folder').textContent = folderName;
-        $('car-folder').setAttribute('aria-label', 'Změnit složku: ' + folderName);
-        $('car-recording-name').textContent = name;
-        $('car-recording-name').title = name;
-        $('car-recording-name').classList.toggle('is-long', name.length > 26);
-        $('car-recording').textContent = recording ? 'Změnit' : 'Vybrat';
-        $('car-recording').setAttribute('aria-label', recording ? 'Změnit nahrávku: ' + name : 'Vybrat nahrávku');
-        if (browseCollectionId == null) browseCollectionId = folder?.id;
-        if (!picker.hidden) renderPicker();
-        if ((timestampId == null ? '' : String(timestampId)) !== (recording?.id == null ? '' : String(recording.id))) loadTimestamps(recording?.id);
-        if (!recording && !context?.player) setStatus('Vyber složku a nahrávku.');
-        else if (recording && $('car-status').textContent === 'Vyber složku a nahrávku.') setStatus('');
-    }
-    async function loadTimestamps(id) {
-        const serial = ++timestampSerial;
-        timestampId = id || null;
-        timestampList = null;
-        activeChapter = null;
-        renderChapters();
-        if (!id) return;
-        try {
-            const result = await Store.load(id);
-            if (serial !== timestampSerial || String(timestampId) !== String(id)) return;
-            timestampList = result;
-            renderChapters();
-        } catch (error) { if (serial === timestampSerial) setStatus(error.message, true); }
-    }
-    function renderChapters() {
-        const host = $('car-chapter-list');
-        host.replaceChildren(); activeChapter = null;
-        const starts = timestampList ? Model.items(timestampList).filter(item => item.kind === 'take') : [];
-        if (!starts.length) {
-            host.append(text('p', timestampId ? timestampList ? 'Žádné úseky.' : 'Načítám úseky…' : 'Po výběru nahrávky se zobrazí úseky.', 'car-empty'));
-            return;
+        if (!previous || previous.item !== item || previous.items !== state.items || previous.data !== data || previous.length !== length) {
+            timeline.update(data?.entries.filter(isRating) || [], offset(), offset()+length);
+            chapters(state,data,length);
+            downloads.update(state.items);
+            previous = {item, items:state.items, data, length};
         }
-        for (const row of starts) {
-            const button = text('button', '', 'car-chapter');
-            button.type = 'button'; button.dataset.chapterId = row.id;
-            button.append(text('span', format(row.start_ms / 1000) + (row.end_ms === null ? '\nbez konce' : '\n– ' + format(row.end_ms / 1000)), 'car-chapter-time'),
-                text('span', [row.song_title, row.label].filter((value, i, values) => value && values.indexOf(value) === i).join(' · '), 'car-chapter-name'),
-                text('span', '', 'car-chapter-play'));
-            if (row.end_ms === null) button.title = 'Konec úseku není doplněný.';
-            if (row.out_of_range) { button.disabled = true; button.title = 'Mimo délku nahrávky'; }
-            button.lastElementChild.setAttribute('aria-hidden', 'true');
-            button.addEventListener('click', async () => {
-                if (context?.player?.phase !== 'ready') return;
-                try {
-                    Store.select({ recording_id: timestampId, item_id: row.id });
-                    seek(row.start_ms / 1000);
-                    await play();
-                    setStatus('');
-                    tick();
-                } catch (error) { setStatus('Přehrávání se nepodařilo spustit. Stiskni Play.', true); }
+        const ms = cursor();
+        timeline.move(ms);
+        const selected = playlist ? [state.index] : rows.flatMap(({row,until},i) => row.start_ms <= ms && ms < until ? [i] : []);
+        const index = selected.join(',');
+        if (index !== active) {
+            active = index;
+            showTitle(playlist && item ? playlistText(item) : rows[selected.at(-1)]?.text || item);
+            rows.forEach((_,i) => {
+                list.children[i].classList.toggle('is-current',selected.includes(i));
+                list.children[i].setAttribute('aria-current',String(selected.includes(i)));
+                $('car-map').children[i]?.classList.toggle('is-current',selected.includes(i));
             });
-            host.append(button);
+            follow();
         }
-        tick();
-    }
-    function tick() {
-        if (mode.hidden) return;
-        context = readContext();
-        const player = context?.player, ready = player?.phase === 'ready';
-        const position = Number.isFinite(player?.position) ? player.position : 0;
-        const duration = Number.isFinite(player?.duration) ? player.duration : 0;
+        for (const key of ['back','forward','seek','share']) $('car-'+key).disabled = !ready;
+        $('car-up').disabled = $('car-down').disabled = !ready || !data?.can_create;
+        const play = $('car-play');
+        play.disabled = !ready && !['ended','error'].includes(state.phase);
+        if (play.classList.contains('is-playing') !== playing) {
+            play.classList.toggle('is-playing', playing);
+            play.innerHTML = icon(playing ? 'player-pause' : 'player-play');
+            play.setAttribute('aria-label', playing ? 'Pozastavit' : 'Přehrát');
+        }
+        window.Vz2Downloads.playSource(play,state.source);
         $('car-position').textContent = format(position);
         $('car-duration').textContent = format(duration);
-        const seek = $('car-seek');
-        seek.max = String(duration); seek.disabled = !ready || duration <= 0;
-        if (document.activeElement !== seek) seek.value = String(Math.min(position, duration));
-        for (const id of ['car-back', 'car-forward']) $(id).disabled = !ready;
-        window.Vz2Downloads.playSource($('car-play'), player?.source);
-        $('car-play').disabled = !ready && !(single?.phase === 'error');
-        for (const id of ['car-up', 'car-down']) $(id).disabled = !ready || !timestampList?.can_create || ratingBusy;
-        $('car-chapter-list').querySelectorAll('.car-chapter').forEach(button => { button.disabled = !ready; window.Vz2Downloads.playSource(button, player?.source); });
-        $('car-play').querySelector('span').classList.toggle('is-playing', !!player?.playing);
-        $('car-play').setAttribute('aria-label', player?.playing ? 'Pozastavit' : 'Přehrát');
-        const current = timestampList ? Model.activeTakes(timestampList, position * 1000) : [];
-        const ids = new Set(current.map(item => item.id)), nextActive = [...ids].join(',');
-        if (nextActive !== activeChapter) {
-            activeChapter = nextActive;
-            $('car-chapter-list').querySelectorAll('.car-chapter').forEach(button => {
-                const isCurrent = ids.has(button.dataset.chapterId);
-                button.classList.toggle('is-current', isCurrent);
-                if (isCurrent) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
-                if (isCurrent && button.dataset.chapterId === current[0]?.id && picker.hidden) button.scrollIntoView({ block: 'nearest' });
-            });
+        slider.max = duration;
+        slider.value = position;
+        slider.setAttribute('aria-valuetext',format(position));
+        mode.style.setProperty('--progress', (duration ? position / duration * 100 : 0) + '%');
+        if (state.message) status(state.message);
+        if (ready) remember(false);
+        else if (state.phase === 'ended') memory.write(null);
+    }
+    store.subscribe(value => { if (current?.recording_id === value.recording_id) render(); });
+    function open(queue, key, saved, share) {
+        if (player) { const direct = directLink; close(); directLink = direct; }
+        player = queue;
+        playlist = saved;
+        sharePlaylist = share;
+        memory = preference('position:' + key, null);
+        status('');
+        $('car-recording').hidden = !!saved;
+        mode.showModal();
+        return memory.read();
+    }
+    function openPlaylist(queue, saved, share) {
+        const resume = open(queue,'playlist:'+saved.id,saved,share);
+        const state = queue.state();
+        if (resume && !state.playing && !state.wantsPlay && !state.position && state.index === 0 && !window.Vz2Share?.hasVersion()) {
+            const index = state.items.findIndex(i => i.id === resume.id && i.available && i.file?.id === resume.file && i.file.sha256 === resume.hash &&
+                (i.start_ms || 0) === resume.start && i.end_ms === resume.end);
+            if (index === 0 && state.phase === 'ready') queue.seek(resume.position);
+            else if (index >= 0) queue.select(index,false,1,0,null,null,{signal:new AbortController().signal,at:resume.position});
         }
-        if (String(player?.id || '') !== String(timestampId || '')) refreshContext();
+        render();
     }
-    function folderRecordings(id) {
-        const linked = new Set((context?.linkedRecordings?.[String(id)] || []).map(String));
-        return (context?.recordings || []).filter(row => row.lifecycle === 'active' && (String(row.collection_id) === String(id) || linked.has(String(row.id))));
+    function openPlay(recording, payload, ...args) {
+        const {source,item,rule} = payload;
+        return openRecording(recording, {...source, song_title:item.song_title, label:item.label,
+            play_id:item.play_id, sourceKey:rule.source}, ...args);
     }
-    function nameParts(value) {
-        const name = text('strong', '', 'car-name');
-        const chars = Array.from(value);
-        const split = Math.ceil(chars.length * .65);
-        name.append(text('span', chars.slice(0, split).join(''), 'car-name-start'), text('span', chars.slice(split).join(''), 'car-name-end'));
-        name.title = value;
-        return name;
-    }
-    function renderPicker() {
-        const folder = collection(browseCollectionId);
-        $('car-picker-folder').querySelector('strong').textContent = folder?.title || 'Vybrat složku';
-        $('car-picker-recordings').hidden = pickerLevel !== 'recordings';
-        $('car-picker-folders').hidden = pickerLevel !== 'folders';
-        $('car-picker-hint').textContent = pickerLevel === 'folders' ? 'Vyber složku a potom nahrávku.' : 'Vyber nahrávku. Přehrávání spustíš tlačítkem Play.';
-        if (pickerLevel === 'folders') {
-            const host = $('car-picker-folder-list'); host.replaceChildren();
-            for (const tab of document.querySelectorAll('[data-car-kind]')) tab.setAttribute('aria-pressed', String(tab.dataset.carKind === browseKind));
-            const folders = (context?.collections || []).filter(row => row.lifecycle === 'active' && row.kind === browseKind);
-            if (!folders.length) host.append(text('p', 'Žádné složky.', 'car-empty'));
-            folders.forEach(row => {
-                const button = text('button', '', 'car-picker-row'); button.type = 'button';
-                const count = folderRecordings(row.id).filter(available).length + ' nahrávek';
-                button.setAttribute('aria-label', row.title + ' · ' + count);
-                button.append(nameParts(row.title), text('small', count));
-                button.addEventListener('click', () => { browseCollectionId = row.id; pickerLevel = 'recordings'; renderPicker(); });
-                host.append(button);
-            });
-        } else {
-            const host = $('car-picker-recordings'); host.replaceChildren();
-            const recordings = folderRecordings(browseCollectionId);
-            if (!recordings.length) host.append(text('p', 'V této složce nejsou nahrávky.', 'car-empty'));
-            recordings.forEach(row => {
-                const button = text('button', '', 'car-picker-row'); button.type = 'button';
-                button.disabled = !available(row);
-                button.setAttribute('aria-label', recordingName(row));
-                const name = nameParts(recordingName(row));
-                if (!button.disabled) window.Vz2Downloads.markLocal(name, row.files);
-                button.append(text('span', row.kind === 'multitrack' ? '≋' : '♪', 'car-picker-icon'),
-                    name, text('small', button.disabled ? 'Audio není dostupné' : row.kind === 'multitrack' ? 'Mixér' : format(Number(row.files?.[0]?.duration_ms || 0) / 1000)));
-                if (String(row.id) === String(context?.player?.id)) button.classList.add('is-selected');
-                button.addEventListener('click', () => chooseRecording(row));
-                host.append(button);
-            });
-        }
-    }
-    function showPicker(level = 'recordings') {
-        context = readContext();
-        const recording = currentRecording();
-        browseCollectionId = recording?.collection_id || context?.selected;
-        browseKind = collection(browseCollectionId)?.kind || context?.kind || 'song';
-        pickerLevel = !browseCollectionId ? 'folders' : level;
-        renderPicker(); picker.hidden = false; $('car-picker-close').focus();
-    }
-    function hidePicker() { picker.hidden = true; $('car-recording').focus(); }
-    async function chooseRecording(recording) {
+    async function openRecording(recording, source = {}, at, signal = new AbortController().signal, shared = false) {
         hidePicker();
-        pause();
-        pendingSelection = String(recording.id);
-        setStatus('Načítám nahrávku…');
-        try {
-            if (!await window.Vz2App.openCarRecording(recording)) { pendingSelection = null; setStatus('Nahrávku se nepodařilo otevřít.', true); return; }
-            refreshContext();
-        } catch (error) { pendingSelection = null; setStatus(error.message, true); }
-    }
-    function finishPendingSelection() {
-        if (!pendingSelection) return;
-        const player = playerState();
-        if (String(player?.id) !== pendingSelection || player?.phase !== 'ready') return;
-        pendingSelection = null;
-        seek(0); setStatus('');
-    }
-    function open(manual = false, initialLevel = 'folders') {
-        if (!mobile.matches) return;
-        if (mode.hidden) {
-            previousFocus = document.activeElement;
-            window.Vz2TimestampPlayback.stop();
-            document.querySelectorAll('audio').forEach(other => other.pause());
-            window.Vz2Player.pause();
-        }
-        mode.hidden = false; document.body.classList.add('car-mode-open');
-        if (manual) window.Vz2App?.setCarRoute(true, window.Vz2Player.getState());
-        refreshContext(); $('car-close').focus();
-        if (!context?.player && manual) showPicker(initialLevel);
-    }
-    function takeAudio(file) {
-        if (single?.phase !== 'ready' || !single.audioSource || audio.error ||
-            window.Vz2Downloads.key(file) !== window.Vz2Downloads.key(single.file)) return null;
-        const transferred = { audio, source: single.audioSource };
-        ++audioSerial;
-        single.abort.abort(); single = null;
-        // Keep the playing element connected until Looper takes ownership.
-        audio = audio.cloneNode(false);
-        audio.removeAttribute('src');
-        transferred.audio.removeAttribute('id');
-        audioHost.insertBefore(audio, transferred.audio);
-        return transferred;
+        if (!recording?.files[0]?.url || recording.lifecycle !== 'active' || recording.kind !== 'single') return false;
+        const {id,files,title,collection_id} = recording;
+        const folder = window.Vz2App.getCarContext()?.collections.find(c => c.id === collection_id);
+        const start = source.start_ms || 0, end = source.end_ms ?? null;
+        const name = window.Vz2App.fileName(files[0]) || title;
+        const caption = join(source.song_title,source.label || title);
+        const item = {id, recording_id:id, file:files[0], available:true, name, caption:caption === name ? '' : caption,
+            play_id:source.play_id, sourceKey:source.sourceKey,
+            folder:folder?.title, segment:!!start || end != null, start_ms:start, end_ms:end};
+        const queue = new window.Vz2PlaylistQueue({host:$('car-audio'), resolve:entry => entry,
+            source:(...args) => window.Vz2Downloads.source(...args), onChange:render, endMessage:'Nahrávka dohrála.'});
+        const resume = open(queue,[id,item.file.id,item.file.sha256,start,end].join(':'));
+        directLink ||= shared;
+        queue.replace([item]);
+        await queue.select(0,false,1,0,null,null,{signal,at:at == null ? resume?.position || 0 : at/1000});
+        return player === queue && queue.phase === 'ready';
     }
     function close(manual = false) {
-        if (mode.hidden) return;
-        const current = playerState();
-        picker.hidden = true; mode.hidden = true; pendingSelection = null;
-        document.body.classList.remove('car-mode-open');
-        if (manual) window.Vz2App?.setCarRoute(false, current, takeAudio);
-        if (single) releaseSingle();
-        previousFocus?.focus?.();
+        remember();
+        if (!playlist) player?.destroy();
+        hidePicker();
+        links?.close();
+        downloads.clear();
+        clearTimeout(followTimer);
+        followTimer = null;
+        hideUndo();
+        unwatchTitle?.();
+        player = current = previous = playlist = loadedId = chapterKey = null;
+        mode.close();
+        unwatchItems.splice(0).forEach(stop => stop());
+        list.replaceChildren();
+        if (directLink && manual) window.Vz2App.clearListenRoute();
+        directLink = false;
     }
-    function sync() {
-        if (mobile.matches && new URLSearchParams(location.search).get('listen') === '1') {
-            if (mode.hidden) open(); else refreshContext();
-        } else close();
+    function sync(route, target) {
+        if (route.listen === '1') {
+            if (!mode.open && !picker.open) {
+                if (target) void openRecording(target, {}, route.time_ms);
+                else showPicker();
+                directLink = true;
+            }
+        } else if (directLink) close();
     }
-    async function rate(symbol) {
-        const player = playerState();
-        if (!player || !timestampList?.can_create || ratingBusy) return;
-        ratingBusy = true;
-        $('car-up').disabled = $('car-down').disabled = true;
-        setStatus('Ukládám hodnocení…');
+    function hideUndo() {
+        clearTimeout(undoTimer);
+        $('car-undo').hidden = true;
+        $('car-undo').onclick = null;
+    }
+    async function rate(button,symbol) {
+        const queue = player, id = current.recording_id;
         try {
-            await Store.addQuickNote(player.id, symbol, Math.round(player.position * 1000));
-            setStatus('Hodnocení uloženo jako poznámka.');
-        } catch (error) { setStatus(error.message, true); }
-        finally { ratingBusy = false; tick(); }
+            const result = await store.addQuickNote(id,symbol,cursor());
+            if (queue !== player || !mode.open || id !== current?.recording_id) return;
+            const row = result.entries.find(r => r.id === result.created_timestamp_id);
+            status('');
+            button.animate([{backgroundColor:getComputedStyle(button).color,color:'black'},{}],450);
+            hideUndo();
+            if (!row?.can_delete) return;
+            const undo = $('car-undo');
+            undo.hidden = false;
+            undo.onclick = async () => {
+                hideUndo();
+                try { await store.removeRating(id,row); }
+                catch (e) { if (queue === player) status(e.message); }
+            };
+            undoTimer = setTimeout(hideUndo,4500);
+        } catch (e) { if (queue === player) { hideUndo(); status(e.message); } }
+    }
+    $('car-up').onclick = e => rate(e.currentTarget,'👍');
+    $('car-down').onclick = e => rate(e.currentTarget,'👎');
+    $('car-close').onclick = () => close(true);
+    mode.oncancel = event => { event.preventDefault(); close(true); };
+    $('car-play').onclick = () => { status(''); player.toggle(); };
+    $('car-back').onclick = () => player.seek(player.state().position-10);
+    $('car-forward').onclick = () => player.seek(player.state().position+10);
+    slider.oninput = () => player.seek(Number(slider.value));
+    window.addEventListener('pagehide',() => remember());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
+    document.addEventListener('vz2:session-revoked', () => close());
+    document.addEventListener('vz2:audio-denied', ({detail:file}) => {
+        if (!playlist && current?.file?.id === file.id) player.invalidate();
+    });
+    function hidePicker() {
+        if (!picker) return;
+        picker.close();
+        unwatch.splice(0).forEach(stop => stop());
+        $('car-options').replaceChildren();
+    }
+    function showPicker(limit = 5) {
+        const data = window.Vz2App.getCarContext();
+        if (!data) return;
+        const recent = data.collections.filter(c => c.kind === 'rehearsal' && c.lifecycle === 'active')
+            .sort(window.Vz2PlaysModel.newestRehearsal);
+        const clips = new Set((data.recording_links || []).map(link => link.clip_recording_id));
+        const options = $('car-options');
+        unwatch.splice(0).forEach(stop => stop());
+        options.replaceChildren();
+        for (const folder of recent.slice(0, limit)) {
+            options.append(element('h3', folder.title));
+            const rows = data.recordings.filter(r => r.collection_id === folder.id && r.lifecycle === 'active' &&
+                r.kind === 'single' && !clips.has(r.id) && r.files[0]?.url);
+            if (!rows.length) options.append(element('p', 'Bez dostupné původní nahrávky.'));
+            for (const row of rows) {
+                const file = row.files[0];
+                const button = element('button', file.title || file.original_name || row.title);
+                button.onclick = () => openRecording(row);
+                options.append(button);
+                unwatch.push(window.Vz2Downloads.markLocal(button, [file]));
+            }
+        }
+        if (!recent.length) options.append(element('p', 'Žádné dostupné zkoušky.'));
+        if (recent.length > limit) {
+            const more = element('button', 'Starší zkoušky');
+            more.onclick = () => showPicker(limit + 5);
+            options.append(more);
+        }
+        if (!picker.open) picker.showModal();
+        else options.querySelectorAll('h3')[limit - 5]?.scrollIntoView();
+    }
+    if (picker) {
+        $('car-mode-menu-open').onclick = $('car-recording').onclick = () => showPicker();
+        $('car-picker-close').onclick = () => mode.open ? hidePicker() : close(true);
+        picker.oncancel = event => { event.preventDefault(); $('car-picker-close').click(); };
+    }
+    $('car-share').onclick = () => {
+        if (playlist) return sharePlaylist();
+        const share = window.Vz2Share;
+        if (share?.available) {
+            const medium = share.physical(current.recording_id,current.file,current.sourceKey,current.play_id);
+            const label = {clip:'Výstřižek',original:'Úsek'}[current.sourceKey];
+            const base = {...medium,page:'index.php',view:'looper',listen:'1'};
+            const at = cursor();
+            const choices = share.timeOptions(base,at,offset(),label);
+            const chapter = !current.play_id && rows.findLast(({row,until}) => row.start_ms <= at && at < until);
+            if (chapter) choices.push({label:'Aktuální kapitola',
+                target:{...base,target:'timestamp',timestamp_id:chapter.row.timestamp_id}});
+            return share.present(choices);
+        }
+        $('car-copy-status').textContent = '';
+        $('car-url').hidden = true;
+        links.showModal();
+    };
+    function shareUrl(id, view, ms, listen) {
+        const url = new URL('index.php', location.href);
+        url.search = new URLSearchParams({v:'2', recording_id:id, time_ms:String(ms),
+            ...(view || listen ? {view:listen ? 'audio' : view} : {}), ...(listen ? {listen:'1'} : {})});
+        return url.href;
+    }
+    async function share(atCursor) {
+        const state = player.state();
+        if (state?.phase !== 'ready') return;
+        const url = shareUrl(current.recording_id, 'audio', atCursor ? cursor() : 0, true);
+        if (navigator.share) {
+            try { await navigator.share({url}); return; }
+            catch (error) { if (error.name === 'AbortError') return; }
+        }
+        $('car-url').value = url;
+        $('car-url').hidden = false;
+        try { await navigator.clipboard.writeText(url); $('car-copy-status').textContent = 'Odkaz zkopírován.'; }
+        catch { $('car-url').select(); $('car-copy-status').textContent = 'Zkopírujte označený odkaz.'; }
     }
     function openShare(id, view, ms) {
-        linkTarget = { id, view, ms };
+        linkTarget = {id, view, ms};
         $('time-link-car').checked = false;
+        $('time-link-car').closest('label').hidden = view === 'mixer';
         $('time-link-status').textContent = '';
-        linkDialog.showModal(); $('time-link-car').focus();
+        linkDialog.showModal();
     }
-    $('car-mode-menu-open').onclick = () => open(true);
-    $('car-close').onclick = () => close(true);
-    $('car-folder').onclick = () => showPicker('folders');
-    $('car-recording').onclick = () => showPicker();
-    $('car-picker-folder').onclick = () => { pickerLevel = 'folders'; renderPicker(); };
-    $('car-picker-close').onclick = hidePicker;
-    picker.addEventListener('click', event => { if (event.target === picker) hidePicker(); });
-    document.querySelectorAll('[data-car-kind]').forEach(button => button.addEventListener('click', () => { browseKind = button.dataset.carKind; renderPicker(); }));
-    $('car-play').onclick = async () => {
-        try { if (playerState()?.playing) { pause(); setStatus(''); } else await play(); }
-        catch (_) { setStatus('Přehrávání se nepodařilo spustit.', true); }
-        tick();
+    const linkDialog = document.getElementById('time-link-dialog');
+    if (linkDialog) {
+        $('car-whole').onclick = () => share(false);
+        $('car-at').onclick = () => share(true);
+        $('time-link-close').onclick = () => linkDialog.close();
+        $('time-link-copy').onclick = async () => {
+            const {id, view, ms} = linkTarget;
+            try {
+                await navigator.clipboard.writeText(shareUrl(id, view, ms, $('time-link-car').checked));
+                $('time-link-status').textContent = 'Odkaz zkopírován.';
+            } catch (error) { $('time-link-status').textContent = 'Kopírování se nezdařilo: ' + error.message; }
+        };
+    }
+    window.Vz2CarMode = {openPlay,openRecording,openPlaylist,openShare,close,sync,
+        refresh(queue) { if (player === queue) render(); },
+        getState:() => player && {...player.state(),id:String(current?.recording_id)}
     };
-    $('car-back').onclick = () => seek(Math.max(0, (playerState()?.position || 0) - 10));
-    $('car-forward').onclick = () => seek((playerState()?.position || 0) + 10);
-    $('car-seek').onchange = event => seek(Number(event.target.value));
-    $('car-up').onclick = () => rate('👍'); $('car-down').onclick = () => rate('👎');
-    document.addEventListener('vz2:timestamps-updated', event => {
-        if (String(event.detail.recording_id) !== String(timestampId)) return;
-        timestampList = event.detail; renderChapters();
-    });
-    document.addEventListener('vz2:car-context', sync);
-    window.addEventListener('popstate', sync);
-    mobile.addEventListener('change', sync);
-    document.addEventListener('keydown', event => {
-        if (mode.hidden) return;
-        if (event.key === 'Escape') { picker.hidden ? close(true) : hidePicker(); event.preventDefault(); return; }
-        if (event.key !== 'Tab') return;
-        const host = picker.hidden ? mode : picker;
-        const focusable = [...host.querySelectorAll('button:not(:disabled):not([hidden]), input:not(:disabled):not([hidden])')]
-            .filter(element => element.getClientRects().length);
-        const first = focusable[0], last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) { last.focus(); event.preventDefault(); }
-        else if (!event.shiftKey && document.activeElement === last) { first.focus(); event.preventDefault(); }
-    }, true);
-    $('time-link-close').onclick = () => linkDialog.close();
-    $('time-link-copy').onclick = async () => {
-        if (!linkTarget) return;
-        const url = new URL('index.php', location.href);
-        const listen = $('time-link-car').checked;
-        url.search = new URLSearchParams({ v: '2', recording_id: linkTarget.id, time_ms: String(linkTarget.ms),
-            ...(linkTarget.view || listen ? { view: listen && linkTarget.view !== 'mixer' ? 'audio' : linkTarget.view } : {}), ...(listen ? { listen: '1' } : {}) });
-        try { await navigator.clipboard.writeText(url.href); $('time-link-status').textContent = 'Odkaz zkopírován.'; }
-        catch (error) { $('time-link-status').textContent = 'Kopírování se nezdařilo: ' + error.message; }
-    };
-    setInterval(() => { if (!mode.hidden) { tick(); finishPendingSelection(); } }, 200);
-    window.Vz2CarMode = {
-        open, close, sync, openShare, getState: playerState,
-        async openRecording(recording) {
-            if (!mobile.matches) return;
-            open(true);
-            await chooseRecording(recording);
-        }
-    };
-    sync();
 }());

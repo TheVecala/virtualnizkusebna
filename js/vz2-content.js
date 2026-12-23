@@ -27,7 +27,7 @@
     }
     function close(ctx) {
         if (ctx.busy || (ctx.dirty && !confirm('Zahodit rozepsané změny?'))) return false;
-        ctx.dialog.close(); ctx.dialog.remove(); if (current === ctx) current = null;
+        ctx.dialog.close(); ctx.dialog.remove(); if (current === ctx) current = null; syncWarning();
         if (previewCollection) mountPreviews(previewCollection);
         return true;
     }
@@ -49,10 +49,10 @@
     }
     async function busy(ctx, fn) {
         if (ctx.busy) return;
-        ctx.busy = true; ctx.dialog.setAttribute('aria-busy', 'true');
+        ctx.busy = true; syncWarning(); ctx.dialog.setAttribute('aria-busy', 'true');
         const controls = [...ctx.dialog.querySelectorAll('button,input,textarea')].map(n => [n,n.disabled]); controls.forEach(([n]) => n.disabled = true);
-        try { await fn(); } catch (e) { if (ctx.live()) ctx.status.textContent = e.message; }
-        finally { ctx.busy = false; ctx.dialog.removeAttribute('aria-busy'); controls.forEach(([n, disabled]) => n.disabled = disabled); }
+        try { await fn(); } catch (e) { if (ctx.live()) window.Vz2Notices.show(ctx.status, e.message, 'error'); }
+        finally { ctx.busy = false; syncWarning(); ctx.dialog.removeAttribute('aria-busy'); controls.forEach(([n, disabled]) => n.disabled = disabled || n.classList.contains('permission-locked')); }
     }
     function startIdeas() {
         if (current && !close(current)) return null;
@@ -63,7 +63,14 @@
         content.append(ctx.status); ideas = ctx;
         window.Vz2Layout.showIdeas(); return ctx;
     }
-    window.addEventListener('beforeunload', e => { if (current?.dirty || current?.busy || ideas?.dirty || ideas?.busy) { e.preventDefault(); e.returnValue = ''; } });
+    function warn(e) {
+        if (atRisk()) { e.preventDefault(); e.returnValue = ''; }
+    }
+    function atRisk() { return current?.dirty || current?.busy || ideas?.dirty || ideas?.busy; }
+    function syncWarning() {
+        if (atRisk()) window.addEventListener('beforeunload', warn);
+        else window.removeEventListener('beforeunload', warn);
+    }
     async function openDocument(collection, kind) {
         const ctx = start(documentTitle(collection, kind) + ' — ' + collection.title, 'document_history'); if (!ctx) return;
         const query = { action: 'document', collection_id: collection.id, kind };
@@ -84,8 +91,8 @@
             await busy(ctx, async () => {
                 const result = await api({ action: 'draft_from_starts', collection_id: collection.id });
                 if (!ctx.live()) return;
-                body.value = result.text; ctx.dirty = true;
-                ctx.status.textContent = 'Návrh je v editoru. Upravte ho a uložte jako novou verzi.';
+                body.value = result.text; ctx.dirty = true; syncWarning();
+                window.Vz2Notices.show(ctx.status, 'Návrh je v editoru. Upravte ho a uložte jako novou verzi.');
             });
             if (ctx.live() && ctx.dirty) body.focus();
         }) : null;
@@ -108,7 +115,7 @@
         ctx.header.insertBefore(showHistory, ctx.header.lastElementChild);
         history.append(historyList, older, preview, restore); ctx.dialog.append(meta, history, form, comparison);
         let state, viewed;
-        form.addEventListener('input', () => ctx.dirty = true);
+        form.addEventListener('input', () => { ctx.dirty = true; syncWarning(); });
         function setHistoryVisible(visible) {
             history.hidden = !visible;
             showHistory.setAttribute('aria-expanded', String(visible));
@@ -123,12 +130,14 @@
                 title.value = value.document?.title || documentTitle(collection, kind);
                 title.readOnly = !value.can_edit;
             }
-            body.readOnly = !value.can_edit; save.hidden = saveClose.hidden = !value.can_edit;
-            if (generate) generate.hidden = !value.can_edit;
+            body.readOnly = !value.can_edit; for (const b of [save, saveClose, generate].filter(Boolean)) {
+                b.hidden = false;
+                window.Vz2Controls.permit(b, value.can_edit);
+            }
             showHistory.hidden = !value.document;
             setHistoryVisible(false); historyList.replaceChildren();
             viewed = null; older.hidden = preview.hidden = restore.hidden = accept.hidden = true;
-            ctx.dirty = false; compare.hidden = comparison.hidden = true; ctx.status.textContent = ''; showMeta();
+            ctx.dirty = false; syncWarning(); compare.hidden = comparison.hidden = true; window.Vz2Notices.show(ctx.status, ''); showMeta();
         }
         function fields(action) { return { action, collection_id: Number(collection.id), kind, document_id: state.document?.id ?? null, current_revision: state.document?.current_revision ?? 0 }; }
         async function compareLatest() {
@@ -143,7 +152,7 @@
         const accept = button('Použít aktuální revizi pro můj text', () => {
             if (!ctx.latest || !confirm('Ponechat rozepsaný text a použít načtenou revizi pro další uložení?')) return;
             state = ctx.latest; showMeta(); accept.hidden = true; compare.hidden = true;
-            ctx.status.textContent = 'Zkontrolujte porovnání a uložte svou novou verzi.';
+            window.Vz2Notices.show(ctx.status, 'Zkontrolujte porovnání a uložte svou novou verzi.');
         }); accept.hidden = true; ctx.dialog.append(accept);
         form.addEventListener('submit', async e => {
             e.preventDefault(); if (!state || ctx.busy) return;
@@ -152,7 +161,7 @@
                 try {
                     const savedTitle = title?.value ?? (state.document?.title || documentTitle(collection, kind));
                     const result = await api(null,{ ...fields('document_save'), title: savedTitle, body: body.value });
-                    assign(result); ctx.status.textContent = 'Nová verze uložena.'; saved = true;
+                    assign(result); window.Vz2Notices.show(ctx.status, 'Nová verze uložena.', 'success'); saved = true;
                 } catch (err) { compare.hidden = err.status !== 409; throw err; }
             });
             if (saved && closeAfterSave && ctx.live()) close(ctx);
@@ -167,7 +176,7 @@
                 result.versions.forEach(v => {
                     const entry = button('Verze ' + v.revision, () => busy(ctx, async () => {
                         const old = await api({ ...query, revision: v.revision }); viewed = Number(v.revision);
-                        preview.hidden = false; preview.textContent = 'Verze ' + viewed + '\n\n' + old.version.body; restore.hidden = !state.can_edit;
+                        preview.hidden = false; preview.textContent = 'Verze ' + viewed + '\n\n' + old.version.body; restore.hidden = false; window.Vz2Controls.permit(restore, state.can_edit);
                     }));
                     entry.append(make('small', author(v.author,v.author_active) + ' · ' + date(v.created_at), 'vz2-attribution'));
                     historyList.append(entry);
@@ -178,7 +187,7 @@
         async function restoreVersion() {
             if (!viewed || !confirm('Obnovit verzi ' + viewed + ' jako novou verzi dokumentu?' + (ctx.dirty ? ' Rozepsané změny ve formuláři se nahradí.' : ''))) return;
             await busy(ctx, async () => {
-                try { assign(await api(null,{ ...fields('document_restore'), source_revision: viewed })); ctx.status.textContent = 'Obnoveno jako nová verze.'; }
+                try { assign(await api(null,{ ...fields('document_restore'), source_revision: viewed })); window.Vz2Notices.show(ctx.status, 'Obnoveno jako nová verze.', 'success'); }
                 catch (err) { compare.hidden = err.status !== 409; throw err; }
             });
         }
@@ -194,15 +203,15 @@
         body.rows = 5; body.name = 'post_body'; body.required = true; body.value = editing?.body || ''; label.append(body);
         const save = make('button', editing ? 'Uložit úpravu' : 'Odeslat'), cancel = button('Zrušit úpravu', () => reset()), compare = button('Načíst aktuální příspěvek', compareLatest), comparison = make('pre', '', 'content-preview');
         const accept = button('Použít aktuální revizi pro můj text', () => {
-            if (ctx.latest && confirm('Ponechat rozepsaný text a použít načtenou revizi pro další uložení?')) { editing = ctx.latest; accept.hidden = compare.hidden = true; ctx.status.textContent = 'Zkontrolujte porovnání a uložte svou úpravu.'; }
+            if (ctx.latest && confirm('Ponechat rozepsaný text a použít načtenou revizi pro další uložení?')) { editing = ctx.latest; accept.hidden = compare.hidden = true; window.Vz2Notices.show(ctx.status, 'Zkontrolujte porovnání a uložte svou úpravu.'); }
         });
         const actions = make('div', undefined, 'toolbar'); actions.append(save,cancel,compare);
         cancel.hidden = compare.hidden = comparison.hidden = accept.hidden = true; form.append(label,actions,comparison,accept);
         ctx.dialog.append(form);
-        body.addEventListener('input', () => ctx.dirty = true);
+        body.addEventListener('input', () => { ctx.dirty = true; syncWarning(); });
         function reset(force = false) {
             if (!force && ctx.dirty && !confirm('Zahodit rozepsaný příspěvek?')) return false;
-            editing = null; body.value = ''; ctx.dirty = false; save.textContent = 'Odeslat'; label.firstChild.textContent = 'Nový příspěvek';
+            editing = null; body.value = ''; ctx.dirty = false; syncWarning(); save.textContent = 'Odeslat'; label.firstChild.textContent = 'Nový příspěvek';
             cancel.hidden = compare.hidden = comparison.hidden = accept.hidden = true; return true;
         }
         async function compareLatest() {
@@ -216,17 +225,20 @@
             await busy(ctx, async () => {
                 const result = await api({ action: 'discussion', ...(thread ? { thread_id: thread.id } : scope), ...(before ? { before } : {}) });
                 thread = result.thread; (ctx.title || ctx.dialog.querySelector('h2')).textContent = thread.global_key === 'ideas' ? 'Nápady' : 'Diskuse — ' + thread.title;
-                if (ctx.status.textContent === 'Načítám…') ctx.status.textContent = '';
-                form.hidden = !result.can_create;
+                if (ctx.status.textContent === 'Načítám…') window.Vz2Notices.show(ctx.status, '');
+                label.hidden = !result.can_create;
+                window.Vz2Controls.permit(save, result.can_create);
                 if (!before) list.replaceChildren();
                 if (!before && !result.posts.length) list.append(make('p','Zatím žádné příspěvky.'));
                 result.posts.forEach(p => {
                     const item = make('article'); item.dataset.postId = p.id;
                     item.append(make('p',p.body), postAttribution(p));
                     const controls = make('div',undefined,'toolbar');
+                    if (!p.can_edit) controls.append(window.Vz2Controls.locked('Upravit'));
                     if (p.can_edit) controls.append(button('Upravit', () => {
                         if (!reset()) return; if (isIdeas) document.querySelector('[data-idea-section=write]').click(); editing = p; body.value = p.body; save.textContent = 'Uložit úpravu'; label.firstChild.textContent = 'Upravit příspěvek'; cancel.hidden = false; body.focus();
                     }));
+                    if (!p.can_delete) controls.append(window.Vz2Controls.locked('Smazat'));
                     if (p.can_delete) controls.append(button('Smazat', async () => {
                         if (!confirm('Smazat tento příspěvek?')) return;
                         let deleted = false;
@@ -238,10 +250,10 @@
             });
         }
         form.addEventListener('submit', async e => {
-            e.preventDefault(); if (!thread) return;
+            e.preventDefault(); if (!thread || save.disabled) return;
             let saved = false;
             await busy(ctx, async () => {
-                try { await api(null,{action:editing?'post_update':'post_create',thread_id:thread.id,body:body.value,...(editing?{post_id:editing.id,revision:editing.revision}:{})}); reset(true); saved = true; ctx.status.textContent = 'Příspěvek uložen.'; }
+                try { await api(null,{action:editing?'post_update':'post_create',thread_id:thread.id,body:body.value,...(editing?{post_id:editing.id,revision:editing.revision}:{})}); reset(true); saved = true; window.Vz2Notices.show(ctx.status, 'Příspěvek uložen.', 'success'); }
                 catch (err) { compare.hidden = err.status !== 409; throw err; }
             });
             if (saved && composeOnly) close(ctx);
@@ -249,7 +261,7 @@
         });
         if (composeOnly) {
             ctx.dialog.classList.add('post-composer');
-            ctx.status.textContent = '';
+            window.Vz2Notices.show(ctx.status, '');
             body.focus();
             return;
         }
@@ -321,6 +333,7 @@
         if (!collection) return;
         const lyrics = hosts[0], lyricsKind = 'lyrics_chords', lyricsReload = reloads.lyrics;
         const edit = button('Otevřít', () => openDocument(collection, lyricsKind));
+        const lyricsError = make('p'), discussionError = make('p');
         const text = make('pre', '', 'document-preview'), lyricsStatus = make('p', 'Načítám…', 'muted');
         actionHosts[0].replaceChildren(edit);
         lyrics.replaceChildren(lyricsStatus, text);
@@ -330,6 +343,7 @@
             try {
                 const result = await api({ action: 'document', collection_id: collection.id, kind: lyricsKind });
                 if (!live()) return;
+                window.Vz2Notices.show(lyricsError, '');
                 edit.textContent = result.can_edit ? 'Upravit' : 'Otevřít';
                 if (result.document) {
                     const title = hasDocumentTitle(collection, lyricsKind) && result.document.title;
@@ -337,8 +351,11 @@
                 } else lyricsStatus.textContent = 'Zatím bez dokumentu.';
                 text.textContent = result.version?.body || '';
                 lyrics.scrollTop = scrollTop;
-            } catch (e) { if (live()) { lyricsStatus.textContent = e.message; lyricsStatus.append(button('Zkusit znovu', () => loadLyrics(scrollTop))); } }
-            finally { if (live()) lyricsReload.disabled = false; }
+            } catch (e) {
+                if (!live()) return;
+                if (lyricsStatus.textContent === 'Načítám…') lyricsStatus.textContent = '';
+                window.Vz2Notices.retry(lyricsError, e.message, lyrics, () => loadLyrics(scrollTop));
+            } finally { if (live()) lyricsReload.disabled = false; }
         }
         lyricsReload.onclick = () => loadLyrics(lyrics.scrollTop);
         void loadLyrics();
@@ -359,18 +376,21 @@
                 const result = await api({ action: 'discussion', ...scope, ...(cursor ? { before: cursor } : {}) });
                 if (!live()) return;
                 thread = result.thread;
-                write.hidden = !result.can_create;
+                write.hidden = false; window.Vz2Controls.permit(write, result.can_create);
+                window.Vz2Notices.show(discussionError, '');
                 status.textContent = !cursor && !result.posts.length ? 'Zatím žádné příspěvky.' : '';
                 if (!cursor) posts.replaceChildren();
                 result.posts.forEach(p => {
                     const item = make('article');
                     item.append(make('p', p.body), postAttribution(p));
                     const controls = make('div', undefined, 'toolbar');
+                    if (!p.can_edit) controls.append(window.Vz2Controls.locked('Upravit'));
                     if (p.can_edit) {
                         const edit = button('Upravit', () => openDiscussion(scope, thread, p));
                         edit.setAttribute('aria-haspopup', 'dialog');
                         controls.append(edit);
                     }
+                    if (!p.can_delete) controls.append(window.Vz2Controls.locked('Smazat'));
                     if (p.can_delete) {
                         const remove = button('Smazat', async () => {
                             if (!confirm('Smazat tento příspěvek?')) return;
@@ -381,9 +401,9 @@
                                 item.remove();
                                 if (!posts.childElementCount && !before) status.textContent = 'Zatím žádné příspěvky.';
                             } catch (e) {
-                                if (live()) status.textContent = e.message;
+                                if (live()) window.Vz2Notices.show(discussionError, e.message, 'error', host);
                             } finally {
-                                controls.querySelectorAll('button').forEach(b => b.disabled = false);
+                                controls.querySelectorAll('button:not(.permission-locked)').forEach(b => b.disabled = false);
                             }
                         });
                         controls.append(remove);
@@ -393,8 +413,11 @@
                 });
                 before = result.next_before; older.hidden = !before;
                 if (!cursor) host.scrollTop = scrollTop;
-            } catch (e) { if (live()) { status.textContent = e.message; status.append(button('Zkusit znovu', () => loadDiscussion(cursor, scrollTop))); } }
-            finally { loading = false; older.disabled = false; if (live()) reload.disabled = false; }
+            } catch (e) {
+                if (!live()) return;
+                if (status.textContent === 'Načítám…') status.textContent = '';
+                window.Vz2Notices.retry(discussionError, e.message, host, () => loadDiscussion(cursor, scrollTop));
+            } finally { loading = false; older.disabled = false; if (live()) reload.disabled = false; }
         }
         loadDiscussion();
     }

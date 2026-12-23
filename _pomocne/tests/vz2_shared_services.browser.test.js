@@ -29,14 +29,17 @@ const root = path.resolve(__dirname, '../..');
                 revision++;
             }
             return route.fulfill({ json: { ok: true, recording_id: 1, timestamps_revision: fields ? revision : captured, can_create: true,
-                entries: [{ id: 1, recording_id: 1, kind: 'passage', time_ms: 1000, end_time_ms: 2000, body: 'Refrén', revision: fields ? revision : captured, can_edit: true, can_delete: true }], songs: [] } });
+                entries: [
+                    { id: 2, recording_id: 1, kind: 'song_start', time_ms: 0, body: 'Pokus', revision: 1 },
+                    { id: 3, recording_id: 1, kind: 'song_end', time_ms: 3000, paired_timestamp_id: 2, revision: 1 },
+                    { id: 1, recording_id: 1, kind: 'passage', parent_timestamp_id: 2, passage_type: 'chorus', time_ms: 1000, end_time_ms: 2000, body: 'Refrén', revision: fields ? revision : captured, can_edit: true, can_delete: true }], songs: [] } });
         }
         return route.abort();
     });
     try {
         await page.goto('http://shared.test/');
         for (const name of ['themes', 'vz2', 'vz2-timestamp-editor']) await page.addStyleTag({ path: path.join(root, 'css/' + name + '.css') });
-        for (const name of ['vz2-cache', 'vz2-downloads', 'vz2-downloads-panel', 'vz2-timestamp-model', 'vz2-timestamp-store', 'vz2-timestamp-playback', 'vz2-note-editor', 'vz2-timestamp-controls', 'vz2-timestamp-editor', 'vz2-timestamps']) await page.addScriptTag({ path: path.join(root, 'js/' + name + '.js') });
+        for (const name of ['vz2-notices', 'vz2-cache', 'vz2-downloads', 'vz2-downloads-panel', 'vz2-timestamp-model', 'vz2-timestamp-store', 'vz2-timestamp-playback', 'vz2-note-editor', 'vz2-timestamp-controls', 'vz2-timestamp-editor', 'vz2-timestamps']) await page.addScriptTag({ path: path.join(root, 'js/' + name + '.js') });
         await page.evaluate(() => {
             window.files = [1,2,3,4,5].map(id => ({ id, sha256: 'a'.repeat(64), byte_size: 5, original_name: 'Track ' + id, url: '/file' + id }));
             window.catalog = { collections: [{ id: 1, title: 'Zkouška' }], recordings: [{ id: 1, collection_id: 1, title: 'Mix', lifecycle: 'active', kind: 'multitrack', files: files.slice(0,3) }] };
@@ -54,16 +57,30 @@ const root = path.resolve(__dirname, '../..');
         await page.getByRole('button', { name: 'Zařadit vybrané do fronty' }).click();
         await page.waitForFunction(() => Vz2Downloads.snapshot().some(t => t.file.id === 3 && t.state === 'failed'));
         assert.equal(await page.evaluate(async () => (await Vz2Downloads.inventory()).length), 2, 'failure preserves completed tracks');
-        assert.match(await page.locator('#manager').textContent(), /2\/3 · neúplná/);
+        // markLocal exposes partial availability via the accessible status dot.
+        const partial = page.locator('#manager .device-audio-dot[data-partial="true"]');
+        await partial.waitFor({ state: 'attached' });
+        assert.equal(await partial.getAttribute('aria-label'), '2 z 3 stop v zařízení');
+        assert.equal(await partial.getAttribute('title'), '2 z 3 stop v zařízení');
         fail = false;
         await page.getByRole('button', { name: 'Opakovat', exact: true }).click();
         await page.waitForFunction(() => Vz2Downloads.snapshot().find(t => t.file.id === 3)?.state === 'complete');
         assert.equal(counts.get(1), 1); assert.equal(counts.get(2), 1); assert.equal(counts.get(3), 2);
         // Cancel a queued task and an active download; a removed file cannot be resurrected.
-        await page.evaluate(() => { void Vz2Downloads.enqueue(files[3]); void Vz2Downloads.enqueue(files[4]); });
+        await page.evaluate(() => {
+            void Vz2Downloads.enqueue(files[3]);
+            const blob = new Blob(['audio']);
+            window.queuedBlob = new WeakRef(blob);
+            window.cancelled = Vz2Downloads.enqueue(files[4], {blob}).catch(error => error.name);
+        });
         while (!started) await new Promise(r => setTimeout(r, 10));
         await page.evaluate(async () => { await Vz2Downloads.cancel(Vz2Downloads.key(files[4])); await Vz2Downloads.removeKey(Vz2Downloads.key(files[3])); });
         release();
+        assert.equal(await page.evaluate(() => cancelled), 'AbortError');
+        const session = await page.context().newCDPSession(page);
+        await session.send('HeapProfiler.collectGarbage');
+        await session.detach();
+        assert(await page.evaluate(() => !queuedBlob.deref()), 'cancelled queue entry releases the supplied Blob');
         assert.equal(counts.get(5), undefined);
         assert.equal(await page.evaluate(async () => !!await Vz2Downloads.local(files[3])), false);
         await page.evaluate(async () => {

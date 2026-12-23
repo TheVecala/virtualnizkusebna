@@ -3,6 +3,14 @@ declare(strict_types=1);
 require_once __DIR__.'/vz2_core.php';
 require_once __DIR__.'/vz2_timestamp_intervals.php';
 
+// Shared order of attempts within a rehearsal, including original recordings split across files.
+function vz2_attempt_number_sql(): string {
+    return "CASE WHEN st.id IS NOT NULL AND p.song_collection_id IS NOT NULL THEN ROW_NUMBER() OVER (
+                PARTITION BY p.rehearsal_collection_id,p.song_collection_id
+                ORDER BY st.id IS NULL,r.sort_order,r.id,st.time_ms,p.id
+            ) END";
+}
+
 function vz2_timestamp_right(?int $owner = null): bool {
     return defined('VZ2_WRITES_ENABLED') && VZ2_WRITES_ENABLED === true
         && !empty($_SESSION['user_id']) && ($_SESSION['role'] ?? '') !== 'host'
@@ -42,6 +50,21 @@ function vz2_timestamp_list(mysqli $db, int $id): array {
     $songs=vz2_rows($db,"SELECT id,title,lifecycle FROM vz2_collections WHERE kind='song' AND lifecycle IN ('active','archived') ORDER BY title,id");
     foreach($songs as &$song)$song['id']=(int)$song['id'];unset($song);
     $collection=vz2_one($db,'SELECT id,kind FROM vz2_collections WHERE id=?',[$r['collection_id']]);
+    if ($collection['kind'] === 'rehearsal' && $entries) {
+        $attempt = vz2_attempt_number_sql();
+        $numbers = vz2_rows($db, "SELECT p.start_timestamp_id, $attempt attempt_number,
+            COUNT(st.id) OVER (PARTITION BY p.song_collection_id) attempt_count
+            FROM vz2_rehearsal_plays p
+            JOIN vz2_recordings r ON r.id=p.source_recording_id
+            JOIN vz2_timestamps st ON st.id=p.start_timestamp_id AND st.recording_id=r.id AND st.kind='song_start'
+            WHERE p.rehearsal_collection_id=? AND p.song_collection_id IS NOT NULL", [$r['collection_id']]);
+        $byStart = array_column($numbers, null, 'start_timestamp_id');
+        foreach ($entries as &$entry) {
+            $number = $byStart[$entry['id']] ?? null;
+            if ($number && $number['attempt_count'] > 1) $entry['attempt_number'] = (int)$number['attempt_number'];
+        }
+        unset($entry);
+    }
     return ['annotation_version'=>1,'annotations'=>vz2_timestamp_annotations($r,$entries),'songs'=>$songs,
         'default_song_id'=>$collection['kind']==='song'?(int)$collection['id']:null,
         'recording_id'=>$id, 'title'=>$r['title'], 'summary'=>$r['summary'],

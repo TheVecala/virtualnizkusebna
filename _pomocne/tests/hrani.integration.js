@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
 
 module.exports = async ({ clients, request, good, upload, wav, db, check }) => {
     const song = await good('alice', { action: 'collection_create', kind: 'song', title: 'Hraní <zkouška> & akordy' });
@@ -24,7 +25,9 @@ module.exports = async ({ clients, request, good, upload, wav, db, check }) => {
     });
     assert.equal(post.status, 200, post.text);
     assert.equal((await upload('alice', song.id, 'Sólo')).status, 201);
-    assert.equal((await upload('alice', song.id, 'Mix', 'multitrack', ['kytara.wav', 'basa.wav'], [wav(), wav()])).status, 201);
+    const mix = await upload('alice', song.id, 'Mix', 'multitrack', ['kytara.wav', 'basa.wav'], [wav(), wav()]);
+    assert.equal(mix.status, 201);
+    const mixId = mix.json().id;
     assert.equal((await upload('alice', song.id, 'Příloha', 'attachment', ['poznamky.txt'], [Buffer.from('Podklad')])).status, 201);
     const source = await upload('alice', rehearsal.id, 'Celá zkouška', 'single', ['zkouska.wav'], [wav(4)]);
     assert.equal(source.status, 201, source.text);
@@ -59,7 +62,15 @@ module.exports = async ({ clients, request, good, upload, wav, db, check }) => {
         const single = detail.files.find(file => file.name === 'Sólo');
         assert.match(single.url, /^php\/ajax\/vz2_files\.php\?type=audio&/);
         assert.equal((await request(clients[role], single.url)).status, 200);
-        assert.match(detail.files.find(file => file.name === 'Mix').openUrl, /view=mixer$/);
+        const mixer = detail.files.find(file => file.name === 'Mix');
+        const target = new URL(mixer.openUrl, 'https://fixture.test/');
+        assert.equal(target.pathname, '/index.php');
+        assert.equal(target.searchParams.get('share_v'), '1');
+        assert.equal(target.searchParams.get('target'), 'mixer');
+        assert.equal(target.searchParams.get('view'), 'mixer');
+        assert.equal(target.searchParams.get('recording_id'), String(mixId));
+        const manifest = mixer.sources.map(file => [file.id,file.sha256,file.byte_size].join(':')).join('\n');
+        assert.equal(target.searchParams.get('manifest_sha256'), createHash('sha256').update(manifest).digest('hex'));
         assert.match(detail.files.find(file => !file.audio).url, /^php\/ajax\/vz2_files\.php\?type=attachment&/);
         assert.equal((await request(clients[role], `hrani.php?data=1&song=${rehearsal.id}`)).status, 404);
         assert.equal((await request(clients[role], `hrani.php?data=1&song=${deleting.id}`)).status, 404);
