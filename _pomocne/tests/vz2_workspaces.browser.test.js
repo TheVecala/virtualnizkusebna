@@ -1999,12 +1999,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                         assert.equal(await dialog.locator('.card-help-map-bars svg').count(), block.sections.reduce((sum, section) => sum + section.bars.length, 0));
                     }
                     if (block.type === 'matrix_example') {
-                        assert.equal(await dialog.locator('.card-help-matrix tbody td').count(), 20);
+                        assert.equal(await dialog.locator('.card-help-matrix tbody td').count(), block.songs.length * block.rehearsals.length);
                     }
                 }
                 for (const link of card.links) {
                     if (visited.has(link.target)) continue;
-                    await go(link.label);
+                    await dialog.locator('.card-help-navigation').getByRole('button', { name: link.label, exact: true }).click();
                     await traverse(link.target);
                     await go('Zpět');
                     assert.equal(await title(), card.title);
@@ -2020,6 +2020,42 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             };
             page.on('request', recordRequest);
             await traverse('intro');
+            await page.keyboard.press('Escape');
+            const saved = await page.evaluate(() => sessionStorage.getItem('vz2:card-help:v1'));
+            await page.locator('.shell-menu > summary').click();
+            await page.locator('.shell-pages summary').click();
+            assert.equal(await page.locator('.shell-pages a:visible').count(), 9);
+            await page.locator('.shell-pages summary').click();
+            await page.locator('.shell-menu > nav > [data-guide]').click();
+            assert.equal(await title(), help.cards.guide_intro.title);
+            visited.add(help.guide.start);
+            await dialog.locator('.card-help-next').first().click();
+            await go(help.ui.guide_home);
+            assert.equal(await title(), help.cards.guide_intro.title);
+            const routes = [
+                ['recordings_full', 'recordings_segments'],
+                ['intro', 'offline_full_recording', 'offline_download'],
+                ['rehearsals_browse', 'songs_recordings', 'song_recordings_select', 'recordings_player'],
+            ];
+            assert.deepEqual(Object.values(help.guide.routes), routes);
+            for (const [index, ids] of routes.entries()) {
+                const branch = dialog.locator('.card-help-next').nth(index);
+                await branch.click();
+                await go('Zpět');
+                assert.equal(await title(), help.cards.guide_intro.title);
+                await branch.click();
+                for (const [i, id] of ids.entries()) {
+                    assert.equal(await title(), help.cards[id].title);
+                    if (i) {
+                        await go('Zpět');
+                        assert.equal(await title(), help.cards[ids[i - 1]].title);
+                        await go(help.ui.guide_next);
+                    }
+                    await dialog.locator('.card-help-next').click();
+                }
+                assert.equal(await title(), help.cards.guide_intro.title);
+            }
+            assert.equal(await page.evaluate(() => sessionStorage.getItem('vz2:card-help:v1')), saved);
             page.off('request', recordRequest);
             assert.deepEqual(actionsDuringHelp, []);
             assert.equal(visited.size, Object.keys(help.cards).length);
@@ -2030,7 +2066,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 assert.equal(await title(), help.cards[id].title);
                 await page.keyboard.press('Escape');
             };
-            await contextHelp('#collection-help[data-card-help=rehearsals]', 'rehearsals_intro');
+            await contextHelp('#collection-help[data-card-help=rehearsals]', 'rehearsals_browse');
             assert(await page.locator('#songmap-help').isHidden());
             assert(await page.locator('#lyrics-help').isHidden());
             await switchTo('songs');
@@ -2056,7 +2092,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('#upload-open').click();
             await contextHelp('#upload-dialog [data-card-help=upload]', 'management_upload');
             await page.locator('#upload-dialog [data-card-help=upload]').click();
-            assert(await dialog.locator('.card-help-controls').evaluate(n => n.inert));
+            await dialog.locator('img[src$="upload_dialog.png"]').evaluate(img => img.decode());
             await page.keyboard.press('Escape');
             assert(await page.locator('#upload-dialog').isVisible());
             await page.locator('#upload-dialog label').filter({ hasText: /^Příloha$/ }).click();
@@ -2075,7 +2111,6 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('#player-help').click();
             assert.equal(await title(), help.cards.recordings_player.title);
             await page.keyboard.press('Escape');
-            await page.locator('#recording-11 .recording-toggle[aria-expanded=false]').click();
             await page.locator('#recording-11 .recording-menu-toggle').click();
             const recordingActions = page.locator('#recording-actions-11');
             await recordingActions.locator('[data-card-help]').click();
@@ -2091,7 +2126,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert(await recordingActions.isHidden());
 
             // Opening contextual help leaves the transport untouched and makes no audio requests.
-            await page.locator('#recording-11 .recording-looper-entry').click();
+            await page.locator('#recording-11 .recording-menu-toggle').click();
+            await recordingActions.locator('.recording-looper-entry').click();
             await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
             await page.locator('#looper-action-row').getByRole('button', { name: 'poznámka', exact: true }).click();
             const noteEditor = page.locator('.vz2-annotation-editor[data-kind=note]');
@@ -2111,6 +2147,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.keyboard.press('Escape');
             assert.equal(audioRequests, beforeLooper);
             await page.locator('#looper-play').click();
+            await page.locator('#player-fullscreen[aria-pressed=true]').click();
             await page.locator('#recording-12 .recording-toggle[aria-expanded=false]').click();
             await page.locator('#recording-12 .recording-menu-toggle').click();
             await page.locator('#recording-actions-12 [data-card-help="multitrack"]').click();
@@ -2125,8 +2162,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             const state = await page.evaluate(() => window.MultitrackApp.getState()?.phase);
             await page.locator('[data-card-help=mixer]').click();
             assert.equal(await title(), help.cards.mixer_intro.title);
-            await go('Hlasitost, Mute a Solo');
-            assert(await dialog.locator('.card-help-controls').evaluate(n => n.inert));
+            await go('Offline poslech mixu');
+            assert(await dialog.locator('.card-help-controls').evaluateAll(rows => rows.length > 0 && rows.every(n => n.inert)));
             await page.keyboard.press('Escape');
             assert.equal(await page.evaluate(() => window.MultitrackApp.getState()?.phase), state);
             assert.equal(audioRequests, beforeMixer);

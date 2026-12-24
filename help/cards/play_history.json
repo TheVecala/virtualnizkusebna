@@ -12,14 +12,36 @@
       {
         "type": "paragraph",
         "runs": [
-          "@first"
+          "@block_1_runs_1",
+          {
+            "strong": "@block_1_runs_2_strong"
+          },
+          "@block_1_runs_3"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@second"
+        "type": "matrix_example",
+        "axis": "@block_2_axis",
+        "songs": [
+          "@block_2_songs_1"
+        ],
+        "rehearsals": [
+          "@block_2_rehearsals_1",
+          "@block_2_rehearsals_2",
+          "@block_2_rehearsals_3"
+        ],
+        "counts": [
+          [
+            0,
+            1,
+            0
+          ]
         ]
+      },
+      {
+        "type": "image",
+        "art": "assign",
+        "alt": "@preview_alt"
       }
     ],
     "links": [

@@ -1,0 +1,45 @@
+body { margin: 0; background: #141713; color: #eef2e7; font: 16px/1.45 system-ui, sans-serif; }
+.guide-map { max-width: 960px; margin: auto; padding: 20px; text-align: center; }
+.guide-map a { display: block; text-align: left; color: #bbc987; }
+.guide-map h1 { font-size: clamp(24px, 4vw, 36px); }
+.guide-map button {
+    display: block;
+    position: relative;
+    width: 100%;
+    padding: 12px;
+    background: #242a20;
+    border: 1px solid #556249;
+    border-radius: 6px;
+    color: inherit;
+    font: 600 15px/1.35 system-ui, sans-serif;
+    cursor: pointer;
+}
+.guide-map > button { max-width: 310px; margin: auto; background: #bbc987; color: #151812; }
+.guide-map button:is(:hover,:focus-visible) { outline: 2px solid #cfe892; outline-offset: 2px; }
+.guide-branches { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; position: relative; }
+.guide-branches section { position: relative; }
+.guide-branches h2 { font-size: 17px; color: #bbc987; margin: 26px 0 0; }
+.guide-branches button { margin-top: 28px; min-height: 65px; }
+.guide-branches button::before, .guide-branches section::before {
+    content: "↓";
+    position: absolute;
+    top: -27px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #aaba87;
+    line-height: 24px;
+    font-size: 20px;
+}
+.guide-branches section::before { top: 0; }
+.guide-branches::before { content: ""; position: absolute; left: 50%; height: 24px; border-left: 1px solid #829065; }
+.guide-branches section::after { content: ""; position: absolute; inset: 0 -12px auto; border-top: 1px solid #829065; }
+.guide-branches section:first-child::after { left: 50%; }
+.guide-branches section:last-child::after { right: 50%; }
+@media (max-width: 660px) {
+    .guide-branches { display: block; padding: 0 0 0 18px; border-left: 1px solid #829065; }
+    .guide-branches::before, .guide-branches section::before { display: none; }
+    .guide-branches section::after { display: none; }
+    .guide-branches h2 { margin: 0; padding-top: 24px; text-align: left; }
+    .guide-branches h2::before { content: "→"; margin-left: -18px; margin-right: 8px; }
+    .guide-branches button { min-height: 48px; }
+}

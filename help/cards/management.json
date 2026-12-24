@@ -50,29 +50,33 @@
       {
         "type": "paragraph",
         "runs": [
-          "@block_1"
-        ]
-      },
-      {
-        "type": "image",
-        "art": "file_upload",
-        "alt": "@block_2_alt"
-      },
-      {
-        "type": "example",
-        "controls": [
+          "@block_1_runs_1",
           {
-            "type": "button",
-            "label": "@block_3_label",
-            "icon": "upload"
-          }
+            "strong": "@block_1_runs_2_strong"
+          },
+          "@block_1_runs_3"
         ]
       },
       {
         "type": "paragraph",
         "runs": [
-          "@block_4"
+          "@block_2_runs_1"
         ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_3_runs_1",
+          {
+            "strong": "@block_3_runs_2_strong"
+          },
+          "@block_3_runs_3"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "upload_dialog",
+        "alt": "@preview_0"
       }
     ],
     "links": [
@@ -101,16 +105,24 @@
     ],
     "content": [
       {
-        "type": "paragraph",
-        "runs": [
-          "@block_1"
+        "type": "comparison",
+        "items": [
+          {
+            "icon": "file",
+            "title": "@block_1_items_1_title",
+            "caption": "@block_1_items_1_caption"
+          },
+          {
+            "icon": "adjustments",
+            "title": "@block_1_items_2_title",
+            "caption": "@block_1_items_2_caption"
+          }
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@block_2"
-        ]
+        "type": "image",
+        "art": "tracks",
+        "alt": "@block_2_alt"
       }
     ],
     "links": [
@@ -140,20 +152,28 @@
     ],
     "content": [
       {
-        "type": "paragraph",
-        "runs": [
-          "@block_1"
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "player-play",
+            "title": "@block_1_items_1_title",
+            "runs": [
+              "@block_1_items_1_runs_1"
+            ]
+          },
+          {
+            "icon": "adjustments",
+            "title": "@block_1_items_2_title",
+            "runs": [
+              "@block_1_items_2_runs_1"
+            ]
+          }
         ]
       },
       {
-        "type": "image",
-        "art": "file_sizes",
-        "alt": "@block_2_alt"
-      },
-      {
         "type": "paragraph",
         "runs": [
-          "@block_3"
+          "@block_2_runs_1"
         ]
       }
     ],
@@ -184,31 +204,24 @@
     ],
     "content": [
       {
-        "type": "comparison",
-        "items": [
+        "type": "paragraph",
+        "runs": [
+          "@block_1_runs_1",
           {
-            "icon": "volume",
-            "title": "@block_1_1_title",
-            "caption": "@block_1_1_text"
+            "strong": "@block_1_runs_2_strong"
           },
-          {
-            "icon": "wave-sine",
-            "title": "@block_1_2_title",
-            "caption": "@block_1_2_text"
-          }
+          "@block_1_runs_3"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@block_2"
-        ]
+        "type": "image",
+        "art": "upload_dialog",
+        "alt": "@preview_0"
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@block_3"
-        ]
+        "type": "image",
+        "art": "wave",
+        "alt": "@block_3_alt"
       }
     ],
     "links": [
@@ -227,45 +240,6 @@
     ]
   },
   {
-    "id": "management_entities",
-    "title": "@title",
-    "topics": [
-      "management",
-      "collections",
-      "recordings",
-      "files",
-      "segments",
-      "songs"
-    ],
-    "content": [
-      {
-        "type": "paragraph",
-        "runs": [
-          "@block_1"
-        ]
-      },
-      {
-        "type": "image",
-        "art": "file_entities",
-        "alt": "@block_2_alt"
-      }
-    ],
-    "links": [
-      {
-        "label": "@link_1",
-        "target": "recordings_segments"
-      },
-      {
-        "label": "@link_2",
-        "target": "rehearsals_intro"
-      },
-      {
-        "label": "@link_3",
-        "target": "management_delete_segment"
-      }
-    ]
-  },
-  {
     "id": "management_organization",
     "title": "@title",
     "topics": [
@@ -278,15 +252,30 @@
     ],
     "content": [
       {
-        "type": "paragraph",
-        "runs": [
-          "@block_1"
+        "type": "icon_rows",
+        "items": [
+          {
+            "icon": "calendar",
+            "title": "@block_1_items_1_title",
+            "runs": [
+              "@block_1_items_1_runs_1"
+            ]
+          },
+          {
+            "icon": "music",
+            "title": "@block_1_items_2_title",
+            "runs": [
+              "@block_1_items_2_runs_1"
+            ]
+          },
+          {
+            "icon": "adjustments",
+            "title": "@block_1_items_3_title",
+            "runs": [
+              "@block_1_items_3_runs_1"
+            ]
+          }
         ]
-      },
-      {
-        "type": "image",
-        "art": "file_tree",
-        "alt": "@block_2_alt"
       }
     ],
     "links": [
@@ -318,20 +307,35 @@
       {
         "type": "paragraph",
         "runs": [
-          "@block_1"
+          "@block_1_runs_1",
+          {
+            "strong": "@block_1_runs_2_strong"
+          },
+          "@block_1_runs_3",
+          {
+            "strong": "@block_1_runs_4_strong"
+          },
+          "@block_1_runs_5"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@block_2"
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_2_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@block_2_controls_2_label"
+          }
         ]
       }
     ],
     "links": [
       {
         "label": "@link_1",
-        "target": "rehearsals_assign"
+        "target": "recordings_create_segment"
       },
       {
         "label": "@link_2",
@@ -357,14 +361,22 @@
       {
         "type": "paragraph",
         "runs": [
-          "@block_1"
+          "@block_1_runs_1",
+          {
+            "strong": "@block_1_runs_2_strong"
+          },
+          "@block_1_runs_3"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@block_2"
-        ]
+        "type": "image",
+        "art": "recording_row_2",
+        "alt": "@preview_0"
+      },
+      {
+        "type": "image",
+        "art": "recording_actions",
+        "alt": "@preview_1"
       }
     ],
     "links": [

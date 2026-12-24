@@ -14,7 +14,7 @@
         return node;
     };
     const icon = name => {
-        const node = el('i', 'ti ti-' + name);
+        const node = el('i', name.startsWith('punk-') ? 'punk ' + name : 'ti ti-' + name);
         node.setAttribute('aria-hidden', 'true');
         return node;
     };
@@ -43,7 +43,10 @@
             play.dataset.playSource = control.source;
             return play;
         }
-        return button(control.label, 'card-help-control', control.icon);
+        const sample = button(control.label, 'card-help-control', control.icon);
+        if (control.highlight) sample.classList.add('card-help-highlight');
+        if (control.stored) sample.dataset.playSource = 'offline';
+        return sample;
     }
     function example(block) {
         const row = el('div', 'card-help-example');
@@ -67,6 +70,7 @@
     function illustration(block) {
         const art = catalog.art[block.art];
         const host = el('div', 'card-help-art');
+        host.dataset.art = block.art;
         const image = el('img', 'card-help-image');
         image.src = 'help/images/' + art.file;
         image.alt = block.alt;
@@ -115,6 +119,7 @@
     }
     function mapExample(block) {
         const map = el('div', 'card-help-map');
+        if (block.sections.every(section => section.bars.length === 1)) map.classList.add('card-help-legend');
         map.setAttribute('role', 'img');
         map.setAttribute('aria-label', block.alt);
         const meter = { numerator: 4, denominator: 4, groups: [1, 1, 1, 1] };
@@ -225,22 +230,54 @@
     }
 
     const history = createNavigation(id => cards.has(id), catalog.intro);
+    const guide = catalog.guide;
+    // null is ordinary help. The guide never writes to the ordinary session history.
+    let route = null, step = -1;
+    function guideStep(index) {
+        step = index;
+        if (step < 0 || step >= route.length) {
+            route = [];
+            step = -1;
+        }
+        render();
+    }
+    function addLink(label, visit, symbol = 'chevron-right') {
+        const next = button('', 'card-help-next');
+        next.append(el('span', null, label), icon(symbol));
+        next.onclick = visit;
+        nav.append(next);
+    }
+    function renderLinks(card) {
+        nav.replaceChildren();
+        if (route && step >= 0) {
+            topic.textContent = ' · ' + (step + 1) + ' / ' + route.length;
+            const more = step + 1 < route.length;
+            addLink(more ? ui.guide_next : ui.guide_home, () => guideStep(step + 1), more ? 'chevron-right' : 'home');
+            return;
+        }
+        for (const link of card?.links.slice(0, 3) || []) {
+            if (!cards.has(link.target)) continue;
+            if (route) {
+                const steps = guide.routes[link.target];
+                if (steps) addLink(link.label, () => { route = steps; guideStep(0); });
+            } else {
+                addLink(link.label, () => { history.visit(link.target); render(); });
+            }
+        }
+    }
     let dialog, heading, topic, content, nav, navigation, back, home;
     function render() {
-        const card = cards.get(history.current);
+        dialog.classList.toggle('card-help-guide', !!route);
+        const card = cards.get(route ? route[step] ?? guide.start : history.current);
         heading.textContent = card?.title || ui.unavailable;
         topic.textContent = card && catalog.areas[card.area] && card.area !== 'intro' ? ' · ' + catalog.areas[card.area] : '';
         content.replaceChildren(card ? renderContent(card) : el('p', null, ui.missing_intro));
-        nav.replaceChildren();
-        for (const link of card?.links.slice(0, 3) || []) {
-            if (!cards.has(link.target)) continue;
-            const next = button('', 'card-help-next');
-            next.append(el('span', null, link.label), icon('chevron-right'));
-            next.onclick = () => { history.visit(link.target); render(); };
-            nav.append(next);
-        }
+        renderLinks(card);
         navigation.hidden = !nav.childElementCount;
-        back.disabled = !history.canGoBack;
+        back.hidden = !!route && step < 0;
+        back.disabled = !route && !history.canGoBack;
+        home.hidden = !!route && (step < 0 || step === route.length - 1);
+        home.replaceChildren(icon('home'), route ? ui.guide_home : ui.home);
         home.disabled = !cards.has(catalog.intro);
         dialog.scrollTop = 0;
         if (dialog.open) heading.focus({ preventScroll: true });
@@ -272,8 +309,16 @@
         const bottom = el('div', 'card-help-bottom');
         back = button(ui.back, null, 'arrow-left');
         home = button(ui.home, null, 'home');
-        back.onclick = () => { history.back(); render(); };
-        home.onclick = () => { history.home(); render(); };
+        back.onclick = () => {
+            if (route) return guideStep(step - 1);
+            history.back();
+            render();
+        };
+        home.onclick = () => {
+            if (route) return guideStep(-1);
+            history.home();
+            render();
+        };
         bottom.append(back, home);
         dialog.append(bar, heading, content, navigation, bottom);
         // Keep shortcut handlers and click-away handlers of the underlying UI out of this dialog.
@@ -284,7 +329,11 @@
     }
     function open(id, isPreview = false) {
         if (dialog?.open) return;
+        route = null;
         history.open(id, isPreview);
+        show();
+    }
+    function show() {
         render();
         dialog.showModal();
         dialog.scrollTop = 0;
@@ -310,6 +359,14 @@
         labelContext(trigger, trigger.dataset.cardHelp);
     });
     document.addEventListener('click', event => {
+        const entry = event.target.closest('button[data-guide]');
+        if (entry && !dialog.open && cards.has(guide?.start)) {
+            entry.closest('.shell-menu')?.querySelector('summary')?.focus();
+            route = guide.routes[entry.dataset.guide] || [];
+            step = Number(entry.dataset.step ?? -1);
+            show();
+            return;
+        }
         const trigger = event.target.closest('button[data-card-help]');
         if (!trigger) return;
         if (trigger.dataset.cardHelp) openContext(trigger.dataset.cardHelp);

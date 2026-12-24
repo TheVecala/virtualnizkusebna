@@ -11,7 +11,7 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
         ]
       },
       {
@@ -58,12 +58,6 @@
             ]
           }
         ]
-      },
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
-        ]
       }
     ],
     "links": [
@@ -91,23 +85,48 @@
     ],
     "content": [
       {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_1_runs_1"
-        ]
-      },
-      {
         "type": "song_map",
-        "alt": "@song_map_1_alt",
+        "alt": "@block_1_alt",
         "sections": [
           {
-            "title": "@song_map_1_sections_1_title",
+            "title": "@block_1_sections_1_title",
             "bars": [
-              "hihat",
-              "ride",
-              "fill",
-              "pause",
-              "crash",
+              "hihat"
+            ]
+          },
+          {
+            "title": "@block_1_sections_2_title",
+            "bars": [
+              "ride"
+            ]
+          },
+          {
+            "title": "@block_1_sections_3_title",
+            "bars": [
+              "fill"
+            ]
+          },
+          {
+            "title": "@block_1_sections_4_title",
+            "bars": [
+              "pause"
+            ]
+          },
+          {
+            "title": "@block_1_sections_5_title",
+            "bars": [
+              "rest"
+            ]
+          },
+          {
+            "title": "@block_1_sections_6_title",
+            "bars": [
+              "crash"
+            ]
+          },
+          {
+            "title": "@block_1_sections_7_title",
+            "bars": [
               "stop"
             ]
           }
@@ -115,10 +134,6 @@
       }
     ],
     "links": [
-      {
-        "label": "@link_1",
-        "target": "songmap_pauses"
-      },
       {
         "label": "@link_2",
         "target": "songmap_play"
@@ -126,48 +141,6 @@
       {
         "label": "@link_3",
         "target": "songmap_edit"
-      }
-    ]
-  },
-  {
-    "id": "songmap_pauses",
-    "title": "@title",
-    "topics": [
-      "song_map",
-      "bars",
-      "pause",
-      "stop"
-    ],
-    "content": [
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_1_runs_1"
-        ]
-      },
-      {
-        "type": "song_map",
-        "alt": "@song_map_1_alt",
-        "sections": [
-          {
-            "title": "@song_map_1_sections_1_title",
-            "bars": [
-              "pause",
-              "rest",
-              "stop"
-            ]
-          }
-        ]
-      }
-    ],
-    "links": [
-      {
-        "label": "@link_1",
-        "target": "songmap_symbols"
-      },
-      {
-        "label": "@link_2",
-        "target": "songmap_intro"
       }
     ]
   },
@@ -184,17 +157,33 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
-          {
-            "strong": "@paragraph_1_runs_2_strong"
-          },
-          "@paragraph_1_runs_3"
+          "@block_1_runs_1"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
+        "type": "song_map",
+        "alt": "@block_2_alt",
+        "sections": [
+          {
+            "title": "@block_2_sections_1_title",
+            "bars": [
+              "fill"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_3_controls_1_label",
+            "highlight": true
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_2_label"
+          }
         ]
       }
     ],
@@ -226,30 +215,43 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
+          "@block_1_runs_1",
           {
-            "strong": "@paragraph_1_runs_2_strong"
+            "strong": "@block_1_runs_2_strong"
           },
-          "@paragraph_1_runs_3",
-          {
-            "strong": "@paragraph_1_runs_4_strong"
-          },
-          "@paragraph_1_runs_5",
-          {
-            "strong": "@paragraph_1_runs_6_strong"
-          },
-          "@paragraph_1_runs_7"
+          "@block_1_runs_3"
         ]
       },
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_2_runs_1",
-          {
-            "strong": "@paragraph_2_runs_2_strong"
-          },
-          "@paragraph_2_runs_3"
+          "@block_2_runs_1"
         ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_3_runs_1",
+          {
+            "strong": "@block_3_runs_2_strong"
+          },
+          "@block_3_runs_3"
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_4_controls_1_label",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "art": "save_map",
+        "alt": "@preview_alt"
       }
     ],
     "links": [
@@ -280,22 +282,13 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
-          {
-            "strong": "@paragraph_1_runs_2_strong"
-          },
-          "@paragraph_1_runs_3",
-          {
-            "strong": "@paragraph_1_runs_4_strong"
-          },
-          "@paragraph_1_runs_5"
+          "@block_1_runs_1"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
-        ]
+        "type": "image",
+        "art": "palette",
+        "alt": "@preview_alt"
       }
     ],
     "links": [

@@ -12,7 +12,7 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
         ]
       },
       {
@@ -74,7 +74,7 @@
       },
       {
         "label": "@link_3",
-        "target": "rehearsals_intro"
+        "target": "rehearsals_browse"
       }
     ]
   },
@@ -91,17 +91,34 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
+        ]
+      },
+      {
+        "type": "matrix_example",
+        "axis": "@block_2_axis",
+        "songs": [
+          "@block_2_songs_1"
+        ],
+        "rehearsals": [
+          "@block_2_rehearsals_1",
+          "@block_2_rehearsals_2",
+          "@block_2_rehearsals_3"
+        ],
+        "counts": [
+          [
+            0,
+            3,
+            0
+          ]
         ]
       },
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_2_runs_1",
           {
-            "strong": "@paragraph_2_runs_2_strong"
-          },
-          "@paragraph_2_runs_3"
+            "strong": "@block_3_runs_1_strong"
+          }
         ]
       }
     ],
@@ -132,33 +149,59 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
         ]
       },
       {
-        "type": "icon_rows",
-        "items": [
-          {
-            "icon": "file-music",
-            "title": "@icon_rows_1_items_1_title",
-            "runs": [
-              "@icon_rows_1_items_1_runs_1"
-            ]
-          },
-          {
-            "icon": "volume-off",
-            "title": "@icon_rows_1_items_2_title",
-            "runs": [
-              "@icon_rows_1_items_2_runs_1"
-            ]
-          }
+        "type": "paragraph",
+        "runs": [
+          "@block_2_runs_1"
         ]
+      },
+      {
+        "type": "matrix_example",
+        "axis": "@block_3_axis",
+        "songs": [
+          "@block_3_songs_1"
+        ],
+        "rehearsals": [
+          "@block_3_rehearsals_1",
+          "@block_3_rehearsals_2",
+          "@block_3_rehearsals_3"
+        ],
+        "counts": [
+          [
+            0,
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "play",
+            "source": "offline"
+          }
+        ],
+        "title": "@block_4_title"
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "play",
+            "source": "offline"
+          }
+        ],
+        "title": "@block_5_title"
       }
     ],
     "links": [
       {
         "label": "@link_1",
-        "target": "matrix_attempts"
+        "target": "history_records"
       },
       {
         "label": "@link_2",
@@ -167,43 +210,6 @@
       {
         "label": "@link_3",
         "target": "recordings_player"
-      }
-    ]
-  },
-  {
-    "id": "matrix_attempts",
-    "title": "@title",
-    "topics": [
-      "matrix",
-      "attempts",
-      "recordings"
-    ],
-    "content": [
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_1_runs_1"
-        ]
-      },
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
-        ]
-      }
-    ],
-    "links": [
-      {
-        "label": "@link_1",
-        "target": "matrix_cells"
-      },
-      {
-        "label": "@link_2",
-        "target": "songs_recordings"
-      },
-      {
-        "label": "@link_3",
-        "target": "history_records"
       }
     ]
   },
@@ -220,32 +226,36 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
         ]
       },
       {
-        "type": "comparison",
-        "items": [
+        "type": "matrix_example",
+        "axis": "@block_2_axis",
+        "songs": [
+          "@block_2_songs_1"
+        ],
+        "rehearsals": [
+          "@block_2_rehearsals_1",
+          "@block_2_rehearsals_2",
+          "@block_2_rehearsals_3"
+        ],
+        "counts": [
+          [
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "type": "example",
+        "controls": [
           {
-            "icon": "calendar-check",
-            "title": "@comparison_1_items_1_title",
-            "caption": "@comparison_1_items_1_caption"
-          },
-          {
-            "icon": "file-music",
-            "title": "@comparison_1_items_2_title",
-            "caption": "@comparison_1_items_2_caption"
+            "type": "button",
+            "label": "@block_3_controls_1_label",
+            "icon": "volume-off"
           }
-        ]
-      },
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1",
-          {
-            "strong": "@paragraph_2_runs_2_strong"
-          },
-          "@paragraph_2_runs_3"
         ]
       }
     ],
@@ -256,7 +266,7 @@
       },
       {
         "label": "@link_2",
-        "target": "rehearsals_intro"
+        "target": "rehearsals_browse"
       }
     ]
   }

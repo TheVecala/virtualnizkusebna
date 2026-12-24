@@ -27,7 +27,7 @@
     "multitrack": "multitrack_intro",
     "songs": "songs_intro",
     "lyrics": "lyrics_intro",
-    "rehearsals": "rehearsals_intro",
+    "rehearsals": "rehearsals_browse",
     "matrix": "matrix_intro",
     "songmap": "songmap_intro",
     "discussion": "discussion_intro",
@@ -41,5 +41,22 @@
     "files": "management_file_browser",
     "storage_admin": "management_admin_intro",
     "file_operations": "management_retry"
+  },
+  "guide": {
+    "start": "guide_intro",
+    "routes": {
+      "recordings_full": [
+        "recordings_segments"
+      ],
+      "intro": [
+        "offline_full_recording",
+        "offline_download"
+      ],
+      "rehearsals_browse": [
+        "songs_recordings",
+        "song_recordings_select",
+        "recordings_player"
+      ]
+    }
   }
 }

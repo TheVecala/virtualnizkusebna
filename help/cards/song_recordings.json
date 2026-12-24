@@ -11,26 +11,32 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
+          "@block_1_runs_1",
           {
-            "strong": "@paragraph_1_runs_2_strong"
+            "strong": "@block_1_runs_2_strong"
           },
-          "@paragraph_1_runs_3",
+          "@block_1_runs_3",
           {
-            "strong": "@paragraph_1_runs_4_strong"
+            "strong": "@block_1_runs_4_strong"
           },
-          "@paragraph_1_runs_5"
+          "@block_1_runs_5"
         ]
       },
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_2_runs_1",
-          {
-            "strong": "@paragraph_2_runs_2_strong"
-          },
-          "@paragraph_2_runs_3"
+          "@block_2_runs_1"
         ]
+      },
+      {
+        "type": "image",
+        "art": "recording_row_2",
+        "alt": "@preview_0"
+      },
+      {
+        "type": "image",
+        "art": "recording_row_1",
+        "alt": "@preview_1"
       }
     ],
     "links": [
@@ -61,20 +67,29 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
+        "type": "comparison",
+        "items": [
+          {
+            "icon": "file-music",
+            "title": "@block_2_items_1_title",
+            "caption": "@block_2_items_1_caption"
+          },
+          {
+            "icon": "cut",
+            "title": "@block_2_items_2_title",
+            "caption": "@block_2_items_2_caption"
+          }
         ]
       }
     ],
     "links": [
       {
         "label": "@link_1",
-        "target": "rehearsals_assign"
+        "target": "history_records"
       },
       {
         "label": "@link_2",
@@ -99,16 +114,21 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
+          "@block_1_runs_1",
           {
-            "strong": "@paragraph_1_runs_2_strong"
+            "strong": "@block_1_runs_2_strong"
           },
-          "@paragraph_1_runs_3",
+          "@block_1_runs_3",
           {
-            "strong": "@paragraph_1_runs_4_strong"
+            "strong": "@block_1_runs_4_strong"
           },
-          "@paragraph_1_runs_5"
+          "@block_1_runs_5"
         ]
+      },
+      {
+        "type": "image",
+        "art": "comparison",
+        "alt": "@block_2_alt"
       }
     ],
     "links": [

@@ -35,7 +35,7 @@ const write = (name, value) => { fs.mkdirSync(path.dirname(name), { recursive: t
 const phpString = value => "'" + String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 for (const dir of ['php', 'js', 'css', 'meat', 'help']) fs.cpSync(path.join(root, dir), path.join(web, dir), { recursive: true });
 for (const dir of ['migrations', 'tools']) fs.cpSync(path.join(root, '_pomocne', dir), path.join(web, dir), { recursive: true });
-for (const file of ['index.php', 'admin.php', 'admin-help.php', 'help.php', 'prehled.php', 'useky.php', 'srovnavac.php', 'playlisty.php', 'nahravky.php', 'matice.php', 'navod-playlist.php', 'soubory.php', 'live.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
+for (const file of ['index.php', 'admin.php', 'admin-help.php', 'help.php', 'help-map.php', 'prehled.php', 'useky.php', 'srovnavac.php', 'playlisty.php', 'nahravky.php', 'matice.php', 'navod-playlist.php', 'soubory.php', 'live.php', 'simple.php', 'hrani.php', 'config.theme.php', 'maintenance.html']) fs.copyFileSync(path.join(root, file), path.join(web, file));
 if (process.env.VZ2_TEST_SUITE === 'share') fs.symlinkSync(web, path.join(web, 'instalace'), 'junction');
 write(path.join(media, '.vz2-storage-id'), database);
 write(path.join(temp, 'db.php'), `<?php
@@ -181,6 +181,14 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             const guestPage = (await request(clients.guest, 'index.php')).text;
             const publicHelp = JSON.parse(guestPage.match(/id="card-help-data">([\s\S]*?)<\/script>/)[1]);
             assert(publicHelp.cards.collaboration_intro);
+            assert.equal((await request(clients.anon, 'help-map.php')).status, 401);
+            assert(!guestPage.includes('href="admin.php"'));
+            assert((await request(clients.admin, 'index.php')).text.includes('href="admin.php"'));
+            const submenu = guestPage.match(/<details class="shell-pages">([\s\S]*?)<\/details>/)[1];
+            assert.deepEqual([...submenu.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [
+                'nahravky.php', 'matice.php', 'live.php', 'playlisty.php', 'srovnavac.php',
+                'useky.php', 'prehled.php', 'soubory.php', 'help-map.php',
+            ]);
             assert.equal(publicHelp.admin, undefined);
             check(!JSON.stringify(publicHelp).includes(marker) && !(await request(clients.admin, 'admin-help.php')).text.includes(marker),
                 'both help catalogues contain static examples without live posts or admin audit data');
@@ -191,6 +199,22 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 const errors = [];
                 page.on('pageerror', e => errors.push(e.message));
                 await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+                const map = await request(clients.guest, 'help-map.php');
+                assert.equal(map.status, 200);
+                await page.route(base + 'help-map.php', route => route.fulfill({ contentType: 'text/html', body: map.text }));
+                await page.goto(base + 'help-map.php');
+                for (const width of [360, 1280]) {
+                    await page.setViewportSize({ width, height: 800 });
+                    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                    const nodes = page.locator('.guide-map [data-guide]');
+                    assert.equal(await nodes.count(), 10);
+                    for (const node of await nodes.all()) {
+                        await node.click();
+                        assert.equal(await page.locator('#card-help-title').textContent(), await node.textContent());
+                        await page.keyboard.press('Escape');
+                    }
+                }
+                check(true, 'guest can open every guide node on mobile and desktop');
                 const helpUrl = base + 'admin-help.php';
                 // Use the administrator's real authenticated PHP response and served assets.
                 await page.route(helpUrl, route => route.fulfill({ contentType: 'text/html', body: helpOverview.text }));
@@ -206,12 +230,12 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 await intro.locator('summary').filter({ hasText: 'Přehrávání úseků' }).click();
                 await intro.getByText('· cyklus', { exact: true }).first().waitFor();
                 await page.locator('#help-show-list').click();
-                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 91 z 91/);
+                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 87 z 87/);
                 await page.locator('#help-list .search-disclosure > summary').click();
                 await page.locator('#help-filter').fill('offline_full_recording');
-                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 1 z 91/);
+                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 1 z 87/);
                 await page.locator('#help-filter').fill('smycka');
-                assert(await page.locator('#help-groups').getByRole('button', { name: 'Jak opakovat vybraný úsek?' }).isVisible());
+                assert(await page.locator('#help-groups').getByRole('button', { name: 'Pusť si skladbu ve smyčce.' }).isVisible());
                 await page.locator('#help-filter').fill('jedna nahravka');
                 await page.locator('#help-groups').getByRole('button', { name: 'Jedna nahrávka, více skladeb' }).click();
                 const detail = page.locator('#help-detail');
@@ -228,7 +252,7 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 assert(await dialog.isHidden());
                 assert.equal(await page.evaluate(() => sessionStorage.getItem('vz2:card-help:v1')), '["intro","looper_intro"]');
                 await page.locator('#help-filter').fill('collaboration_intro');
-                await page.locator('#help-groups').getByRole('button', { name: 'Jedna Zkušebna pro celou kapelu' }).click();
+                await page.locator('#help-groups').getByRole('button', { name: publicHelp.cards.collaboration_intro.title }).click();
                 await detail.locator('img').evaluate(img => img.decode());
                 await detail.getByRole('button', { name: 'Otevřít modální náhled' }).click();
                 assert.equal(await dialog.locator('.card-help-next').count(), 3);

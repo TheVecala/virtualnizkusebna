@@ -13,7 +13,7 @@
       {
         "type": "paragraph",
         "runs": [
-          "@block_1"
+          "@block_1_runs_1"
         ]
       },
       {
@@ -169,7 +169,7 @@
       },
       {
         "label": "@link_2",
-        "target": "rehearsals_intro"
+        "target": "rehearsals_browse"
       },
       {
         "label": "@link_3",

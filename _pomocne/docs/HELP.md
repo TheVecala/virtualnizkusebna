@@ -96,3 +96,38 @@ Kartičky o administraci vysvětlují účel nástrojů a označují role, kter�
 U nevratné operace použij `warning` tam, kde čtenář potřebuje před potvrzením znát dopad. Vysvětli zvlášť místní kopii, fyzické audio, evidovaný zápis a vazby v historii. Uveď oprávnění, potvrzení a možnost návratu. Ukázky ovládání zůstávají neinteraktivní. Schémata kapacity označ jako příklady. Parametry příkladu velikosti zvuku patří do lokalizovaných popisků a alternativního textu.
 
 Při změně vkládání, přesunu, přejmenování nebo odstranění porovnej text kartiček s kontrolami v `php/inc/vz2_media.php`, `php/inc/vz2_core.php`, `php/inc/vz2_storage.php`, `php/inc/vz2_timestamp_intervals.php` a s ovládáním v rozhraní. Nevratné změny zkoušej s vlastní testovací databází a testovacím úložištěm.
+
+## Průvodce a Mapa nápovědy (beta)
+
+Vstup **Začínám se Zkušebnou** používá stejný dialog jako běžná nápověda.
+Rozcestník určuje `guide.start` v `help/catalog.json`. Jeho odkazy v
+`help/cards/intro.json` určují pořadí větví, jejich lokalizované názvy a první
+kartičky. Do `guide.routes` přidej pod ID první kartičky pole ID následujících
+kroků v pořadí průchodu. První krok se v poli neopakuje. Například
+`"recordings_full": ["recordings_segments"]` má dva kroky. Pro další větev
+potřebuje rozcestník volný odkaz (nejvýše tři). Novou kartičku přidej jednou do
+souboru oblasti, překlady do `cards.<id>` v češtině a odkaz i do běžné sítě.
+
+PHP ověřuje cíle a sestaví úplné trasy. `help-map.php` z nich při načtení
+vykreslí uzly a pomocí `css/help-map.css` spojnice. Úprava pořadí nebo nadpisu
+se tedy promítne i do mapy. Tlačítka uzlů předávají ID větve a index kroku.
+Průvodce má vlastní pozici v paměti dialogu. Z posledního kroku se vrací na
+rozcestník. Běžné odkazy a uložená historie zůstávají nezávislé. Mapa je pro
+přihlášené uživatele včetně hostů ve všech prostředích.
+
+Ukázky ovladačů mohou používat `highlight` pro zvýraznění, `stored` pro místní
+kopii a názvy ikon `punk-…` pro kresby aplikace. Výřezy používají zkušební
+data a lokalizované popisky. Při změnách kontroluj také úzký displej.
+
+Vedle kontroly katalogu spusť `node _pomocne/tests/vz2_workspaces.browser.test.js --card-help`
+a na vyhrazené testovací MariaDB `node _pomocne/tests/vz2_integration.test.js --card-help`.
+Testy vyžadují PHP, Playwright a Chromium. Integrační test používá `PHP_BIN`
+a `VZ2_TEST_DB_PORT` pro vlastní dočasnou databázi.
+
+### Podklady pro další revizi
+
+Podrobné původní texty jsou v revizi `c2a42b08` v `help/locales/cs.json`.
+K další revizi zbývá rozcestník Poslech a procvičování, Playlisty a Rychlý
+poslech, částečně uložené sady, řazení, omezení formátů a vytváření křivek.
+Při revizi Nedokončených operací připomenout kontrolu seznamu po přerušení
+vkládání a možnost zopakovat jen tvorbu křivky při chybě JSON u uloženého audia.

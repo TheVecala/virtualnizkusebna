@@ -11,7 +11,9 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          {
+            "strong": "@block_1_runs_1_strong"
+          }
         ]
       },
       {
@@ -22,10 +24,7 @@
             "source": "offline"
           }
         ],
-        "title": "@example_1_title",
-        "runs": [
-          "@example_1_runs_1"
-        ]
+        "title": "@block_2_title"
       },
       {
         "type": "example",
@@ -35,18 +34,7 @@
             "source": "web"
           }
         ],
-        "title": "@example_2_title",
-        "runs": [
-          "@example_2_runs_1"
-        ]
-      },
-      {
-        "type": "paragraph",
-        "runs": [
-          {
-            "strong": "@paragraph_2_runs_1_strong"
-          }
-        ]
+        "title": "@block_3_title"
       }
     ],
     "links": [
@@ -118,7 +106,7 @@
       },
       {
         "label": "@link_2",
-        "target": "rehearsals_intro"
+        "target": "rehearsals_browse"
       },
       {
         "label": "@link_3",
@@ -154,6 +142,35 @@
       {
         "label": "@link_3",
         "target": "multitrack_intro"
+      }
+    ]
+  },
+  {
+    "id": "guide_intro",
+    "title": "@title",
+    "topics": [
+      "guide"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1_runs_1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "target": "recordings_full",
+        "label": "@link_1"
+      },
+      {
+        "target": "intro",
+        "label": "@link_2"
+      },
+      {
+        "target": "rehearsals_browse",
+        "label": "@link_3"
       }
     ]
   }

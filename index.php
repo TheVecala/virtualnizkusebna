@@ -172,8 +172,13 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button id="car-mode-menu-open" class="car-entry" type="button" title="Rychlý poslech" aria-label="Rychlý poslech"><i class="punk punk-poslech" aria-hidden="true"></i></button>
 <details class="shell-menu"><summary aria-label="Další možnosti" title="Další možnosti"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></summary><nav aria-label="Další možnosti">
 <?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php else:?><button type="button" class="permission-locked" disabled>Správa účtů</button><button type="button" class="permission-locked" disabled>Deník změn</button><?php endif;?>
+<?php $cardHelp = card_help_page_catalog(); ?>
+<details class="shell-pages"><summary><?=auth_h($cardHelp['ui']->pages)?></summary>
 <?php require __DIR__ . '/php/inc/vz2_page_links.php'; ?>
-<button type="button" data-card-help aria-haspopup="dialog"><i class="ti ti-help-circle" aria-hidden="true"></i> <?=auth_h(card_help_page_catalog()['ui']->help)?></button>
+<a class="shell-beta-link" href="help-map.php"><span><?=auth_h($cardHelp['ui']->map)?></span><small class="beta-badge">beta</small></a>
+</details>
+<button type="button" data-guide aria-haspopup="dialog"><i class="ti ti-route" aria-hidden="true"></i> <?=auth_h($cardHelp['cards']->{$cardHelp['guide']['start']}['title'] ?? '')?></button>
+<button type="button" data-card-help aria-haspopup="dialog"><i class="ti ti-help-circle" aria-hidden="true"></i> <?=auth_h($cardHelp['ui']->help)?></button>
 <a href="help.php">Podrobný manuál</a>
 <button id="show-mixer" type="button"><i class="punk punk-mixer" aria-hidden="true"></i> Mixér</button>
 <button id="show-offline">Správa souborů v zařízení</button><button id="logout">Odhlásit</button></nav></details></header>

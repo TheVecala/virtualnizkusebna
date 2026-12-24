@@ -138,7 +138,7 @@ dialog.card-help-dialog {
     border-color: #69774e;
 }
 .card-help-next span { min-width: 0; }
-.card-help-next .ti { flex: none; }
+.card-help-next .ti-chevron-right { flex: none; }
 .card-help-dialog .card-help-next:hover { background: #505d39; }
 .card-help-art { position: relative; }
 .card-help-art svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -211,7 +211,7 @@ dialog.card-help-dialog {
     padding: 0;
 }
 .collection-heading-row .card-help-context { margin-inline-start: 4px; }
-.card-help-dialog .card-help-next .ti {
+.card-help-dialog .card-help-next .ti-chevron-right {
     width: 7px;
     height: 7px;
     margin-right: 2px;
@@ -219,7 +219,7 @@ dialog.card-help-dialog {
     border-width: 1.5px 1.5px 0 0;
     transform: rotate(45deg);
 }
-.card-help-dialog .card-help-next .ti::before { content: none; }
+.card-help-dialog .card-help-next .ti-chevron-right::before { content: none; }
 .collection-heading-row { display: flex; align-items: center; }
 
 .card-help-warning {
@@ -251,3 +251,33 @@ button.card-help-trigger[data-card-help]:is(:hover, :focus-visible) {
     background: transparent;
     color: var(--color-primary);
 }
+
+.card-help-bottom:has(> button[hidden]:first-child), .card-help-bottom button[hidden] { display: none; }
+.shell-pages summary { list-style: none; cursor: pointer; text-align: center; padding: 10px; color: var(--color-text); border: 1px solid var(--color-border); border-radius: 4px; }
+.shell-pages summary:hover, .shell-pages[open] summary { background: var(--color-dropdown-hover-bg); }
+.shell-pages a { margin-top: 5px; }
+.shell-menu nav button[data-guide] { color: var(--color-primary); gap: 6px; }
+.card-help-content .card-help-highlight { border-color: var(--card-help-accent); color: var(--card-help-accent); }
+.card-help-control .punk { width: 24px; height: 24px; }
+.card-help-content .card-help-legend { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 3px; }
+.card-help-legend .card-help-map-bars { grid-template-columns: 1fr; }
+.card-help-legend .card-help-map-title { font-size: 14px; }
+.card-help-matrix tbody tr:only-child .card-help-matrix-count { outline: 2px solid var(--card-help-accent); }
+.card-help-dialog .card-help-close .ti-x::before { content: "×"; font: 22px/1 system-ui; }
+.card-help-content .card-help-play .ti::before { content: ""; display: block; border: 6px solid transparent; border-right: 0; border-left: 10px solid currentColor; }
+@media (max-width: 440px) {
+    .card-help-guide .card-help-links { flex-direction: column; }
+    .card-help-guide .card-help-links > button { flex-basis: auto; }
+}
+.shell-pages summary::-webkit-details-marker { display: none; }
+.shell-pages summary::after { content: " ▾"; }
+.shell-pages[open] summary::after { content: " ▴"; }
+.card-help-art:is([data-art=recording_actions], [data-art=assign]) { width: min(100%, 270px); margin-inline: auto; }
+.card-help-art[data-art=lyrics_save] { width: min(100%, 220px); }
+.card-help-art[data-art=views] text { font-size: 11px; }
+.card-help-art:is([data-art=assign], [data-art=lyrics_save], [data-art=save_map]) text { font-size: 12px; }
+.card-help-art[data-art=upload_dialog] text { font-size: 15px; }
+.card-help-control .ti-check::before { content: "✓"; font: 14px/1 system-ui; }
+
+.card-help-flow .ti-arrow-right::before { content: "→"; font: 18px/1 system-ui; }
+.card-help-flow .ti-file-download::before { content: "↓"; font: bold 22px/1 system-ui; border-bottom: 2px solid; }

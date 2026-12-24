@@ -11,13 +11,18 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
         ]
       },
       {
         "type": "image",
-        "art": "song_recordings",
-        "alt": "@image_1_alt"
+        "art": "recording_row_2",
+        "alt": "@preview_0"
+      },
+      {
+        "type": "image",
+        "art": "recording_row_1",
+        "alt": "@preview_1"
       }
     ],
     "links": [
@@ -46,35 +51,29 @@
     ],
     "content": [
       {
-        "type": "icon_rows",
-        "items": [
-          {
-            "icon": "wave-sine",
-            "title": "@icon_rows_1_items_1_title",
-            "runs": [
-              "@icon_rows_1_items_1_runs_1"
-            ]
-          },
-          {
-            "icon": "file-text",
-            "title": "@icon_rows_1_items_2_title",
-            "runs": [
-              "@icon_rows_1_items_2_runs_1"
-            ]
-          },
-          {
-            "icon": "layout-grid",
-            "title": "@icon_rows_1_items_3_title",
-            "runs": [
-              "@icon_rows_1_items_3_runs_1"
-            ]
-          }
+        "type": "paragraph",
+        "runs": [
+          "@block_1_runs_1"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_1_runs_1"
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_2_controls_1_label",
+            "icon": "punk-nahravky"
+          },
+          {
+            "type": "button",
+            "label": "@block_2_controls_2_label",
+            "icon": "punk-text-akordy"
+          },
+          {
+            "type": "button",
+            "label": "@block_2_controls_3_label",
+            "icon": "punk-tabelatura"
+          }
         ]
       }
     ],
