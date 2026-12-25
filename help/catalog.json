@@ -53,6 +53,7 @@
         "offline_download"
       ],
       "rehearsals_browse": [
+        "rehearsals_recordings",
         "songs_recordings",
         "song_recordings_select",
         "recordings_player"

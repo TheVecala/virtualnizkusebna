@@ -517,16 +517,6 @@
       "block_2_controls_1_label": "Upravit",
       "preview_alt": "V editoru můžeš zápis uložit nebo uložit a zavřít."
     },
-    "rehearsals_browse": {
-      "title": "Stejná nahrávka na dvou místech",
-      "link_1": "Jedna nahrávka, více skladeb",
-      "link_2": "Stažení nahrávky",
-      "link_3": "Přiřazení úseku",
-      "block_1_runs_1": "Nahrávku přiřazenou ke skladbě najdeš ",
-      "preview_0": "Zkouška 2. Pod celým záznamem je vybraná skladba.",
-      "places": "v seznamu skladeb i v seznamu zkoušek.",
-      "example": "Ve Zkouškách je nahoře záznam vcelku a pod ním jednotlivé skladby v něm vybrané."
-    },
     "matrix_intro": {
       "title": "Kdy jsme kterou skladbu hráli?",
       "link_1": "Historie hraní",
@@ -1103,6 +1093,22 @@
       "block_3_controls_5_label": "B",
       "block_3_controls_6_label": "+",
       "block_3_controls_7_label": "Smyčka"
+    },
+    "rehearsals_browse": {
+      "title": "Stejná nahrávka na dvou místech",
+      "block_1_runs_1": "Konkrétní nahrávku najdeš ",
+      "places": "v seznamu skladeb i v seznamu zkoušek.",
+      "rehearsals": "Nahrávky ve zkouškách",
+      "songs": "Nahrávky ve skladbách"
+    },
+    "rehearsals_recordings": {
+      "title": "Nahrávky ve zkouškách",
+      "link_1": "Jedna nahrávka, více skladeb",
+      "link_2": "Stažení nahrávky",
+      "link_3": "Přiřazení úseku",
+      "block_1_runs_1": "Nahrávku přiřazenou ke skladbě najdeš ",
+      "preview_0": "Zkouška 2. Pod celým záznamem je vybraná skladba.",
+      "example": "Ve Zkouškách je nahoře záznam vcelku a pod ním jednotlivé skladby v něm vybrané."
     }
   },
   "admin": {

@@ -4,9 +4,9 @@
     "title": "@title",
     "hideGuideTitle": true,
     "topics": [
-      "rehearsals",
       "recordings",
-      "playback"
+      "songs",
+      "rehearsals"
     ],
     "content": [
       {
@@ -17,7 +17,28 @@
             "strong": "@places"
           }
         ]
+      }
+    ],
+    "links": [
+      {
+        "label": "@rehearsals",
+        "target": "rehearsals_recordings"
       },
+      {
+        "label": "@songs",
+        "target": "songs_recordings"
+      }
+    ]
+  },
+  {
+    "id": "rehearsals_recordings",
+    "title": "@title",
+    "topics": [
+      "rehearsals",
+      "recordings",
+      "playback"
+    ],
+    "content": [
       {
         "type": "paragraph",
         "runs": [

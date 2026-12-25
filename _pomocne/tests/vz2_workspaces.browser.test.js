@@ -2042,7 +2042,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             const routes = [
                 ['recordings_full', 'recordings_segments'],
                 ['intro', 'offline_full_recording', 'offline_download'],
-                ['rehearsals_browse', 'songs_recordings', 'song_recordings_select', 'recordings_player'],
+                ['rehearsals_browse', 'rehearsals_recordings', 'songs_recordings', 'song_recordings_select', 'recordings_player'],
             ];
             assert.deepEqual(Object.values(help.guide.routes), routes);
             for (const [index, ids] of routes.entries()) {
