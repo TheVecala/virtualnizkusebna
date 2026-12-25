@@ -265,10 +265,7 @@ button.card-help-trigger[data-card-help]:is(:hover, :focus-visible) {
 .card-help-matrix tbody tr:only-child .card-help-matrix-count { outline: 2px solid var(--card-help-accent); }
 .card-help-dialog .card-help-close .ti-x::before { content: "×"; font: 22px/1 system-ui; }
 .card-help-content .card-help-play .ti::before { content: ""; display: block; border: 6px solid transparent; border-right: 0; border-left: 10px solid currentColor; }
-@media (max-width: 440px) {
-    .card-help-guide .card-help-links { flex-direction: column; }
-    .card-help-guide .card-help-links > button { flex-basis: auto; }
-}
+.card-help-dialog h2[hidden] + .card-help-card { margin-top: 10px; }
 .shell-pages summary::-webkit-details-marker { display: none; }
 .shell-pages summary::after { content: " ▾"; }
 .shell-pages[open] summary::after { content: " ▴"; }
@@ -281,3 +278,10 @@ button.card-help-trigger[data-card-help]:is(:hover, :focus-visible) {
 
 .card-help-flow .ti-arrow-right::before { content: "→"; font: 18px/1 system-ui; }
 .card-help-flow .ti-file-download::before { content: "↓"; font: bold 22px/1 system-ui; border-bottom: 2px solid; }
+@media (max-width: 380px) {
+    .card-help-dialog h2[hidden] ~ nav .card-help-next {
+        font-size: 12px;
+        padding-inline: 3px;
+        gap: 2px;
+    }
+}

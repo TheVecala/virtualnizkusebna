@@ -183,7 +183,7 @@ function card_help_catalog(string $dir = CARD_HELP_DIR, string $language = 'cs')
     $localeFile = 'locales/' . $language . '.json';
     $locale = card_help_json($dir, $localeFile, $errors);
     $ui = (array) ($locale->ui ?? []);
-    foreach (['help', 'close', 'back', 'home', 'continue', 'unavailable', 'missing_intro', 'download_flow', 'context', 'guide_home', 'guide_next', 'map', 'pages'] as $key) {
+    foreach (['help', 'close', 'back', 'home', 'continue', 'unavailable', 'missing_intro', 'download_flow', 'context', 'guide_home', 'map', 'pages'] as $key) {
         if (!card_help_text($ui[$key] ?? null)) {
             $errors[] = "$localeFile: chybí text rozhraní $key.";
             $ui[$key] = $key;

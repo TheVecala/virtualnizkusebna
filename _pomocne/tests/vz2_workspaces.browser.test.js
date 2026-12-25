@@ -2028,6 +2028,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('.shell-pages summary').click();
             await page.locator('.shell-menu > nav > [data-guide]').click();
             assert.equal(await title(), help.cards.guide_intro.title);
+            assert(await dialog.locator('h2').isHidden());
+            assert.equal(await dialog.getAttribute('aria-labelledby'), 'card-help-title');
+            const positions = await dialog.locator('.card-help-next').evaluateAll(nodes =>
+                nodes.map(node => node.getBoundingClientRect().top));
+            assert.equal(positions.length, 3);
+            assert.equal(new Set(positions).size, 1);
+            assert(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth));
             visited.add(help.guide.start);
             await dialog.locator('.card-help-next').first().click();
             await go(help.ui.guide_home);
@@ -2049,9 +2056,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                     if (i) {
                         await go('Zpět');
                         assert.equal(await title(), help.cards[ids[i - 1]].title);
-                        await go(help.ui.guide_next);
+                        await go(help.cards[id].title);
                     }
-                    await dialog.locator('.card-help-next').click();
+                    assert(await dialog.locator('h2').isVisible());
+                    const nextTitle = help.cards[ids[i + 1]]?.title ?? 'Zpět na začátek';
+                    await dialog.locator('.card-help-navigation').getByRole('button', { name: nextTitle, exact: true }).click();
                 }
                 assert.equal(await title(), help.cards.guide_intro.title);
             }

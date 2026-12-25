@@ -251,8 +251,8 @@
         nav.replaceChildren();
         if (route && step >= 0) {
             topic.textContent = ' · ' + (step + 1) + ' / ' + route.length;
-            const more = step + 1 < route.length;
-            addLink(more ? ui.guide_next : ui.guide_home, () => guideStep(step + 1), more ? 'chevron-right' : 'home');
+            const next = cards.get(route[step + 1]);
+            addLink(next?.title ?? ui.guide_home, () => guideStep(step + 1), next ? 'chevron-right' : 'home');
             return;
         }
         for (const link of card?.links.slice(0, 3) || []) {
@@ -266,8 +266,12 @@
         }
     }
     let dialog, heading, topic, content, nav, navigation, back, home;
+    function focusCard() {
+        const target = heading.hidden ? nav.querySelector('button') : heading;
+        target?.focus({ preventScroll: true });
+    }
     function render() {
-        dialog.classList.toggle('card-help-guide', !!route);
+        heading.hidden = !!route && step < 0;
         const card = cards.get(route ? route[step] ?? guide.start : history.current);
         heading.textContent = card?.title || ui.unavailable;
         topic.textContent = card && catalog.areas[card.area] && card.area !== 'intro' ? ' · ' + catalog.areas[card.area] : '';
@@ -280,7 +284,7 @@
         home.replaceChildren(icon('home'), route ? ui.guide_home : ui.home);
         home.disabled = !cards.has(catalog.intro);
         dialog.scrollTop = 0;
-        if (dialog.open) heading.focus({ preventScroll: true });
+        if (dialog.open) focusCard();
     }
     function createDialog() {
         dialog = el('dialog', 'card-help-dialog');
@@ -337,7 +341,7 @@
         render();
         dialog.showModal();
         dialog.scrollTop = 0;
-        heading.focus({ preventScroll: true });
+        focusCard();
     }
     function openContext(key) {
         open(contexts.get(key)?.target || catalog.intro);
