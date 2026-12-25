@@ -15,6 +15,15 @@
         ]
       },
       {
+        "type": "paragraph",
+        "runs": [
+          "@example",
+          {
+            "strong": "@same_take"
+          }
+        ]
+      },
+      {
         "type": "image",
         "art": "recording_row_2",
         "alt": "@preview_0"

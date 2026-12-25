@@ -166,12 +166,12 @@
     },
     "recording_row_1": {
       "label_0": "Zk. 1",
-      "label_1": "Skladba 1",
+      "label_1": "Píseň",
       "label_2": "Zkouška 1.mp3"
     },
     "recording_row_2": {
       "label_0": "Zk. 2",
-      "label_1": "Skladba 1",
+      "label_1": "Píseň",
       "label_2": "Zkouška 2.mp3"
     },
     "recording_actions": {
@@ -195,7 +195,7 @@
     },
     "rehearsal_list": {
       "label_0": "Záznam",
-      "label_1": "Zkouška.mp3",
+      "label_1": "Zkouška 2.mp3",
       "label_2": "40:00",
       "label_3": "⋯",
       "label_4": "Pouze dostupné nahrávky",
@@ -449,8 +449,10 @@
       "link_2": "Text a akordy",
       "link_3": "Tabelatura",
       "block_1_runs_1": "Každá skladba může mít několik nahrávek z různých zkoušek.",
-      "preview_0": "Zkouška 2 s odznáčkem vlevo a tlačítkem akcí vpravo.",
-      "preview_1": "Zkouška 1 s odznáčkem vlevo a tlačítkem akcí vpravo."
+      "preview_0": "Píseň ze Zkoušky 2, stejné zahrání jako v seznamu zkoušek.",
+      "preview_1": "Další zahrání stejné skladby ze Zkoušky 1.",
+      "example": "Ve Skladbách vyber „Píseň“. U značky Zk. 2 si pustíš ",
+      "same_take": "tu samou nahrávku jako ve Zkouškách."
     },
     "songs_intro": {
       "title": "Všechno ke skladbě na jednom místě.",
@@ -516,12 +518,14 @@
       "preview_alt": "V editoru můžeš zápis uložit nebo uložit a zavřít."
     },
     "rehearsals_browse": {
-      "title": "Nahrávky zkoušky",
+      "title": "Stejná nahrávka na dvou místech",
       "link_1": "Jedna nahrávka, více skladeb",
       "link_2": "Stažení nahrávky",
       "link_3": "Přiřazení úseku",
-      "block_1_runs_1": "Nahoře najdeš celý záznam zkoušky. Pod ním jednotlivé označené skladby.",
-      "preview_0": "Záznam celé zkoušky a pod ním označená píseň."
+      "block_1_runs_1": "Nahrávku přiřazenou ke skladbě najdeš ",
+      "preview_0": "Zkouška 2. Pod celým záznamem je označená skladba „Píseň“.",
+      "places": "v seznamu skladeb i v seznamu zkoušek.",
+      "example": "Ve Zkouškách vyber Zkoušku 2. Pod celým záznamem najdeš označené skladby, třeba „Píseň“."
     },
     "matrix_intro": {
       "title": "Kdy jsme kterou skladbu hráli?",
