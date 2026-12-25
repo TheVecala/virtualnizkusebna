@@ -980,5 +980,29 @@
         "middle"
       ]
     }
+  },
+  "recording_paths": {
+    "file": "recording_paths.svg",
+    "viewBox": [
+      360,
+      160
+    ],
+    "labels": {
+      "songs": [
+        111,
+        41,
+        "middle"
+      ],
+      "rehearsals": [
+        291,
+        41,
+        "middle"
+      ],
+      "recording": [
+        232,
+        132,
+        "middle"
+      ]
+    }
   }
 }

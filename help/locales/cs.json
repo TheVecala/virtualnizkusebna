@@ -248,6 +248,11 @@
     },
     "assign": {
       "label_1": "Zařadit existující úsek nebo výstřižek"
+    },
+    "recording_paths": {
+      "songs": "Skladby",
+      "rehearsals": "Zkoušky",
+      "recording": "Táž nahrávka"
     }
   },
   "cards": {
@@ -1102,7 +1107,8 @@
       "block_1_runs_1": "Konkrétní nahrávku najdeš ",
       "places": "v seznamu skladeb i v seznamu zkoušek.",
       "rehearsals": "Nahrávky ve zkouškách",
-      "songs": "Nahrávky ve skladbách"
+      "songs": "Nahrávky ve skladbách",
+      "paths_alt": "Ze Skladeb i ze Zkoušek se dostaneš ke stejné nahrávce."
     },
     "rehearsals_recordings": {
       "title": "Nahrávky ve zkouškách",

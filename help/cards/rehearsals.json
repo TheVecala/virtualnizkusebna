@@ -17,6 +17,11 @@
             "strong": "@places"
           }
         ]
+      },
+      {
+        "type": "image",
+        "art": "recording_paths",
+        "alt": "@paths_alt"
       }
     ],
     "links": [

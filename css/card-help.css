@@ -286,3 +286,17 @@ button.card-help-trigger[data-card-help]:is(:hover, :focus-visible) {
         gap: 2px;
     }
 }
+
+.card-help-art[data-art=recording_paths] text { font-size: 16px; font-weight: 600; fill: var(--card-help-accent); }
+.card-help-art[data-art=recording_paths]::before,
+.card-help-art[data-art=recording_paths]::after {
+    content: "";
+    position: absolute;
+    top: 12%;
+    left: 7%;
+    width: 9%;
+    aspect-ratio: 1;
+    background: var(--card-help-accent);
+    mask: url("../meat/vz-punk/skladby.png") center / contain no-repeat;
+}
+.card-help-art[data-art=recording_paths]::after { left: 57%; mask-image: url("../meat/vz-punk/zkousky.png"); }
