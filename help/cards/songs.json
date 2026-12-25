@@ -12,7 +12,21 @@
       {
         "type": "paragraph",
         "runs": [
-          "@block_1_runs_1"
+          {
+            "strong": "@songs",
+            "icon": "punk-skladby"
+          },
+          "@song_order"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          {
+            "strong": "@rehearsals",
+            "icon": "punk-zkousky"
+          },
+          "@rehearsal_order"
         ]
       },
       {

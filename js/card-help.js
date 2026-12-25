@@ -27,7 +27,15 @@
     }
     function paragraph(runs) {
         const node = el('p');
-        for (const run of runs) node.append(typeof run === 'string' ? run : el('strong', null, run.strong));
+        for (const run of runs) {
+            if (typeof run === 'string') {
+                node.append(run);
+                continue;
+            }
+            const strong = el('strong', null, run.strong);
+            if (run.icon) strong.append(icon(run.icon));
+            node.append(strong);
+        }
         return node;
     }
     function mockControl(control) {

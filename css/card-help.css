@@ -48,6 +48,7 @@ dialog.card-help-dialog {
 .card-help-content { display: grid; gap: 9px; }
 .card-help-content p { margin: 0; white-space: normal; }
 .card-help-content strong { color: var(--card-help-accent); }
+.card-help-content strong .punk { width: 22px; height: 22px; margin-inline-start: 4px; vertical-align: middle; }
 .card-help-image { display: block; width: 100%; height: auto; border: 1px solid var(--card-help-line); border-radius: 4px; }
 .card-help-example,
 .card-help-flow {

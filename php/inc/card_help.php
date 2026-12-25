@@ -18,7 +18,8 @@ function card_help_icon($value): bool {
 function card_help_runs($value): bool {
     if (!is_array($value) || !$value) return false;
     foreach ($value as $run) {
-        if (is_string($run) || ($run instanceof stdClass && card_help_text($run->strong ?? null))) continue;
+        if (is_string($run) || ($run instanceof stdClass && card_help_text($run->strong ?? null)
+            && (!isset($run->icon) || card_help_icon($run->icon)))) continue;
         return false;
     }
     return true;
