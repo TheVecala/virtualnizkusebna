@@ -2,6 +2,7 @@
   {
     "id": "songs_recordings",
     "title": "@title",
+    "hideGuideTitle": true,
     "topics": [
       "songs",
       "recordings",

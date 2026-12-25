@@ -2,6 +2,7 @@
   {
     "id": "rehearsals_browse",
     "title": "@title",
+    "hideGuideTitle": true,
     "topics": [
       "rehearsals",
       "recordings",

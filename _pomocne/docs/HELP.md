@@ -108,6 +108,11 @@ kroků v pořadí průchodu. První krok se v poli neopakuje. Například
 potřebuje rozcestník volný odkaz (nejvýše tři). Novou kartičku přidej jednou do
 souboru oblasti, překlady do `cards.<id>` v češtině a odkaz i do běžné sítě.
 
+Volba `"hideGuideTitle": true` v kartičce skryje nadpis jen při průchodu
+průvodcem. Mapa, tlačítka a běžná nápověda dál používají její název.
+V katalogu ilustrací může `badge` obsahovat souřadnice a rozměry rámečku
+`[x, y, šířka, výška]` v jednotkách obrázku pro delší popisek.
+
 PHP ověřuje cíle a sestaví úplné trasy. `help-map.php` z nich při načtení
 vykreslí uzly a pomocí `css/help-map.css` spojnice. Úprava pořadí nebo nadpisu
 se tedy promítne i do mapy. Tlačítka uzlů předávají ID větve a index kroku.

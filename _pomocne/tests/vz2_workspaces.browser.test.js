@@ -2058,7 +2058,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                         assert.equal(await title(), help.cards[ids[i - 1]].title);
                         await go(help.cards[id].title);
                     }
-                    assert(await dialog.locator('h2').isVisible());
+                    assert.equal(await dialog.locator('h2').isHidden(), ['rehearsals_browse', 'songs_recordings'].includes(id));
                     const nextTitle = help.cards[ids[i + 1]]?.title ?? 'Zpět na začátek';
                     await dialog.locator('.card-help-navigation').getByRole('button', { name: nextTitle, exact: true }).click();
                 }

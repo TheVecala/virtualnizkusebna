@@ -77,6 +77,11 @@
         host.append(image);
         if (art.labels.length) {
             const overlay = svgElement('svg', { viewBox: '0 0 ' + art.viewBox.join(' '), 'aria-hidden': 'true' });
+            // Allow full rehearsal and song names in the highlighted badges.
+            if (art.badge) {
+                const [x, y, width, height] = art.badge;
+                overlay.append(svgElement('rect', { x, y, width, height, rx: 4, fill: '#1d221c', stroke: '#bbc987' }));
+            }
             for (const { x, y, anchor, label } of art.labels) {
                 const text = svgElement('text', { x, y, 'text-anchor': anchor });
                 text.textContent = label;
@@ -271,8 +276,8 @@
         target?.focus({ preventScroll: true });
     }
     function render() {
-        heading.hidden = !!route && step < 0;
         const card = cards.get(route ? route[step] ?? guide.start : history.current);
+        heading.hidden = !!route && (step < 0 || card?.hideGuideTitle);
         heading.textContent = card?.title || ui.unavailable;
         topic.textContent = card && catalog.areas[card.area] && card.area !== 'intro' ? ' · ' + catalog.areas[card.area] : '';
         content.replaceChildren(card ? renderContent(card) : el('p', null, ui.missing_intro));

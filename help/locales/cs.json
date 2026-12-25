@@ -165,13 +165,13 @@
       "label_3": "03:40"
     },
     "recording_row_1": {
-      "label_0": "Zk. 1",
-      "label_1": "Píseň",
+      "label_0": "Zkouška 1",
+      "label_1": "Skladba",
       "label_2": "Zkouška 1.mp3"
     },
     "recording_row_2": {
-      "label_0": "Zk. 2",
-      "label_1": "Píseň",
+      "label_0": "Zkouška 2",
+      "label_1": "Skladba",
       "label_2": "Zkouška 2.mp3"
     },
     "recording_actions": {
@@ -199,7 +199,7 @@
       "label_2": "40:00",
       "label_3": "⋯",
       "label_4": "Pouze dostupné nahrávky",
-      "label_5": "Píseň",
+      "label_5": "Skladba",
       "label_6": "Zahrání 1",
       "label_7": "00:12 – 03:40"
     },
@@ -448,10 +448,10 @@
       "link_1": "Nahrávky skladby",
       "link_2": "Text a akordy",
       "link_3": "Tabelatura",
-      "block_1_runs_1": "Každá skladba může mít několik nahrávek z různých zkoušek.",
-      "preview_0": "Píseň ze Zkoušky 2, stejné zahrání jako v seznamu zkoušek.",
+      "block_1_runs_1": "Ve Skladbách jsou nahrávky z různých zkoušek pod sebou od nejnovějších.",
+      "preview_0": "Skladba ze Zkoušky 2, stejné zahrání jako v seznamu zkoušek.",
       "preview_1": "Další zahrání stejné skladby ze Zkoušky 1.",
-      "example": "Ve Skladbách vyber „Píseň“. U značky Zk. 2 si pustíš ",
+      "example": "U označení „Zkouška 2“ si pustíš ",
       "same_take": "tu samou nahrávku jako ve Zkouškách."
     },
     "songs_intro": {
@@ -523,9 +523,9 @@
       "link_2": "Stažení nahrávky",
       "link_3": "Přiřazení úseku",
       "block_1_runs_1": "Nahrávku přiřazenou ke skladbě najdeš ",
-      "preview_0": "Zkouška 2. Pod celým záznamem je označená skladba „Píseň“.",
+      "preview_0": "Zkouška 2. Pod celým záznamem je vybraná skladba.",
       "places": "v seznamu skladeb i v seznamu zkoušek.",
-      "example": "Ve Zkouškách vyber Zkoušku 2. Pod celým záznamem najdeš označené skladby, třeba „Píseň“."
+      "example": "Ve Zkouškách je nahoře záznam vcelku a pod ním jednotlivé skladby v něm vybrané."
     },
     "matrix_intro": {
       "title": "Kdy jsme kterou skladbu hráli?",

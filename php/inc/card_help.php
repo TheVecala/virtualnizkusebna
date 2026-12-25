@@ -171,7 +171,14 @@ function card_help_illustrations(string $dir, $data, $messages, array &$errors):
             }
             $labels[] = ['x' => $position[0], 'y' => $position[1], 'anchor' => $position[2], 'label' => $label];
         }
-        $art[$id] = ['file' => $file, 'viewBox' => $box, 'labels' => $labels];
+        $badge = $image->badge ?? null;
+        if ($badge !== null && (!is_array($badge) || count($badge) !== 4
+            || array_filter($badge, static fn($n) => !is_int($n) || $n < 0)
+            || $badge[0] + $badge[2] > $box[0] || $badge[1] + $badge[3] > $box[1])) {
+            $errors[] = "Ilustrace $id: neplatné rozměry odznáčku.";
+            $badge = null;
+        }
+        $art[$id] = ['badge' => $badge, 'file' => $file, 'viewBox' => $box, 'labels' => $labels];
     }
     return $art;
 }
@@ -270,7 +277,9 @@ function card_help_catalog(string $dir = CARD_HELP_DIR, string $language = 'cs')
                     $errors[] = "$prefix: odkaz musí mít popisek a platné cílové ID.";
                 }
             }
+            if (isset($row->hideGuideTitle) && !is_bool($row->hideGuideTitle)) $errors[] = "$prefix: hideGuideTitle musí být boolean.";
             $cards[$id] = [
+                'hideGuideTitle' => ($row->hideGuideTitle ?? false) === true,
                 'id' => $id, 'title' => card_help_text($row->title ?? null) ? $row->title : $id,
                 'area' => $area, 'file' => 'help/' . $file, 'topics' => $topics, 'content' => $content, 'links' => $links,
             ];

@@ -564,7 +564,7 @@
         "start"
       ],
       "label_1": [
-        117,
+        155,
         19,
         "start"
       ],
@@ -573,7 +573,13 @@
         37,
         "start"
       ]
-    }
+    },
+    "badge": [
+      56,
+      4,
+      90,
+      21
+    ]
   },
   "recording_row_2": {
     "file": "recording_row_1.png",
@@ -588,7 +594,7 @@
         "start"
       ],
       "label_1": [
-        117,
+        155,
         19,
         "start"
       ],
@@ -597,7 +603,13 @@
         37,
         "start"
       ]
-    }
+    },
+    "badge": [
+      56,
+      4,
+      90,
+      21
+    ]
   },
   "recording_actions": {
     "file": "recording_actions.png",
@@ -730,7 +742,7 @@
         "start"
       ],
       "label_6": [
-        116,
+        140,
         107,
         "start"
       ],
@@ -739,7 +751,13 @@
         126,
         "start"
       ]
-    }
+    },
+    "badge": [
+      60,
+      89,
+      68,
+      23
+    ]
   },
   "mixer_select": {
     "file": "mixer_select.png",
