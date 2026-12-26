@@ -2020,6 +2020,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             };
             page.on('request', recordRequest);
             await traverse('intro');
+            assert(![...visited].some(id => help.cards[id].area === 'guide'));
             await page.keyboard.press('Escape');
             const saved = await page.evaluate(() => sessionStorage.getItem('vz2:card-help:v1'));
             await page.locator('.shell-menu > summary').click();
@@ -2042,7 +2043,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             const routes = [
                 ['recordings_full', 'recordings_segments'],
                 ['intro', 'offline_full_recording', 'offline_download'],
-                ['rehearsals_browse', 'rehearsals_recordings', 'songs_recordings', 'song_recordings_select', 'recordings_player'],
+                ['guide_recordings', 'guide_rehearsals', 'guide_songs', 'song_recordings_select', 'recordings_player'],
             ];
             assert.deepEqual(Object.values(help.guide.routes), routes);
             for (const [index, ids] of routes.entries()) {
@@ -2052,13 +2053,19 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 assert.equal(await title(), help.cards.guide_intro.title);
                 await branch.click();
                 for (const [i, id] of ids.entries()) {
+                    visited.add(id);
+                    if (id === 'guide_recordings') {
+                        await go(help.cards.guide_songs.title);
+                        assert.equal(await title(), help.cards.guide_songs.title);
+                        await go('Zpět');
+                    }
                     assert.equal(await title(), help.cards[id].title);
                     if (i) {
                         await go('Zpět');
                         assert.equal(await title(), help.cards[ids[i - 1]].title);
                         await go(help.cards[id].title);
                     }
-                    assert.equal(await dialog.locator('h2').isHidden(), ['rehearsals_browse', 'songs_recordings'].includes(id));
+                    assert.equal(await dialog.locator('h2').isHidden(), id === 'guide_recordings');
                     const nextTitle = help.cards[ids[i + 1]]?.title ?? 'Zpět na začátek';
                     await dialog.locator('.card-help-navigation').getByRole('button', { name: nextTitle, exact: true }).click();
                 }

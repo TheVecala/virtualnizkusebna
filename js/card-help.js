@@ -246,9 +246,12 @@
     const guide = catalog.guide;
     // null is ordinary help. The guide never writes to the ordinary session history.
     let route = null, step = -1;
+    const guideHistory = [];
     function guideStep(index) {
+        if (index > step && step >= 0) guideHistory.push(step);
         step = index;
         if (step < 0 || step >= route.length) {
+            guideHistory.length = 0;
             route = [];
             step = -1;
         }
@@ -264,6 +267,13 @@
         nav.replaceChildren();
         if (route && step >= 0) {
             topic.textContent = ' · ' + (step + 1) + ' / ' + route.length;
+            if (card?.area === 'guide') {
+                for (const link of card.links) {
+                    const index = route.indexOf(link.target, step + 1);
+                    if (index >= 0) addLink(link.label, () => guideStep(index));
+                }
+                if (nav.childElementCount) return;
+            }
             const next = cards.get(route[step + 1]);
             addLink(next?.title ?? ui.guide_home, () => guideStep(step + 1), next ? 'chevron-right' : 'home');
             return;
@@ -327,7 +337,7 @@
         back = button(ui.back, null, 'arrow-left');
         home = button(ui.home, null, 'home');
         back.onclick = () => {
-            if (route) return guideStep(step - 1);
+            if (route) return guideStep(guideHistory.pop() ?? step - 1);
             history.back();
             render();
         };
@@ -379,6 +389,7 @@
         const entry = event.target.closest('button[data-guide]');
         if (entry && !dialog.open && cards.has(guide?.start)) {
             entry.closest('.shell-menu')?.querySelector('summary')?.focus();
+            guideHistory.length = 0;
             route = guide.routes[entry.dataset.guide] || [];
             step = Number(entry.dataset.step ?? -1);
             show();

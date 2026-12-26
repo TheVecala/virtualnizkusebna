@@ -300,3 +300,18 @@ button.card-help-trigger[data-card-help]:is(:hover, :focus-visible) {
     mask: url("../meat/vz-punk/skladby.png") center / contain no-repeat;
 }
 .card-help-art[data-art=recording_paths]::after { left: 57%; mask-image: url("../meat/vz-punk/zkousky.png"); }
+
+.card-help-art[data-art=guide_paths] text { font-size: 15px; font-weight: 600; }
+.card-help-art[data-art=guide_paths] text:nth-child(n+6):nth-child(-n+8) { fill: var(--card-help-accent); font-size: 14px; }
+.card-help-art[data-art=guide_paths]::before,
+.card-help-art[data-art=guide_paths]::after {
+    content: "";
+    position: absolute;
+    top: 33.6%;
+    left: 5%;
+    width: 7.5%;
+    aspect-ratio: 1;
+    background: var(--card-help-accent);
+    mask: url("../meat/vz-punk/zkousky.png") center / contain no-repeat;
+}
+.card-help-art[data-art=guide_paths]::after { top: 89.7%; mask-image: url("../meat/vz-punk/skladby.png"); }

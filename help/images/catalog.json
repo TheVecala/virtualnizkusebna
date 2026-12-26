@@ -705,59 +705,78 @@
     }
   },
   "rehearsal_list": {
-    "file": "rehearsal_list.png",
+    "file": "rehearsal_tracks.svg",
     "viewBox": [
-      286,
-      138
+      360,
+      206
     ],
     "labels": {
       "label_0": [
-        12,
-        28,
+        18,
+        34,
         "start"
       ],
       "label_1": [
-        84,
-        28,
+        104,
+        34,
         "start"
       ],
       "label_2": [
-        202,
-        28,
+        248,
+        34,
         "start"
       ],
       "label_3": [
-        252,
-        28,
-        "start"
-      ],
-      "label_4": [
-        25,
-        70,
+        321,
+        34,
         "start"
       ],
       "label_5": [
-        65,
-        107,
+        85,
+        83,
         "start"
       ],
       "label_6": [
-        140,
-        107,
+        188,
+        83,
         "start"
       ],
       "label_7": [
-        65,
-        126,
+        321,
+        83,
+        "start"
+      ],
+      "label_8": [
+        85,
+        132,
+        "start"
+      ],
+      "label_9": [
+        188,
+        132,
+        "start"
+      ],
+      "label_10": [
+        321,
+        132,
+        "start"
+      ],
+      "label_11": [
+        85,
+        181,
+        "start"
+      ],
+      "label_12": [
+        188,
+        181,
+        "start"
+      ],
+      "label_13": [
+        321,
+        181,
         "start"
       ]
-    },
-    "badge": [
-      60,
-      89,
-      68,
-      23
-    ]
+    }
   },
   "mixer_select": {
     "file": "mixer_select.png",
@@ -1001,6 +1020,139 @@
       "recording": [
         232,
         132,
+        "middle"
+      ]
+    }
+  },
+  "song_takes": {
+    "file": "rehearsal_tracks.svg",
+    "viewBox": [
+      360,
+      206
+    ],
+    "labels": {
+      "label_0": [
+        18,
+        34,
+        "start"
+      ],
+      "label_1": [
+        104,
+        34,
+        "start"
+      ],
+      "label_3": [
+        321,
+        34,
+        "start"
+      ],
+      "label_5": [
+        85,
+        83,
+        "start"
+      ],
+      "label_6": [
+        188,
+        83,
+        "start"
+      ],
+      "label_7": [
+        321,
+        83,
+        "start"
+      ],
+      "label_8": [
+        85,
+        132,
+        "start"
+      ],
+      "label_9": [
+        188,
+        132,
+        "start"
+      ],
+      "label_10": [
+        321,
+        132,
+        "start"
+      ],
+      "label_11": [
+        85,
+        181,
+        "start"
+      ],
+      "label_12": [
+        188,
+        181,
+        "start"
+      ],
+      "label_13": [
+        321,
+        181,
+        "start"
+      ]
+    }
+  },
+  "guide_paths": {
+    "file": "guide_paths.svg",
+    "viewBox": [
+      360,
+      344
+    ],
+    "labels": {
+      "whole": [
+        20,
+        30,
+        "start"
+      ],
+      "upload": [
+        50,
+        96,
+        "start"
+      ],
+      "rehearsals": [
+        50,
+        135,
+        "start"
+      ],
+      "assign": [
+        50,
+        172,
+        "start"
+      ],
+      "songs": [
+        50,
+        329,
+        "start"
+      ],
+      "file_0": [
+        247,
+        30,
+        "start"
+      ],
+      "file_1": [
+        247,
+        135,
+        "start"
+      ],
+      "file_2": [
+        247,
+        328,
+        "start"
+      ],
+      "song_0": [
+        68,
+        286,
+        "middle"
+      ],
+      "song_1": [
+        180,
+        286,
+        "middle"
+      ],
+      "song_2": [
+        292,
+        286,
         "middle"
       ]
     }

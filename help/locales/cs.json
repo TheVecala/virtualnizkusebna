@@ -16,7 +16,8 @@
     "collaboration": "Spolupráce členů kapely",
     "management": "Správa nahrávek a souborů",
     "management_removal": "Odstraňování nahrávek a souborů",
-    "management_server": "Údržba a správa serveru"
+    "management_server": "Údržba a správa serveru",
+    "guide": "Průvodce pro začátečníky"
   },
   "contexts": {
     "recordings": "Běžný přehrávač a akce nahrávky",
@@ -195,13 +196,18 @@
     },
     "rehearsal_list": {
       "label_0": "Záznam",
-      "label_1": "Zkouška 2.mp3",
-      "label_2": "40:00",
+      "label_1": "zkouška.wav",
+      "label_2": "12:00",
       "label_3": "⋯",
-      "label_4": "Pouze dostupné nahrávky",
-      "label_5": "Skladba",
-      "label_6": "Zahrání 1",
-      "label_7": "00:12 – 03:40"
+      "label_5": "Skladba 1",
+      "label_6": "00:12 – 03:40",
+      "label_7": "⋯",
+      "label_8": "Skladba 2",
+      "label_9": "04:05 – 07:10",
+      "label_10": "⋯",
+      "label_11": "Skladba 3",
+      "label_12": "07:42 – 11:52",
+      "label_13": "⋯"
     },
     "mixer_select": {
       "label_0": "Skladba 1 · Bicí.wav +3",
@@ -253,6 +259,33 @@
       "songs": "Skladby",
       "rehearsals": "Zkoušky",
       "recording": "Táž nahrávka"
+    },
+    "song_takes": {
+      "label_0": "Skladba 2",
+      "label_1": "3 nahrávky",
+      "label_3": "⋯",
+      "label_5": "Zkouška 3",
+      "label_6": "01:25 – 04:35",
+      "label_7": "⋯",
+      "label_8": "Zkouška 2",
+      "label_9": "04:05 – 07:10",
+      "label_10": "⋯",
+      "label_11": "Zkouška 1",
+      "label_12": "06:10 – 09:20",
+      "label_13": "⋯"
+    },
+    "guide_paths": {
+      "whole": "Záznam celé zkoušky",
+      "upload": "Nahrání na server",
+      "rehearsals": "Zkoušky",
+      "assign": "Přiřazení úseků ke skladbám",
+      "songs": "Skladby",
+      "file_0": "zkouška.wav",
+      "file_1": "zkouška.wav",
+      "file_2": "zkouška.wav",
+      "song_0": "Skladba 1",
+      "song_1": "Skladba 2",
+      "song_2": "Skladba 3"
     }
   },
   "cards": {
@@ -1116,8 +1149,35 @@
       "link_2": "Stažení nahrávky",
       "link_3": "Přiřazení úseku",
       "block_1_runs_1": "Nahrávku přiřazenou ke skladbě najdeš ",
-      "preview_0": "Zkouška 2. Pod celým záznamem je vybraná skladba.",
+      "preview_0": "Pod celým záznamem zkouška.wav jsou tři skladby se začátkem a koncem každého úseku.",
       "example": "Ve Zkouškách je nahoře záznam vcelku a pod ním jednotlivé skladby v něm vybrané."
+    },
+    "guide_recordings": {
+      "title": "Stejná nahrávka ve více zobrazeních",
+      "block_1_runs_1": "Každou nahrávku najdeš ",
+      "places": "v seznamu skladeb i v seznamu zkoušek.",
+      "paths_alt": "Celý soubor zkouška.wav se nahraje na server. Tři označené úseky se přiřadí ke třem skladbám.",
+      "detail": "U každé skladby vidíš jen její úsek. Celá zkouška zůstává v jednom souboru.",
+      "guide_rehearsals": "Nahrávky ve zkouškách",
+      "guide_songs": "Nahrávky ve skladbách"
+    },
+    "guide_rehearsals": {
+      "title": "Nahrávky ve zkouškách",
+      "preview_0": "Pod celým záznamem zkouška.wav jsou tři skladby se začátkem a koncem každého úseku.",
+      "folder": "Ve složce ",
+      "section": "Zkoušky",
+      "example": " je celá nahrávka a pod ní seznam skladeb, které se v ní hrály.",
+      "guide_songs": "Nahrávky ve skladbách"
+    },
+    "guide_songs": {
+      "title": "Nahrávky ve skladbách",
+      "songs": "Ve Skladbách",
+      "song_order": " jsou nahrávky z různých zkoušek pod sebou od nejnovějších.",
+      "preview_0": "Skladba 2 ze zkoušek 3, 2 a 1. Na zkoušce 2 hrála od 04:05 do 07:10.",
+      "example": "U označení „Zkouška 2“ si pustíš ",
+      "same_take": "tu samou nahrávku",
+      "ending": " jako ve Zkouškách.",
+      "song_recordings_select": "Jak si vybrat nahrávku skladby?"
     }
   },
   "admin": {
