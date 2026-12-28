@@ -32,6 +32,116 @@
         return select;
     }
 
+    function openGrid(text, meter, save, changed) {
+        const dialog = make('dialog', undefined, 'beat-editor');
+        dialog.dataset.theme = 'dark';
+        dialog.setAttribute('aria-label', 'Detail taktu');
+        const viewport = make('div', undefined, 'beat-viewport');
+        const grid = make('div', undefined, 'beat-grid');
+        const actions = make('div', undefined, 'beat-actions');
+        const keys = make('div', undefined, 'beat-keys');
+        const symbols = new Map(Detail.strokes.map(s => [s.token, s]));
+        let active = Detail.strokes[0].token;
+        const history = [], changes = new Map();
+        let source = text, score = Detail.score(source, meter);
+        if (!score.rows.length) {
+            source += (source && !source.endsWith('\n') ? '\n' : '') + Detail.template(score.meter);
+            score = Detail.score(source, meter);
+        }
+
+        function update(cell, token) {
+            if (cell.token === token) changes.delete(cell);
+            else changes.set(cell, token);
+            const symbol = symbols.get(token);
+            cell.control.textContent = symbol.glyph;
+            cell.control.dataset.empty = String(token === Detail.emptyToken);
+            cell.control.dataset.wide = String(symbol.glyph.length > 1);
+            cell.control.setAttribute('aria-label', cell.label + ', ' + symbol.title);
+        }
+        function write(cells, token) {
+            const previous = [];
+            for (const cell of cells) {
+                const before = changes.get(cell) ?? cell.token;
+                if (before === token) continue;
+                previous.push([cell, before]);
+                update(cell, token);
+            }
+            if (previous.length) history.push(previous);
+            undo.disabled = !history.length;
+            changed?.();
+        }
+        function commit() {
+            if (!changes.size) return dialog.close();
+            let result = '', offset = 0;
+            for (const row of score.rows) for (const cell of row.cells) {
+                if (!changes.has(cell)) continue;
+                result += source.slice(offset, cell.start) + changes.get(cell);
+                offset = cell.start + cell.token.length;
+            }
+            result += source.slice(offset);
+            if (new TextEncoder().encode(result).length > 65536) {
+                window.alert('Detail může mít nejvýše 64 KiB.');
+                return;
+            }
+            save(result);
+            dialog.close();
+        }
+        const undo = button('Zpět', () => {
+            for (const [cell, token] of history.pop()) update(cell, token);
+            undo.disabled = !history.length;
+            changed?.();
+        });
+        undo.disabled = true;
+        actions.append(undo, button('Vymazat', () => write(score.rows.flatMap(row => row.cells), Detail.emptyToken)),
+            button('Zrušit', () => dialog.close()), button('Uložit', commit));
+        for (const { token, glyph, title } of Detail.strokes) {
+            const key = button(glyph, () => {
+                active = token;
+                for (const item of keys.children) item.setAttribute('aria-pressed', String(item === key));
+            });
+            key.title = title;
+            key.setAttribute('aria-label', glyph + ' · ' + title);
+            key.setAttribute('aria-pressed', String(active === token));
+            keys.append(key);
+        }
+
+        const count = Math.max(...score.rows.map(row => row.cells.length));
+        const beats = Number(score.meter.split('/')[0]);
+        const beatAt = i => Math.floor(i * beats / count);
+        grid.style.setProperty('--positions', count);
+        grid.style.setProperty('--instruments', score.rows.length);
+        for (const row of score.rows) {
+            grid.append(make('strong', row.name));
+            for (const [i, cell] of row.cells.entries()) {
+                cell.control = button('', () => write([cell], active));
+                cell.label = row.name + ', pozice ' + (i + 1);
+                if (beatAt(i) !== beatAt(i - 1)) cell.control.className = 'beat-start';
+                update(cell, cell.token);
+                grid.append(cell.control);
+            }
+        }
+        grid.append(make('strong', score.meter));
+        for (let i = 0; i < count; i++) grid.append(make('small', beatAt(i) !== beatAt(i - 1) ? beatAt(i) + 1 : ''));
+        viewport.append(grid);
+        dialog.append(viewport, actions, keys);
+        document.body.append(dialog);
+        let locked = false;
+        dialog.addEventListener('close', () => {
+            if (locked) screen.orientation.unlock();
+            dialog.remove();
+            changed?.();
+        }, { once:true });
+        dialog.showModal();
+        // CSS keeps the score landscape while a lock is pending or unavailable.
+        if (matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
+            screen.orientation.lock('landscape').then(() => {
+                if (dialog.open) locked = true;
+                else screen.orientation.unlock();
+            }).catch(() => {});
+        }
+        return { close: () => dialog.close(), dirty: () => dialog.open && changes.size > 0 };
+    }
+
     function open({ bar, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
         const draft = structuredClone(bar);
         let base = bar.base;
@@ -75,7 +185,7 @@
             }
         });
         const detail = make('details');
-        detail.append(make('summary', 'Detail taktu'));
+        detail.append(make('summary', 'Text a poznámka'));
         const text = make('textarea');
         text.value = Detail.normalize(bar.detail);
         text.rows = 5;
@@ -110,7 +220,14 @@
             if (isDirty()) confirmAction('Zahodit rozpracované změny taktu a pokračovat?', 'Pokračovat', run);
             else run();
         }));
-        panel.append(foundations, settings, figure, legacy, summary, detail, message, actions);
+        let gridEditor;
+        const editHits = button('Detail taktu', () => {
+            textEditor.flush();
+            const value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : template.value;
+            gridEditor = openGrid(text.value, value, result => textEditor.replace(result, false), onChange);
+        });
+        editHits.className = 'edit-hits';
+        panel.append(foundations, settings, figure, legacy, summary, editHits, detail, message, actions);
 
         function chooseBase(value) {
             base = value;
@@ -238,7 +355,7 @@
         }
 
         function isDirty() {
-            return JSON.stringify(draft) !== JSON.stringify(bar) || text.value !== Detail.normalize(bar.detail);
+            return gridEditor?.dirty() || JSON.stringify(draft) !== JSON.stringify(bar) || text.value !== Detail.normalize(bar.detail);
         }
 
         function requestClose() {
@@ -249,6 +366,7 @@
         }
 
         function close(result) {
+            gridEditor?.close();
             textEditor.destroy();
             overlay.remove();
             obscured.forEach(node => { node.inert = false; });

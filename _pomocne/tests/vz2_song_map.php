@@ -16,6 +16,9 @@ $bar = ['id'=>str_repeat('a',32),'base'=>'hihat','fill'=>0,'crash'=>true,'specia
 $map = ['schema_version'=>1,'sections'=>[['id'=>str_repeat('b',32),'name'=>'Refrén 1','bars'=>[$bar]]]];
 $encode = fn(array $value): string => json_encode($value,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
 check_map(json_decode(vz2_song_map_body($encode($map)),true)===$map,'snapshot preserves stable IDs, semantics and exact detail');
+$hits = $map;
+$hits['sections'][0]['bars'][0]['detail'] = "Metrum: 2/4\nSD | xXoO (o)f-. |\nPoznámka";
+check_map(json_decode(vz2_song_map_body($encode($hits)),true)===$hits,'all eight stroke tokens and notes survive validation');
 foreach (['hihat','ride'] as $base) foreach ([0,1,2,3] as $fill) {
     $next=$map; $next['sections'][0]['bars'][0]=array_replace($bar,['base'=>$base,'fill'=>$fill,'crash'=>false]);
     check_map(json_decode(vz2_song_map_body($encode($next)),true)===$next,$base.' fill '.$fill);

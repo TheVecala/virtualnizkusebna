@@ -1005,3 +1005,58 @@ body[data-touch] #looper-range button { min-width: 34px; min-height: 38px; }
     #looper-range button, body[data-touch] #looper-range button { min-width: 28px; padding-inline: 1px; }
     #looper-range :is(#looper-a, #looper-b) { min-width: 56px; }
 }
+
+/* Bar detail: only the score scrolls, never the tools. */
+.song-map-editor .edit-hits { width: 100%; margin: 6px 0; color: var(--color-primary-text); background: var(--color-primary-bg); }
+body:has(.beat-editor[open]) { overflow: hidden; }
+dialog.beat-editor {
+    --key: clamp(40px, 11vmin, 52px);
+    position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+    box-sizing: border-box; margin: 0; padding: 10px; max-width: none; max-height: none;
+    width: min(94vw, 1240px); height: min(84dvh, 640px);
+    background: var(--color-shell); color: var(--color-text); overflow: hidden;
+}
+.beat-editor[open] { display: grid; grid-template-rows: minmax(0,1fr) var(--key) var(--key); gap: 5px; }
+.beat-editor::backdrop { background: var(--color-overlay); }
+.beat-viewport { min-width: 0; overflow: auto; overscroll-behavior: contain; }
+.beat-grid {
+    display: grid; width: 100%; height: 100%;
+    grid-template-columns: max-content repeat(var(--positions), minmax(32px,1fr));
+    grid-template-rows: repeat(var(--instruments), minmax(40px,1fr)) 23px;
+    background: var(--color-panel); font: bold 15px/1 ui-monospace, monospace;
+}
+.beat-grid strong, .beat-grid small { display: grid; place-items: center; color: var(--color-primary-text); }
+.beat-grid strong { grid-column: 1; position: sticky; left: 0; z-index: 1; background: var(--color-shell); padding: 0 6px; }
+.beat-grid small { font-size: 14px; font-weight: bold; }
+.beat-editor button { min-width: 0; min-height: 0; padding: 0; touch-action: manipulation; user-select: none; }
+.beat-editor button:focus-visible { outline-offset: -3px; }
+.beat-grid button {
+    border: 0; border-radius: 0; border-bottom: 1px solid var(--color-border);
+    border-left: 1px dashed var(--color-border-strong); background: transparent;
+    color: var(--color-text); font: bold clamp(22px, 7vmin, 36px)/1 ui-monospace, monospace;
+}
+.beat-grid button.beat-start { border-left: 2px solid var(--color-navigation-border); }
+.beat-grid button[data-empty=true] { color: var(--color-text-muted); font-weight: normal; }
+.beat-grid button[data-wide=true] { font-size: clamp(15px, 4vmin, 16px); }
+.beat-actions, .beat-keys { display: grid; gap: 5px; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); min-width: 0; }
+.beat-actions button { font-size: 14px; font-weight: 600; }
+.beat-keys button { font: bold clamp(20px, 6vmin, 28px)/1 ui-monospace, monospace; }
+.beat-editor .beat-keys button[aria-pressed=true], .beat-editor button:active {
+    background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary-hover);
+}
+.beat-actions button:last-child { background: var(--color-primary-bg); color: var(--color-primary-text); border-color: var(--color-primary); }
+@media (pointer: coarse), (max-width: 900px), (max-height: 540px) {
+    dialog.beat-editor {
+        width: 100dvw; height: 100dvh; border: 0; border-radius: 0;
+        padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
+                 max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    }
+    .beat-editor::backdrop { background: var(--color-shell); }
+    @media (orientation: portrait) {
+        dialog.beat-editor {
+            width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg);
+            padding: max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom))
+                     max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-top));
+        }
+    }
+}

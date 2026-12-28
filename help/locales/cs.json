@@ -644,7 +644,7 @@
       "link_1": "Význam symbolů",
       "link_2": "Procvičování v Looperu",
       "link_3": "Úprava tabelatury",
-      "block_1_runs_1": "Klepnutím na takt zobrazíš jeho detail a případnou poznámku.",
+      "block_1_runs_1": "Klepnutím na takt zobrazíš jeho detail a případnou poznámku. V režimu Edit otevři takt a zvol Detail taktu. Vyber symbol a klepej na pozice v mřížce. Pomlčka úder odstraní. Zpět vrátí i hromadné vymazání. Po Uložit potvrď takt a ulož tabelaturu. Původní zápis najdeš pod Text a poznámka.",
       "block_2_alt": "Takt 4",
       "block_2_sections_1_title": "Takt 4",
       "block_3_controls_1_label": "Takt 4",

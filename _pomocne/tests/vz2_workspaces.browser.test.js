@@ -65,7 +65,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     const mobileScroll = process.argv.includes('--mobile-scroll');
     const mobileLooper = process.argv.includes('--mobile-looper');
     const touchLayout = process.argv.includes('--touch-layout');
-    const context = await browser.newContext(mobileScroll || mobileLooper || touchLayout || mobileRecordings || matrixLayout
+    const context = await browser.newContext(process.argv.includes('--beat-touch') || mobileScroll || mobileLooper || touchLayout || mobileRecordings || matrixLayout
         ? { viewport: { width: 390, height: 680 }, isMobile: true, hasTouch: true }
         : { viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -2200,6 +2200,82 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await dialog.locator('img, em').count(), 0);
             assert.deepEqual(errors, []);
             console.log('PASS: card help, navigation, storage, responsive layout, artwork, nested dialog and transport isolation');
+            return;
+        }
+        if (process.argv.includes('--beat-grid')) {
+            page.setDefaultTimeout(6000);
+            const touch = process.argv.includes('--beat-touch');
+            const detail = 'Poznámka\nHH | ---- ---- ---- ---- |\nSD | ---- ---- ---- ---- |\nBD | ---- ---- ---- ---- |';
+            savedMaps.set('1', JSON.stringify({schema_version:1, sections:[{
+                id:'section-1',name:'Intro',bars:[{id:'bar-1',base:'ride',fill:null,crash:false,special:null,detail}]
+            }]}));
+            const map = page.locator('#song-map-content');
+            const grid = page.locator('.beat-editor[open]');
+            const cells = grid.locator('.beat-grid button');
+            const keys = grid.locator('.beat-keys button');
+            const press = el => touch ? el.tap() : el.click();
+            const action = name => press(grid.getByRole('button',{name,exact:true}));
+            const open = async () => {
+                await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1');
+                await ready();
+                if (touch) await page.locator('[data-mobile-panel=tablature]').click();
+                await map.getByRole('button',{name:'Edit',exact:true}).click();
+                await map.locator('.song-map-bar').first().click();
+                await page.locator('.edit-hits').click();
+                await grid.waitFor();
+            };
+            await open();
+            assert.equal(await cells.count(),48);
+            assert.deepEqual(await keys.allTextContents(),['x','X','o','O','(o)','f','-','.']);
+            for (const [width,height] of touch ? [[320,568],[568,320],[768,1024],[1024,768],[844,390],[390,680]] : [[1440,900]]) {
+                await page.setViewportSize({width,height});
+                await page.waitForTimeout(140);
+                const box = await grid.boundingBox();
+                console.log(width,height,box);
+                assert(touch ? Math.abs(box.width-width)<1 && Math.abs(box.height-height)<1 : box.width>1000 && box.width<width);
+                assert(await grid.evaluate(d => d.querySelector('.beat-viewport').scrollWidth <= d.querySelector('.beat-viewport').clientWidth+1));
+                assert(await grid.evaluate(d => !d.querySelector('input,textarea') && !document.activeElement.matches('textarea,input') &&
+                    d.clientWidth >= d.scrollWidth-1 && d.clientHeight >= d.scrollHeight-1 &&
+                    [...d.querySelectorAll('.beat-keys button')].every(b=>b.offsetHeight>=40 && b.offsetWidth>=40)));
+                if (process.env.BEAT_SHOTS) await page.screenshot({path:'/tmp/beat-'+width+'.png'});
+                await press(keys.nth(4));
+                await press(cells.nth(1));
+                assert.equal(await cells.nth(1).textContent(),'(o)');
+                await action('Zpět');
+            }
+            await press(cells.nth(0)); await press(cells.nth(1));
+            await press(keys.nth(3)); await press(cells.nth(0));
+            assert.equal(await cells.nth(0).textContent(),'O');
+            await press(keys.nth(6)); await press(cells.nth(0));
+            assert.equal(await cells.nth(0).textContent(),'-');
+            await action('Vymazat');
+            assert.equal(await cells.nth(1).textContent(),'-');
+            await action('Zpět');
+            await action('Uložit');
+            await page.locator('.song-map-editor-actions').getByText('Použít',{exact:true}).click();
+            await map.getByRole('button',{name:'Uložit tabelaturu',exact:true}).click();
+            await map.getByText(/Tabelatura uložena/).waitFor();
+            assert.equal(JSON.parse(savedMaps.get('1')).sections[0].bars[0].detail, detail.replace('----','-(o)--'));
+            await open();
+            assert.equal(await cells.nth(1).textContent(),'(o)');
+            await action('Vymazat'); await action('Zrušit');
+            await page.locator('.edit-hits').click();
+            assert.equal(await cells.nth(1).textContent(),'(o)');
+            await page.keyboard.press('Escape');
+            await grid.waitFor({state:'hidden'});
+            await page.locator('.song-map-editor-actions').getByText('Zrušit',{exact:true}).click();
+            assert(await map.locator('.song-map-bar').first().isVisible());
+            for (const [meter, count] of [['3/4',12],['7/8',14],['12/8',24]]) {
+                const record = JSON.parse(savedMaps.get('1'));
+                record.sections[0].bars[0].detail = require('../../js/vz2-bar-detail').template(meter);
+                savedMaps.set('1', JSON.stringify(record));
+                await open();
+                assert.equal(await cells.count(),count*3);
+                assert.equal(await grid.locator('small').last().evaluate(n=>n.parentNode.querySelectorAll('.beat-start').length),3*parseInt(meter));
+                await action('Zrušit');
+            }
+            assert.deepEqual(errors,[]);
+            console.log('PASS beat editor, undo, cancel and map save/reload');
             return;
         }
         if (process.argv.includes('--stage-one')) {
