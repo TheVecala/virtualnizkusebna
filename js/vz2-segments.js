@@ -656,12 +656,6 @@
         if (!selection || !loadedAudio) return;
         seekPosition({ ...selection, time_ms: Number(e.target.value) * 1000 });
     };
-    $('segments-volume').oninput = e => { audio.volume = Number(e.target.value); };
-    $('segments-mute').onclick = e => {
-        audio.muted = !audio.muted;
-        e.currentTarget.setAttribute('aria-pressed', String(audio.muted));
-        e.currentTarget.textContent = audio.muted ? 'Zapnout zvuk' : 'Ztlumit';
-    };
     function atBoundary() {
         updateTransport();
         if (selection && hasAudio(selectedFile()) && audio.readyState > 0) panel.setPlayhead(selection.recording_id, audio.currentTime * 1000);

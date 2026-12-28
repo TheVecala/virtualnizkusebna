@@ -102,18 +102,47 @@
 .segments-legend > span { display: flex; align-items: center; gap: 7px; }
 .segments-swatch { width: 16px; height: 5px; border-radius: 4px; background: var(--segment-color); }
 .segments-help { font-size: 11px; color: var(--color-text-muted); }
-.segments-selection { margin-top: 22px; padding: 20px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-panel); }
-.segments-selection-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-.segments-selection h2 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
-#segments-selected-info { margin: 5px 0 0; color: var(--color-text-muted); font-size: 12px; }
-#segments-selected-time { font: 16px ui-monospace, monospace; white-space: nowrap; }
-#segments-selected-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
-.segments-player-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; margin-top: 15px; }
+/* Only the list scrolls. The player occupies its own row in the available height. */
+body.segments-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+body.segments-page .segments-topbar { padding: 5px 12px; }
+body.segments-page .segments-standalone-layout { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.segments-standalone-layout .standalone-options-sidebar { max-height: 100%; }
+.segments-standalone-layout .segments-intro { margin: 0; padding: 3px 8px; }
+.segments-standalone-layout .segments-intro h1 { font-size: 17px; }
+body.segments-page .segments-standalone-layout > main,
+#segments-workspace > .panel-body {
+    display: flex; flex-direction: column; min-height: 0; height: 100%; padding: 0; overflow: hidden;
+}
+.segments-content { flex: 1; min-height: 0; overflow: auto; padding: 6px 8px; overscroll-behavior: contain; }
+#segments-selection {
+    flex: none; max-height: 60%; overflow: auto; scrollbar-width: thin;
+    padding: 4px max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    background: var(--color-panel); border-top: 1px solid var(--color-border);
+}
+.segments-selection-heading, .segments-player-actions, #segments-transport {
+    display: flex; align-items: center; gap: 5px; min-width: 0;
+}
+.segments-selection-heading { gap: 8px; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
+.segments-selection h2 { margin: 0; font-size: 14px; }
+#segments-selected-info, #segments-selected-body, #segments-audio-status {
+    margin: 0; color: var(--color-text-muted); font-size: 12px;
+}
+#segments-selected-time { margin-left: auto; font: 13px ui-monospace, monospace; }
+#segments-selected-body { overflow-wrap: anywhere; }
+.segments-player-actions { padding-top: 3px; flex-wrap: wrap; }
+#segments-selection :is(button, a, label) { min-height: 32px; font-size: 12px; padding: 3px 7px; white-space: nowrap; }
 #segments-play { background: var(--color-primary-bg); color: var(--color-primary-text); border-color: var(--color-primary); }
-.segments-player-actions a { font-size: 12px; margin-left: auto; }
-#segments-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#segments-transport label { display: flex; align-items: center; gap: 8px; margin: 0; }
-#segments-audio-status { font-size: 12px; color: var(--color-text-muted); margin-bottom: 0; }
+#segments-transport { flex: 1 1 165px; }
+#segments-position { font-variant-numeric: tabular-nums; }
+#segments-seek { flex: 1; min-width: 0; margin: 0; height: 28px; }
+.segments-edit-actions { margin-top: 3px; border-top: 1px solid var(--color-border); }
+.segments-edit-actions a { display: flex; align-items: center; margin-left: auto; }
+@media (pointer: coarse), (max-width: 767px) {
+}
+@media (max-width: 900px), (max-height: 540px) {
+    .segments-edit-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+    .segments-edit-actions > * { flex: none; }
+}
 @media (max-width: 680px) {
     .segments-topbar { padding: 13px 14px; flex-wrap: wrap; gap: 10px; }
     .segments-topbar > nav { gap: 16px; }
@@ -129,9 +158,6 @@
     .segment-recording { padding: 14px 14px 8px; }
     .segment-ruler > span:nth-child(even) { display: none; }
     .segment-point .segment-label { max-width: 75px; }
-    .segments-selection { padding: 14px; }
-    .segments-selection-heading { flex-wrap: wrap; gap: 10px; }
-    .segments-player-actions a { margin-left: 0; }
 }
 /* The shared app shell locks scrolling; this standalone page scrolls normally. */
 html.vz2-standalone-scroll { height: auto; overflow-y: auto; }
@@ -220,12 +246,7 @@ body.segments-page:has(.standalone-layout) .segments-collection-lists label {
     #segments-workspace #segments-plays { max-height:28vh; }
 }
 @media (max-width:767px) {
-    #segments-panel .segment-scroll { max-height:calc(var(--vz2-vh, 1vh) * 40); overflow-y:auto; }
     #segments-panel .segment-recording-header button { min-height:36px; }
-    #segments-selection { margin-top:6px; padding:8px; }
-    #segments-selection .segments-player-actions { gap:6px; margin-top:6px; }
-    #segments-play, #segments-restart { order:-1; min-height:42px; }
-    #segments-transport label { flex-wrap:wrap; max-width:100%; font-size:12px; }
     #segments-position { font-weight:bold; font-variant-numeric:tabular-nums; }
 }
 
