@@ -92,10 +92,14 @@
                     time_ms = Math.round(Math.max(0, Math.min(model.duration_ms || model.extent_ms, time_ms)));
                     setPlayhead(model.id, time_ms); config.onSeek?.({ recording_id: model.id, recording: model.recording, time_ms, segment_id });
                 };
-                if (config.touchSeek) plot.scrub = (fraction, commit) => {
-                    const ms = view.start + fraction * (view.end - view.start);
-                    if (commit) seek(ms);
-                    else setPlayhead(model.id, ms);
+                if (config.touchSeek) plot.beginScrub = () => {
+                    const previous = playhead;
+                    return (fraction, commit) => {
+                        if (fraction == null) return setPlayhead(previous?.recording_id, previous?.time_ms ?? null);
+                        const ms = view.start + fraction * (view.end - view.start);
+                        if (commit) seek(ms);
+                        else setPlayhead(model.id, ms);
+                    };
                 };
                 plot.onclick = e => {
                     if (e.detail === 0) {
@@ -194,7 +198,7 @@
         }
         const timeline = root.Vz2Timeline.mount(host, {
             accepts: target => !!target.closest('.segment-plot, .segment-ruler'),
-            touchSeek: config.touchSeek ? target => target.closest('.segment-plot')?.scrub : null,
+            touchSeek: config.touchSeek ? target => target.closest('.segment-plot')?.beginScrub() : null,
             getRect: () => host.querySelector('.segment-plot')?.getBoundingClientRect(),
             getRange: getViewport,
             setRange(range) {

@@ -451,7 +451,7 @@
       "link_1": "Nahrávky a soubory",
       "link_2": "Looper",
       "link_3": "Vícestopé nahrávky",
-      "paragraph_1_runs_1": "Vyber si nahrávku k poslechu, úsek k procvičování nebo vícestopou sadu k práci v Mixéru."
+      "paragraph_1_runs_1": "Vyber si nahrávku k poslechu, úsek k procvičování nebo vícestopou sadu k práci v Mixéru. V horní liště přepneš na Simple pro rychlý poslech. Tlačítkem Full se vrátíš do celé Zkušebny."
     },
     "mixer_intro": {
       "title": "Jak otevřít vícestopou skladbu?",
@@ -464,7 +464,7 @@
       "block_1_runs_5": ".",
       "block_2_runs_1": "Tlačítkem ",
       "block_2_runs_2_strong": "Mix",
-      "block_2_runs_3": " skryješ nebo zobrazíš stopy. Tlačítkem Výběr zavřeš sadu a vrátíš se k nahrávkám.",
+      "block_2_runs_3": " skryješ nebo zobrazíš stopy. Na užší obrazovce se názvy otočí vedle táhel. Tlačítkem Výběr zavřeš sadu a vrátíš se k nahrávkám.",
       "block_3_controls_3_label": "Mix",
       "preview_0": "Řádek vícestopé nahrávky a tlačítko Otevřít."
     },
@@ -474,7 +474,7 @@
       "link_2": "Objem dat",
       "block_1_runs_1": "Ve výběru nahrávek stiskni ",
       "block_1_runs_2_strong": "Podržet v zařízení",
-      "block_1_runs_3": ". U částečné kopie použij Doplnit do zařízení. Jakmile uvidíš V zařízení, můžeš v otevřené Zkušebně načíst mix i bez připojení.",
+      "block_1_runs_3": ". U částečné kopie použij Doplnit do zařízení. Odebrat ze zařízení smaže místní kopie pro všechny části Zkušebny. Jakmile uvidíš V zařízení, můžeš v otevřené Zkušebně načíst mix i bez připojení.",
       "block_2_controls_1_label": "Podržet v zařízení",
       "block_3_controls_1_label": "Bicí",
       "block_3_controls_2_label": "Basa",
@@ -538,7 +538,7 @@
       "block_1_runs_2_strong": "Úseky",
       "block_1_runs_3": " v hlavní nabídce nebo stiskni ",
       "block_1_runs_4_strong": "Porovnat úseky",
-      "block_1_runs_5": " v Looperu. Ve Výběru nahrávek přidáš tlačítkem + jednu nahrávku nebo celou zkoušku. Křížkem skryješ osu bez smazání souboru.",
+      "block_1_runs_5": " v Looperu. Ve Výběru nahrávek přidáš tlačítkem + jednu nahrávku nebo celou zkoušku. Vybraná zahrání poznáš podle olivového pozadí. Klepnutím nebo tahem do strany nastavíš čas, svislým tahem posuneš seznam. Křížkem skryješ osu bez smazání souboru.",
       "block_2_alt": "Tři zahrání skladby na samostatných časových osách."
     },
     "lyrics_intro": {
@@ -807,7 +807,7 @@
     },
     "ideas_add": {
       "title": "Jak přidat nápad?",
-      "block_1": "Otevři Nápady, zvol Piš, napiš krátký text a použij Odeslat. Přidej třeba název motivu a napiš, co byste měli zkusit příště.",
+      "block_1": "V horní liště otevři Nápady, zvol Piš, napiš krátký text a použij Odeslat. Přidej třeba název motivu a napiš, co byste měli zkusit příště.",
       "link_1": "Práce s nápady",
       "link_2": "Kdo může přispívat?"
     },

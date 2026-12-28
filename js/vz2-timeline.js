@@ -31,6 +31,7 @@
             if (e.button !== 0 || !config.accepts(e.target)) return;
             if (!points.size) { moved = false; suppressUntil = 0; }
             if (!points.size) vertical = false;
+            if (scrub && moved && !vertical) scrub(null, false);
             scrub = !points.size && e.pointerType === 'touch' && config.touchSeek?.(e.target);
             points.set(e.pointerId, { x: e.clientX, y: e.clientY }); rebase();
             if (points.size > 1) { moved = true; for (const id of points.keys()) host.setPointerCapture(id); e.preventDefault(); }
@@ -60,7 +61,8 @@
         const finish = e => {
             if (!points.has(e.pointerId)) return;
             if (scrub && moved && !vertical && base)
-                scrub(fraction(e.type === 'pointerup' ? e.clientX : base.x, base.box), e.type === 'pointerup');
+                scrub(e.type === 'pointerup' ? fraction(e.clientX, base.box) : null, e.type === 'pointerup');
+            scrub = null;
             flush(); points.delete(e.pointerId);
             if (host.hasPointerCapture(e.pointerId)) host.releasePointerCapture(e.pointerId);
             if (moved) suppressUntil = performance.now() + 600;

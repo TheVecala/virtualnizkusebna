@@ -37,7 +37,7 @@
         if (segment.kind !== 'take') return false;
         const picks = pickedPlays.get(String(model.id));
         if (!picks) return false;
-        const entry = model.recording.timestamps?.find(t => Number(t.id) === segment.timestamp_id);
+        const entry = segment.source;
         if (entry?.history_play_id != null) return picks.has(String(entry.history_play_id));
         return [...picks.values()].some(({item, rule, source}) =>
             (item.song_id == null || segment.song_id == null || String(segment.song_id) === String(item.song_id)) &&

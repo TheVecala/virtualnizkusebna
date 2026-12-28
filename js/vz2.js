@@ -219,7 +219,7 @@
             error.textContent = removalError || (failed ? failed.state === 'cancelled' ? 'Stažení zrušeno.' : failed.error : '');
         }
         keep.onclick = async () => {
-            removalError = "";
+            removalError = '';
             if (pending.length) return Promise.all(pending.map(key => D.cancel(key)));
             keep.disabled = true;
             try {

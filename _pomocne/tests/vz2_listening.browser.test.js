@@ -154,6 +154,26 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             assert.equal(await page.evaluate(() => MultitrackApp.getState().source), 'web');
             assert(await page.locator('#mixer-library').isHidden());
             await checkLayout(true);
+            const tracks = page.locator('#mt-tracks');
+            const fit = async (width, height, count, compact, scroll) => {
+                await page.setViewportSize({width,height});
+                await tracks.evaluate((box, count) => {
+                    while (box.children.length < count) box.append(box.firstElementChild.cloneNode(true));
+                    while (box.children.length > count) box.lastElementChild.remove();
+                }, count);
+                await page.waitForTimeout(140);
+                const state = await tracks.evaluate(box => [
+                    box.classList.contains('compact'), box.scrollWidth > box.clientWidth + 1,
+                    box.querySelector('.mt-solo').offsetWidth >= 29,
+                    box.querySelector('.mt-fader').offsetWidth >= 24
+                ]);
+                assert.deepEqual(state,[compact,scroll,true,true],width + 'px, ' + count + ' channels ' + state);
+            };
+            await fit(390,844,8,true,false);
+            await fit(844,390,8,false,false);
+            await fit(320,568,8,true,true);
+            await fit(768,1024,12,true,false);
+            await fit(390,844,2,false,false);
             await page.locator('#mt-play').click();
             await page.waitForFunction(() => MultitrackApp.getState().playing);
             await page.locator('#mt-play').click();
@@ -187,6 +207,13 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             await keep.click();
             await row.getByText(/Částečně v zařízení/).waitFor();
             await row.locator('.error:not(:empty)').waitFor();
+            const remove = row.locator('.mix-remove');
+            await remove.click();
+            await row.getByText('Online',{exact:true}).waitFor();
+            assert.equal(await page.evaluate(async () => (await Vz2Downloads.inventory()).length), 0);
+            await keep.click();
+            await row.getByText(/Částečně v zařízení/).waitFor();
+            await remove.waitFor();
             await page.unroute('**/sample4.wav');
             const before = audioRequests;
             await keep.click();
@@ -208,6 +235,10 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             assert.equal(audioRequests, before + 1);
             await page.locator('#mixer-close').click();
             await open.waitFor();
+            await remove.click();
+            await row.getByText('Online',{exact:true}).waitFor();
+            assert.equal(await page.evaluate(async () => (await Vz2Downloads.inventory()).length), 0);
+            assert(await keep.isVisible());
             assert.deepEqual(errors, []);
             console.log('PASS percentage, cancel, partial failure, missing files only, offline catalog and playback');
             return;
@@ -252,7 +283,8 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         assert.equal(new URL(await page.inputValue('#car-url')).searchParams.get('time_ms'),'4000');
         await page.keyboard.press('Escape');
         await page.click('#car-expand');
-        await page.click('#car-close');
+        await page.click('#car-mode [data-return-full]');
+        assert(await page.locator('#car-mode').isHidden());
         assert(!new URL(page.url()).searchParams.has('listen'));
         assert.equal(await page.locator('#car-audio audio').count(),0);
         await page.click('#car-mode-menu-open');

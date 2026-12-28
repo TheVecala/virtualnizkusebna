@@ -335,6 +335,10 @@
         else options.querySelectorAll('h3')[limit - 5]?.scrollIntoView();
     }
     if (picker) {
+        const bar = element('div');
+        bar.className = 'simple-bar';
+        bar.append(element('strong', 'ZKUŠEBNA DK!'), picker.querySelector('.mode-switch').cloneNode(true));
+        mode.prepend(bar);
         document.querySelectorAll('[data-return-full]').forEach(button => button.onclick = () => close(true));
         $('car-mode-menu-open').onclick = $('car-recording').onclick = () => showPicker();
         $('car-picker-close').onclick = () => mode.open ? hidePicker() : close(true);

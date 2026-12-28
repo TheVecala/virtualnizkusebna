@@ -1065,7 +1065,21 @@ body[data-side] #topbar #show-ideas { margin-right: 0; }
 #car-picker header { gap: 4px; padding-inline: 0; flex-wrap: nowrap; }
 #car-picker-title { font-size: 15px; }
 #topbar .mode-switch { grid-column: 1; grid-row: 1; }
-body:not([data-side]) #topbar .topbar-account { justify-self: end; max-width: max(0px, (100vw - 338px)/2); }
+
 @media(max-width: 767px) {
-    body:not([data-side]) #topbar .topbar-account { display: none; }
+    body:not([data-side]) #topbar .brand { align-self: start; margin-top: 3px; }
+    body:not([data-side]) #topbar .topbar-account {
+        grid-column: 2; justify-self: center; align-self: end; max-width: 90px; margin-bottom: 3px;
+    }
+}
+@media (max-height: 660px) {
+    #car-mode:has(.simple-bar)[open] { gap: 4px; }
+    #car-mode .car-votes { margin: 6px auto 0; }
+    #car-mode .car-time { margin: 4px 0; }
+    #car-mode .car-bands { padding: 6px 0; }
+}
+@media (max-height: 540px) and (min-width: 500px) {
+    #car-mode .simple-bar { position: absolute; top: 8px; }
+    #car-mode .simple-bar strong { display: none; }
+    #car-mode .simple-bar + .car-header { padding-left: 104px; }
 }

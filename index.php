@@ -349,11 +349,9 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <dialog id="editor"><form id="edit-form"><div class="dialog-header"><h2>Upravit</h2><button type="button" id="edit-cancel" class="modal-close" aria-label="Zavřít úpravu" title="Zavřít">×</button></div><label>Název<input name="title" maxlength="200" required></label><label id="summary-label">Popisek<textarea name="summary" maxlength="10000" rows="5"></textarea></label><p class="edit-error" role="alert"></p><div class="toolbar"><button>Uložit</button><button type="button" id="edit-reload" hidden>Načíst aktuální verzi k porovnání</button><button type="button" id="edit-rebase" hidden>Použít aktuální revizi</button></div><pre id="edit-current" hidden></pre></form></dialog>
 <dialog id="move-dialog" aria-labelledby="move-title"><form id="move-form"><div class="dialog-header"><h2 id="move-title">Přesunout <span id="move-item-title"></span></h2><button type="button" id="move-cancel" class="modal-close" aria-label="Zavřít přesun" title="Zavřít">×</button></div><p id="move-links-info" class="muted" hidden></p><label>Cílová skladba nebo zkouška<select name="collection_id" required></select></label><p class="edit-error" role="alert"></p><div class="toolbar"><button type="submit">Potvrdit přesun</button></div></form></dialog>
 <dialog id="logout-dialog" aria-labelledby="logout-title"><span class="logout-icon" aria-hidden="true">🎸</span><p id="logout-title">Opravdu chceš opustit zkušebnu?</p><p id="logout-error" class="edit-error" role="alert" hidden></p><button id="logout-confirm" type="button">zpět do reálného světa</button><button id="logout-cancel" type="button">zůstat ve zkušebně</button></dialog>
-<?php
-$simpleSwitch = '<div class="mode-switch" role="group" aria-label="Režim Zkušebny"><button type="button" aria-pressed="true" disabled>Simple</button><button type="button" aria-pressed="false" data-return-full>Full</button></div>';
-require __DIR__.'/php/inc/vz2_car_view.php'; ?>
+<?php require __DIR__.'/php/inc/vz2_car_view.php'; ?>
 <dialog id="car-picker" aria-labelledby="car-picker-title">
-  <header><h2 id="car-picker-title">Vybrat zkoušku</h2><?=$simpleSwitch?><button class="modal-close" type="button" id="car-picker-close" aria-label="Zavřít výběr">×</button></header>
+  <header><h2 id="car-picker-title">Vybrat zkoušku</h2><div class="mode-switch" role="group" aria-label="Režim Zkušebny"><button type="button" aria-pressed="true" disabled>Simple</button><button type="button" aria-pressed="false" data-return-full>Full</button></div><button class="modal-close" type="button" id="car-picker-close" aria-label="Zavřít výběr">×</button></header>
   <div id="car-options"></div>
 </dialog>
 <dialog id="car-links" aria-label="Sdílet nahrávku">

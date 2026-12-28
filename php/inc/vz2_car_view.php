@@ -1,5 +1,4 @@
 <dialog id="car-mode" aria-label="Rychlý poslech">
-  <?php if(isset($simpleSwitch)): ?><div class="simple-bar"><strong>ZKUŠEBNA DK!</strong><?=$simpleSwitch?></div><?php endif; ?>
   <header class="car-header">
     <button id="car-recording" aria-label="Vybrat zkoušku" title="Vybrat zkoušku"><span data-icon="calendar"></span>Zkouška</button>
     <button id="car-keep" type="button" title="Podržet v zařízení" disabled>

@@ -878,7 +878,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(await page.locator('#ideas-workspace').isVisible());
         assert.equal(await page.locator('#sidebar-open').isVisible(), false);
         assert.equal(await page.locator('#mobile-dock [aria-pressed=true]').count(), 0);
-        assert.equal(await page.locator('.shell-menu #show-ideas').getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('#show-ideas').getAttribute('aria-pressed'), 'true');
         await switchTo('songs');
         await opener.click();
         await drawer.locator('#collections').getByRole('button', { name: 'Poslední vlak', exact: true }).click();
@@ -2206,8 +2206,20 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             page.setDefaultTimeout(9000);
             await page.goto('http://vz2-workspaces.test/index.php?v=2');
             await ready();
+            assert.equal(await page.locator('#workspace-navigation button').count(), 6);
+            assert.equal(await page.locator('.shell-menu #show-ideas').count(), 0);
+            await switchTo('ideas');
+            await switchTo('songs');
             for (const [width, height] of [[1440,900], [320,640], [844,390]]) {
                 await page.setViewportSize({ width, height });
+                await page.waitForTimeout(150);
+                const controls = await page.locator('#topbar .mode-switch,#show-ideas,.shell-menu > summary').evaluateAll(nodes =>
+                    nodes.map(n => { const r = n.getBoundingClientRect(); return [r.left,r.right,r.top,r.bottom]; }));
+                assert(controls.every(([l,r]) => l >= 0 && r <= width && r > l) &&
+                    controls[0][1] <= controls[1][0] && controls[1][1] <= controls[2][0], JSON.stringify(controls));
+                await page.locator('#car-mode-menu-open').click();
+                await page.locator('#car-picker [data-return-full]').click();
+                await page.locator('#car-picker').waitFor({state:'hidden'});
                 await page.locator('.shell-menu > summary').click();
                 const menu = page.locator('.shell-menu > nav');
                 const before = await menu.boundingBox();
@@ -2240,16 +2252,55 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             if (await clear.isEnabled()) await clear.click();
             timestampFixtures.set(14, { entries: [{ ...timestampRows[0], id: 114, recording_id: 14,
                 body: 'Rozpracovaný úsek', can_edit: true, can_delete: true }] });
+            for (const [id, start, play] of [[121,5000,1],[123,15000,3]]) {
+                timestampRows.push({...timestampRows[0],id,time_ms:start,history_play_id:play},
+                    {...timestampRows[1],id:id+1,time_ms:start+5000,paired_timestamp_id:id});
+            }
             const group = page.locator('#segments-plays .vz2-plays-group').filter({hasText:'Zkouška 8. října'}).first();
             const toggle = group.locator('h3 .vz2-plays-group-toggle');
             const add = group.locator('h3 .plays-add');
             await add.click();
             await page.waitForFunction(() => document.querySelectorAll('#segments-panel .segment-recording').length === 3);
+            const picked = page.locator('#segments-panel .is-picked');
+            assert.equal(await picked.count(), 2);
+            assert.equal(await page.locator('#segments-panel .is-picked[data-segment-id="t101"]').count(), 0);
             await add.click();
             assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
             assert.equal(await page.locator('#segments-panel .segment-recording').count(), 3);
+            await page.setViewportSize({width:390,height:540});
+            await page.waitForTimeout(200);
+            const cdp = await context.newCDPSession(page);
+            await cdp.send('Emulation.setTouchEmulationEnabled', {enabled:true,maxTouchPoints:2});
+            const plot = page.locator('#segments-panel .segment-plot[data-recording-id="11"]');
+            const content = page.locator('.segments-content');
+            const position = () => plot.getAttribute('aria-valuenow');
+            async function gesture(dx, dy) {
+                await plot.evaluate(p => p.scrollIntoView({block:'center'}));
+                const box = await plot.boundingBox();
+                const send = (type, fraction) => cdp.send('Input.dispatchTouchEvent', {type,
+                    touchPoints:type === 'touchEnd' ? [] : [{x:box.x+box.width*.3+dx*fraction,y:box.y+22+dy*fraction,id:1}]});
+                await send('touchStart',0);
+                if (dx || dy) for(let i=1;i<=8;i++) await send('touchMove',i/8);
+                await send('touchEnd',1);
+                await page.waitForTimeout(200);
+            }
+            await gesture(0,0);
+            const tap = Number(await position());
+            assert(tap > 0, 'tap seeks');
+            await gesture(90,0);
+            const drag = Number(await position());
+            assert(drag > tap,'drag seeks');
+            await plot.evaluate(p => p.scrollIntoView({block:'center'}));
+            const scroll = await content.evaluate(c=>c.scrollTop);
+            await gesture(2,-90);
+            assert.equal(Number(await position()),drag);
+            assert(await content.evaluate(c=>c.scrollTop)>scroll,'vertical gesture scrolls');
+            assert.equal(await picked.count(),2);
+            await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+            await page.setViewportSize({width:1440,height:900});
             await page.locator('[data-remove-recording="11"]').click();
             assert.equal(await page.locator('#segments-panel .segment-recording').count(), 2);
+            assert.equal(await picked.count(), 0);
             await toggle.click();
             await group.locator('li .plays-add').first().click();
             await page.locator('#segments-panel [data-recording-id="11"]').first().waitFor();
@@ -2575,7 +2626,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await page.locator('#collection-header').isVisible(), ['songs', 'rehearsals'].includes(workspace));
             assert.deepEqual(await page.locator('#sidebar-slot #workspace-navigation [data-workspace-target]').allTextContents(), sidebarWorkspaceLabels);
             assert.equal(await page.locator('#topbar #workspace-navigation').count(), 0);
-            assert.equal(await page.locator('#topbar .shell-menu #show-ideas').count(), 1);
+            assert.equal(await page.locator('#topbar #show-ideas').count(), 1);
             const topbar = await page.evaluate(() => {
                 const navigation = document.querySelector('#workspace-navigation');
                 const sidebar = document.querySelector('#sidebar-slot');
