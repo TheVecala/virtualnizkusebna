@@ -26,10 +26,29 @@
     const filterKinds = collectionDialog?.querySelectorAll('[data-collection-filter-kind]') || [];
     const selectedCollectionIds = new Set();
     let collections = new Map(), collectionKind = 'all';
+    // A single visible source can represent multiple picks from the song list.
+    const pickedPlays = new Map();
+    function rememberPick(id, choice) {
+        if (choice?.item.play_id == null) return;
+        if (!pickedPlays.has(id)) pickedPlays.set(id, new Map());
+        pickedPlays.get(id).set(String(choice.item.play_id), choice);
+    }
+    function matchesPick(model, segment) {
+        if (segment.kind !== 'take') return false;
+        const picks = pickedPlays.get(String(model.id));
+        if (!picks) return false;
+        const entry = model.recording.timestamps?.find(t => Number(t.id) === segment.timestamp_id);
+        if (entry?.history_play_id != null) return picks.has(String(entry.history_play_id));
+        return [...picks.values()].some(({item, rule, source}) =>
+            (item.song_id == null || segment.song_id == null || String(segment.song_id) === String(item.song_id)) &&
+            segment.start_ms === (rule.source === 'clip' ? source.start_ms ?? 0 : item.range?.start_ms));
+    }
     const panel = window.Vz2SegmentsPanel.mount($('segments-panel'), {
         emptyMessage: workspace ? undefined : 'Vyberte nahrávku',
         onResume: recording => chooseRow(restored(recording)),
         onSelect: value => chooseRow(value),
+        matchesPick, touchSeek: true,
+        followTake: () => selection?.wholePlayback,
         onSeek: seekPosition,
         onActivate: value => chooseRow(value, true)
     });
@@ -116,7 +135,7 @@
     document.addEventListener('vz2:audio-denied', e => deny(e.detail));
     document.addEventListener('vz2:session-revoked', () => {
         locked = true; supersedeOpen(); clearSelection(); window.Vz2Downloads.revoke();
-        selectedIds.clear(); opened.clear(); positions.clear(); waveVersions.clear(); panel.clearWaveforms(); sourcePicker?.destroy(); panel.setData([]);
+        selectedIds.clear(); pickedPlays.clear(); opened.clear(); positions.clear(); waveVersions.clear(); panel.clearWaveforms(); sourcePicker?.destroy(); panel.setData([]);
         $('segments-controls').hidden = true;
         status('Přihlášení vypršelo. Obnovte stránku.', true);
     });
@@ -330,7 +349,14 @@
             selectedIds.add(id);
             sourceActions.set(id, choice);
         }
-        if (pending.size) render();
+        for (const payload of choices) {
+            const id = String(payload.source.recording_id);
+            const recording = opened.get(id);
+            if (selectedIds.has(id) && recording && Source.fileVersion(recording.files[0]) === Source.fileVersion(payload.file))
+                rememberPick(id, payload);
+        }
+        for (const [id, result] of pending) rememberPick(id, result.choice);
+        render();
         status(failed ? 'Nepodařilo se přidat některé nahrávky (' + failed + ').' : '', !!failed);
     }
 
@@ -381,7 +407,9 @@
         } finally { staged?.release(); }
         if (list) adoptTimestamps(recording, list);
         registerRecording(recording, collection);
-        const redraw = !selectedIds.has(id) || versionChanged || !!transfer;
+        if (versionChanged) pickedPlays.delete(id);
+        rememberPick(id, choice);
+        const redraw = !!choice || !selectedIds.has(id) || versionChanged || !!transfer;
         selectedIds.add(id);
         if (choice) sourceActions.set(id, choice);
         else sourceActions.delete(id);
@@ -466,7 +494,7 @@
         $('segments-clear').disabled = !selectedIds.size;
         const byId = new Map(available().map(r => [String(r.id),r]));
         const recordings = Array.from(selectedIds, id => byId.get(id)).filter(Boolean);
-        for (const id of opened.keys()) if (!selectedIds.has(id)) { opened.delete(id); sourceActions.delete(id); }
+        for (const id of opened.keys()) if (!selectedIds.has(id)) { opened.delete(id); sourceActions.delete(id); pickedPlays.delete(id); }
         panel.setOptions(options()); panel.setData(recordings, catalog); legend(recordings);
         syncWaves(recordings);
     }
@@ -853,7 +881,7 @@
             const data = count && await get('php/ajax/vz2.php?action=catalog');
             if (locked || serial !== openSerial || !await window.Vz2TimestampEditor.leaveSource(adapter) || serial !== openSerial) return;
             clearSelection();
-            selectedIds.clear();
+            selectedIds.clear(); pickedPlays.clear();
             if (data) {
                 const rows = applyCatalog(data);
                 const clips = new Set((data.recording_links || []).map(x => String(x.clip_recording_id)));

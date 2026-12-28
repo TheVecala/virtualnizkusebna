@@ -253,3 +253,10 @@ body.segments-page:has(.standalone-layout) .segments-collection-lists label {
 #segments-plays .vz2-plays-group h3 { display: flex; align-items: center; }
 #segments-plays .vz2-plays-group-toggle { flex: 1; min-width: 0; }
 #segments-plays .plays-add { flex: 0 0 36px; min-height: 36px; padding: 0; font-size: 19px; color: var(--color-primary); }
+
+#segments-panel :is(.segment-plot, .segment-ruler) { touch-action: pan-y; }
+#segments-panel .segment-item.is-picked { background: color-mix(in srgb, var(--color-primary) 25%, var(--color-primary-bg)) !important; }
+#segments-panel .is-picked .segment-label { font-weight: 800; color: var(--color-primary-text); }
+#segments-panel .segment-item:is([aria-pressed=true], .at-cursor) {
+    outline: 2px solid var(--color-text); outline-offset: -2px; z-index: 1;
+}

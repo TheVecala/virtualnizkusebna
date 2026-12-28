@@ -17,6 +17,7 @@
         }
         function segment(model, s, view) {
             const b = el('button', undefined, 'segment-item ' + (s.end_ms === null ? 'segment-point' : 'segment-range') + ' segment-' + (s.kind === 'recording' ? 'whole' : s.kind));
+            if (config.matchesPick?.(model, s)) b.classList.add('is-picked');
             b.type = 'button'; b.dataset.segmentId = s.id; b.dataset.recordingId = model.id;
             const title = root.Vz2TimestampModel.timelineLabel(s) + ' · ' + rangeText(s) + (s.boundary === 'open' ? ' · chybí konec' : '');
             b.title = title; b.setAttribute('aria-label', title);
@@ -91,6 +92,11 @@
                     time_ms = Math.round(Math.max(0, Math.min(model.duration_ms || model.extent_ms, time_ms)));
                     setPlayhead(model.id, time_ms); config.onSeek?.({ recording_id: model.id, recording: model.recording, time_ms, segment_id });
                 };
+                if (config.touchSeek) plot.scrub = (fraction, commit) => {
+                    const ms = view.start + fraction * (view.end - view.start);
+                    if (commit) seek(ms);
+                    else setPlayhead(model.id, ms);
+                };
                 plot.onclick = e => {
                     if (e.detail === 0) {
                         const button = e.target.closest('[data-segment-id]');
@@ -123,6 +129,17 @@
                 rows.push(...M.lanes(visible.filter(s => s.kind === 'note' || s.kind === 'boundary'), pointSpacing));
                 if (!rows.length) plot.append(el('p', model.segments.length ? 'Tento výběr neobsahuje viditelné úseky.' : 'Nahrávka zatím nemá časové značky.', 'segment-empty'));
                 for (const row of rows) { const lane = el('div', undefined, 'segment-lane'); for (const s of row) lane.append(segment(model, s, view)); plot.append(lane); }
+                if (config.followTake) {
+                    const buttons = new Map(Array.from(plot.querySelectorAll('.segment-take'), b => [b.dataset.segmentId, b]));
+                    let current;
+                    plot.follow = ms => {
+                        const next = ms == null ? null : takes.find(s => s.start_ms <= ms && ms < s.end_ms);
+                        if (next === current) return;
+                        buttons.get(current?.id)?.classList.remove('at-cursor');
+                        buttons.get(next?.id)?.classList.add('at-cursor');
+                        current = next;
+                    };
+                }
                 const baseline = el('div', undefined, 'segment-lane segment-baseline');
                 if (model.duration_ms > 0) baseline.append(segment(model, M.wholeRecording(model.duration_ms), view));
                 else baseline.append(el('span', 'Konec nahrávky není známý', 'segment-unknown-end'));
@@ -150,6 +167,7 @@
                 const cursor = plot.querySelector('.segment-playhead');
                 const from = Number(plot.dataset.viewStart), to = Number(plot.dataset.viewEnd);
                 cursor.hidden = String(id) !== plot.dataset.recordingId || ms === null || ms < from || ms > to;
+                plot.follow?.(!cursor.hidden && config.followTake() ? ms : null);
                 cursor.style.left = Math.max(0, Math.min(100, ((ms || 0) - from) / (to - from) * 100)) + '%';
                 plot.setAttribute('aria-valuenow', String(String(id) === plot.dataset.recordingId ? ms || 0 : 0));
                 plot.setAttribute('aria-valuetext', M.format(String(id) === plot.dataset.recordingId ? ms || 0 : 0));
@@ -176,6 +194,7 @@
         }
         const timeline = root.Vz2Timeline.mount(host, {
             accepts: target => !!target.closest('.segment-plot, .segment-ruler'),
+            touchSeek: config.touchSeek ? target => target.closest('.segment-plot')?.scrub : null,
             getRect: () => host.querySelector('.segment-plot')?.getBoundingClientRect(),
             getRange: getViewport,
             setRange(range) {
