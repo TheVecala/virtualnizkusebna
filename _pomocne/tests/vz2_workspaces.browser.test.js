@@ -174,7 +174,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             }
             const fixture = timestampFixtures.get(recordingId);
             const entries = fixture?.entries || ([11, 12].includes(recordingId) ? timestampRows : []);
-            return json({ ok: true, recording_id: recordingId, entries: [...entries, ...carNotes.filter(row => row.recording_id === recordingId)], duration_ms: 180000, timestamps_revision: carTimestampRevision, can_create: fixture?.canCreate ?? true, source_filename: 'zkouška.wav' });
+            return json({ ok: true, recording_id: recordingId, songs: collections.slice(0, 2), title: recordings.find(r => r.id === recordingId)?.title, entries: [...entries, ...carNotes.filter(row => row.recording_id === recordingId)], duration_ms: 180000, timestamps_revision: carTimestampRevision, can_create: fixture?.canCreate ?? true, source_filename: 'zkouška.wav' });
         }
         if (url.pathname === '/php/ajax/vz2_peaks.php') { peakRequests++; return json({ ok: true, peaks: [0.1, 0.6, 0.2, 0.8, 0.1], duration_ms: 180000 }); }
         return route.fulfill({ status: 204, body: '' });
@@ -394,7 +394,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal((await filteredIds()).length, rehearsalIds.length + 1);
         await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).check();
         await filter.getByRole('checkbox', { name: 'Zkouška 28', exact: true }).check();
-        assert.deepEqual(await filteredIds(), ['13', '328']);
+        assert.deepEqual(await filteredIds(), ['328', '13']);
         await page.keyboard.press('Escape');
         await filter.waitFor({ state: 'hidden' });
         assert(await drawer.isVisible());
@@ -403,7 +403,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await Promise.all([page.waitForResponse(response => response.url().includes('vz2.php?action=catalog')), reload.click()]);
         await page.waitForFunction(() => !document.getElementById('segments-reload').disabled);
         await open();
-        assert.deepEqual(await filteredIds(), ['13', '328']);
+        assert.deepEqual(await filteredIds(), ['328', '13']);
         await drawer.locator('#segments-collection').click();
         assert(await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).isChecked());
         assert(await filter.getByRole('checkbox', { name: 'Zkouška 28', exact: true }).isChecked());
@@ -705,9 +705,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await segmentControls.locator('#segments-color').isVisible(), false);
         await pickerPane.locator('input[name=segment-recording][value="11"]').check();
         await recordingPickerLayout();
-        await pickerPane.locator('.search-disclosure > summary').click();
+        await pickerPane.locator('#segments-source-tools .search-disclosure > summary').click();
         await pickerPane.locator('#segments-search').fill('Celá zkouška');
-        await pickerPane.locator('.search-disclosure > summary').click();
+        await pickerPane.locator('#segments-source-tools .search-disclosure > summary').click();
         assert.equal(await pickerPane.locator('#segments-recordings label').count(), 1);
         await recordingTab.press('ArrowRight');
         assert.equal(await settingsTab.getAttribute('aria-selected'), 'true');
@@ -725,10 +725,11 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await recordingTab.press('End');
         await page.evaluate(() => { window.segmentTabsBeforeResize = document.getElementById('segments-tabs'); });
         await page.locator('.shell-menu > summary').click();
+        await page.locator('.shell-pages summary').click();
         const betaLinks = page.locator('.shell-menu .shell-beta-link');
         assert.deepEqual(await betaLinks.evaluateAll(links => links.map(link => [
             link.getAttribute('href'), link.querySelector('.beta-badge')?.textContent
-        ])), ['nahravky.php', 'matice.php', 'live.php', 'playlisty.php', 'srovnavac.php', 'useky.php', 'prehled.php', 'soubory.php'].map(href => [href, 'beta']));
+        ])), ['nahravky.php', 'matice.php', 'live.php', 'playlisty.php', 'srovnavac.php', 'useky.php', 'prehled.php', 'soubory.php', 'help-map.php'].map(href => [href, 'beta']));
         assert(await betaLinks.last().isVisible());
         await page.getByRole('button', { name: 'Správa souborů v zařízení', exact: true }).click();
         const offlineFiles = page.getByRole('region', { name: 'Správa souborů v zařízení', exact: true });
@@ -824,7 +825,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await overview.locator('input[data-filter="show_author"]').isChecked(), false);
         await switchTo('segments');
         assert.equal(await sections.locator('#segments-tabs').isVisible(), false);
-        assert(await sections.locator('#segments-scale').isVisible() && await sections.locator('.search-disclosure > summary').isVisible());
+        assert(await sections.locator('#segments-scale').isVisible() && await sections.locator('#segments-source-tools .search-disclosure > summary').isVisible());
         assert(await sections.locator('#segments-sources > summary').isVisible());
         await verifySegmentsReload();
         await page.setViewportSize({ width: 390, height: 844 });
@@ -2201,6 +2202,101 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             console.log('PASS: card help, navigation, storage, responsive layout, artwork, nested dialog and transport isolation');
             return;
         }
+        if (process.argv.includes('--stage-one')) {
+            page.setDefaultTimeout(9000);
+            await page.goto('http://vz2-workspaces.test/index.php?v=2');
+            await ready();
+            for (const [width, height] of [[1440,900], [320,640], [844,390]]) {
+                await page.setViewportSize({ width, height });
+                await page.locator('.shell-menu > summary').click();
+                const menu = page.locator('.shell-menu > nav');
+                const before = await menu.boundingBox();
+                await page.locator('.shell-pages summary').click();
+                const links = await page.locator('.shell-page-links').boundingBox();
+                assert.deepEqual(await menu.boundingBox(), before);
+                assert(links.x >= 0 && links.y + links.height <= height && links.x + links.width <= width);
+                if (width > 640) assert(links.x + links.width <= before.x);
+                await page.keyboard.press('Escape');
+                assert(await menu.isVisible());
+                await page.keyboard.press('Escape');
+                assert(await menu.isHidden());
+            }
+            await page.setViewportSize({ width:390, height:844 });
+            for (const workspace of ['songs', 'rehearsals', 'playlists', 'history', 'segments', 'overview']) {
+                await switchTo(workspace);
+                assert.equal(await page.locator('#topbar #sidebar-open').count(), 0);
+                await page.locator('#sidebar-open').click();
+                await page.locator('#catalog-dialog').waitFor();
+                await page.locator('#sidebar-close').click();
+            }
+            await page.setViewportSize({ width:1440, height:900 });
+            await page.locator('#show-mixer').click();
+            await page.locator('#mixer-back').waitFor();
+            assert.equal(await page.locator('#show-mixer').getAttribute('aria-pressed'), 'true');
+            await page.locator('#mixer-back').click();
+            await switchTo('overview');
+            await switchTo('segments');
+            const clear = page.locator('#segments-clear');
+            if (await clear.isEnabled()) await clear.click();
+            timestampFixtures.set(14, { entries: [{ ...timestampRows[0], id: 114, recording_id: 14,
+                body: 'Rozpracovaný úsek', can_edit: true, can_delete: true }] });
+            const group = page.locator('#segments-plays .vz2-plays-group').filter({hasText:'Zkouška 8. října'}).first();
+            const toggle = group.locator('h3 .vz2-plays-group-toggle');
+            const add = group.locator('h3 .plays-add');
+            await add.click();
+            await page.waitForFunction(() => document.querySelectorAll('#segments-panel .segment-recording').length === 3);
+            await add.click();
+            assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+            assert.equal(await page.locator('#segments-panel .segment-recording').count(), 3);
+            await page.locator('[data-remove-recording="11"]').click();
+            assert.equal(await page.locator('#segments-panel .segment-recording').count(), 2);
+            await toggle.click();
+            await group.locator('li .plays-add').first().click();
+            await page.locator('#segments-panel [data-recording-id="11"]').first().waitFor();
+            await page.locator('#segments-panel [data-segment-id="t101"]').click();
+            assert(await page.locator('#segments-delete').isDisabled());
+            assert(await page.locator('#segments-edit').isDisabled());
+            for (const kind of ['take','note','passage']) {
+                await page.locator('#segments-new-' + kind).click();
+                const dialog = page.locator('dialog.vz2-annotation-editor[open]');
+                await dialog.waitFor();
+                await dialog.locator('.annotation-close').click();
+                await dialog.waitFor({state:'hidden'});
+            }
+            await page.locator('#segments-selection').waitFor();
+            assert.equal(await page.locator('#segments-mute,#segments-volume').count(), 0);
+            for (const [width,height] of [[1440,900],[768,1024],[1024,768],[320,640],[844,390]]) {
+                await page.setViewportSize({width,height});
+                await page.waitForTimeout(150);
+                const bounds = await page.evaluate(() => {
+                    const content = document.querySelector('.segments-content');
+                    const player = document.querySelector('#segments-selection');
+                    const top = player.getBoundingClientRect().top;
+                    content.scrollTop = content.scrollHeight;
+                    const rect = player.getBoundingClientRect();
+                    return {top,after:rect.top,bottom:rect.bottom,list:content.getBoundingClientRect().bottom,
+                        height:rect.height,overflow:document.documentElement.scrollWidth - innerWidth};
+                });
+                assert(bounds.height > 0 && bounds.bottom <= height + 1 && bounds.top === bounds.after
+                    && bounds.list <= bounds.top + 1 && bounds.overflow <= 1, JSON.stringify({width,bounds}));
+            }
+            await page.setViewportSize({width:1440, height:900});
+            await page.locator('#segments-panel [data-segment-id="t114"]').click();
+            for (const action of ['edit','finish']) {
+                await page.locator('#segments-' + action).click();
+                const dialog = page.locator('dialog.vz2-annotation-editor[open]');
+                await dialog.locator('.annotation-close').click();
+                await dialog.waitFor({state:'hidden'});
+            }
+            const deletion = page.waitForRequest(r => r.url().endsWith('/vz2_timestamps.php') && r.method() === 'POST');
+            await page.locator('#segments-delete').click();
+            const payload = (await deletion).postDataJSON();
+            assert.equal(payload.action, 'delete_interval');
+            assert.equal(payload.id, 114);
+            assert.deepEqual(errors, []);
+            console.log('PASS: navigation, submenu, batch, removal and pinned player');
+            return;
+        }
         if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
         if (process.argv.includes('--embedded-workspaces')) { await verifyEmbeddedWorkspaces(); return; }
         if (process.argv.includes('--song-map-menu')) { await verifySongMapMenu(); return; }
@@ -2582,7 +2678,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#collections .collection:visible').count(), 2);
         await page.locator('#collections .collection > button').filter({ hasText: 'Zkouška 8. října' }).click();
         await page.click('[data-mobile-panel=recordings]');
-        assert.equal(await page.locator('#recording-11 .recording-title').textContent(), 'Celá nahrávka · zkouška.wav');
+        assert.equal(await page.locator('#recording-11 .recording-title').textContent(), 'Záznam · zkouška.wav');
         assert.equal(await page.locator('#mobile-panels button:visible').count(), 4);
         for (const width of [390, 320]) {
             await page.setViewportSize({ width, height: 844 });

@@ -7,7 +7,6 @@
 .segments-topbar > nav { display: flex; gap: 24px; font-size: 12px; }
 .segments-page main { width: 100%; max-width: none; margin: 0; padding: 32px 28px 64px; }
 .segments-intro { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 25px; }
-.segments-kicker { margin: 0 0 7px; color: var(--color-primary); letter-spacing: .14em; font-size: 10px; font-weight: 700; }
 .segments-page h1 { margin: 0; font-size: clamp(25px, 3vw, 36px); letter-spacing: -.03em; font-weight: 650; }
 .segments-intro p:last-child { color: var(--color-text-muted); margin-bottom: 0; }
 .segments-page button, .segments-page select, .segments-page input[type="search"] { font: inherit; color: var(--color-control-text); background: var(--color-control-bg); border: 1px solid var(--color-control-border); border-radius: 5px; padding: 8px 10px; }
@@ -103,7 +102,7 @@
 .segments-swatch { width: 16px; height: 5px; border-radius: 4px; background: var(--segment-color); }
 .segments-help { font-size: 11px; color: var(--color-text-muted); }
 /* Only the list scrolls. The player occupies its own row in the available height. */
-body.segments-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+body.segments-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 body.segments-page .segments-topbar { padding: 5px 12px; }
 body.segments-page .segments-standalone-layout { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .segments-standalone-layout .standalone-options-sidebar { max-height: 100%; }
@@ -138,6 +137,7 @@ body.segments-page .segments-standalone-layout > main,
 .segments-edit-actions { margin-top: 3px; border-top: 1px solid var(--color-border); }
 .segments-edit-actions a { display: flex; align-items: center; margin-left: auto; }
 @media (pointer: coarse), (max-width: 767px) {
+    #segments-selection :is(button, a, label) { min-height: 38px; }
 }
 @media (max-width: 900px), (max-height: 540px) {
     .segments-edit-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
@@ -159,11 +159,6 @@ body.segments-page .segments-standalone-layout > main,
     .segment-ruler > span:nth-child(even) { display: none; }
     .segment-point .segment-label { max-width: 75px; }
 }
-/* The shared app shell locks scrolling; this standalone page scrolls normally. */
-html.vz2-standalone-scroll { height: auto; overflow-y: auto; }
-html:has(body.segments-page) { height: auto; overflow-y: auto; }
-body.segments-page { height: auto; min-height: 100vh; overflow: visible; }
-
 /* Zoom and pointer gestures share the same timeline controller in every view. */
 .segment-plot, .segment-ruler { touch-action: none; user-select: none; }
 .segment-plot { cursor: grab; }

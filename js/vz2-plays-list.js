@@ -691,6 +691,7 @@
             const ul = node('ul', 'vz2-plays-rows');
             ul.id = prefix + group.id;
             let toggle, add;
+            const choices = [];
             if (!flat) {
                 const heading = node('h3');
                 toggle = button(group.title, () => {
@@ -703,14 +704,14 @@
                 attr(toggle, 'aria-controls', ul.id);
                 heading.append(toggle);
                 if (config.onAddGroup) {
-                    add = button('Přidat vše na osu: ' + group.title, () => config.onAddGroup(add.choices),
+                    add = button('Přidat vše na osu: ' + group.title, () => config.onAddGroup(choices.slice()),
                         'vz2-plays-icon plays-add', '+');
                     heading.append(add);
                 }
                 section.append(heading);
             }
             section.append(ul);
-            return { section, toggle, add, ul, rows: new Map() };
+            return { section, toggle, add, choices, ul, rows: new Map() };
         }
         function render(linkId) {
             revealed = linkId;
@@ -773,8 +774,12 @@
                     attr(current.toggle, 'aria-disabled', searching);
                 }
                 if (current.add) {
-                    current.add.choices = group.item_ids.map(id => M.main(data, data.items[id], context, config.primaryAction)).filter(Boolean);
-                    current.add.disabled = !current.add.choices.length;
+                    current.choices.length = 0;
+                    for (const id of group.item_ids) {
+                        const payload = M.main(data, data.items[id], context, config.primaryAction);
+                        if (payload) current.choices.push(payload);
+                    }
+                    current.add.disabled = !current.choices.length;
                 }
                 current.ul.hidden = !open;
                 const visible = open ? group.item_ids : [];

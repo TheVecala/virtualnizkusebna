@@ -294,36 +294,43 @@
         if (signal.aborted) return;
         const collection = choice.rule.source === 'original' || item.kind === 'rehearsal_recording'
             ? { id:item.rehearsal_id, title:item.rehearsal_title, kind:'rehearsal' }
-            : list.songs.find(song => song.id === list.default_song_id);
+            : list.songs?.find(song => song.id === list.default_song_id);
+        const existing = catalog?.recordings?.find(row => String(row.id) === id);
         const recording = unchanged ? previous : { id:source.recording_id, kind:'single', files:[file],
-            title:list.title, lifecycle:'active', collection_id:collection?.id };
+            title:list.title ?? existing?.title, lifecycle:'active', collection_id:existing?.collection_id ?? collection?.id };
         return { choice, recording, collection, list };
     }
 
     async function addFromPlays(choices) {
+        if (!catalog || locked) return;
         const serial = supersedeOpen();
         const { signal } = openRequest;
+        const pending = new Map();
         let failed = 0;
         for (const payload of choices) {
             if (locked || signal.aborted) return;
-            if (selectedIds.has(String(payload.source.recording_id))) continue;
+            const requested = String(payload.source.recording_id);
+            if (selectedIds.has(requested) || pending.has(requested)) continue;
             try {
                 const result = await prepareSource(payload, signal);
                 if (!result || locked || serial !== openSerial) return;
-                const { choice, recording, collection, list } = result;
-                const id = String(recording.id);
-                if (selectedIds.has(id)) continue;
-                adoptTimestamps(recording, list);
-                registerRecording(recording, collection);
-                selectedIds.add(id);
-                sourceActions.set(id, choice);
-                render();
+                pending.set(String(result.recording.id), result);
             } catch (error) {
                 if (signal.aborted) return;
                 if (Source.isRevoked(payload)) deny(payload.file);
                 failed++;
             }
         }
+        // A newer selection cancels the batch before it changes the visible axes.
+        if (locked || serial !== openSerial) return;
+        for (const [id, { choice, recording, collection, list }] of pending) {
+            if (selectedIds.has(id)) continue;
+            adoptTimestamps(recording, store.peek(id) || list);
+            registerRecording(recording, collection);
+            selectedIds.add(id);
+            sourceActions.set(id, choice);
+        }
+        if (pending.size) render();
         status(failed ? 'Nepodařilo se přidat některé nahrávky (' + failed + ').' : '', !!failed);
     }
 
@@ -926,6 +933,7 @@
         const r = available().find(item => String(item.id) === String(e.detail.recording_id));
         if (!r) return;
         adoptTimestamps(r, e.detail);
+        if (!selectedIds.has(String(r.id))) return;
         if (String(selection?.recording_id) === String(r.id)) {
             const item = M.build(r, catalog).segments.find(i => i.id === selection.segment.id);
             if (item) select({ ...selection, recording:r, segment:item }, true);

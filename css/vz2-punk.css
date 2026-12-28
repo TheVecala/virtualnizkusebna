@@ -34,8 +34,8 @@
 #car-mode-menu-open { padding: 0; }
 [data-theme="light"] #car-mode-menu-open { background:var(--color-text-secondary); }
 #car-mode-menu-open .punk { width: 28px; height: 28px; color: #fff; }
-#show-ideas, #show-mixer { display: flex; align-items: center; gap: 6px; }
-#show-mixer .punk, #show-ideas .punk { width: 28px; height: 28px; }
+#show-ideas { display: flex; align-items: center; gap: 6px; }
+#show-ideas .punk { width: 28px; height: 28px; }
 #player-shell .punk.player-emblem { width: 32px; height: 32px; flex: none; }
 #player-shell[data-mode=mixer] .player-emblem { --drawing: url("../meat/vz-punk/mixer.png"); }
 .punk.pl-player-mark { border: none; padding: 0; }
@@ -55,12 +55,6 @@ body[data-side][data-layout=mobile] #desktop-panels .punk.section-icon { width: 
     body[data-side]:not([data-nav-strip]) #workspace-navigation { --nav-art: 26px; }
 }
 
-/* Keep the six captions on the same baseline, including the Tabler overview. */
-body #workspace-navigation button .workspace-nav-icon.ti-list-details {
-    display: grid; place-items: center;
-    width: var(--nav-art, 32px); height: var(--nav-art, 32px);
-    font-size: min(25px, var(--nav-art, 32px));
-}
 body[data-side] #player-shell[data-mode=empty] .player-ident {
     flex-direction: row; align-items: center; gap: 5px;
 }

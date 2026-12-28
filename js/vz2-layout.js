@@ -455,7 +455,7 @@
     }));
     const shellMenu = document.querySelector('.shell-menu');
     const pages = shellMenu.querySelector('.shell-pages');
-    document.getElementById('shell-pages-back').onclick = event => {
+    $('shell-pages-back').onclick = event => {
         event.stopPropagation();
         pages.open = false;
         pages.querySelector('summary').focus();
