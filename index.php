@@ -301,12 +301,12 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </div></div></div></div>
 <section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2><button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div><div class="log-entries"></div><button id="log-more">Starší změny</button></section>
 <section id="offline-files" class="utility-panel" hidden aria-label="Správa souborů v zařízení"><div class="dialog-header"><h2>Správa souborů v zařízení</h2><button class="card-help-trigger" type="button" data-card-help="offline" aria-haspopup="dialog" aria-label="Nápověda offline úložiště" title="Nápověda offline úložiště"><i class="ti ti-help-circle" aria-hidden="true"></i></button><button class="modal-close" type="button" data-close-utility="offline-files" aria-label="Zavřít správu souborů" title="Zavřít správu souborů">×</button></div><div class="offline-files-list"></div><div class="offline-footer"><button id="offline-clear" class="danger">Odebrat vše</button></div></section>
-<section id="mixer-panel" class="mt-shell" hidden aria-label="Mixér vybrané nahrávky">
+<section id="mixer-panel" class="mt-shell" hidden aria-label="Mixér">
 <div class="toolbar mixer-selection">
-<button type="button" id="mixer-back" class="workspace-back" aria-label="Zpět z Mixéru" title="Zpět z Mixéru"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+<button type="button" id="mixer-back" class="workspace-back" aria-label="Zpět z Mixéru" title="Zpět z Mixéru"><span aria-hidden="true">←</span></button>
 <i class="punk punk-mixer" aria-hidden="true"></i><strong>Mixér</strong><small class="beta-badge">beta</small>
-<span id="mixer-context"></span>
-<button type="button" id="mixer-close" hidden title="Zavřít nahrávku a vybrat jinou">Výběr nahrávek</button>
+<strong id="mixer-context"></strong>
+<button type="button" id="mixer-close" hidden title="Zavřít nahrávku a vybrat jinou" aria-label="Zavřít nahrávku a vrátit se k výběru">Výběr</button>
 <button type="button" data-card-help="mixer" aria-label="Nápověda Mixéru">?</button></div>
 <div id="mixer-storage" role="status"></div>
 <div id="mt-notice" role="status" hidden></div>
@@ -316,14 +316,25 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <ul id="mixer-list"></ul>
 </section>
 <div id="mixer-console" hidden>
-<details id="mixer-options"><summary>Možnosti</summary><div class="toolbar"><button id="mixer-export" type="button" disabled><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></button>
+<div class="mt-internal-transport toolbar" role="group" aria-label="Přehrávání mixu">
+<div class="mix-playback">
+<button id="mt-restart" title="Na začátek" aria-label="Na začátek"></button>
+<button id="mt-backward">−5 s</button>
+<button id="mt-play" aria-label="Přehrát"></button>
+<button id="mt-forward">+5 s</button>
+</div>
+<div class="mix-volume">
+<button id="mt-mute" aria-label="Ztlumit zvuk"></button>
+<input id="mt-master-volume" aria-label="Hlasitost mixu" type="range" min="0" max="100" value="100">
+<output id="mt-master-value" for="mt-master-volume">100 %</output>
+</div>
+<details id="mixer-options"><summary>Možnosti</summary><div class="toolbar">
+<button id="mt-offline" aria-pressed="false"><i id="mt-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="mt-offline-label">Podržet v zařízení</span><small id="mt-offline-status"></small></span></button>
+<button id="mixer-export" type="button" disabled><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></button>
 <button id="mixer-copy-link" type="button"><i class="ti ti-share" aria-hidden="true"></i><span>Sdílet</span></button>
 </div></details>
-<div class="mt-internal-transport toolbar"><button id="mt-restart" title="Na začátek">⏮</button><button id="mt-backward">−5 s</button>
-<button id="mt-play" aria-label="Přehrát"><span id="mt-play-icon"></span></button><button id="mt-forward">+5 s</button>
-<button id="mt-mute" aria-label="Ztlumit zvuk"><i class="ti ti-volume"></i></button><label>Hlasitost<input id="mt-master-volume" type="range" min="0" max="100" value="100"><output id="mt-master-value">100 %</output></label></div>
-<button id="mt-offline" aria-pressed="false"><i id="mt-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="mt-offline-label">Podržet v zařízení</span><small id="mt-offline-status"></small></span></button>
-<div class="timeline"><output id="mt-current-time">00:00</output><input id="mt-seek" type="range" min="0" max="0" step="0.01" value="0"><output id="mt-total-time">00:00</output></div>
+</div>
+<div class="timeline"><output id="mt-current-time">00:00</output><input id="mt-seek" aria-label="Pozice v nahrávce" type="range" min="0" max="0" step="0.01" value="0"><output id="mt-total-time">00:00</output></div>
 <div id="mixer-action-row"><button id="mt-mixer-toggle" type="button" aria-label="Rozbalit mix" aria-expanded="false" aria-controls="mt-mixer" hidden>Mix</button></div>
 <div id="mt-mixer" hidden><div id="mt-tracks"></div></div>
 <div id="mixer-timestamps"></div>

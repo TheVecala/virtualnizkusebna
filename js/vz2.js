@@ -293,7 +293,19 @@
         stopMixer();
         (mixList.querySelector('[data-mix-id="' + previous + '"]') || $('mixer-back')).focus();
     };
-    $('mixer-options').querySelector('.toolbar').prepend($('mt-offline'));
+    const mixOptions = $('mixer-options');
+    $('mt-restart').append(window.Vz2Audio.icon('player-track-prev'));
+    $('mt-play').append(window.Vz2Audio.icon('play'), window.Vz2Audio.icon('pause'));
+    $('mt-mute').append(window.Vz2Audio.icon('volume'));
+    document.addEventListener('click', event => {
+        if (mixOptions.open && !mixOptions.contains(event.target)) mixOptions.open = false;
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && mixOptions.open && !mixerPanel.hidden && !document.querySelector('dialog[open]')) {
+            mixOptions.open = false;
+            mixOptions.querySelector('summary').focus();
+        }
+    });
     document.addEventListener('vz2:mix-denied', event => {
         const recording = data?.recordings.find(r => String(r.id) === String(event.detail));
         if (!recording) return;
@@ -305,7 +317,7 @@
         const muted = Number($('mt-master-volume').value) === 0;
         $('mt-mute').setAttribute('aria-pressed', String(muted));
         $('mt-mute').setAttribute('aria-label', muted ? 'Zapnout zvuk' : 'Ztlumit zvuk');
-        $('mt-mute').firstElementChild.className = muted ? 'ti ti-volume-off' : 'ti ti-volume';
+        $('mt-mute').replaceChildren(window.Vz2Audio.icon(muted ? 'volume-off' : 'volume'));
     }
     $('mt-master-volume').addEventListener('input', muteLabel);
     document.addEventListener('multitrack:ready', () => { previousVolume = 100; muteLabel(); });
@@ -321,7 +333,7 @@
         mixerNotes?.destroy(); mixerNotes = null;
         $('mixer-export').disabled = true;
         mixerId = mixVersion = mixerSeek = null;
-        $('mixer-context').textContent = '';
+        $('mixer-context').textContent = $('mixer-context').title = '';
         window.Vz2Notices.show($('mt-notice'), '');
         showMixerConsole(false);
         populateMixes();
@@ -1593,7 +1605,12 @@
         mixVersion = signature(recording);
         showMixerConsole(true);
         if (!mixerPanel.hidden) $('mt-play').focus({preventScroll:true});
-        if (recording) $('mixer-context').textContent = withSource(recording).collection_title + ' · ' + recordingName(recording);
+        if (recording) {
+            const title = [mixName(recording), withSource(recording).collection_title].filter(Boolean).join(' · ');
+            $('mixer-context').textContent = $('mixer-context').title = title;
+        }
+        const channels = $('mt-mixer-toggle');
+        if (!channels.hidden && $('mt-mixer').hidden) channels.click();
         mixerNotes = window.Vz2Timestamps.mount($('mixer-timestamps'), e.detail.id, mixerAdapter(e.detail.id));
         $('mixer-export').disabled = false;
     });
