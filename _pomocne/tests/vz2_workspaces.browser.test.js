@@ -180,7 +180,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         return route.fulfill({ status: 204, body: '' });
     });
     const nav = name => page.locator(`[data-workspace-target="${name}"]:visible`);
-    const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Playlisty', 'Matice', 'Úseky', 'Přehled'];
+    const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Playlisty', 'Matice', 'Úseky', 'Mixér'];
     async function switchTo(name) {
         if (await page.locator(`.shell-menu:not([open]) [data-workspace-target="${name}"]`).count()) {
             await page.locator('.shell-menu > summary').click();
@@ -199,7 +199,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             return getComputedStyle(group).borderTopWidth === '1px' && getComputedStyle(first).borderRadius === '0px'
                 && rest.every(button => getComputedStyle(button).borderInlineStartWidth === '1px');
         }), 'The three views share one frame with dividers');
-        assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
+        assert.equal(await page.locator('[data-workspace-target][aria-pressed=true]').getAttribute('data-workspace-target'), active);
         assert(await navigation.evaluate(nav => {
             const bounds = nav.getBoundingClientRect();
             return [...nav.querySelectorAll('button')].every(button => {
@@ -216,7 +216,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const navigation = page.locator('#mobile-dock #workspace-navigation');
         assert.deepEqual(await navigation.locator('button').allTextContents(), sidebarWorkspaceLabels);
         assert.equal(await navigation.locator('.workspace-views button').count(), 3);
-        assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
+        assert.equal(await page.locator('[data-workspace-target][aria-pressed=true]').getAttribute('data-workspace-target'), active);
         assert.equal(await page.locator('#catalog-dialog [data-workspace-target]').count(), 0);
         assert(await navigation.evaluate(nav => {
             const box = nav.getBoundingClientRect();
@@ -441,7 +441,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
         await verifySidebarNavigation('songs');
         assert.equal(await page.locator('#topbar #workspace-navigation').count(), 0);
-        assert.equal(await page.locator('.shell-menu [data-workspace-target="segments"], .shell-menu [data-workspace-target="overview"]').count(), 0);
+        assert.equal(await page.locator('.shell-menu [data-workspace-target="segments"], .shell-menu [data-workspace-target="mixer"]').count(), 0);
         await switchTo('ideas');
         assert(await page.locator('#ideas-controls').isVisible());
         await switchTo('songs');
@@ -902,7 +902,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await opener.isVisible(), false);
         const tabletNav = page.locator('#topbar #workspace-navigation');
         assert(await tabletNav.getByRole('button', { name: 'Úseky', exact: true }).isVisible());
-        assert(await tabletNav.getByRole('button', { name: 'Přehled', exact: true }).isVisible());
+        assert(await tabletNav.getByRole('button', { name: 'Mixér', exact: true }).isVisible());
         assert(await page.locator('#topbar').evaluate(topbar => topbar.scrollWidth <= topbar.clientWidth + 1));
         await page.locator('#catalog-picker').click();
         assert(await drawer.locator('#collections').isVisible());
@@ -1279,7 +1279,6 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(await selected(), ['discussion']);
         await resize(1024, 768, 2);
         assert.deepEqual(await selected(), ['discussion', 'lyrics']);
-        await page.locator('.shell-menu > summary').tap();
         await page.locator('#show-mixer').tap();
         await page.setViewportSize({ width: 768, height: 1024 });
         await page.locator('#mixer-back').tap();

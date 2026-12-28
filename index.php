@@ -156,7 +156,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="vz2-boot-footer"><p id="vz2-boot-status" role="status" aria-live="polite">Načítáme skladby a nahrávky…</p><button id="vz2-boot-retry" type="button" hidden onclick="location.reload()">Zkusit znovu</button>
 <noscript><style>#vz2-boot-status { display: none; } #vz2-boot-wave span { animation: none; }</style><p id="vz2-boot-noscript">Pro otevření zkušebny povol JavaScript v prohlížeči a obnov stránku.</p></noscript>
 </div></div></section>
-<header id="topbar"><button id="sidebar-open" class="sidebar-toggle" type="button" aria-label="Otevřít levý panel" title="Otevřít levý panel" aria-haspopup="dialog" aria-controls="catalog-dialog" aria-expanded="false"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-8h5m-2-2 2 2-2 2"/></svg></button><a class="brand" href="index.php?v=2"><span>ZKUŠEBNA DK!</span></a>
+<header id="topbar"><a class="brand" href="index.php?v=2"><span>ZKUŠEBNA DK!</span></a>
 <nav id="workspace-navigation" aria-label="Pracovní plochy">
 <button type="button" data-workspace-target="songs" aria-pressed="true"><i class="punk punk-skladby workspace-nav-icon" aria-hidden="true"></i>Skladby</button>
 <button type="button" data-workspace-target="rehearsals" aria-pressed="false"><i class="punk punk-zkousky workspace-nav-icon" aria-hidden="true"></i>Zkoušky</button>
@@ -164,9 +164,8 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div class="workspace-views" role="group" aria-label="Pohledy">
 <button type="button" id="show-history" data-workspace-target="history" aria-pressed="false"><i class="punk punk-matice workspace-nav-icon" aria-hidden="true"></i>Matice</button>
 <button type="button" data-workspace-target="segments" aria-pressed="false"><i class="punk punk-useky workspace-nav-icon" aria-hidden="true"></i>Úseky</button>
-<button type="button" data-workspace-target="overview" aria-pressed="false"><i class="ti ti-list-details workspace-nav-icon" aria-hidden="true"></i>Přehled</button>
+<button type="button" id="show-mixer" data-workspace-target="mixer" aria-pressed="false"><i class="punk punk-mixer workspace-nav-icon" aria-hidden="true"></i>Mixér</button>
 </div>
-<button type="button" id="show-ideas" data-workspace-target="ideas" aria-pressed="false"><i class="punk punk-napady" aria-hidden="true"></i>Nápady</button>
 </nav>
 <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>
 <button id="car-mode-menu-open" class="car-entry" type="button" title="Rychlý poslech" aria-label="Rychlý poslech"><i class="punk punk-poslech" aria-hidden="true"></i></button>
@@ -174,13 +173,15 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php else:?><button type="button" class="permission-locked" disabled>Správa účtů</button><button type="button" class="permission-locked" disabled>Deník změn</button><?php endif;?>
 <?php $cardHelp = card_help_page_catalog(); ?>
 <details class="shell-pages"><summary><?=auth_h($cardHelp['ui']->pages)?></summary>
+<div class="shell-page-links"><button type="button" id="shell-pages-back">← Zpět do menu</button>
 <?php require __DIR__ . '/php/inc/vz2_page_links.php'; ?>
-<a class="shell-beta-link" href="help-map.php"><span><?=auth_h($cardHelp['ui']->map)?></span><small class="beta-badge">beta</small></a>
+<a class="shell-beta-link" href="help-map.php"><span><?=auth_h($cardHelp['ui']->map)?></span><small class="beta-badge">beta</small></a></div>
 </details>
 <button type="button" data-guide aria-haspopup="dialog"><i class="ti ti-route" aria-hidden="true"></i> <?=auth_h($cardHelp['cards']->{$cardHelp['guide']['start']}['title'] ?? '')?></button>
 <button type="button" data-card-help aria-haspopup="dialog"><i class="ti ti-help-circle" aria-hidden="true"></i> <?=auth_h($cardHelp['ui']->help)?></button>
 <a href="help.php">Podrobný manuál</a>
-<button id="show-mixer" type="button"><i class="punk punk-mixer" aria-hidden="true"></i> Mixér</button>
+<button type="button" id="show-ideas" data-workspace-target="ideas" aria-pressed="false"><i class="punk punk-napady" aria-hidden="true"></i>Nápady</button>
+<button type="button" data-workspace-target="overview" aria-pressed="false">Kompaktní přehled</button>
 <button id="show-offline">Správa souborů v zařízení</button><button id="logout">Odhlásit</button></nav></details></header>
 <svg class="section-icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="section-icon-recordings" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m4-15v18m4-13v8m4-11v14m3-9v4"/></symbol>
@@ -257,7 +258,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="mobile-dock"></div>
 <div class="workspace-content"><div id="workspace-surfaces">
 <header id="collection-header" class="workspace-header">
-<div class="workspace-heading"><span id="collection-kind-label">Skladby</span><div class="collection-heading-row"><h1 id="collection-title"><button id="catalog-picker" type="button" aria-haspopup="dialog" aria-controls="catalog-dialog" aria-expanded="false" title="Vybrat skladbu"><span id="collection-kind-inline">Skladba:</span><i id="collection-kind-icon" class="punk punk-skladby" aria-hidden="true"></i><span id="collection-title-name">Načítám…</span><span class="catalog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8"/></svg></span></button></h1><button id="collection-help" class="card-help-trigger card-help-context" type="button" data-card-help="songs" aria-haspopup="dialog"><i class="ti ti-help-circle" aria-hidden="true"></i></button></div><div id="song-details" class="song-details" hidden></div></div>
+<div class="workspace-heading"><span id="collection-kind-label">Skladby</span><div class="collection-heading-row"><button id="sidebar-open" class="sidebar-toggle" type="button" aria-label="Otevřít levý panel" title="Otevřít levý panel" aria-haspopup="dialog" aria-controls="catalog-dialog" aria-expanded="false"><svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-8h5m-2-2 2 2-2 2"/></svg></button><h1 id="collection-title"><button id="catalog-picker" type="button" aria-haspopup="dialog" aria-controls="catalog-dialog" aria-expanded="false" title="Vybrat skladbu"><span id="collection-kind-inline">Skladba:</span><i id="collection-kind-icon" class="punk punk-skladby" aria-hidden="true"></i><span id="collection-title-name">Načítám…</span><span class="catalog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 8 8 8 8-8"/></svg></span></button></h1><button id="collection-help" class="card-help-trigger card-help-context" type="button" data-card-help="songs" aria-haspopup="dialog"><i class="ti ti-help-circle" aria-hidden="true"></i></button></div><div id="song-details" class="song-details" hidden></div></div>
 <nav id="desktop-panels" class="workspace-controls" aria-label="Zobrazené panely"><button data-desktop-panel="recordings" aria-pressed="true" title="Nahrávky"><i class="punk punk-nahravky section-icon" aria-hidden="true"></i><span class="section-button-label">Nahrávky</span></button><button data-desktop-panel="lyrics" aria-pressed="true" title="Text a akordy"><i class="punk punk-text-akordy section-icon" aria-hidden="true"></i><span class="section-button-label">Text</span></button><button data-desktop-panel="tablature" aria-pressed="true" title="Tabelatura"><i class="punk punk-tabelatura section-icon" aria-hidden="true"></i><span class="section-button-label">Tabelatura</span></button><button data-desktop-panel="discussion" aria-pressed="false" title="Diskuse"><i class="punk punk-diskuse section-icon" aria-hidden="true"></i><span class="section-button-label">Diskuse</span></button></nav>
 </header>
 <section id="song-workspace" data-workspace="panels" aria-label="Pracovní plocha skladby">

@@ -117,6 +117,7 @@
             window.Vz2Layout.closeCatalog();
             document.querySelector('.shell-menu').open = false;
             document.body.classList.add('mix-workspace');
+            window.Vz2Layout.syncNavigation();
             mixerPanel.hidden = false;
         }
         populateMixes(preferred);
@@ -126,6 +127,7 @@
         mix.pause();
         mixerPanel.hidden = true;
         document.body.classList.remove('mix-workspace');
+        window.Vz2Layout.syncNavigation();
         previousFocus?.focus?.({preventScroll:true});
         window.dispatchEvent(new Event('resize'));
     }
