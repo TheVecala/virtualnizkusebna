@@ -100,6 +100,19 @@
     const availableMix = r => r.kind === 'multitrack' && r.lifecycle === 'active' && r.files.some(f => f.url);
     const signature = r => JSON.stringify(r?.files.map(f => [String(f.id), f.sha256, Number(f.byte_size), !!f.url]));
     let mixRequest = 0, mixVersion, previousFocus;
+    const channels = $('mt-tracks');
+    function fitChannels() {
+        const count = channels.childElementCount;
+        const width = channels.clientWidth;
+        if (!width || !count) return;
+        // Standard channels need two adjacent buttons. Compact channels stack them.
+        const compact = width < count * 102 - 6;
+        channels.classList.toggle('compact', compact);
+        channels.style.setProperty('--channel-width', compact
+            ? Math.max(40, Math.floor((width + 2) / count) - 2) + 'px' : '96px');
+    }
+    new ResizeObserver(fitChannels).observe(channels);
+    new MutationObserver(fitChannels).observe(channels, { childList: true });
     function showMixerConsole(ready) {
         if (ready || locked) releaseMixList();
         $('mixer-library').hidden = ready;
@@ -150,13 +163,34 @@
         const error = node('small', '', 'error');
         error.setAttribute('role', 'status');
         info.append(error);
-        row.append(info, open, keep);
+        const removeLabel = 'Odebrat ze zařízení';
+        const remove = button(removeLabel, removeStored, 'mix-remove');
+        remove.setAttribute('aria-label', removeLabel + ': ' + title);
+        remove.hidden = true;
+        const actions = node('div', undefined, 'mix-storage');
+        actions.append(keep, remove);
+        row.append(info, open, actions);
         mixList.append(row);
 
         const playable = files.filter(f => f.url && f.sha256);
         const keys = playable.map(D.key);
         const stored = new Set(), checked = new Set(), unreadable = new Set();
-        let pending = [];
+        let pending = [], removing = false, removalError = '';
+        async function removeStored() {
+            if (removing || pending.length || !stored.size ||
+                !confirm('Odebrat místní kopie „' + title + '“ ze zařízení? Nebudou dostupné offline ani v ostatních částech Zkušebny. Na serveru zůstanou.')) return;
+            removing = true;
+            removalError = '';
+            update(mixTasks());
+            try {
+                for (const key of [...stored]) await D.removeKey(key);
+            } catch (e) {
+                removalError = 'Odebrání se nezdařilo. ' + e.message;
+            } finally {
+                removing = false;
+                update(mixTasks());
+            }
+        }
         function update(tasks) {
             const active = keys.map(key => tasks.get(key)).filter(t =>
                 t && ['queued','checking','downloading','saving'].includes(t.state));
@@ -174,14 +208,18 @@
             label.textContent = pending.length ? progress + ' ×' : complete ? 'V zařízení' :
                 stored.size === playable.length && !checking ? 'Další stopy nedostupné' :
                 partial ? 'Doplnit do zařízení' : 'Podržet v zařízení';
-            keep.disabled = !pending.length && (checking || !!unreadable.size || stored.size === playable.length);
+            remove.hidden = !stored.size || !!pending.length;
+            remove.disabled = removing;
+            keep.hidden = complete && !pending.length;
+            keep.disabled = removing || !pending.length && (checking || !!unreadable.size || stored.size === playable.length);
             keep.title = pending.length ? 'Zrušit stahování' : label.textContent;
             keep.setAttribute('aria-label', keep.title + ': ' + title);
             const failed = keys.map(key => tasks.get(key)).find(t => t && !stored.has(t.key) &&
                 ['failed','cancelled','interrupted'].includes(t.state));
-            error.textContent = failed ? failed.state === 'cancelled' ? 'Stažení zrušeno.' : failed.error : '';
+            error.textContent = removalError || (failed ? failed.state === 'cancelled' ? 'Stažení zrušeno.' : failed.error : '');
         }
         keep.onclick = async () => {
+            removalError = "";
             if (pending.length) return Promise.all(pending.map(key => D.cancel(key)));
             keep.disabled = true;
             try {

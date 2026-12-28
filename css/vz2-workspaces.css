@@ -1025,3 +1025,24 @@ body[data-side] #topbar #car-mode-menu-open { margin-right: 0; }
     .mix-info { grid-column: 1 / -1; }
     #mixer-list button { padding-inline: 7px; }
 }
+
+.mix-storage { display: grid; gap: 4px; }
+#mixer-panel #mt-tracks .mt-channel { flex-basis: var(--channel-width, 96px); }
+#mixer-panel #mt-tracks.compact { gap: 2px; }
+#mt-tracks.compact .mt-channel {
+    display: grid; grid-template-columns: 14px minmax(0, 1fr);
+    grid-template-rows: auto auto auto; justify-items: center;
+    align-content: center; gap: 4px 0; padding: 3px 0;
+}
+#mt-tracks.compact .mt-channel-buttons { grid-column: 1 / -1; grid-row: 1; flex-direction: column; gap: 2px; width: 100%; }
+#mt-tracks.compact .mt-channel-button { width: 100%; height: 38px; }
+#mt-tracks.compact .mt-channel-name {
+    grid-area: 2 / 1; writing-mode: vertical-rl; transform: rotate(180deg);
+    height: 150px; white-space: nowrap; font-size: 11px;
+}
+#mt-tracks.compact .mt-fader-wrap { grid-area: 2 / 2; width: 100%; }
+#mt-tracks.compact .mt-fader { width: 100%; }
+#mt-tracks.compact .mt-volume-value { grid-column: 1 / -1; font-size: 10px; white-space: nowrap; }
+@media (max-height: 500px) and (orientation: landscape) {
+    #mt-tracks.compact .mt-channel-name { height: 96px; }
+}
