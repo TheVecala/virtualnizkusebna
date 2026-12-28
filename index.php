@@ -157,7 +157,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <noscript><style>#vz2-boot-status { display: none; } #vz2-boot-wave span { animation: none; }</style><p id="vz2-boot-noscript">Pro otevření zkušebny povol JavaScript v prohlížeči a obnov stránku.</p></noscript>
 </div></div></section>
 <header id="topbar"><a class="brand" href="index.php?v=2"><span>ZKUŠEBNA DK!</span></a>
-<div class="mode-switch" role="group" aria-label="Režim Zkušebny"><button id="car-mode-menu-open" type="button" aria-pressed="false" title="Rychlý poslech">Simple</button><button type="button" aria-pressed="true" disabled>Full</button></div>
+<button id="car-mode-menu-open" class="vz-switch mode-switch" type="button" role="switch" aria-checked="false"><span>Simple mode</span></button>
 <nav id="workspace-navigation" aria-label="Pracovní plochy">
 <button type="button" data-workspace-target="songs" aria-pressed="true"><i class="punk punk-skladby workspace-nav-icon" aria-hidden="true"></i>Skladby</button>
 <button type="button" data-workspace-target="rehearsals" aria-pressed="false"><i class="punk punk-zkousky workspace-nav-icon" aria-hidden="true"></i>Zkoušky</button>
@@ -351,7 +351,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <dialog id="logout-dialog" aria-labelledby="logout-title"><span class="logout-icon" aria-hidden="true">🎸</span><p id="logout-title">Opravdu chceš opustit zkušebnu?</p><p id="logout-error" class="edit-error" role="alert" hidden></p><button id="logout-confirm" type="button">zpět do reálného světa</button><button id="logout-cancel" type="button">zůstat ve zkušebně</button></dialog>
 <?php require __DIR__.'/php/inc/vz2_car_view.php'; ?>
 <dialog id="car-picker" aria-labelledby="car-picker-title">
-  <header><h2 id="car-picker-title">Vybrat zkoušku</h2><div class="mode-switch" role="group" aria-label="Režim Zkušebny"><button type="button" aria-pressed="true" disabled>Simple</button><button type="button" aria-pressed="false" data-return-full>Full</button></div><button class="modal-close" type="button" id="car-picker-close" aria-label="Zavřít výběr">×</button></header>
+  <header><h2 id="car-picker-title">Vybrat zkoušku</h2><button class="modal-close" type="button" id="car-picker-close" aria-label="Zavřít výběr">×</button></header>
   <div id="car-options"></div>
 </dialog>
 <dialog id="car-links" aria-label="Sdílet nahrávku">

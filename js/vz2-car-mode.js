@@ -337,10 +337,30 @@
     if (picker) {
         const bar = element('div');
         bar.className = 'simple-bar';
-        bar.append(element('strong', 'ZKUŠEBNA DK!'), picker.querySelector('.mode-switch').cloneNode(true));
+        const entry = $('car-mode-menu-open');
+        const switches = [entry];
+        function returnSwitch() {
+            const control = entry.cloneNode(true);
+            control.removeAttribute('id');
+            control.onclick = () => {
+                close(true);
+                entry.focus({preventScroll:true});
+            };
+            switches.push(control);
+            return control;
+        }
+        $('car-picker-title').after(returnSwitch());
+        bar.append(element('strong', 'ZKUŠEBNA DK!'), returnSwitch());
         mode.prepend(bar);
-        document.querySelectorAll('[data-return-full]').forEach(button => button.onclick = () => close(true));
-        $('car-mode-menu-open').onclick = $('car-recording').onclick = () => showPicker();
+        // Direct links, Escape and the picker-to-player transition use the same state.
+        const syncMode = () => {
+            const active = String(mode.open || picker.open);
+            for (const control of switches) control.setAttribute('aria-checked', active);
+        };
+        const observer = new MutationObserver(syncMode);
+        for (const dialog of [mode, picker]) observer.observe(dialog, {attributeFilter:['open']});
+        syncMode();
+        entry.onclick = $('car-recording').onclick = () => showPicker();
         $('car-picker-close').onclick = () => mode.open ? hidePicker() : close(true);
         picker.oncancel = event => { event.preventDefault(); $('car-picker-close').click(); };
     }

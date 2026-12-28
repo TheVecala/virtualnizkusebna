@@ -283,7 +283,7 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         assert.equal(new URL(await page.inputValue('#car-url')).searchParams.get('time_ms'),'4000');
         await page.keyboard.press('Escape');
         await page.click('#car-expand');
-        await page.click('#car-mode [data-return-full]');
+        await page.click('#car-mode [role="switch"][aria-checked="true"]');
         assert(await page.locator('#car-mode').isHidden());
         assert(!new URL(page.url()).searchParams.has('listen'));
         assert.equal(await page.locator('#car-audio audio').count(),0);

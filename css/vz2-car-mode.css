@@ -30,7 +30,7 @@
     gap: 16px;
 }
 body:has(#car-mode[open]) { overflow: hidden; }
-:is(#car-mode, #car-picker, #car-links, #car-files) button {
+:is(#car-mode, #car-picker, #car-links, #car-files) button:not(:where(.vz-switch)) {
     background: var(--color-surface);
     color: var(--color-text);
     border: 1px solid var(--color-border-strong);

@@ -1052,19 +1052,11 @@ body[data-side] #topbar #show-ideas { margin-right: 0; }
     box-shadow: 0 -3px var(--color-panel), 0 -4px var(--color-border);
 }
 #topbar #show-ideas[aria-pressed=true] { border-color: var(--color-primary); background: var(--color-primary-bg); }
-.mode-switch, .simple-bar { display: flex; align-items: center; flex: none; }
-.simple-bar { gap: 10px; font-size: 11px; color: var(--color-primary-text); }
-.mode-switch { border: 1px solid var(--color-control-border); border-radius: 6px; background: var(--color-shell); }
-:is(#topbar, #car-mode, #car-picker) .mode-switch button {
-    border: 0; padding: 0 6px; min-height: 34px; min-width: 38px; width: auto;
-    font: 600 12px/1 system-ui; color: var(--color-text); background: transparent;
-}
-:is(#topbar, #car-mode, #car-picker) .mode-switch button[aria-pressed=true] {
-    background: var(--color-primary); color: var(--color-on-primary); opacity: 1;
-}
+.simple-bar { display: flex; align-items: center; flex: none; gap: 8px; font-size: 11px; color: var(--color-primary-text); }
+.mode-switch > span { inline-size: 6.4ch; white-space: normal; text-align: end; }
 #car-picker header { gap: 4px; padding-inline: 0; flex-wrap: nowrap; }
 #car-picker-title { font-size: 15px; }
-#topbar .mode-switch { grid-column: 1; grid-row: 1; }
+#topbar .mode-switch { justify-self: start; padding: 0; grid-column: 1; grid-row: 1; }
 
 @media(max-width: 767px) {
     body:not([data-side]) #topbar .brand { align-self: start; margin-top: 3px; }
@@ -1081,5 +1073,5 @@ body[data-side] #topbar #show-ideas { margin-right: 0; }
 @media (max-height: 540px) and (min-width: 500px) {
     #car-mode .simple-bar { position: absolute; top: 8px; }
     #car-mode .simple-bar strong { display: none; }
-    #car-mode .simple-bar + .car-header { padding-left: 104px; }
+    #car-mode .simple-bar + .car-header { padding-left: 88px; }
 }

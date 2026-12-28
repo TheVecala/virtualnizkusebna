@@ -2210,15 +2210,40 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await page.locator('.shell-menu #show-ideas').count(), 0);
             await switchTo('ideas');
             await switchTo('songs');
-            for (const [width, height] of [[1440,900], [320,640], [844,390]]) {
+            for (const [width, height] of [[1440,900], [320,640], [390,844], [844,390], [768,1024], [1024,768]]) {
                 await page.setViewportSize({ width, height });
                 await page.waitForTimeout(150);
                 const controls = await page.locator('#topbar .mode-switch,#show-ideas,.shell-menu > summary').evaluateAll(nodes =>
                     nodes.map(n => { const r = n.getBoundingClientRect(); return [r.left,r.right,r.top,r.bottom]; }));
                 assert(controls.every(([l,r]) => l >= 0 && r <= width && r > l) &&
                     controls[0][1] <= controls[1][0] && controls[1][1] <= controls[2][0], JSON.stringify(controls));
-                await page.locator('#car-mode-menu-open').click();
-                await page.locator('#car-picker [data-return-full]').click();
+                const toggle = page.getByRole('switch', {name:'Simple mode',exact:true});
+                const checkSwitch = async (container, checked) => {
+                    const target = page.locator(container).getByRole('switch', {name:'Simple mode',checked});
+                    await target.waitFor();
+                    await page.waitForTimeout(170);
+                    const geometry = await target.evaluate(b => {
+                        const track = getComputedStyle(b,'::before'), thumb = getComputedStyle(b,'::after');
+                        const r = b.getBoundingClientRect();
+                        const collision = [...b.parentElement.children].some(el => {
+                            if (el === b || !el.offsetWidth) return false;
+                            const s = el.getBoundingClientRect();
+                            return r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom;
+                        });
+                        return [r.width,r.height,track.width,track.height,thumb.right,collision];
+                    });
+                    console.log(width,container,geometry);
+                    assert(geometry[0] < 92 && geometry[1] >= 40);
+                    assert.deepEqual(geometry.slice(2),['34px','18px',checked?'2px':'18px',false]);
+                };
+                await checkSwitch('#topbar',false);
+                if (width === 1440) await toggle.press('Space');
+                else await toggle.locator('span').click();
+                await checkSwitch('#car-picker',true);
+                const back = page.locator('#car-picker [role="switch"]');
+                if (width === 1440) await back.press('Enter');
+                else await back.click();
+                await page.waitForFunction(()=>document.querySelector('#car-mode-menu-open').getAttribute('aria-checked')==='false');
                 await page.locator('#car-picker').waitFor({state:'hidden'});
                 await page.locator('.shell-menu > summary').click();
                 const menu = page.locator('.shell-menu > nav');
