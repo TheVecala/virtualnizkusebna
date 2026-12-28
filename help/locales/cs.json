@@ -210,9 +210,9 @@
       "label_13": "⋯"
     },
     "mixer_select": {
-      "label_0": "Skladba 1 · Bicí.wav +3",
-      "label_1": "▾",
-      "label_2": "Načíst"
+      "label_0": "Skladba 1 · 4 soubory",
+      "label_1": "●",
+      "label_2": "Otevřít"
     },
     "capture": {
       "label_0": "00:12",
@@ -459,22 +459,22 @@
       "link_3": "Vícestopé nahrávky",
       "block_1_runs_1": "V hlavní nabídce otevři ",
       "block_1_runs_2_strong": "Mixér",
-      "block_1_runs_3": ", vyber skladbu a stiskni ",
-      "block_1_runs_4_strong": "Načíst",
+      "block_1_runs_3": ", najdi nahrávku a stiskni ",
+      "block_1_runs_4_strong": "Otevřít",
       "block_1_runs_5": ".",
       "block_2_runs_1": "Tlačítkem ",
       "block_2_runs_2_strong": "Mix",
       "block_2_runs_3": " si zobrazíš jednotlivé stopy.",
       "block_3_controls_3_label": "Mix",
-      "preview_0": "Výběr vícestopé skladby a tlačítko Načíst."
+      "preview_0": "Řádek vícestopé nahrávky a tlačítko Otevřít."
     },
     "mixer_offline": {
       "title": "Vícestopá nahrávka spotřebuje hodně dat!",
       "link_1": "Správa úložiště",
       "link_2": "Objem dat",
-      "block_1_runs_1": "Pokud si chceš s nahrávkou hrát, vyber ",
+      "block_1_runs_1": "Ve výběru nahrávek stiskni ",
       "block_1_runs_2_strong": "Podržet v zařízení",
-      "block_1_runs_3": " a Ulož všechny stopy.",
+      "block_1_runs_3": ". U částečné kopie použij Doplnit do zařízení. Jakmile uvidíš V zařízení, můžeš v otevřené Zkušebně načíst mix i bez připojení.",
       "block_2_controls_1_label": "Podržet v zařízení",
       "block_3_controls_1_label": "Bicí",
       "block_3_controls_2_label": "Basa",

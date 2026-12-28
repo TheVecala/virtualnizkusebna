@@ -312,8 +312,8 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div id="mt-notice" role="status" hidden></div>
 <div id="mt-loading-panel" hidden><p id="mt-load-summary"></p><div id="mt-track-statuses"></div><button id="mt-loading-cancel">Zrušit načítání</button></div>
 <section id="mixer-library" aria-label="Vícestopé nahrávky">
-<select id="mixer-recording" aria-label="Vícestopá nahrávka"></select>
-<button type="button" id="mixer-load">Načíst</button>
+<h2>Vícestopé nahrávky</h2>
+<ul id="mixer-list"></ul>
 </section>
 <div id="mixer-console" hidden>
 <details id="mixer-options"><summary>Možnosti</summary><div class="toolbar"><button id="mixer-export" type="button" disabled><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></button>
