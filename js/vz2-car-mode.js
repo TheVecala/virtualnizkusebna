@@ -335,6 +335,7 @@
         else options.querySelectorAll('h3')[limit - 5]?.scrollIntoView();
     }
     if (picker) {
+        document.querySelectorAll('[data-return-full]').forEach(button => button.onclick = () => close(true));
         $('car-mode-menu-open').onclick = $('car-recording').onclick = () => showPicker();
         $('car-picker-close').onclick = () => mode.open ? hidePicker() : close(true);
         picker.oncancel = event => { event.preventDefault(); $('car-picker-close').click(); };

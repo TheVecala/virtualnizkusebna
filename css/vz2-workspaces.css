@@ -342,7 +342,7 @@ body[data-nav-strip][data-workspace=history]:not(.mix-workspace) {
     #topbar > * { grid-row: 1; }
     #topbar .topbar-account { grid-column: 1; margin: 0; max-width: none; }
     #topbar .brand { grid-column: 2; font-size: 11px; color: var(--color-primary-hover); font-weight: 700; }
-    #topbar #car-mode-menu-open { grid-column: 3; justify-self: end; margin-right: 44px; }
+    #topbar #show-ideas { grid-column: 3; justify-self: end; margin-right: 44px; }
     #topbar .shell-menu { grid-column: 3; justify-self: end; }
     #topbar .shell-menu > summary { width: 40px; height: 40px; min-height: 40px; padding: 8px; }
     .sidebar-toggle { display: grid; place-items: center; width: 40px; min-height: 40px; padding: 0; color: var(--color-primary-hover); background: var(--color-primary-bg); }
@@ -537,7 +537,7 @@ body[data-nav-strip][data-workspace=history]:not(.mix-workspace) {
 /* The header and its menu stay mounted above the independent mixer. */
 body.mix-workspace #app-shell > .layout,
 body.mix-workspace #sidebar-open,
-body.mix-workspace #car-mode-menu-open { display: none !important; }
+body.mix-workspace #show-ideas { display: none !important; }
 #app-shell > #mixer-panel:not([hidden]) {
     flex: 1 1 0; min-height: 0; overflow: auto; margin: 0;
     background: var(--color-player-bg);
@@ -653,7 +653,7 @@ body[data-side]:not(.mix-workspace) #topbar {
 }
 body[data-side] #topbar .brand { font-size: 11px; letter-spacing: .02em; }
 body[data-side] #topbar .topbar-account { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
-body[data-side] #topbar :is(.shell-menu > summary, #car-mode-menu-open) { width: 40px; min-height: 40px; }
+body[data-side] #topbar :is(.shell-menu > summary, #show-ideas) { width: 40px; min-height: 40px; }
 body[data-side] #sidebar-slot {
     grid-area: sidebar; display: flex; flex-direction: column; min-width: 0;
     overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin;
@@ -957,7 +957,7 @@ body[data-layout] #content-area > .panel.panel-fullscreen > .panel-header {
 
 #sidebar-open { flex: 0 0 40px; align-self: center; }
 body[data-layout=mobile]:not([data-side]) #playlists-workspace #pl-menu-open { display: none; }
-body[data-side] #topbar #car-mode-menu-open { margin-right: 0; }
+body[data-side] #topbar #show-ideas { margin-right: 0; }
 #sidebar-open + h2 { margin-right: auto; }
 #topbar .shell-menu > nav,
 #topbar .shell-page-links {
@@ -1045,4 +1045,27 @@ body[data-side] #topbar #car-mode-menu-open { margin-right: 0; }
 #mt-tracks.compact .mt-volume-value { grid-column: 1 / -1; font-size: 10px; white-space: nowrap; }
 @media (max-height: 500px) and (orientation: landscape) {
     #mt-tracks.compact .mt-channel-name { height: 96px; }
+}
+
+#topbar .shell-menu nav > .menu-group-start {
+    margin-top: 5px;
+    box-shadow: 0 -3px var(--color-panel), 0 -4px var(--color-border);
+}
+#topbar #show-ideas[aria-pressed=true] { border-color: var(--color-primary); background: var(--color-primary-bg); }
+.mode-switch, .simple-bar { display: flex; align-items: center; flex: none; }
+.simple-bar { gap: 10px; font-size: 11px; color: var(--color-primary-text); }
+.mode-switch { border: 1px solid var(--color-control-border); border-radius: 6px; background: var(--color-shell); }
+:is(#topbar, #car-mode, #car-picker) .mode-switch button {
+    border: 0; padding: 0 6px; min-height: 34px; min-width: 38px; width: auto;
+    font: 600 12px/1 system-ui; color: var(--color-text); background: transparent;
+}
+:is(#topbar, #car-mode, #car-picker) .mode-switch button[aria-pressed=true] {
+    background: var(--color-primary); color: var(--color-on-primary); opacity: 1;
+}
+#car-picker header { gap: 4px; padding-inline: 0; flex-wrap: nowrap; }
+#car-picker-title { font-size: 15px; }
+#topbar .mode-switch { grid-column: 1; grid-row: 1; }
+body:not([data-side]) #topbar .topbar-account { justify-self: end; max-width: max(0px, (100vw - 338px)/2); }
+@media(max-width: 767px) {
+    body:not([data-side]) #topbar .topbar-account { display: none; }
 }

@@ -157,6 +157,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <noscript><style>#vz2-boot-status { display: none; } #vz2-boot-wave span { animation: none; }</style><p id="vz2-boot-noscript">Pro otevření zkušebny povol JavaScript v prohlížeči a obnov stránku.</p></noscript>
 </div></div></section>
 <header id="topbar"><a class="brand" href="index.php?v=2"><span>ZKUŠEBNA DK!</span></a>
+<div class="mode-switch" role="group" aria-label="Režim Zkušebny"><button id="car-mode-menu-open" type="button" aria-pressed="false" title="Rychlý poslech">Simple</button><button type="button" aria-pressed="true" disabled>Full</button></div>
 <nav id="workspace-navigation" aria-label="Pracovní plochy">
 <button type="button" data-workspace-target="songs" aria-pressed="true"><i class="punk punk-skladby workspace-nav-icon" aria-hidden="true"></i>Skladby</button>
 <button type="button" data-workspace-target="rehearsals" aria-pressed="false"><i class="punk punk-zkousky workspace-nav-icon" aria-hidden="true"></i>Zkoušky</button>
@@ -168,21 +169,21 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </div>
 </nav>
 <span class="topbar-account" title="Přihlášený účet: <?=auth_h($_SESSION['user_name']??'Host')?>"><?=auth_h($_SESSION['user_name']??'Host')?></span>
-<button id="car-mode-menu-open" class="car-entry" type="button" title="Rychlý poslech" aria-label="Rychlý poslech"><i class="punk punk-poslech" aria-hidden="true"></i></button>
+<button type="button" id="show-ideas" class="car-entry" data-workspace-target="ideas" aria-pressed="false" aria-label="Nápady" title="Nápady"><i class="punk punk-napady" aria-hidden="true"></i></button>
 <details class="shell-menu"><summary aria-label="Další možnosti" title="Další možnosti"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></summary><nav aria-label="Další možnosti">
-<?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php else:?><button type="button" class="permission-locked" disabled>Správa účtů</button><button type="button" class="permission-locked" disabled>Deník změn</button><?php endif;?>
+<button type="button" data-workspace-target="overview" aria-pressed="false">Kompaktní přehled</button>
 <?php $cardHelp = card_help_page_catalog(); ?>
 <details class="shell-pages"><summary><?=auth_h($cardHelp['ui']->pages)?></summary>
 <div class="shell-page-links"><button type="button" id="shell-pages-back">← Zpět do menu</button>
 <?php require __DIR__ . '/php/inc/vz2_page_links.php'; ?>
 <a class="shell-beta-link" href="help-map.php"><span><?=auth_h($cardHelp['ui']->map)?></span><small class="beta-badge">beta</small></a></div>
 </details>
-<button type="button" data-guide aria-haspopup="dialog"><i class="ti ti-route" aria-hidden="true"></i> <?=auth_h($cardHelp['cards']->{$cardHelp['guide']['start']}['title'] ?? '')?></button>
+<button type="button" class="menu-group-start" data-guide aria-haspopup="dialog"><i class="ti ti-route" aria-hidden="true"></i> <?=auth_h($cardHelp['cards']->{$cardHelp['guide']['start']}['title'] ?? '')?></button>
 <button type="button" data-card-help aria-haspopup="dialog"><i class="ti ti-help-circle" aria-hidden="true"></i> <?=auth_h($cardHelp['ui']->help)?></button>
 <a href="help.php">Podrobný manuál</a>
-<button type="button" id="show-ideas" data-workspace-target="ideas" aria-pressed="false"><i class="punk punk-napady" aria-hidden="true"></i>Nápady</button>
-<button type="button" data-workspace-target="overview" aria-pressed="false">Kompaktní přehled</button>
-<button id="show-offline">Správa souborů v zařízení</button><button id="logout">Odhlásit</button></nav></details></header>
+<button id="show-offline" class="menu-group-start">Správa souborů v zařízení</button>
+<?php if(auth_is_admin()):?><a href="admin.php">Správa účtů</a><button id="show-log">Deník změn</button><?php else:?><button type="button" class="permission-locked" disabled>Správa účtů</button><button type="button" class="permission-locked" disabled>Deník změn</button><?php endif;?>
+<button id="logout" class="menu-group-start">Odhlásit</button></nav></details></header>
 <svg class="section-icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="section-icon-recordings" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m4-15v18m4-13v8m4-11v14m3-9v4"/></symbol>
 <symbol id="section-icon-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></symbol>
@@ -348,9 +349,11 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <dialog id="editor"><form id="edit-form"><div class="dialog-header"><h2>Upravit</h2><button type="button" id="edit-cancel" class="modal-close" aria-label="Zavřít úpravu" title="Zavřít">×</button></div><label>Název<input name="title" maxlength="200" required></label><label id="summary-label">Popisek<textarea name="summary" maxlength="10000" rows="5"></textarea></label><p class="edit-error" role="alert"></p><div class="toolbar"><button>Uložit</button><button type="button" id="edit-reload" hidden>Načíst aktuální verzi k porovnání</button><button type="button" id="edit-rebase" hidden>Použít aktuální revizi</button></div><pre id="edit-current" hidden></pre></form></dialog>
 <dialog id="move-dialog" aria-labelledby="move-title"><form id="move-form"><div class="dialog-header"><h2 id="move-title">Přesunout <span id="move-item-title"></span></h2><button type="button" id="move-cancel" class="modal-close" aria-label="Zavřít přesun" title="Zavřít">×</button></div><p id="move-links-info" class="muted" hidden></p><label>Cílová skladba nebo zkouška<select name="collection_id" required></select></label><p class="edit-error" role="alert"></p><div class="toolbar"><button type="submit">Potvrdit přesun</button></div></form></dialog>
 <dialog id="logout-dialog" aria-labelledby="logout-title"><span class="logout-icon" aria-hidden="true">🎸</span><p id="logout-title">Opravdu chceš opustit zkušebnu?</p><p id="logout-error" class="edit-error" role="alert" hidden></p><button id="logout-confirm" type="button">zpět do reálného světa</button><button id="logout-cancel" type="button">zůstat ve zkušebně</button></dialog>
-<?php require __DIR__.'/php/inc/vz2_car_view.php'; ?>
+<?php
+$simpleSwitch = '<div class="mode-switch" role="group" aria-label="Režim Zkušebny"><button type="button" aria-pressed="true" disabled>Simple</button><button type="button" aria-pressed="false" data-return-full>Full</button></div>';
+require __DIR__.'/php/inc/vz2_car_view.php'; ?>
 <dialog id="car-picker" aria-labelledby="car-picker-title">
-  <header><h2 id="car-picker-title">Vybrat zkoušku</h2><button class="modal-close" type="button" id="car-picker-close" aria-label="Zavřít výběr">×</button></header>
+  <header><h2 id="car-picker-title">Vybrat zkoušku</h2><?=$simpleSwitch?><button class="modal-close" type="button" id="car-picker-close" aria-label="Zavřít výběr">×</button></header>
   <div id="car-options"></div>
 </dialog>
 <dialog id="car-links" aria-label="Sdílet nahrávku">
