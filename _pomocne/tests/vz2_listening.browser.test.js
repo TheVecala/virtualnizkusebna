@@ -71,7 +71,7 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             const id = Number(url.searchParams.get('id')), r = recordings.find(r => r.id === id);
             if (failMix === 'offline') return route.abort();
             if (id && failMix) return route.fulfill({status:503, json:{error:'test failure'}});
-            return route.fulfill({ json: id ? { ok: true, multitrack: { version: 1, id, name: r.title, created: '2026-11-01', tracks: r.files.map((f, i) => ({ file: f.original_name, name: 'Stopa ' + (i + 1), order: i, fileId: f.id, sha256: f.sha256, byteSize: f.byte_size, url: f.url })) } }
+            return route.fulfill({ json: id ? { ok: true, multitrack: { version: 1, id, name: r.title, created: '2026-11-01', tracks: r.files.map((f, i) => ({ file: f.original_name, originalName:f.original_name, name:process.argv.includes('--mixer') ? 'S128_Příliš dlouhý společný začátek - Sestup_' + (i ? 'Virbl' : 'Kopák') + '.wav' : 'Stopa ' + (i + 1), order: i, fileId: f.id, sha256: f.sha256, byteSize: f.byte_size, url: f.url })) } }
                 : { ok: true, multitracks: recordings.filter(r => r.kind === 'multitrack').map(r => ({ id: r.id, name: r.title })) } });
         }
         if (url.pathname === '/php/ajax/vz2_history.php') return route.fulfill({ json: {...matrix,userId:account} });
@@ -154,14 +154,28 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             assert.equal(await page.evaluate(() => MultitrackApp.getState().source), 'web');
             assert(await page.locator('#mixer-library').isHidden());
             await checkLayout(true);
+            const firstName = page.locator('#mt-tracks .mt-channel-name').first();
+            if (process.argv.includes('--touch')) await firstName.tap();
+            else await firstName.click();
+            assert.match(await page.locator('#track-name-dialog p').innerText(),/S128_.*Kopák.wav · sample3.wav/);
+            await page.locator('#track-name-dialog button').click();
             const tracks = page.locator('#mt-tracks');
             const fit = async (width, height, count, compact, scroll) => {
                 await page.setViewportSize({width,height});
                 await tracks.evaluate((box, count) => {
-                    while (box.children.length < count) box.append(box.firstElementChild.cloneNode(true));
+                    while (box.children.length < count) {
+                        const channel = box.firstElementChild.cloneNode(true);
+                        channel.querySelector('.mt-channel-name').dataset.name = 'S128_Příliš dlouhý společný začátek - Sestup_kanál ' + box.children.length + '.wav';
+                        box.append(channel);
+                    }
                     while (box.children.length > count) box.lastElementChild.remove();
                 }, count);
                 await page.waitForTimeout(140);
+                const names = await tracks.locator('.mt-channel-name').evaluateAll(nodes=>nodes.map(el=>
+                    [el.textContent,el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight]));
+                assert.equal(new Set(names.map(([name])=>name)).size,count);
+                assert(names.every(([name,fits])=>fits && !name.endsWith('.wav')));
+                assert.match(names[1][0],/….*Virbl$/);
                 const state = await tracks.evaluate(box => [
                     box.classList.contains('compact'), box.scrollWidth > box.clientWidth + 1,
                     box.querySelector('.mt-solo').offsetWidth >= 29,
@@ -171,6 +185,7 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             };
             await fit(390,844,8,true,false);
             await fit(844,390,8,false,false);
+            await fit(844,390,12,true,false);
             await fit(320,568,8,true,true);
             await fit(768,1024,12,true,false);
             await fit(390,844,2,false,false);
@@ -185,9 +200,49 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             await page.locator('#mt-mute').click();
             await page.locator('#mt-tracks .mt-solo').first().click();
             assert(await page.evaluate(() => MultitrackApp.getState().tracks[0].solo));
-            await page.locator('#mixer-close').click();
-            assert.equal(await page.evaluate(() => MultitrackApp.getState()), null);
-            console.log('PASS library metadata, layout, online playback, volume, solo and close');
+            await page.locator('#mt-tracks .mt-mute').last().click();
+            await page.locator('#mt-tracks .mt-fader').first().press('ArrowDown');
+            await page.locator('#mt-master-volume').press('ArrowLeft');
+            await page.evaluate(()=>MultitrackApp.seek(12));
+            const state = () => page.evaluate(() => [MultitrackApp.getState(),document.querySelector('#mt-master-volume').value]);
+            const requests = audioRequests;
+            const toggle = page.locator('#mixer-close');
+            await page.evaluate(()=>MultitrackApp.play());
+            await toggle.click();
+            assert((await state())[0].playing);
+            await toggle.click();
+            await page.evaluate(()=>MultitrackApp.pause());
+            const original = await state();
+            assert(original[0].position >= 12);
+            await toggle.click();
+            await toggle.click();
+            assert.deepEqual(await state(),original);
+            await toggle.click();
+            await open.click();
+            assert.deepEqual(await state(),original);
+            assert.equal(audioRequests,requests);
+            await toggle.click();
+            failMix = true;
+            await page.locator('[data-mix-id="22"]').click();
+            await page.locator('#mt-notice').waitFor();
+            await page.keyboard.press('Escape');
+            await page.locator('#mixer-console').waitFor();
+            assert.deepEqual(await state(),original);
+            failMix = false;
+            await toggle.click();
+            const delayed = '**/sample5.wav';
+            let release;
+            const hold = new Promise(resolve => { release = resolve; });
+            await page.route(delayed, async route => { await hold; await route.continue(); });
+            const request = page.waitForRequest(delayed);
+            await page.locator('[data-mix-id="22"]').click();
+            await request;
+            await toggle.click();
+            release();
+            await page.unroute(delayed);
+            assert.deepEqual(await state(),original);
+            await toggle.click();
+            console.log('PASS labels, layout, same recording, settings, failed and cancelled replacement');
 
             // Hold the real download queue at a known percentage, then interrupt it.
             await page.evaluate(() => {
@@ -219,20 +274,22 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
             await keep.click();
             await row.locator('.mix-info').getByText('V zařízení', {exact:true}).waitFor();
             assert.equal(audioRequests, before + 1);
-            assert.equal(await page.evaluate(() => MultitrackApp.getState()), null);
+            assert.deepEqual(await state(),original);
             assert.equal(await page.evaluate(async () => (await Vz2Downloads.inventory()).length), 2);
-            await page.locator('#mixer-back').click();
+            await page.locator('[data-mix-id="22"]').click();
+            await page.waitForFunction(()=>MultitrackApp.getState()?.id === '22');
+            await toggle.click();
+            const afterSwap = audioRequests;
             blockAudio = true;
             failMix = 'offline';
             await page.context().setOffline(true);
-            await page.locator('#show-mixer').click();
             await row.locator('.mix-info').getByText('V zařízení', {exact:true}).waitFor();
             await open.click();
-            await ready();
+            await page.waitForFunction(()=>MultitrackApp.getState()?.id === '21');
             assert.equal(await page.evaluate(() => MultitrackApp.getState().source),'offline');
             await page.locator('#mt-play').click();
             await page.waitForFunction(() => MultitrackApp.getState().playing);
-            assert.equal(audioRequests, before + 1);
+            assert.equal(audioRequests, afterSwap);
             await page.locator('#mixer-close').click();
             await open.waitFor();
             await remove.click();
@@ -755,7 +812,10 @@ const catalog = { ok: true, collections, recordings, recording_links: links, att
         assert(await warned(), 'Hidden Looper draft still needs protection');
         await mixDraft.fill('Mixer draft');
         await page.locator('#mixer-close').click();
+        assert(await page.locator('#mixer-library').isVisible());
+        await page.locator('[data-mix-id="22"]').click();
         await page.locator('.draft-guard [value=stay]').click();
+        await page.locator('#mixer-close').click();
         assert.equal(await mixDraft.inputValue(), 'Mixer draft');
         await page.locator('#mixer-back').click();
         assert.equal(await draft.inputValue(), 'Looper draft');

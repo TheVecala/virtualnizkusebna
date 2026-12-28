@@ -101,22 +101,60 @@
     const signature = r => JSON.stringify(r?.files.map(f => [String(f.id), f.sha256, Number(f.byte_size), !!f.url]));
     let mixRequest = 0, mixVersion, previousFocus;
     const channels = $('mt-tracks');
+    const nameDialog = $('track-name-dialog');
+    channels.addEventListener('click', event => {
+        const label = event.target.closest('button.mt-channel-name');
+        if (!label) return;
+        nameDialog.querySelector('p').textContent = label.title;
+        nameDialog.showModal();
+    });
+    let labelLayout;
+    function fitNames() {
+        const labels = [...channels.querySelectorAll('button.mt-channel-name')];
+        const first = labels[0];
+        if (!first?.clientWidth) return;
+        const key = [first.clientWidth, first.clientHeight, labels.length, getComputedStyle(first).font].join(':');
+        if (labelLayout?.first === first && labelLayout.key === key) return;
+        labelLayout = {first, key};
+        // Measure with the live font, writing direction, wrapping and offline dot.
+        const probe = first.cloneNode(true);
+        probe.classList.add('measure-label');
+        probe.style.width = first.clientWidth + 'px';
+        probe.style.height = first.clientHeight + 'px';
+        probe.setAttribute('aria-hidden', 'true');
+        first.after(probe);
+        const names = labels.map(label => label.dataset.name);
+        const text = window.Vz2TrackLabels(names, candidate => {
+            probe.lastChild.nodeValue = candidate;
+            return probe.scrollWidth <= probe.clientWidth && probe.scrollHeight <= probe.clientHeight;
+        });
+        probe.remove();
+        labels.forEach((label, i) => { label.lastChild.nodeValue = text[i]; });
+    }
     function fitChannels() {
         const count = channels.childElementCount;
         const width = channels.clientWidth;
+        if (!count) labelLayout = null;
         if (!width || !count) return;
         // Standard channels need two adjacent buttons. Compact channels stack them.
         const compact = width < count * 102 - 6;
         channels.classList.toggle('compact', compact);
         channels.style.setProperty('--channel-width', compact
             ? Math.max(40, Math.floor((width + 2) / count) - 2) + 'px' : '96px');
+        fitNames();
     }
+    document.fonts.ready.then(() => { labelLayout = null; fitChannels(); });
     new ResizeObserver(fitChannels).observe(channels);
     new MutationObserver(fitChannels).observe(channels, { childList: true });
     function showMixerConsole(ready) {
         if (ready || locked) releaseMixList();
         $('mixer-library').hidden = ready;
-        $('mixer-console').hidden = $('mixer-close').hidden = !ready;
+        $('mixer-console').hidden = !ready;
+        const toggle = $('mixer-close');
+        toggle.hidden = !ready && !mixVersion;
+        toggle.textContent = ready ? 'Výběr' : 'Zpět do mixu';
+        toggle.title = ready ? 'Vybrat nahrávku' : 'Zavřít výběr a vrátit se k načtené nahrávce';
+        toggle.setAttribute('aria-expanded', String(!ready));
         $('mixer-options').open = false;
         mixerPanel.scrollTop = 0;
     }
@@ -272,7 +310,16 @@
         if (!mixList.childElementCount) populateMixes();
         $('mixer-back').focus();
     }
+    function returnToMix() {
+        ++mixRequest;
+        mix.cancelCandidate();
+        mixerSeek = null;
+        showMixerConsole(true);
+        window.Vz2Notices.show($('mt-notice'), '');
+        $('mixer-close').focus({preventScroll:true});
+    }
     function leaveMixer() {
+        if (mixVersion && !$('mixer-library').hidden) returnToMix();
         mix.pause();
         releaseMixList();
         mixerPanel.hidden = true;
@@ -293,6 +340,7 @@
         if (shared && same && seconds != null && seconds > mix.getState().duration) throw share.unavailable();
         enterMixer();
         if (same) {
+            if (!$('mixer-library').hidden) returnToMix();
             if (shared) mix.pause();
             if (Number.isFinite(seconds)) { window.Vz2TimestampPlayback.clear(mixerNotes); mix.seek(seconds); }
             return true;
@@ -326,14 +374,11 @@
     }
     $('show-mixer').onclick = () => enterMixer();
     $('mixer-back').onclick = leaveMixer;
-    $('mixer-close').onclick = async () => {
-        const panel = mixerNotes;
-        const permit = await window.Vz2TimestampEditor.permit(panel);
-        if (!permit?.() || panel !== mixerNotes) return;
-        permit.commitDiscard?.();
-        const previous = mixerId;
-        stopMixer();
-        (mixList.querySelector('[data-mix-id="' + previous + '"]') || $('mixer-back')).focus();
+    $('mixer-close').onclick = () => {
+        if (!$('mixer-library').hidden) return returnToMix();
+        showMixerConsole(false);
+        populateMixes();
+        mixList.querySelector('[data-mix-id="' + mixerId + '"]')?.focus();
     };
     const mixOptions = $('mixer-options');
     $('mt-restart').append(window.Vz2Audio.icon('player-track-prev'));
@@ -343,6 +388,12 @@
         if (mixOptions.open && !mixOptions.contains(event.target)) mixOptions.open = false;
     });
     document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !event.defaultPrevented && !mixerPanel.hidden && mixVersion &&
+            !$('mixer-library').hidden && !document.querySelector('dialog[open]')) {
+            event.preventDefault();
+            returnToMix();
+            return;
+        }
         if (event.key === 'Escape' && mixOptions.open && !mixerPanel.hidden && !document.querySelector('dialog[open]')) {
             mixOptions.open = false;
             mixOptions.querySelector('summary').focus();

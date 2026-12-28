@@ -302,12 +302,15 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 </div></div></div></div>
 <section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2><button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div><div class="log-entries"></div><button id="log-more">Starší změny</button></section>
 <section id="offline-files" class="utility-panel" hidden aria-label="Správa souborů v zařízení"><div class="dialog-header"><h2>Správa souborů v zařízení</h2><button class="card-help-trigger" type="button" data-card-help="offline" aria-haspopup="dialog" aria-label="Nápověda offline úložiště" title="Nápověda offline úložiště"><i class="ti ti-help-circle" aria-hidden="true"></i></button><button class="modal-close" type="button" data-close-utility="offline-files" aria-label="Zavřít správu souborů" title="Zavřít správu souborů">×</button></div><div class="offline-files-list"></div><div class="offline-footer"><button id="offline-clear" class="danger">Odebrat vše</button></div></section>
+<dialog id="track-name-dialog" aria-labelledby="track-name-title">
+<form method="dialog" class="dialog-header"><h2 id="track-name-title">Název stopy</h2><button class="modal-close" aria-label="Zavřít">×</button></form>
+<p></p></dialog>
 <section id="mixer-panel" class="mt-shell" hidden aria-label="Mixér">
 <div class="toolbar mixer-selection">
 <button type="button" id="mixer-back" class="workspace-back" aria-label="Zpět z Mixéru" title="Zpět z Mixéru"><span aria-hidden="true">←</span></button>
 <i class="punk punk-mixer" aria-hidden="true"></i><strong>Mixér</strong><small class="beta-badge">beta</small>
 <strong id="mixer-context"></strong>
-<button type="button" id="mixer-close" hidden title="Zavřít nahrávku a vybrat jinou" aria-label="Zavřít nahrávku a vrátit se k výběru">Výběr</button>
+<button type="button" id="mixer-close" hidden aria-controls="mixer-library" aria-expanded="false">Výběr</button>
 <button type="button" data-card-help="mixer" aria-label="Nápověda Mixéru">?</button></div>
 <div id="mixer-storage" role="status"></div>
 <div id="mt-notice" role="status" hidden></div>
@@ -384,7 +387,8 @@ window.MULTITRACK_CONFIG={listUrl:'php/ajax/vz2.php?action=mixer',detailUrl:'php
 <script defer src="js/vz2-playlist-workspace.js?v=<?=filemtime(__DIR__.'/js/vz2-playlist-workspace.js')?>"></script>
 <script defer src="js/vz2-index-playlists.js?v=<?=filemtime(__DIR__.'/js/vz2-index-playlists.js')?>"></script>
 <script defer src="js/vz2-index-recordings.js?v=<?=filemtime(__DIR__.'/js/vz2-index-recordings.js')?>"></script>
-<script defer src="js/vz2-player.js?v=<?=filemtime(__DIR__.'/js/vz2-player.js')?>"></script><script defer src="js/vz2-audio.js?v=<?=filemtime(__DIR__.'/js/vz2-audio.js')?>"></script><script defer src="js/vz2-song-details.js?v=<?=filemtime(__DIR__ . '/js/vz2-song-details.js')?>"></script><script defer src="js/vz2.js?v=<?=filemtime(__DIR__.'/js/vz2.js')?>"></script>
+<script defer src="js/vz2-player.js?v=<?=filemtime(__DIR__.'/js/vz2-player.js')?>"></script><script defer src="js/vz2-audio.js?v=<?=filemtime(__DIR__.'/js/vz2-audio.js')?>"></script><script defer src="js/vz2-song-details.js?v=<?=filemtime(__DIR__ . '/js/vz2-song-details.js')?>"></script><script defer src="js/vz2-track-labels.js?v=<?=filemtime(__DIR__.'/js/vz2-track-labels.js')?>"></script>
+<script defer src="js/vz2.js?v=<?=filemtime(__DIR__.'/js/vz2.js')?>"></script>
 <script defer src="js/vz2-matrix-cell.js?v=<?=filemtime(__DIR__.'/js/vz2-matrix-cell.js')?>"></script>
 <script defer src="js/vz2-matrix-page.js?v=<?=filemtime(__DIR__.'/js/vz2-matrix-page.js')?>"></script>
 <script defer src="js/vz2-history.js?v=<?=filemtime(__DIR__.'/js/vz2-history.js')?>"></script>

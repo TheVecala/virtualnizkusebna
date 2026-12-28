@@ -548,7 +548,7 @@ body.mix-workspace #show-ideas { display: none !important; }
 }
 #mixer-panel .mixer-selection { align-items: center; flex-wrap: nowrap; gap: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--color-border); }
 #mixer-panel .mixer-selection button { flex: none; min-height: 36px; min-width: 36px; font-size: 13px; }
-#mixer-panel:has(#mixer-library[hidden]) .mixer-selection > :is(.punk, .beta-badge, strong:not(#mixer-context)) { display: none; }
+#mixer-panel:has(#mixer-close:not([hidden])) .mixer-selection > :is(.punk, .beta-badge, strong:not(#mixer-context)) { display: none; }
 #mixer-context { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
 #mixer-panel .mt-internal-transport, .mix-playback, .mix-volume { display: flex; align-items: center; gap: 4px; }
 #mixer-panel .mt-internal-transport { padding-top: 5px; gap: 4px 10px; }
@@ -1075,3 +1075,12 @@ body[data-side] #topbar #show-ideas { margin-right: 0; }
     #car-mode .simple-bar strong { display: none; }
     #car-mode .simple-bar + .car-header { padding-left: 88px; }
 }
+
+#mt-tracks .mt-channel { position: relative; }
+#mt-tracks button.mt-channel-name {
+    padding: 0; border: 0; background: transparent; min-height: 0;
+    word-break: break-all; text-overflow: clip; text-orientation: sideways;
+}
+#mt-tracks button.mt-channel-name:focus-visible { outline-offset: -2px; }
+#mt-tracks .measure-label { position: absolute; visibility: hidden; pointer-events: none; }
+#track-name-dialog p { overflow-wrap: anywhere; }

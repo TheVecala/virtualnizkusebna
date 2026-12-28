@@ -925,13 +925,21 @@
     function renderMixer(set) {
         if (!dom.tracks) return;
         dom.tracks.textContent = '';
+        var nameDialog = byId('track-name-dialog');
         set.activeTracks.forEach(function(track, index) {
             var channel = createElement('section', 'mt-channel');
             channel.dataset.trackIndex = String(index);
             channel.dataset.trackFile = track.file;
 
-            var title = createElement('div', 'mt-channel-name', track.name);
+            var title = createElement(nameDialog ? 'button' : 'div', 'mt-channel-name', track.name);
             title.title = track.name + ' · ' + track.file;
+            if (nameDialog) {
+                title.type = 'button';
+                title.dataset.name = track.name;
+                title.title = [track.name, track.originalName || track.file].filter((name, i, all) => all.indexOf(name) === i).join(' · ');
+                title.setAttribute('aria-label', 'Celý název: ' + title.title);
+                title.setAttribute('aria-haspopup', 'dialog');
+            }
             if (config.cachePrefix && !track.unavailable) window.Vz2Downloads?.markLocal(title, [downloadFile(track)]);
             var actions = createElement('div', 'mt-channel-buttons mt-channel-actions');
             var solo = createElement('button', 'mt-channel-button mt-solo', 'S');
