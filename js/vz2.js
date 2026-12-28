@@ -206,7 +206,11 @@
     function populateMixes() {
         releaseMixList();
         if (locked || mixerPanel.hidden || $('mixer-library').hidden) return;
-        const updates = data.recordings.filter(availableMix).map(mixRow);
+        const last = String(mix.lastId());
+        const recordings = data.recordings.filter(availableMix);
+        const index = recordings.findIndex(r => String(r.id) === last);
+        if (index > 0) recordings.unshift(...recordings.splice(index, 1));
+        const updates = recordings.map(mixRow);
         if (!updates.length) mixList.append(node('li', 'Žádná dostupná vícestopá nahrávka.'));
         const refresh = () => {
             const tasks = mixTasks();
