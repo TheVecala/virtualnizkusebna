@@ -13,7 +13,6 @@
 </div>
 </dialog>
 
-<div id="segments-open-recordings" aria-label="Otevřené nahrávky" hidden></div>
 
 <p id="segments-status" class="segments-status" role="status" aria-live="polite">Načítám nahrávky…</p>
 <div id="segments-empty" class="segments-presets"></div>

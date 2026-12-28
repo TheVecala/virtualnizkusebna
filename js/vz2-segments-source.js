@@ -99,8 +99,8 @@
         root.Vz2Downloads.allow(file);
     }
 
-    function mount(host, open) {
-        const picker = root.Vz2PlaysList.create(host, { context, initialView:'rehearsal', onAction:open,
+    function mount(host, open, onAddGroup) {
+        const picker = root.Vz2PlaysList.create(host, { context, initialView:'rehearsal', onAction:open, onAddGroup,
             onData(data) {
                 session(data);
                 for (const f of Object.values(data.files)) if (f.url && f.state === 'available') root.Vz2Downloads.allow(f);

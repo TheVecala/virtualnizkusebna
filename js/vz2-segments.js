@@ -280,27 +280,62 @@
         if (collection && !catalog.collections.some(c => String(c.id) === String(collection.id))) catalog.collections.push(collection);
     }
 
+    async function prepareSource(payload, signal) {
+        const current = opened.get(String(payload.source.recording_id));
+        const sameVersion = current && Source.fileVersion(current.files[0]) === Source.fileVersion(payload.file);
+        const choice = await Source.resolve(payload, signal,
+            sameVersion && !!store.peek(current.id));
+        if (signal.aborted) return;
+        const { item, source, file } = choice;
+        const id = String(source.recording_id);
+        const previous = opened.get(id);
+        const unchanged = previous && Source.fileVersion(previous.files[0]) === Source.fileVersion(file);
+        const list = (unchanged && store.peek(id)) || await store.load(id);
+        if (signal.aborted) return;
+        const collection = choice.rule.source === 'original' || item.kind === 'rehearsal_recording'
+            ? { id:item.rehearsal_id, title:item.rehearsal_title, kind:'rehearsal' }
+            : list.songs.find(song => song.id === list.default_song_id);
+        const recording = unchanged ? previous : { id:source.recording_id, kind:'single', files:[file],
+            title:list.title, lifecycle:'active', collection_id:collection?.id };
+        return { choice, recording, collection, list };
+    }
+
+    async function addFromPlays(choices) {
+        const serial = supersedeOpen();
+        const { signal } = openRequest;
+        let failed = 0;
+        for (const payload of choices) {
+            if (locked || signal.aborted) return;
+            if (selectedIds.has(String(payload.source.recording_id))) continue;
+            try {
+                const result = await prepareSource(payload, signal);
+                if (!result || locked || serial !== openSerial) return;
+                const { choice, recording, collection, list } = result;
+                const id = String(recording.id);
+                if (selectedIds.has(id)) continue;
+                adoptTimestamps(recording, list);
+                registerRecording(recording, collection);
+                selectedIds.add(id);
+                sourceActions.set(id, choice);
+                render();
+            } catch (error) {
+                if (signal.aborted) return;
+                if (Source.isRevoked(payload)) deny(payload.file);
+                failed++;
+            }
+        }
+        status(failed ? 'Nepodařilo se přidat některé nahrávky (' + failed + ').' : '', !!failed);
+    }
+
     async function openFromPlays(payload) {
         const serial = supersedeOpen();
         const controller = openRequest;
         const live = () => serial === openSerial;
         try {
-            const current = opened.get(String(payload.source.recording_id));
-            const sameVersion = current && Source.fileVersion(current.files[0]) === Source.fileVersion(payload.file);
-            const choice = await Source.resolve(payload, controller.signal,
-                sameVersion && !!store.peek(current.id));
-            if (!live()) return;
-            const { item, source, file } = choice;
-            const id = String(source.recording_id);
-            const previous = opened.get(id);
-            const unchanged = previous && Source.fileVersion(previous.files[0]) === Source.fileVersion(file);
-            const list = (unchanged && store.peek(id)) || await store.load(id);
-            if (!live()) return;
-            const collection = choice.rule.source === 'original' || item.kind === 'rehearsal_recording'
-                ? { id:item.rehearsal_id, title:item.rehearsal_title, kind:'rehearsal' }
-                : list.songs.find(song => song.id === list.default_song_id);
-            const recording = unchanged ? previous : { id:source.recording_id, kind:'single', files:[file],
-                title:list.title, lifecycle:'active', collection_id:collection?.id };
+            const result = await prepareSource(payload, controller.signal);
+            if (!live() || !result) return;
+            const { choice, recording, collection, list } = result;
+            const { source, item } = choice;
             const start = Math.min(source.start_ms ?? 0, list.duration_ms ?? Infinity);
             const focused = choice.rule.source === 'original'
                 ? list.entries.find(t => t.kind === 'song_start' && t.history_play_id === item.play_id) : null;
@@ -769,7 +804,7 @@
         return Boolean(recording);
     }
     function mountPicker() {
-        if (sourceHost && !sourcePicker) sourcePicker = Source.mount(sourceHost, openFromPlays);
+        if (sourceHost && !sourcePicker) sourcePicker = Source.mount(sourceHost, openFromPlays, addFromPlays);
     }
     function applyCatalog(data) {
         const byId = new Map(data.recordings.map(r => [String(r.id),r]));

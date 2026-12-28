@@ -603,6 +603,10 @@
                 }
                 if (!panel.hidden) showDetail(item.id, panel);
             }
+            if (config.onAddGroup && primary) {
+                line.append(button('Přidat na osu: ' + item.label, () => config.onAddGroup([primary]),
+                    'vz2-plays-icon plays-add', '+'));
+            }
             const menuActions = [...sourceActions, ...(config.menuActions || [])];
             if (local && preferred?.rule.source === 'clip') menuActions.unshift({
                 name:'open_original', key:'originalLooper', label:'Otevřít originál v editoru', onAction:p => local.transfer(p)
@@ -686,7 +690,7 @@
             const section = node('section', 'vz2-plays-group');
             const ul = node('ul', 'vz2-plays-rows');
             ul.id = prefix + group.id;
-            let toggle;
+            let toggle, add;
             if (!flat) {
                 const heading = node('h3');
                 toggle = button(group.title, () => {
@@ -698,10 +702,15 @@
                 attr(toggle, 'aria-label', group.title);
                 attr(toggle, 'aria-controls', ul.id);
                 heading.append(toggle);
+                if (config.onAddGroup) {
+                    add = button('Přidat vše na osu: ' + group.title, () => config.onAddGroup(add.choices),
+                        'vz2-plays-icon plays-add', '+');
+                    heading.append(add);
+                }
                 section.append(heading);
             }
             section.append(ul);
-            return { section, toggle, ul, rows: new Map() };
+            return { section, toggle, add, ul, rows: new Map() };
         }
         function render(linkId) {
             revealed = linkId;
@@ -762,6 +771,10 @@
                 if (current.toggle) {
                     attr(current.toggle, 'aria-expanded', open);
                     attr(current.toggle, 'aria-disabled', searching);
+                }
+                if (current.add) {
+                    current.add.choices = group.item_ids.map(id => M.main(data, data.items[id], context, config.primaryAction)).filter(Boolean);
+                    current.add.disabled = !current.add.choices.length;
                 }
                 current.ul.hidden = !open;
                 const visible = open ? group.item_ids : [];

@@ -233,3 +233,7 @@ body.segments-page:has(.standalone-layout) .segments-collection-lists label {
 #segments-source-tools > .segments-collection-field { padding-right:34px; min-height:34px; box-sizing:border-box; }
 #segments-source-tools .search-disclosure input { position:absolute; top:0; right:32px; width:min(210px, calc(100cqi - 36px)); max-width:none; background:var(--color-control-bg); }
 #segments-source-tools { container-type:inline-size; }
+#segments-open-recordings:not([hidden]) { max-height: 20vh; overflow: auto; }
+#segments-plays .vz2-plays-group h3 { display: flex; align-items: center; }
+#segments-plays .vz2-plays-group-toggle { flex: 1; min-width: 0; }
+#segments-plays .plays-add { flex: 0 0 36px; min-height: 36px; padding: 0; font-size: 19px; color: var(--color-primary); }
