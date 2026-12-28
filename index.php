@@ -305,24 +305,29 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <div class="toolbar mixer-selection">
 <button type="button" id="mixer-back" class="workspace-back" aria-label="Zpět z Mixéru" title="Zpět z Mixéru"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
 <i class="punk punk-mixer" aria-hidden="true"></i><strong>Mixér</strong><small class="beta-badge">beta</small>
-<select id="mixer-recording" aria-label="Vícestopá nahrávka"></select>
-<button type="button" id="mixer-load">Načíst</button>
+<span id="mixer-context"></span>
+<button type="button" id="mixer-close" hidden title="Zavřít nahrávku a vybrat jinou">Výběr nahrávek</button>
 <button type="button" data-card-help="mixer" aria-label="Nápověda Mixéru">?</button></div>
 <div id="mixer-storage" role="status"></div>
+<div id="mt-notice" role="status" hidden></div>
+<div id="mt-loading-panel" hidden><p id="mt-load-summary"></p><div id="mt-track-statuses"></div><button id="mt-loading-cancel">Zrušit načítání</button></div>
+<section id="mixer-library" aria-label="Vícestopé nahrávky">
+<select id="mixer-recording" aria-label="Vícestopá nahrávka"></select>
+<button type="button" id="mixer-load">Načíst</button>
+</section>
+<div id="mixer-console" hidden>
 <details id="mixer-options"><summary>Možnosti</summary><div class="toolbar"><button id="mixer-export" type="button" disabled><i class="ti ti-file-export" aria-hidden="true"></i><span>Export časových značek</span></button>
 <button id="mixer-copy-link" type="button"><i class="ti ti-share" aria-hidden="true"></i><span>Sdílet</span></button>
-</div></details><p id="mixer-context"></p>
-<div id="mt-notice" role="status" hidden></div>
-<h3 id="mt-playing-name">Vyberte vícestopou nahrávku</h3><div id="mt-empty">Vyberte nahrávku ze seznamu.</div>
+</div></details>
 <div class="mt-internal-transport toolbar"><button id="mt-restart" title="Na začátek">⏮</button><button id="mt-backward">−5 s</button>
 <button id="mt-play" aria-label="Přehrát"><span id="mt-play-icon"></span></button><button id="mt-forward">+5 s</button>
 <button id="mt-mute" aria-label="Ztlumit zvuk"><i class="ti ti-volume"></i></button><label>Hlasitost<input id="mt-master-volume" type="range" min="0" max="100" value="100"><output id="mt-master-value">100 %</output></label></div>
 <button id="mt-offline" aria-pressed="false"><i id="mt-offline-icon" class="ti ti-wifi-off" aria-hidden="true"></i><span><span id="mt-offline-label">Podržet v zařízení</span><small id="mt-offline-status"></small></span></button>
 <div class="timeline"><output id="mt-current-time">00:00</output><input id="mt-seek" type="range" min="0" max="0" step="0.01" value="0"><output id="mt-total-time">00:00</output></div>
 <div id="mixer-action-row"><button id="mt-mixer-toggle" type="button" aria-label="Rozbalit mix" aria-expanded="false" aria-controls="mt-mixer" hidden>Mix</button></div>
-<div id="mt-loading-panel" hidden><p id="mt-load-summary"></p><div id="mt-track-statuses"></div><button id="mt-loading-cancel">Zrušit načítání</button></div>
 <div id="mt-mixer" hidden><div id="mt-tracks"></div></div>
 <div id="mixer-timestamps"></div>
+</div>
 </section></main>
 <dialog id="catalog-dialog" aria-label="Skladby a zkoušky"><div id="catalog-dialog-slot"></div></dialog>
 <?php if($config['canCreate']):?><dialog id="create-collection-dialog" aria-labelledby="create-collection-title"><form id="create-collection"><div class="dialog-header"><h2 id="create-collection-title">Nová skladba</h2><button id="collection-management-help" class="card-help-trigger card-help-context" type="button" data-card-help="collection_management" aria-haspopup="dialog"><i class="ti ti-help-circle" aria-hidden="true"></i></button><button id="create-collection-cancel" class="modal-close" type="button" aria-label="Zavřít vytvoření skladby nebo zkoušky" title="Zavřít">×</button></div><label>Nový název<input name="title" maxlength="200" required></label><p class="edit-error" role="alert"></p><div class="toolbar"><button>Vytvořit</button></div></form></dialog><?php endif;?>

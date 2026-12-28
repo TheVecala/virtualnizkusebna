@@ -100,6 +100,12 @@
     const availableMix = r => r.kind === 'multitrack' && r.lifecycle === 'active' && r.files.some(f => f.url);
     const signature = r => JSON.stringify(r?.files.map(f => [String(f.id), f.sha256, Number(f.byte_size), !!f.url]));
     let mixRequest = 0, mixVersion, previousFocus;
+    function showMixerConsole(ready) {
+        $('mixer-library').hidden = ready;
+        $('mixer-console').hidden = $('mixer-close').hidden = !ready;
+        $('mixer-options').open = false;
+        mixerPanel.scrollTop = 0;
+    }
     function populateMixes(preferred) {
         const choices = data.recordings.filter(availableMix);
         selector.replaceChildren(...choices.map(r => new Option([withSource(r).collection_title, recordingName(r)].filter(Boolean).join(' · '), r.id)));
@@ -176,6 +182,16 @@
     }
     $('show-mixer').onclick = () => enterMixer();
     $('mixer-back').onclick = leaveMixer;
+    $('mixer-close').onclick = async () => {
+        const panel = mixerNotes;
+        const permit = await window.Vz2TimestampEditor.permit(panel);
+        if (!permit?.() || panel !== mixerNotes) return;
+        permit.commitDiscard?.();
+        const previous = mixerId;
+        stopMixer();
+        populateMixes(previous);
+        selector.focus();
+    };
     $('mixer-load').onclick = () => {
         const target = data.recordings.find(r => String(r.id) === selector.value);
         if (target) void openMix(target);
@@ -209,6 +225,8 @@
         $('mixer-export').disabled = true;
         mixerId = mixVersion = mixerSeek = null;
         $('mixer-context').textContent = '';
+        window.Vz2Notices.show($('mt-notice'), '');
+        showMixerConsole(false);
     }
     // Keep only an identity in this tab. The player owns the scoped position.
     function currentLooperIdentity() {
@@ -385,6 +403,7 @@
             if (mixerId === String(r.id)) {
                 if (next?.lifecycle === 'active') {
                     ++mixRequest; mix.destroy(); mixVersion = null;
+                    showMixerConsole(false);
                     $('mixer-context').textContent = 'Sada se změnila. Načtěte ji znovu.';
                 } else stopMixer();
             }
@@ -1474,6 +1493,8 @@
         mixerId = String(e.detail.id);
         const recording = data.recordings.find(r => String(r.id) === mixerId);
         mixVersion = signature(recording);
+        showMixerConsole(true);
+        if (!mixerPanel.hidden) $('mt-play').focus({preventScroll:true});
         if (recording) $('mixer-context').textContent = withSource(recording).collection_title + ' · ' + recordingName(recording);
         mixerNotes = window.Vz2Timestamps.mount($('mixer-timestamps'), e.detail.id, mixerAdapter(e.detail.id));
         $('mixer-export').disabled = false;
