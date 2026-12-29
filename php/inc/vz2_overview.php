@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/vz2_core.php';
 require_once __DIR__.'/vz2_timestamp_model.php';
+require_once __DIR__.'/vz2_song_map.php';
 
 /** Text-only, current snapshot for the standalone overview. No audio files or URLs. */
 function vz2_overview_data(mysqli $db, ?int $songId = null): array {
@@ -37,30 +38,46 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
     foreach ($documents as $document) {
         $kind = $document['kind'];
         if ($kind === 'song_map') {
-            $map = json_decode($document['body'],true);
-            if (!is_array($map) || !is_array($map['sections'] ?? null)) continue;
+            $id = (int)$document['collection_id'];
+            try {
+                $map = vz2_song_map_decode($document['body']);
+            } catch (Vz2Error $e) {
+                $append($id, ['type'=>'map', 'label'=>'Tabelaturu nelze zobrazit. '.$e->getMessage(),
+                    'sections'=>[], 'body'=>'', 'at'=>$document['updated_at'], 'author'=>$document['author']]);
+                continue;
+            }
+            // Keep each score only once, even when thousands of bars refer to it.
+            $summariesById = [];
+            if ($map->schema_version === 3 && isset($groups['song'][$id])) {
+                $groups['song'][$id]['map_details'] = $map->details;
+                foreach ($map->details as $score) {
+                    $hits = 0;
+                    foreach ($score->rows as $row) foreach ($row->cells as $hit) if ($hit !== null) ++$hits;
+                    if ($hits) $summariesById[$score->id] = 'Detail V2 · '.$score->meter->numerator.'/'.$score->meter->denominator.' · úderů '.$hits;
+                }
+            }
             $barNumber = 1;
             $mapSections = [];
             $mapDetails = [];
-            foreach ($map['sections'] as $section) {
-                $name = (string)($section['name'] ?? 'Sekce');
-                $bars = is_array($section['bars'] ?? null) ? $section['bars'] : [];
-                $barCount = count($bars);
+            foreach ($map->sections as $section) {
                 $playingBars = [];
-                foreach ($bars as $bar) {
-                    $playingBar = array_intersect_key($bar, array_flip([
+                foreach ($section->bars as $index => $bar) {
+                    $playingBar = array_intersect_key((array)$bar, array_flip([
                         'kind','base','meter','marks','unresolved_fill','fill','crash','special'
                     ]));
-                    $playingBar['has_detail'] = trim((string)($bar['detail'] ?? '')) !== '';
+                    $ref = is_string($bar->detail) ? null : $bar->detail->ref;
+                    $text = $ref === null ? $bar->detail : ($summariesById[$ref] ?? '');
+                    if ($ref !== null) $playingBar['detail_ref'] = $ref;
+                    $playingBar['has_detail'] = trim($text) !== '';
                     $playingBars[] = $playingBar;
+                    if (!$playingBar['has_detail']) continue;
+                    $entry = ['type'=>'map_detail','label'=>$section->name.' · takt '.($barNumber+$index),
+                        'bar_number'=>$barNumber+$index, 'body'=>$text, 'at'=>$document['updated_at'], 'author'=>$document['author']];
+                    if ($ref !== null) $entry['detail_ref'] = $ref;
+                    $mapDetails[] = $entry;
                 }
-                $mapSections[] = ['name'=>$name, 'bars'=>$playingBars, 'first_bar'=>$barNumber];
-                foreach ($bars as $index => $bar) {
-                    if (trim((string)($bar['detail'] ?? '')) === '') continue;
-                    $mapDetails[] = ['type'=>'map_detail','label'=>$name.' · takt '.($barNumber+$index),
-                        'bar_number'=>$barNumber+$index, 'body'=>$bar['detail'], 'at'=>$document['updated_at'], 'author'=>$document['author']];
-                }
-                $barNumber += $barCount;
+                $mapSections[] = ['name'=>$section->name, 'bars'=>$playingBars, 'first_bar'=>$barNumber];
+                $barNumber += count($section->bars);
             }
             if ($mapSections) {
                 $totalBars = $barNumber - 1;

@@ -45,7 +45,7 @@ function migration_update_statement(mysqli $db): mysqli_stmt {
 
 function migration_scan(mysqli $db, array $target, bool $lock = false, ?mysqli_stmt $update = null, bool $details = false): array {
     migration_check_links($db);
-    $stats = ['documents'=>0, 'revisions'=>0, 'v1'=>0, 'v2'=>0, 'sections'=>0, 'bars'=>0,
+    $stats = ['documents'=>0, 'revisions'=>0, 'v1'=>0, 'v2'=>0, 'v3'=>0, 'sections'=>0, 'bars'=>0,
         'unmetered_bars'=>0, 'unresolved_fills'=>[1=>0,2=>0,3=>0,4=>0], 'max_v2_bytes'=>0];
     $before = hash_init('sha256');
     $after = hash_init('sha256');
@@ -81,8 +81,8 @@ function migration_scan(mysqli $db, array $target, bool $lock = false, ?mysqli_s
                 throw new RuntimeException("Mapa #$id revize $revision: ".$e->getMessage(), 0, $e);
             }
             ++$stats['revisions'];
-            ++$stats[$isV1 ? 'v1' : 'v2'];
-            $stats['max_v2_bytes'] = max($stats['max_v2_bytes'], strlen($converted));
+            ++$stats['v'.$original->schema_version];
+            if ($map->schema_version === 2) $stats['max_v2_bytes'] = max($stats['max_v2_bytes'], strlen($converted));
             foreach ($map->sections as $section) {
                 ++$stats['sections'];
                 foreach ($section->bars as $bar) {

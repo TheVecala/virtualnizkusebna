@@ -1,0 +1,283 @@
+# Tabelatura V2 v Mapě skladby
+
+Tento dokument navazuje na [audit](tabelatura-v2-audit.md) a [T01 a T02](vz2.7.2-t01-t02.md).
+Pro další práci platí rozhodnutí R01–R12 a T03. TV2.1 zavádí datový základ.
+Další etapy vyžadují samostatné schválení. Zápis schématu 3 je v repozitáři vypnutý.
+
+## Datový kontrakt TV2.1
+
+Jeden dokument `song_map` patří jedné skladbě. Každá revize ve
+`vz2_document_versions.body` obsahuje celou mapu včetně vlastního katalogu.
+Revize dokumentu, verze schématu mapy a verze detailu mají odlišný význam.
+Samostatný dokument `tablature` zůstává beze změny.
+
+| `schema_version` | Takt | `bar.detail` | Katalog |
+|---|---|---|---|
+| 1 | Původní `base,fill,crash,special` | řetězec V1 | bez katalogu |
+| 2 | `kind,base,meter,marks,unresolved_fill` | řetězec V1 | bez katalogu |
+| 3 | Shodná rytmika jako u 2 | řetězec V1 nebo objekt `{"ref":"…"}` | povinné pole `details` |
+
+Každý takt navíc obsahuje `id`. Text V1 může být prázdný, obsahovat poznámky,
+CRLF, nesouměrné řádky i doslovný JSON. Rozhoduje typ hodnoty. Při čtení,
+kopírování a nesouvisející změně zůstává původní řetězec přesný. Textarea
+zobrazuje LF. Při skutečné úpravě V1 se stejně jako dříve ukládá upravený text
+s LF. Stará rytmika schématu 1 se normalizuje v pracovní kopii a při zápisu
+nové revize na schéma 2. Původní revize se nemění. Mapa ve schématu 2
+nepřechází pouhým načtením ani uložením běžných změn na schéma 3.
+
+### Platný příklad smíšené mapy
+
+```json
+{
+  "schema_version": 3,
+  "details": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 2,
+      "meter": {"numerator": 2, "denominator": 4, "groups": [1, 1]},
+      "grid": {"subdivision": "sixteenth"},
+      "rows": [
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "instrument": "SD",
+          "label": "Virbl",
+          "cells": ["drum", null, "ghost", null, "drumAccent", null, null, null]
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "11111111111111111111111111111111",
+      "name": "Sloka",
+      "bars": [
+        {
+          "id": "22222222222222222222222222222222",
+          "kind": "rhythm", "base": "ride", "meter": null,
+          "marks": [], "unresolved_fill": null, "detail": "Poznámka\r\nHH | x?-- |"
+        },
+        {
+          "id": "33333333333333333333333333333333",
+          "kind": "rhythm", "base": "hihat", "meter": null,
+          "marks": [], "unresolved_fill": null,
+          "detail": {"ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+        },
+        {
+          "id": "44444444444444444444444444444444",
+          "kind": "rhythm", "base": "ride", "meter": null,
+          "marks": [], "unresolved_fill": null,
+          "detail": {"ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Identita, limity a validace
+
+- Všechny klíče uvedené u příslušného tvaru jsou povinné. Nepodporované klíče,
+  verze, neplatné vazby a opakované klíče se odmítají. V2 neobsahuje poznámky.
+- ID tvoří 32 malých hexadecimálních znaků. Sekce a takty sdílejí jeden prostor
+  ID. Detaily mají vlastní prostor v mapě a řádky vlastní prostor v detailu.
+  Pořadí polí `sections`, `bars` a `rows` určuje pořadí při zobrazení.
+  `ref` musí ukazovat na právě jednu položku místního katalogu. Stejná data se
+  dvěma ID jsou dva detaily. Neodkazované položky TV2.1 ponechává beze změny.
+- Platí 200 sekcí, 8 192 taktů v celé mapě, nejvýše 8 192 položek katalogu,
+  název sekce do 200 znaků, JSON do 1 MiB UTF-8 před i po serializaci,
+  hloubka dekódování PHP 16. Limit obálky POST zůstává 8 MiB.
+  V1 má nejvýše 65 536 bajtů dekódovaného textu. Stejný rozpočet používá V2
+  pro jeden kompaktně serializovaný objekt včetně ID a řádků. Odkazy nezvětšují
+  uložený počet kopií osnovy. Počet řádků omezuje tento rozpočet.
+  Pro zvýšení limitů zatím nemáme podklady z produkce.
+- `meter` detailu je povinné. Čitatel pro jmenovatel 4 je 2 až 6, pro 8 je
+  3, 6, 7, 9 nebo 12. `groups` obsahuje kladné celočíselné počty jednotek
+  jmenovatele se součtem rovným čitateli. Metrum taktu ponechává původní
+  možnosti včetně `null` a omezení osminových meter na 6/8, 7/8 a 9/8.
+- `instrument` je kód z katalogu nebo `null` pro nevybraný či vlastní nástroj.
+  `label` je jednořádkový řetězec do 200 znaků bez řídicích znaků ASCII,
+  může být prázdný. Typy se mohou opakovat. Prázdné `rows` je platné.
+- Centrální katalog v `js/vz2-bar-detail.js` používá HH Hi-hat, RD Ride,
+  CR Crash, SD Virbl, BD Kopák, T1 Tom 1, T2 Tom 2, FT Floor tom,
+  CH China, SP Splash a HF Hi-hat nohou. Stejný soubor přiřazuje původním
+  klávesám T01–T02 sémantické hodnoty. PHP má uzavřený seznam přijatelných
+  hodnot a testy porovnávají oba validátory.
+
+| Symbol | x | X | o | O | (o) | f | - | . |
+|---|---|---|---|---|---|---|---|---|
+| Hodnota buňky | `cymbal` | `cymbalAccent` | `drum` | `drumAccent` | `ghost` | `flam` | `null` | `dot` |
+
+`cells` je husté pole od indexu 0. Ghost note zabírá jednu pozici. Obsah V2
+určuje alespoň jedna nenulová buňka, včetně `dot`. Prázdné místo má JSON
+hodnotu `null`. U V1 platí dosavadní kontrola neprázdnosti textu.
+
+| `grid.subdivision` | Členění | Pozic na jednotku /4 | Pozic na jednotku /8 |
+|---|---|---:|---:|
+| `eighth` | osminy | 2 | 1 |
+| `triplet` | trioly | 3 | 3 |
+| `sixteenth` | šestnáctiny | 4 | 2 |
+| `sextuplet` | sextoly | 6 | 6 |
+| `thirtySecond` | dvaatřicetiny | 8 | 4 |
+
+Počet buněk každého řádku je čitatel × počet pozic na jednotku jmenovatele.
+Pro trioly a sextoly u osminových meter používá TV2.1 dělení jedné osminy
+na 3 nebo 6 stejných částí. Například 7/8 s členěním [2,2,3] má při
+šestnáctinách 4 + 4 + 6 pozic. `grid` je samostatný objekt. Budoucí verze
+může přidat členění po dobách a počítat délky skupin součtem, dnes je členění
+jednotné. Neznámé varianty zůstávají jen pro čtení.
+
+## Rozhodnutí a hranice etap
+
+| Požadavek | TV2.1 a další práce |
+|---|---|
+| R01 | Trvalý souběh typů, editace textů V1 a zachování historie fungují. Vytváření V2 jako výchozí volby patří k novému editoru po povolení zápisu. |
+| R02 | Vlastní metrum je uloženo nezávisle. Editor převezme metrum taktu, u neurčeného nabídne poslední volbu nebo 4/4. Při připojení k jinému metru zobrazí varování a ponechá původní metrum detailu. |
+| R03 | Model rozpozná skutečný úder. Finální značení obsahu v obou režimech patří do TV2.4. |
+| R04 | TV2.5 přidá jednosměrně generovaný náhled ke kopírování bez textové editace V2. |
+| R05 a T03 | Model dovoluje prázdné a duplicitní řádky. TV2.2 přidá + Řádek, správu přes název, přetažení a potvrzení odstranění úderů. |
+| R06 | Pět členění a přesný počet buněk se validují. Editor začne šestnáctinami. Při změnách porovná zlomky času celočíselně, upozorní na nepřenosné údery a umožní zrušení bez změny. |
+| R07 | V2 vylučuje samostatné poznámky. Původní text V1 je zachován. |
+| R08 | TV2.5 oddělí vestavěné a kapelní šablony od detailů. Převzetí pořadí, nástrojů a názvů vytvoří vlastní řádky bez sdílených vazeb. Šablona neobsahuje údery. Při aplikaci na vyplněný detail se před potvrzením zkontroluje ztráta dat. |
+| R09 | V1 se nepřevádí. V TV2.5 bude původní text předlohou, ruční náhradu potvrdí až uložení nové revize, zrušení zachová V1. |
+| R10 | Technické čtení je dostupné. Společný vykreslovač z TV2.2 využijí čtečky v TV2.4 bez editačních prvků. |
+| R11 | Katalog, sdílené odkazy a historie fungují. TV2.3 doplní hromadnou úpravu, počet použití, osamostatnění, odpojení a úklid pouze v novém snímku. Kopie v téže skladbě zachová identitu, kopie do jiné dostane nové ID a vlastní obsah. |
+| R12 | Stabilní ID je podkladem pro barvu. TV2.4 přiřadí centrální paletu podle ID, na sdílených taktech volitelný rámeček přibližně 1 px bez změny symbolů nebo potlačení výběru. |
+
+TV2.2 naváže na celoplošnou mřížku, ovládání Zpět, Vymazat, Zrušit, Uložit
+a jednořádkovou klávesnici T01–T02. Zvolený symbol zůstane aktivní pro více
+úderů, bez systémové klávesnice. Počítá se s otočením při nedostupném zámku
+orientace, posouváním dlouhé osnovy, odlišením dob a olivovým výběrem.
+
+Pro R12 je vhodné použít `localStorage` s `VZ2.cachePrefix` a ID účtu obdobně
+jako u hodnocení. Vestavěné sestavy mohou být konstanty. Kapelní šablony
+potřebují trvalé společné úložiště nezávislé na životnosti skladby.
+`vz2_documents` vyžaduje vazbu na konkrétní celek a jedinečný druh dokumentu.
+Pro TV2.5 je proto k rozhodnutí samostatná tabulka šablon s ID, názvem, JSON
+konfigurací řádků, revizí, autorem a časem změny. Umožnila by využít existující
+transakce, oprávnění a audit změn. Návrh vyžaduje schválení před případnou
+změnou schématu. TV2.1 nepřidává žádnou tabulku ani migraci.
+
+## Prověřené cesty
+
+| Cesta | Chování v TV2.1 |
+|---|---|
+| `index.php`, `vz2-content.js`, `vz2-song-map.js`, `vz2-song-map-model.js` | Před otevřením konceptu validace celé revize. Při chybě zůstane dostupný zdroj jen pro čtení a historie. Chybný vstup nenahradí existující koncept. Validace se opakuje před uložením. |
+| HRÁT, ZÁPIS POSLECHEM, historie, Výpis detailů | V1 zůstává textem. V2 má dočasně technický náhled dat jen pro čtení. Výpis rozlišuje samostatné identity a sdružuje odkazy na stejnou katalogovou položku. SVG symbolů taktů zůstává původní. |
+| UPRAVIT, `vz2-song-map-editor.js`, `vz2-bar-detail.js` | Stávající mřížka a textový editor pracují s V1. V režimu povoleném v testu lze upravit rytmus taktu a ponechat jeho odkaz V2. Textový editor ani kopírování textu nemůže přepsat odkaz V2. |
+| `Draft`, pasáže, Zpět | Nové takty z poslechu mají prázdný řetězec. Kopie taktů a sekcí uvnitř mapy zachovávají místní ID detailu, vlastní ID nových taktů jsou nová. Přesuny, rozdělení, sloučení a odstranění pracují s celými takty. Zpět vrací celou mapu včetně katalogu. |
+| `php/ajax/vz2_content.php` a `php/inc/vz2_content.php` | GET dokumentu a jednotlivé revize vrací původní tělo. Historie stránkuje metadata. U neznámé nebo poškozené verze je `map_error` a `can_edit=false`. U uzamčené mapy je `map_read_only`. Uložení i obnova procházejí stejnou ochranou. |
+| `php/inc/vz2_overview.php`, Přehled a `live.php` / `hrani.js` | Projekce skladby vrací `map_details` jednou, v taktech a položkách `map_detail` je `detail_ref`. `body` zůstává textové pro existující filtry a vykreslení, u V2 zatím shrnuje metrum a počet úderů. Prázdná osnova nemá výpis. Při chybě se zobrazí informace o nedostupné mapě. |
+| Prohlížeč souborů, `vz2_activity.php`, `vz2_storage.php` | Velikost a náhled zdrojového JSON, odkaz na panel a životní cyklus celého dokumentu nepřevádějí jednotlivé takty. Chování odstranění celé skladby se nemění. |
+| `song-map-inventory.sql`, `vz2_song_map_migrate.php` | Inventura rozpozná verzi 3. Kontrola `--check` ji vykáže zvlášť a nenavrhuje převod. Starý převod rytmiky `--apply` se pro TV2 nepoužívá. |
+
+## Zápis, nasazení a návrat
+
+V `config.vz2.php` je `VZ2_SONG_MAP_V3_WRITES=false`. Pouze striktní boolean
+`true` na serveru povolí zápisy map schématu 3. Chybějící definice je vypnutá.
+Stále platí běžný přepínač zápisů, aktivní skladba, oprávnění, CSRF, identita
+dokumentu a očekávaná revize. Po uzamčení dokumentu se validuje současná i
+navrhovaná mapa. U obnovy poskytne tělo zdrojová revize ze stejného dokumentu.
+
+- Při vypnutém přepínači platí HTTP 403, pokud je na kterékoli straně schéma 3.
+  Blokuje se i zápis běžné změny ve smíšené mapě a obnova starého textu
+  přes mapu schématu 3. Původní mapy lze dál ukládat.
+- Při povolení musí klient při práci se schématem 3 navíc poslat
+  `song_map_schema: 3`. Tato informace od klienta sama nic nepovoluje.
+  Chybějící podpora nebo pokus uložit starší schéma přes 3 vrací HTTP 409.
+  Návrat ke starší podporované verzi je možný výslovnou obnovou.
+- Neplatná nebo neznámá struktura způsobí HTTP 400 při pokusu o zápis.
+  Existující neznámou revizi nelze přepsat ani obnovou přes toto API.
+  V případě konfliktu se ukáže porovnání a zůstane lokální koncept.
+  Úspěch přidá novou revizi a posune ukazatel v jediné transakci s auditem.
+
+### Postup pro budoucí vydání
+
+1. Bez zápisu ověřit aktuální verze obou aplikací, zálohu společné databáze
+   a zkušební obnovu do oddělené DB. Zkontrolovat těla i historii pomocí
+   inventury a validátoru. Neznámé formáty vyhodnotit jednotlivě.
+2. S vypnutým zápisem schématu 3 nasadit kompatibilní čtečku a serverovou
+   ochranu na obě instalace. Ověřit manifesty, skutečnou konfiguraci,
+   obnovení PHP cache a klientské soubory. Starší PHP samo nezná ochranu
+   proti nahrazení aktuálního katalogu obyčejnou mapou.
+3. Na oddělené kopii se stejnými verzemi obou instalací povolit zkušební zápis.
+   V obou směrech otestovat čtení, změnu jiného pole, přesnou shodu V1,
+   řádky V2, sdílené vazby, historii a obnovu. Vyzkoušet starého klienta,
+   zastaralou revizi a návrat přepínače na `false`. Porovnat předchozí snímky.
+4. Dokud kterákoli kontrola chybí, ponechat zápis schématu 3 vypnutý.
+   Samostatné povolení zápisu vyžaduje souhlas s nasazením a ověření obou
+   prostředí. Produkční data ani skutečné instalace se v TV2.1 nekontrolovaly.
+5. Při problému zastavit zápisy na obou stranách a ponechat kompatibilní verzi
+   s vypnutou volbou. Kód bez ochrany lze vrátit jen při prokázané absenci
+   schématu 3 ve všech dotčených revizích nebo při úplném odstavení zápisů
+   a přístupu ke kompatibilní čtečce. Neodstraňovat katalog, nepřepisovat
+   historii ani automaticky nevracet zálohu přes novější společná data.
+   Po opravě opakovat obousměrné kontroly.
+
+## Záznam etapy TV2.1
+
+Základem byla čistá větev `vz2.7.2-2a` shodná po načtení vzdálené větve
+s `8a52c7ca1a519995562fe0331fc9feffeb8f8386` (L01 + U03). Předchozí revize
+je `63ef02699e3b09ea5c446f0a88252701d309ef04`. T01 a T02 jsou součástí
+této historie. Výsledný commit lze dohledat příkazem
+`git log -1 --diff-filter=A --format=%H -- _pomocne/docs/vz2/tabelatura-v2.md`.
+
+### Automatické ověření
+
+Testovací dokumenty generuje [vz2_tv21.fixture.js](../../tests/vz2_tv21.fixture.js).
+Zahrnují dvě starší schémata, čistou V2, smíšenou mapu, dva takty se společným
+odkazem, stejný obsah s jiným ID, prázdnou osnovu, vadný odkaz a nepodporovanou
+verzi. Prohlížečové testy používají Chromium, PHP a vyhrazenou lokální MariaDB.
+Počty integračních kontrol zahrnují společný úvod každé sady.
+
+| Test | Výsledek |
+|---|---|
+| `vz2_tv21.test.js` | Shoda JS a PHP pro 49 platných a 40 odmítnutých vstupů. Včetně 64 KiB, 1 MiB a překročení o bajt. Kontrola identit, změn a Zpět. |
+| `tv21` | 25 kontrol. Zákaz zápisu, starý klient, oprávnění, konflikt, poškozené revize, čtení historie a obnova, smíšený zápis a opakované čtení, Přehled a Hraní. |
+| `songmap` | 29 kontrol včetně textu V1, mřížky, historie, konfliktů, hosta a mobilních rozložení. |
+| `overview` | 40 kontrol včetně filtrů, přihlášení, symbolů a vstupů pro čtení. |
+| `hrani` | 18 kontrol rolí, aktuálních podkladů a ochrany proti zápisu. |
+| `songmap-migration` | 22 kontrol v dočasných databázích. Starý převod rytmiky pouze na syntetických datech, obnova zálohy, SQL inventura a zachování schématu 3. |
+| Původní jednotkové testy | PHP 42 kontrol, JS model mapy, textové detaily, mřížka a filtr Přehledu prošly. |
+| Statické kontroly | Syntaxe PHP a JS, ukázka JSON, `git diff --check` a 91 kartiček nápovědy bez chyb. |
+
+Regresní běh odhalil už na výchozím commitu chybějící varování při obnově
+stránky po změně V1 zachycené v `beforeinput`. Editor nyní hlásí změnu přímo
+z textového ovladače. Původní test znovu prošel. Test Přehledu nově otevírá
+nabídku před výběrem skryté položky.
+
+Pro zopakování použít `PHP_BIN`, `VZ2_TEST_DB_PORT` vyhrazené lokální MariaDB
+mimo 3306 a případně `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Pro ověření zálohy
+a SQL inventury nastavit také `VZ2_TEST_MARIADB_DUMP` a `VZ2_TEST_MARIADB_CLIENT`.
+
+```sh
+node _pomocne/tests/vz2_tv21.test.js
+VZ2_TEST_SUITE=tv21 node _pomocne/tests/vz2_integration.test.js
+VZ2_TEST_SUITE=songmap node _pomocne/tests/vz2_integration.test.js
+VZ2_TEST_SUITE=overview VZ2_TEST_BROWSER=overview node _pomocne/tests/vz2_integration.test.js
+VZ2_TEST_SUITE=hrani node _pomocne/tests/vz2_integration.test.js
+VZ2_TEST_SUITE=songmap-migration node _pomocne/tests/vz2_integration.test.js
+php _pomocne/tests/vz2_song_map.php
+node _pomocne/tests/vz2_song_map.test.js
+node _pomocne/tests/vz2_bar_detail.test.js
+node _pomocne/tests/vz2_overview_filter.test.js
+php _pomocne/tools/check_help.php
+```
+
+### Praktické ověření a další postup
+
+Přepínání označení `alpha` a `beta` v dočasné konfiguraci jednoho testovacího
+serveru prověřilo kompatibilitu kódu se společnými daty. Skutečné verze
+obou instalací, obsah produkce, počty historických výjimek a výkon nad
+produkčním objemem dat zůstávají neověřené. Před nasazením provést výše
+uvedený postup. Při praktické zkoušce dalších etap ověřit desktop, telefon
+na výšku i na šířku, tablet, dotyk, zámek orientace i náhradní otočení,
+velký počet nástrojů a jemnou mřížku na skutečných zařízeních.
+
+- TV2.1 – Datový model a kompatibilita ✅
+- TV2.2 – Grafický editor V2 a T03 ❌
+- TV2.3 – Sdílené detaily ❌
+- TV2.4 – Grafické zobrazování a barevné rozlišení ❌
+- TV2.5 – Šablony, textový náhled a nahrazení V1 ❌
+- TV2.6 – Závěrečný audit a testování ❌
+
+TV2.1 je připravena ke schválení. Další etapa nebyla zahájena.

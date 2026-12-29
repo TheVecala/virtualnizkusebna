@@ -11,6 +11,124 @@
         const [numerator, denominator] = key.split('/').map(Number);
         return { numerator, denominator, groups: [...meters[key]] };
     }
+    const bytes = text => new TextEncoder().encode(text).length;
+    // Match JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES on the server.
+    const encode = value => JSON.stringify(value).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    function check(ok, message = 'Neplatná struktura Tabelatury.') {
+        if (!ok) throw new Error(message);
+    }
+    function keys(value, names) {
+        check(value && typeof value === 'object' && !Array.isArray(value)
+            && Object.keys(value).length === names.length && names.every(k => Object.hasOwn(value, k)));
+    }
+    function uniqueId(value, seen) {
+        check(typeof value === 'string' && /^[a-f0-9]{32}$/.test(value) && !seen.has(value), 'Neplatné nebo opakované ID.');
+        seen.add(value);
+    }
+    const validText = text => typeof text === 'string' && !/[\uD800-\uDFFF]/u.test(text);
+    function validateMeter(meter, detail = false) {
+        keys(meter, ['numerator','denominator','groups']);
+        const { numerator: n, denominator: d, groups } = meter;
+        check(Number.isInteger(n) && Number.isInteger(d) && (Object.hasOwn(meters, n + '/' + d)
+            || detail && d === 8 && [3,12].includes(n)), 'Neplatné metrum.');
+        check(Array.isArray(groups) && groups.every(g => Number.isInteger(g) && g > 0 && g <= n)
+            && groups.reduce((a,b) => a + b, 0) === n, 'Neplatné členění metra.');
+    }
+    function positions(meter, grid) {
+        validateMeter(meter, true);
+        keys(grid, ['subdivision']);
+        const d = meter.denominator;
+        const steps = { eighth: 8/d, triplet: 3, sixteenth: 16/d, sextuplet: 6, thirtySecond: 32/d };
+        check(typeof grid.subdivision === 'string' && Object.hasOwn(steps, grid.subdivision), 'Neplatné rytmické členění detailu.');
+        return meter.numerator * steps[grid.subdivision];
+    }
+    function validateCatalog(details) {
+        check(Array.isArray(details) && details.length <= 8192);
+        const ids = new Set();
+        const notation = typeof module !== 'undefined' && module.exports ? require('./vz2-bar-detail') : root.Vz2BarDetail;
+        const hits = new Set(notation.strokes.map(s => s.kind));
+        for (const detail of details) {
+            keys(detail, ['id','version','meter','grid','rows']);
+            uniqueId(detail.id, ids);
+            check(detail.version === 2 && Array.isArray(detail.rows), 'Neplatná verze nebo řádky detailu.');
+            check(bytes(encode(detail)) <= 65536, 'Detail V2 může mít nejvýše 64 KiB.');
+            const count = positions(detail.meter, detail.grid), rows = new Set();
+            for (const row of detail.rows) {
+                keys(row, ['id','instrument','label','cells']);
+                uniqueId(row.id, rows);
+                check(row.instrument === null || typeof row.instrument === 'string' && Object.hasOwn(notation.instruments, row.instrument));
+                check(validText(row.label) && !/[\x00-\x1f\x7f]/.test(row.label) && [...row.label].length <= 200);
+                check(Array.isArray(row.cells) && row.cells.length === count, 'Nesprávný počet pozic v řádku.');
+                for (const hit of row.cells) check(hits.has(hit), 'Neplatný úder v detailu.');
+            }
+        }
+        return ids;
+    }
+    function validateRhythm(bar) {
+        keys(bar, ['id','kind','base','meter','marks','unresolved_fill','detail']);
+        const { kind, base, meter, marks, unresolved_fill: fill } = bar;
+        check(['rhythm','unknown','pause','stop'].includes(kind) && [null,'hihat','ride'].includes(base)
+            && [null,1,2,3,4].includes(fill) && Array.isArray(marks));
+        check(kind === 'rhythm' ? base !== null || fill === 4 : base === null && !marks.length && fill === null);
+        if (meter !== null) validateMeter(meter);
+        let previous = 0;
+        for (const mark of marks) {
+            keys(mark, ['unit','state','crash']);
+            check(Number.isInteger(mark.unit) && mark.unit > previous && mark.unit <= (meter?.numerator ?? 1)
+                && [null,'fill','pause'].includes(mark.state) && typeof mark.crash === 'boolean'
+                && (mark.state === null ? mark.crash : meter !== null));
+            previous = mark.unit;
+        }
+    }
+    function validateLegacy(bar) {
+        keys(bar, ['id','base','fill','crash','special','detail']);
+        const { base, fill, crash, special } = bar;
+        check([null,'hihat','ride'].includes(base) && [0,1,2,3,4].includes(fill) && typeof crash === 'boolean'
+            && [null,'unknown','pause','stop'].includes(special));
+        if (special !== null) check(base === null && fill === 0 && !crash);
+        else if (fill === 4) check(base === null && !crash);
+        else check(base !== null && (!crash || fill === 0));
+    }
+    function validate(map) {
+        const version = map?.schema_version;
+        check([1,2,3].includes(version), 'Nepodporovaná verze Tabelatury.');
+        keys(map, version === 3 ? ['schema_version','sections','details'] : ['schema_version','sections']);
+        check(Array.isArray(map.sections) && map.sections.length <= 200);
+        const catalog = version === 3 ? validateCatalog(map.details) : null, seen = new Set();
+        let count = 0;
+        for (const section of map.sections) {
+            keys(section, ['id','name','bars']);
+            uniqueId(section.id, seen);
+            check(validText(section.name));
+            const name = section.name.replace(/^[ \t\n\r\v\0]+|[ \t\n\r\v\0]+$/g, '');
+            check(name && [...name].length <= 200 && Array.isArray(section.bars) && (version !== 1 || section.bars.length));
+            for (const bar of section.bars) {
+                check(++count <= 8192);
+                if (version === 1) validateLegacy(bar);
+                else validateRhythm(bar);
+                uniqueId(bar.id, seen);
+                if (typeof bar.detail === 'string') {
+                    check(validText(bar.detail) && bytes(bar.detail) <= 65536, 'Neplatný text detailu nebo velikost nad 64 KiB.');
+                } else {
+                    keys(bar.detail, ['ref']);
+                    check(catalog?.has(bar.detail.ref), 'Takt odkazuje na neexistující detail.');
+                }
+            }
+        }
+        const body = encode(map);
+        check(bytes(body) <= 1048576, 'Tabelatura může mít nejvýše 1 MiB v UTF-8.');
+        return body;
+    }
+    function parse(body) {
+        check(typeof body === 'string' && bytes(body) <= 1048576);
+        const map = JSON.parse(body);
+        const keyCount = text => text.replace(/\\["\\]/g, '').replace(/"[^"]*"/g, '').split(':').length - 1;
+        check(keyCount(body) === keyCount(validate(map)), 'Opakované pole Tabelatury.');
+        return map;
+    }
+    function hasHits(score) {
+        return score.rows.some(row => row.cells.some(hit => hit !== null));
+    }
     function fromLegacy(bar) {
         if (bar.kind) return bar;
         return {
@@ -30,15 +148,17 @@
                 [state === 'fill' ? 'přechod' : state === 'pause' ? 'pauza' : '', crash ? 'crash' : ''].filter(Boolean).join(' + '))
         ].filter(Boolean).join(', ');
     }
-    function collectDetails(sections) {
+    function collectDetails(sections, catalog = []) {
+        const scores = new Map(catalog.filter(hasHits).map(score => [score.id, score]));
         const details = new Map();
         let number = 0;
         for (const section of sections) {
             for (const bar of section.bars) {
                 number++;
-                if (!bar.detail.trim()) continue;
-                if (!details.has(bar.detail)) details.set(bar.detail, []);
-                details.get(bar.detail).push({ id: bar.id, number, section: section.name });
+                const key = typeof bar.detail === 'string' ? bar.detail : scores.get(bar.detail.ref);
+                if (!key || typeof key === 'string' && !key.trim()) continue;
+                if (!details.has(key)) details.set(key, []);
+                details.get(key).push({ id: bar.id, number, section: section.name });
             }
         }
         return details;
@@ -46,7 +166,8 @@
     class Draft {
         constructor(map = null) { this.reset(map); }
         reset(map) {
-            this.map = map === null ? null : clone(map);
+            if (typeof map === 'string') this.map = parse(map);
+            else this.map = map === null ? null : JSON.parse(validate(map));
             if (this.map?.schema_version === 1) {
                 this.map.schema_version = 2;
                 this.map.sections.forEach(section => { section.bars = section.bars.map(fromLegacy); });
@@ -263,10 +384,11 @@
         removeSection(sectionId) {
             this.change(() => { this.map.sections = this.sections.filter(s => s.id !== sectionId); if (!this.find()) this.selected = null; });
         }
-        setDetail(barId, text) { const found = this.find(barId); if (found) this.change(() => { found.bar.detail = text; }); }
+        setDetail(barId, text) { const found = this.find(barId); if (typeof found?.bar.detail === 'string' && typeof text === 'string') this.change(() => { found.bar.detail = text; }); }
         copyDetail(sourceId, targets) {
             const source = this.find(sourceId); if (!source) return;
             const text = source.bar.detail;
+            if (typeof text !== 'string' || targets.some(id => typeof this.find(id)?.bar.detail !== 'string')) return false;
             this.change(() => targets.forEach(target => { const found = this.find(target); if (found) found.bar.detail = text; }));
         }
         undo() {
@@ -274,7 +396,7 @@
             this.map = snapshot.map; this.selected = snapshot.selected;
         }
     }
-    const exported = { Draft, meters, meterFor, fromLegacy, label, collectDetails };
+    const exported = { parse, validate, positions, hasHits, Draft, meters, meterFor, fromLegacy, label, collectDetails };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2SongMapModel = exported;
 }(typeof window === 'undefined' ? globalThis : window));

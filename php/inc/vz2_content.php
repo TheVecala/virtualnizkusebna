@@ -92,6 +92,19 @@ function vz2_document_read(mysqli $db, array $in): array {
         $revision = isset($in['revision']) ? vz2_id($in['revision']) : $doc['current_revision'];
         $version = vz2_one($db, 'SELECT v.revision,v.body,v.created_by,v.created_at,u.name author,u.active author_active FROM vz2_document_versions v JOIN users u ON u.id=v.created_by WHERE v.document_id=? AND v.revision=?', [$doc['id'],$revision]);
         $result['version'] = vz2_content_dates($version);
+        if ($kind === 'song_map') {
+            try {
+                $map = vz2_song_map_decode($version['body']);
+                if ($map->schema_version === 3 && !vz2_song_map_writes_v3()) {
+                    $result['can_edit'] = false;
+                    $result['map_read_only'] = 'Mapa s detaily V2 je nyní pouze pro čtení.';
+                }
+            } catch (Vz2Error $e) {
+                // Keep the original version available verbatim, including unknown formats.
+                $result['can_edit'] = false;
+                $result['map_error'] = $e->getMessage();
+            }
+        }
     }
     return $result;
 }
@@ -115,10 +128,24 @@ function vz2_document_write(array $in): array {
             $body = vz2_one($db,'SELECT body FROM vz2_document_versions WHERE document_id=? AND revision=?',[$doc['id'],$source])['body'];
             $title = $doc['title'];
         } else {
-            $body = $kind === 'song_map' ? vz2_song_map_v2_body($in['body'] ?? null) : vz2_document_body($in['body'] ?? null);
+            $body = $kind === 'song_map' ? ($in['body'] ?? null) : vz2_document_body($in['body'] ?? null);
             $title = $kind === 'song_map' ? 'Mapa skladby' : vz2_text($in['title'] ?? null);
         }
-        if ($restore && $kind === 'song_map') $body = vz2_song_map_v2_body($body);
+        if ($kind === 'song_map') {
+            // Inspect both sides under the document lock. An old client could otherwise
+            // replace a V3 snapshot with a perfectly valid V1/V2 map, even via restore.
+            $currentSchema = $doc ? vz2_song_map_decode(vz2_one($db,
+                'SELECT body FROM vz2_document_versions WHERE document_id=? AND revision=?',
+                [$doc['id'], $expected])['body'])->schema_version : null;
+            $next = vz2_song_map_for_write($body);
+            if ($currentSchema === 3 || $next->schema_version === 3) {
+                if (!vz2_song_map_writes_v3()) throw new Vz2Error('Zápis map s detaily V2 není povolen.', 403);
+                if (($in['song_map_schema'] ?? null) !== 3 || (!$restore && $next->schema_version !== 3)) {
+                    throw new Vz2Error('Tato změna by mohla odstranit detaily V2. Načtěte aktuální verzi aplikace.', 409);
+                }
+            }
+            $body = vz2_song_map_json($next);
+        }
         if (!$doc) {
             vz2_query($db, 'INSERT INTO vz2_documents(collection_id,kind,title,created_by,updated_by,created_at,updated_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())', [$collection['id'],$kind,$title,vz2_actor(),vz2_actor()]);
             $id = (int)$db->insert_id;

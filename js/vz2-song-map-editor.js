@@ -144,6 +144,7 @@
 
     function open({ bar, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
         const draft = structuredClone(bar);
+        const structured = typeof bar.detail !== 'string';
         let base = bar.base;
         const overlay = make('div', undefined, 'song-map-editor-overlay');
         const panel = make('div', undefined, 'song-map-editor');
@@ -191,7 +192,8 @@
         text.rows = 5;
         text.wrap = 'off';
         text.spellcheck = false;
-        const textEditor = Detail.attach(text, () => {});
+        // The overwrite handler can consume beforeinput without a native input event.
+        const textEditor = Detail.attach(text, () => onChange?.());
         const textActions = make('div', undefined, 'toolbar');
         const template = options(Detail.meters.map(value => [value, value]));
         template.value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : Detail.meterPreference.get();
@@ -215,7 +217,7 @@
         const submit = button(submitLabel, apply);
         actions.append(cancel, submit);
         settings.append(field('Typ', kind), field('Metrum', meter), field('Členění', groups));
-        if (copyDetail) actions.prepend(button('Kopírovat detail', () => {
+        if (copyDetail && !structured) actions.prepend(button('Kopírovat detail', () => {
             const run = () => { close(); copyDetail(); };
             if (isDirty()) confirmAction('Zahodit rozpracované změny taktu a pokračovat?', 'Pokračovat', run);
             else run();
@@ -227,7 +229,10 @@
             gridEditor = openGrid(text.value, value, result => textEditor.replace(result, false), onChange);
         });
         editHits.className = 'edit-hits';
-        panel.append(foundations, settings, figure, legacy, summary, editHits, detail, message, actions);
+        panel.append(foundations, settings, figure, legacy, summary);
+        if (structured) panel.append(make('p', 'Detail V2 zůstane při úpravě taktu zachován.'));
+        else panel.append(editHits, detail);
+        panel.append(message, actions);
 
         function chooseBase(value) {
             base = value;
@@ -349,7 +354,7 @@
                 message.textContent = 'Detail může mít nejvýše 64 KiB.';
                 return;
             }
-            const value = { ...draft, detail: text.value === Detail.normalize(bar.detail) ? bar.detail : text.value };
+            const value = { ...draft, detail: structured || text.value === Detail.normalize(bar.detail) ? bar.detail : text.value };
             if (value.kind !== 'rhythm') Object.assign(value, { base: null, marks: [], unresolved_fill: null });
             close(onSubmit(value));
         }

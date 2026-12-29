@@ -3,7 +3,7 @@
     const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
     const button = (label, run, cls) => { const b = make('button', label, cls); b.type = 'button'; b.addEventListener('click', run); return b; };
     let current, serial = 0;
-    const { Draft, meterFor, label, collectDetails } = window.Vz2SongMapModel;
+    const { Draft, meterFor, label, collectDetails, validate, hasHits } = window.Vz2SongMapModel;
     const Detail = window.Vz2BarDetail;
     const live = ctx => current === ctx;
     function modal(title) {
@@ -148,7 +148,7 @@
         }
         if (!live(ctx)) return;
         if (ctx.draft.dirty || !ctx.response.version) {
-            ctx.draft.reset(ctx.response.version ? JSON.parse(ctx.response.version.body) : null);
+            ctx.draft.reset(ctx.response.version?.body ?? null);
             ctx.notice = '';
         }
         changeMode(ctx, 'map');
@@ -243,7 +243,7 @@
             closeMenu(ctx);
             compare(ctx);
         }));
-        const details = collectDetails(draft.sections);
+        const details = collectDetails(draft.sections, draft.map.details);
         if (details.size) menu.append(button('Výpis detailů', () => {
             closeMenu(ctx);
             detailList(ctx, details);
@@ -284,10 +284,23 @@
         layoutActions(ctx);
     }
 
+    function readSnapshot(response, host) {
+        try {
+            if (response.map_error) throw new Error(response.map_error);
+            return new Draft(response.version?.body ?? null);
+        } catch (error) {
+            host.replaceChildren(make('p', 'Tuto verzi lze pouze číst. ' + error.message),
+                make('pre', response.version.body, 'content-preview'));
+            return null;
+        }
+    }
     function render(ctx) {
         syncWarning();
         const draft = ctx.draft, map = draft.map;
-        const savedDetails = new Map((ctx.response?.version ? JSON.parse(ctx.response.version.body).sections : []).flatMap(section => section.bars.map(bar => [bar.id, bar.detail])));
+        const saved = ctx.response.version && JSON.parse(ctx.response.version.body);
+        const scores = new Set((saved?.details || []).filter(hasHits).map(score => score.id));
+        const savedDetails = new Set((saved?.sections || []).flatMap(section => section.bars
+            .filter(bar => Detail.hasDetail(bar.detail) || scores.has(bar.detail.ref)).map(bar => bar.id)));
         const previousScroll = ctx.host.querySelector('.song-map-scroll')?.scrollTop || 0;
         ctx.host.replaceChildren(); ctx.actions.replaceChildren();
         const controls = make('div', undefined, 'song-map-controls');
@@ -295,6 +308,7 @@
             if (!ctx.feedback) ctx.feedback = make('p');
             window.Vz2Notices.show(ctx.feedback, ctx.notice, ctx.noticeLevel, ctx.host);
         }
+        if (ctx.response.map_read_only) ctx.host.append(make('p', ctx.response.map_read_only, 'muted'));
         if (!ctx.preview) ctx.host.append(ctx.response.can_edit ? editControls(ctx) : window.Vz2Controls.locked('Edit'));
         if (!map) {
             ctx.host.append(make('p', 'Tato skladba zatím nemá tabelaturu.', 'muted'));
@@ -340,6 +354,7 @@
                         render(ctx);
                         focusBar(ctx, bar.id);
                     }, 'song-map-bar');
+                    if (ctx.copy && typeof bar.detail !== 'string') cell.disabled = true;
                     cell.append(window.Vz2SongMapSvg.render(bar));
                     cell.dataset.barId = bar.id; cell.dataset.base = bar.base || '';
                     cell.setAttribute('aria-label', 'Takt ' + (++number) + ': ' + label(bar)); cell.title = label(bar);
@@ -348,7 +363,7 @@
                         if (ctx.mode === 'passages') cell.setAttribute('aria-pressed', String(selectedBars.has(bar.id)));
                         else if (ctx.copy) cell.setAttribute('aria-pressed', String(ctx.copy.targets.has(bar.id)));
                     }
-                    if (Detail.hasDetail(savedDetails.get(bar.id))) cell.classList.add('has-detail'); row.append(cell);
+                    if (savedDetails.has(bar.id)) cell.classList.add('has-detail'); row.append(cell);
                 });
                 block.append(row);
             }
@@ -575,7 +590,7 @@
         const dialog = modal('Výpis detailů skladby');
         for (const [text, occurrences] of details) {
             const item = make('article', undefined, 'song-map-detail-item');
-            item.append(make('pre', text, 'content-preview'));
+            item.append(make('pre', typeof text === 'string' ? text : JSON.stringify(text, null, 2), 'content-preview'));
             const links = make('div', undefined, 'toolbar');
             for (const { id, number, section } of occurrences) {
                 links.append(button(section + ' · takt ' + number, () => { dialog.close(); focusBar(ctx, id, false); }));
@@ -609,7 +624,7 @@
         host.append(palette);
     }
     function fields(ctx, action) {
-        return { action, kind: 'song_map', collection_id: Number(ctx.collection.id), document_id: ctx.response.document?.id ?? null, current_revision: ctx.response.document?.current_revision ?? 0 };
+        return { action, kind: 'song_map', song_map_schema: 3, collection_id: Number(ctx.collection.id), document_id: ctx.response.document?.id ?? null, current_revision: ctx.response.document?.current_revision ?? 0 };
     }
     async function write(ctx, fields) {
         if (ctx.busy || !live(ctx)) return false;
@@ -618,7 +633,7 @@
         try {
             const response = await api(null, fields);
             if (!live(ctx)) return false;
-            ctx.response = response; ctx.draft.reset(JSON.parse(response.version.body)); ctx.conflict = false; ctx.copy = null; ctx.transfer = null; ctx.passageSelection = null;
+            ctx.draft.reset(response.version.body); ctx.response = response; ctx.conflict = false; ctx.copy = null; ctx.transfer = null; ctx.passageSelection = null;
             ctx.noticeLevel = 'success';
             ctx.notice = 'Tabelatura uložena · verze ' + response.document.current_revision;
             return true;
@@ -627,7 +642,14 @@
             return false;
         } finally { ctx.busy = false; if (live(ctx)) render(ctx); }
     }
-    function saveMap(ctx) { return write(ctx, { ...fields(ctx, 'document_save'), body: JSON.stringify(ctx.draft.map) }); }
+    function saveMap(ctx) {
+        try {
+            return write(ctx, { ...fields(ctx, 'document_save'), body: validate(ctx.draft.map) });
+        } catch (error) {
+            ctx.noticeLevel = 'error'; ctx.notice = error.message; render(ctx);
+            return false;
+        }
+    }
     async function compare(ctx) {
         if (ctx.busy) return;
         try {
@@ -635,8 +657,9 @@
             if (!live(ctx)) return;
             const dialog = modal('Porovnání Tabelatury');
             dialog.append(make('p', 'Rozpracovaná Tabelatura zůstává zachovaná. Aktuálně na serveru: verze ' + (latest.document?.current_revision || 0)));
-            const text = make('pre', latest.version ? JSON.stringify(JSON.parse(latest.version.body), null, 2) : 'Tabelatura zatím neexistuje.', 'content-preview'); dialog.append(text);
-            if (latest.can_edit) dialog.append(button('Použít aktuální revizi pro další uložení', async () => {
+            const text = make('pre', latest.map_error ? latest.version.body : latest.version ? JSON.stringify(JSON.parse(latest.version.body), null, 2) : 'Tabelatura zatím neexistuje.', 'content-preview'); dialog.append(text);
+            const newerSchema = latest.version && !latest.map_error && JSON.parse(latest.version.body).schema_version === 3 && ctx.draft.map?.schema_version !== 3;
+            if (latest.can_edit && !newerSchema) dialog.append(button('Použít aktuální revizi pro další uložení', async () => {
                 if (!await ask('Dalším uložením vytvoříte novou verzi ze své rozpracované Tabelatury nad touto serverovou verzí. Pokračovat?', 'Použít aktuální revizi', 'Použít revizi')) return;
                 if (!live(ctx)) return;
                 ctx.response = latest; ctx.conflict = false; ctx.noticeLevel = 'info'; ctx.notice = 'Zkontrolujte změny a použijte Uložit tabelaturu.'; dialog.close(); render(ctx);
@@ -671,9 +694,11 @@
                 const result = await api({ action: 'document', kind: 'song_map', collection_id: ctx.collection.id, revision });
                 if (!dialog.isConnected || !live(ctx)) return;
                 const viewer = modal('Verze ' + revision), host = make('div'), actions = make('div', undefined, 'toolbar');
-                viewer.append(actions, host); render({ ...ctx, host, actions, draft: new Draft(JSON.parse(result.version.body)), response: result, mode: 'map', preview: true, notice: '', copy: null, transfer: null, passageSelection: null, conflict: false });
-                if (!ctx.response.can_edit) viewer.append(window.Vz2Controls.locked('Obnovit tuto verzi'));
-                if (ctx.response.can_edit) viewer.append(button('Obnovit tuto verzi', async () => {
+                viewer.append(actions, host);
+                const draft = readSnapshot(result, host);
+                if (draft) render({ ...ctx, host, actions, draft, response: result, mode: 'map', preview: true, notice: '', copy: null, transfer: null, passageSelection: null, conflict: false });
+                if (!draft || !ctx.response.can_edit || !result.can_edit) viewer.append(window.Vz2Controls.locked('Obnovit tuto verzi'));
+                else viewer.append(button('Obnovit tuto verzi', async () => {
                     if (!await ask('Obnovit verzi ' + revision + ' jako novou verzi Tabelatury?' + (ctx.draft.dirty ? ' Rozpracované změny se nahradí.' : ''), 'Obnovit Tabelaturu', 'Obnovit tuto verzi')) return;
                     viewer.close(); dialog.close(); await write(ctx, { ...fields(ctx, 'document_restore'), source_revision: Number(revision) });
                 }));
@@ -706,8 +731,9 @@
         const dialog = modal('Detail taktu');
         dialog.classList.add('song-map-detail');
         const text = make('textarea');
-        Object.assign(text, { value: Detail.normalize(bar.detail), rows: 10, readOnly: true, wrap: 'off' });
-        const field = make('label', 'Tabulatura / poznámka'); field.append(text);
+        const score = typeof bar.detail === 'string' ? null : ctx.draft.map.details.find(item => item.id === bar.detail.ref);
+        Object.assign(text, { value: score ? JSON.stringify(score, null, 2) : Detail.normalize(bar.detail), rows: 10, readOnly: true, wrap: 'off' });
+        const field = make('label', score ? 'Detail V2 · data' : 'Tabulatura / poznámka'); field.append(text);
         let fontSize = 16;
         const smaller = button('−', () => resize(-2)), bigger = button('+', () => resize(2));
         smaller.setAttribute('aria-label', 'Zmenšit písmo'); bigger.setAttribute('aria-label', 'Zvětšit písmo');
@@ -743,7 +769,13 @@
         try {
             ctx.response = await api({ action: 'document', collection_id: collection.id, kind: 'song_map' });
             if (ticket !== serial) return;
-            ctx.draft.reset(ctx.response.version ? JSON.parse(ctx.response.version.body) : null); render(ctx);
+            const draft = readSnapshot(ctx.response, host);
+            if (!draft) {
+                ctx.response.can_edit = false;
+                actions.append(button('Historie tabelatury', () => history(ctx)));
+                return;
+            }
+            ctx.draft = draft; render(ctx);
         } catch (e) {
             if (ticket !== serial) return;
             host.replaceChildren();
@@ -762,7 +794,7 @@
         if (!discard) return false;
         if (live(ctx)) {
             ctx.detailDialog?.close();
-            ctx.draft.reset(ctx.response.version ? JSON.parse(ctx.response.version.body) : null);
+            ctx.draft.reset(ctx.response.version?.body ?? null);
             ctx.notice = '';
             changeMode(ctx, 'map');
         }

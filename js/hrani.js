@@ -210,6 +210,10 @@
       host.append(element('p', 'empty-state', 'Skladba zatím nemá tabelaturu.'));
       return host;
     }
+    if (!map.sections.length) {
+      host.append(element('p', 'empty-state', map.label));
+      return host;
+    }
     const details = new Map(snapshot.entries.filter(entry => entry.type === 'map_detail').map(entry => [entry.bar_number, entry]));
     const controls = element('div', 'simple-map-options');
     controls.setAttribute('role', 'group');

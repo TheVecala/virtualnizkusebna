@@ -1,5 +1,12 @@
 # Audit Tabelatury V1 a V2
 
+> **Aktualizace TV2.1** — Původní audit popisuje stav při T01–T02. Závazný návrh
+> a přesný formát nyní uvádí [Tabelatura V2](tabelatura-v2.md). Nahrazuje návrhy
+> a otevřené otázky v oddílech 5–8. Ve schématu 3 je detail V2 v katalogu,
+> takt na něj odkazuje ID. Poznámky patří pouze do původního textu V1.
+> V2 se rozlišuje podle identity. Původní SQL inventura textových výskytů
+> nepočítá odkazy V2 jako text.
+
 **Rozhodnutí k posouzení** — Doporučuji variantu B. Nové detaily vytvářet jako V2, původní texty ponechat čitelné i editovatelné a převádět je pouze po kontrole uživatelem. Historické revize zachovat. T01 a T02 poskytují užitečný editor úderů, ale z jeho mřížky nelze rekonstruovat celý původní dokument. Počty ani povahu výjimek v produkci zatím neznáme.
 
 **Ověřený základ** — Původní čistá lokální větev `work` bez upstreamu na `7fb717c` byla po načtení vzdálených větví posunuta přímo vpřed přes `origin/beta` (`7bd782f`) na uživatelem potvrzený `44f033a9975a996d596d752632ccd9c251829340` (`origin/vz2.7.2-2a`, T01–T02). Před auditem této verze byl strom čistý. Jde o stav zdrojů, nasazení ani shoda databáze s migracemi nejsou doložené. Rozsah práce je pouze tento dokument.

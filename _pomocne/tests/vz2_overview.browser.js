@@ -33,6 +33,7 @@ module.exports = async ({ base, clients, db, check, rehearsal, rehearsalRecordin
         await page.waitForFunction(() => !document.documentElement.classList.contains('vz2-booting'));
         await page.locator('#collections .collection').first().waitFor({state:'attached'});
         await context.clearCookies({name});
+        await page.locator('#topbar .shell-menu > summary').click();
         const expired = page.waitForResponse(r => r.url().endsWith('/vz2_overview.php'));
         await page.locator('[data-workspace-target="overview"]:visible').click();
         assert.equal((await expired).status(),401);

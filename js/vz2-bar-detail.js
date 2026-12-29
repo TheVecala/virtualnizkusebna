@@ -155,11 +155,15 @@
     }
     // First field is the literal token in the existing text detail.
     const emptyToken = '-';
+    const instruments = Object.freeze({
+        HH: 'Hi-hat', RD: 'Ride', CR: 'Crash', SD: 'Virbl', BD: 'Kopák', T1: 'Tom 1', T2: 'Tom 2',
+        FT: 'Floor tom', CH: 'China', SP: 'Splash', HF: 'Hi-hat nohou'
+    });
     const strokes = [
-        ['x', 'Běžný úder na činel'], ['X', 'Akcentovaný úder na činel'],
-        ['o', 'Běžný úder na buben'], ['O', 'Akcentovaný úder na buben'],
-        ['(o)', 'Ghost note'], ['f', 'Flam'], [emptyToken, 'Prázdná pozice'], ['.', 'Doplňkový znak']
-    ].map(([token, title, glyph = token]) => ({ token, title, glyph }));
+        ['x', 'Běžný úder na činel', 'cymbal'], ['X', 'Akcentovaný úder na činel', 'cymbalAccent'],
+        ['o', 'Běžný úder na buben', 'drum'], ['O', 'Akcentovaný úder na buben', 'drumAccent'],
+        ['(o)', 'Ghost note', 'ghost'], ['f', 'Flam', 'flam'], [emptyToken, 'Prázdná pozice', null], ['.', 'Doplňkový znak', 'dot']
+    ].map(([token, title, kind]) => ({ token, title, kind, glyph: token }));
     const tokens = strokes.map(s => s.token).sort((a,b) => b.length - a.length);
 
     // Keep offsets into the original text so untouched notation and notes survive edits.
@@ -180,7 +184,7 @@
         }
         return { rows, meter };
     }
-    const exported = { strokes, emptyToken, score, meters, preferenceKey, preference, meterPreference, template, normalize, hasDetail, graphemes, edit, attach };
+    const exported = { instruments, strokes, emptyToken, score, meters, preferenceKey, preference, meterPreference, template, normalize, hasDetail, graphemes, edit, attach };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2BarDetail = exported;
 }(typeof window === 'undefined' ? globalThis : window));
