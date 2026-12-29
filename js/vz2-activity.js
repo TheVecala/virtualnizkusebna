@@ -5,7 +5,12 @@
     function mount(panel, trigger, api, node) {
         const list = panel.querySelector('.log-entries'), more = panel.querySelector('#log-more');
         const status = panel.querySelector('.log-status');
-        let before, lastDay;
+        const form = panel.querySelector('form'), fields = form.elements;
+        const toggle = panel.querySelector('#log-toggle'), clear = panel.querySelector('#log-clear');
+        const options = panel.querySelector('#log-options'), dates = panel.querySelector('.log-dates');
+        const scroll = panel.querySelector('.log-scroll');
+        let before, lastDay, snapshot, day, controller, timer, filters, needOptions;
+
 
         function eventRow(entry) {
             const row = node('details', undefined, 'log-entry');
@@ -37,26 +42,88 @@
             }
         }
 
-        async function load(reset) {
-            if (reset) {
-                list.replaceChildren();
-                before = lastDay = null;
-                panel.hidden = false;
+        function setOptions(values) {
+            for (const [name, items] of Object.entries(values)) {
+                const select = fields[name], previous = select.value;
+                select.replaceChildren(select.options[0], ...items.map(([id, label]) => new Option(label, id)));
+                select.value = previous;
             }
+            needOptions = false;
+        }
+
+        function request(extra, signal) {
+            return api(null, 'log&' + new URLSearchParams({ ...filters, ...(snapshot ? { snapshot, day } : {}), ...extra }), signal);
+        }
+
+        async function load() {
+            const { signal } = controller;
             more.hidden = true;
             status.textContent = 'Načítám…';
             try {
-                const page = await api(null, 'log' + (before ? '&before=' + before : ''));
+                const page = await request({ ...(before ? { before } : {}), ...(needOptions ? { options: 1 } : {}) }, signal);
+                if (signal.aborted) return;
+                if (page.options) setOptions(page.options);
+                snapshot = page.snapshot;
+                day = page.today;
                 appendPage(page);
-                before = page.entries.at(-1)?.id;
-                more.hidden = page.entries.length < 50;
-                status.textContent = list.childElementCount ? '' : 'Deník je prázdný.';
+                before = page.before;
+                more.hidden = !before;
+                status.textContent = list.childElementCount ? '' : 'Žádné změny neodpovídají výběru.';
             } catch (error) {
+                if (signal.aborted) return;
                 status.textContent = error.message;
+                more.hidden = false;
+                more.textContent = 'Zkusit znovu';
             }
         }
-        trigger.addEventListener('click', () => load(true));
-        more.addEventListener('click', () => load(false));
+
+        function reset(delay = 0) {
+            controller?.abort();
+            controller = new AbortController();
+            clearTimeout(timer);
+            list.replaceChildren();
+            scroll.scrollTop = 0;
+            before = lastDay = snapshot = null;
+            more.hidden = true;
+            more.textContent = 'Starší změny';
+            dates.hidden = fields.period.value !== 'custom';
+            filters = {};
+            for (const [name, value] of new FormData(form)) {
+                if (value.trim() && !(dates.hidden && (name === 'from' || name === 'to'))) filters[name] = value.trim();
+            }
+            const active = [...options.querySelectorAll('select')].filter(s => s.value);
+            toggle.textContent = active.length ? 'Filtry (' + active.length + ')' : 'Filtry';
+            toggle.title = active.map(s => s.selectedOptions[0].textContent).join(' · ');
+            toggle.classList.toggle('log-active', !!active.length);
+            clear.hidden = !Object.keys(filters).length;
+            if (!dates.hidden && (!filters.from || !filters.to || filters.from > filters.to)) {
+                status.textContent = 'Vyberte platné období od–do.';
+                return;
+            }
+            status.textContent = 'Načítám…';
+            timer = setTimeout(load, delay);
+        }
+
+        toggle.addEventListener('click', () => {
+            options.hidden = !options.hidden;
+            toggle.setAttribute('aria-expanded', String(!options.hidden));
+        });
+        form.addEventListener('submit', event => { event.preventDefault(); reset(); });
+        fields.q.addEventListener('input', () => reset(250));
+        options.addEventListener('change', () => reset());
+        clear.addEventListener('click', () => { form.reset(); reset(); });
+        trigger.addEventListener('click', () => {
+            panel.hidden = false;
+            needOptions = true;
+            reset();
+        });
+        more.addEventListener('click', () => { more.textContent = 'Starší změny'; load(); });
+        document.addEventListener('vz2:session-revoked', () => {
+            panel.hidden = true;
+            controller?.abort();
+            clearTimeout(timer);
+            list.replaceChildren();
+        });
     }
     window.Vz2Activity = { mount };
 })();

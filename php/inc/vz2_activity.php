@@ -67,10 +67,110 @@ function vz2_activity_entry(array $row): array {
     ];
 }
 
+function vz2_activity_day($value): DateTimeImmutable {
+    $day = is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('Europe/Prague')) : false;
+    if (!$day || $day->format('Y-m-d') !== $value || $value < '1001-01-01' || $value > '9999-12-30') {
+        throw new Vz2Error('Zkontrolujte zadané datum.');
+    }
+    return $day;
+}
+
+function vz2_activity_bounds(array $query, DateTimeImmutable $day): array {
+    [$from,$to] = match ($query['period'] ?? '') {
+        '' => [null,null],
+        'today' => [$day,$day],
+        'yesterday' => [$day->modify('-1 day'),$day->modify('-1 day')],
+        'week' => [$day->modify('-6 days'),$day],
+        'month' => [$day->modify('-29 days'),$day],
+        'custom' => [vz2_activity_day($query['from'] ?? null), vz2_activity_day($query['to'] ?? null)],
+        default => throw new Vz2Error('Neplatné období.')
+    };
+    if ($from > $to) throw new Vz2Error('Začátek období musí předcházet konci.');
+    $utc = new DateTimeZone('UTC');
+    return [$from?->setTimezone($utc)->format('Y-m-d H:i:s'), $to?->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s')];
+}
+
+function vz2_activity_options(mysqli $db): array {
+    $options = ['actor'=>[], 'object'=>[], 'category'=>[]];
+    $actors = vz2_rows($db, 'SELECT actor_id,actor_name FROM vz2_activity_log
+        JOIN (SELECT MAX(id) last_id FROM vz2_activity_log GROUP BY actor_id) latest ON id=last_id ORDER BY actor_name,actor_id');
+    foreach ($actors as $actor) {
+        $options['actor'][] = [$actor['actor_id'], $actor['actor_name'].' (#'.$actor['actor_id'].')'];
+    }
+    $types = $categories = [];
+    foreach (vz2_rows($db, 'SELECT DISTINCT target_type,action FROM vz2_activity_log') as $row) {
+        $type = $row['target_type'];
+        $types[$type] = VZ2_LOG_OBJECTS[$type] ?? $type;
+        $categories[VZ2_LOG_ACTIONS[$row['action']][0] ?? 'other'] = true;
+    }
+    asort($types);
+    foreach ($types as $key=>$label) $options['object'][] = [$key,$label];
+    foreach (VZ2_LOG_CATEGORIES as $key=>[$label]) {
+        if (isset($categories[$key])) $options['category'][] = [$key,$label];
+    }
+    return $options;
+}
+
+function vz2_activity_filters(array $query, DateTimeImmutable $today): array {
+    $where = []; $params = [];
+    if (isset($query['actor'])) {
+        $where[] = 'actor_id=?';
+        $params[] = vz2_id($query['actor']);
+    }
+    if (isset($query['object'])) {
+        $where[] = 'target_type=?';
+        $params[] = vz2_text($query['object'],40);
+    }
+    if (isset($query['category'])) {
+        $category = $query['category'];
+        if (!is_string($category) || !isset(VZ2_LOG_CATEGORIES[$category])) throw new Vz2Error('Neplatný druh operace.');
+        // Unknown actions belong to "other" as well.
+        $other = $category === 'other';
+        $actions = array_keys(array_filter(VZ2_LOG_ACTIONS, fn($a) => ($a[0] === $category) !== $other));
+        $where[] = 'action '.($other ? 'NOT ' : '').'IN ('.implode(',',array_fill(0,count($actions),'?')).')';
+        array_push($params,...$actions);
+    }
+    $term = vz2_text($query['q'] ?? '',200,true);
+    if ($term !== '') {
+        $where[] = '(LOCATE(?,target_title)>0 OR LOCATE(?,actor_name)>0 OR LOCATE(?,detail)>0 OR LOCATE(?,collection_title_snapshot)>0)';
+        array_push($params,$term,$term,$term,$term);
+    }
+    [$from,$until] = vz2_activity_bounds($query,$today);
+    if ($from) {
+        $where[] = 'occurred_at>=? AND occurred_at<?';
+        array_push($params,$from,$until);
+    }
+    return [$where,$params];
+}
+
+// Keep BIGINT IDs as decimal strings across PHP and JavaScript.
+function vz2_activity_id($value): string {
+    if (!is_string($value) || !preg_match('/\A[1-9][0-9]{0,19}\z/', $value)
+        || (strlen($value) === 20 && strcmp($value,'18446744073709551615') > 0)) throw new Vz2Error('Neplatné číslo záznamu.');
+    return $value;
+}
+
 function vz2_activity_page(mysqli $db, array $query): array {
-    $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Prague'));
-    $before = isset($query['before']) ? vz2_id($query['before']) : null;
-    $entries = vz2_rows($db, 'SELECT * FROM vz2_activity_log'.($before ? ' WHERE id<?' : '').' ORDER BY id DESC LIMIT 50', $before ? [$before] : []);
-    return ['entries'=>array_map('vz2_activity_entry',$entries), 'today'=>$today->format('Y-m-d'),
-        'yesterday'=>$today->modify('-1 day')->format('Y-m-d'), 'userId'=>vz2_actor()];
+    $today = isset($query['day']) ? vz2_activity_day($query['day']) : new DateTimeImmutable('today', new DateTimeZone('Europe/Prague'));
+    $snapshot = isset($query['snapshot']) ? vz2_activity_id($query['snapshot'])
+        : (string)vz2_one($db,'SELECT COALESCE(MAX(id),0) last_id FROM vz2_activity_log')['last_id'];
+    [$where,$params] = vz2_activity_filters($query,$today);
+    $where[] = 'id<=CAST(? AS UNSIGNED)';
+    $params[] = $snapshot;
+    if (isset($query['before'])) {
+        $before = vz2_activity_id($query['before']);
+        $time = vz2_one($db,'SELECT occurred_at FROM vz2_activity_log WHERE id=CAST(? AS UNSIGNED)',[$before])['occurred_at'];
+        $where[] = '(occurred_at<? OR (occurred_at=? AND id<CAST(? AS UNSIGNED)))';
+        array_push($params,$time,$time,$before);
+    }
+    $entries = vz2_rows($db,'SELECT * FROM vz2_activity_log WHERE '.implode(' AND ',$where).' ORDER BY occurred_at DESC,id DESC LIMIT 51',$params);
+    $more = count($entries) > 50;
+    if ($more) array_pop($entries);
+    foreach ($entries as &$entry) $entry['id'] = (string)$entry['id'];
+    unset($entry);
+    $result = ['entries'=>array_map('vz2_activity_entry',$entries), 'today'=>$today->format('Y-m-d'),
+        'yesterday'=>$today->modify('-1 day')->format('Y-m-d'), 'userId'=>vz2_actor(), 'snapshot'=>$snapshot,
+        'before'=>$more ? end($entries)['id'] : null];
+    if (isset($query['options'])) $result['options'] = vz2_activity_options($db);
+    return $result;
 }

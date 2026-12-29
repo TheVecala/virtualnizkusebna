@@ -300,7 +300,25 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button data-mobile-panel="discussion" aria-pressed="false" aria-label="Diskuse" title="Diskuse"><img class="panel-character-icon" src="meat/ikona_diskuse.png" alt=""><span class="section-button-label">Diskuse</span></button>
 </nav>
 </div></div></div></div>
-<section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2><button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div><div class="log-scroll"><div class="log-entries"></div><div class="log-status" role="status"></div><button type="button" id="log-more" hidden>Starší změny</button></div></section>
+<section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2><button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div>
+<form class="log-filters" role="search">
+    <div class="log-search">
+        <input type="search" name="q" maxlength="200" aria-label="Hledat v celé historii" placeholder="Hledat v historii…" autocomplete="off">
+        <button type="button" id="log-toggle" aria-controls="log-options" aria-expanded="false">Filtry</button>
+        <button type="button" id="log-clear" hidden>Zrušit</button>
+    </div>
+    <div id="log-options" hidden>
+        <select name="actor" aria-label="Uživatel"><option value="">Všichni uživatelé</option></select>
+        <select name="period" aria-label="Období">
+            <option value="">Celá historie</option><option value="today">Dnes</option><option value="yesterday">Včera</option>
+            <option value="week">Posledních 7 dní</option><option value="month">Posledních 30 dní</option><option value="custom">Vlastní období</option>
+        </select>
+        <select name="object" aria-label="Typ objektu"><option value="">Všechny objekty</option></select>
+        <select name="category" aria-label="Druh operace"><option value="">Všechny operace</option></select>
+        <div class="log-dates" hidden><label>Od <input type="date" name="from"></label><label>Do <input type="date" name="to"></label></div>
+    </div>
+</form>
+<div class="log-scroll"><div class="log-entries"></div><div class="log-status" role="status"></div><button type="button" id="log-more" hidden>Starší změny</button></div></section>
 <section id="offline-files" class="utility-panel" hidden aria-label="Správa souborů v zařízení"><div class="dialog-header"><h2>Správa souborů v zařízení</h2><button class="card-help-trigger" type="button" data-card-help="offline" aria-haspopup="dialog" aria-label="Nápověda offline úložiště" title="Nápověda offline úložiště"><i class="ti ti-help-circle" aria-hidden="true"></i></button><button class="modal-close" type="button" data-close-utility="offline-files" aria-label="Zavřít správu souborů" title="Zavřít správu souborů">×</button></div><div class="offline-files-list"></div><div class="offline-footer"><button id="offline-clear" class="danger">Odebrat vše</button></div></section>
 <dialog id="track-name-dialog" aria-labelledby="track-name-title">
 <form method="dialog" class="dialog-header"><h2 id="track-name-title">Název stopy</h2><button class="modal-close" aria-label="Zavřít">×</button></form>

@@ -304,6 +304,10 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             check((await request(clients.anon, 'maintenance.html')).status === 200, 'maintenance target exists');
         } finally { write(entryPath, normalEntry); }
         check((await request(clients.admin, 'index.php?v=2')).status === 200, 'application resumes after maintenance switch is disabled');
+        if (process.env.VZ2_TEST_SUITE === 'activity') {
+            await require('./vz2_activity.integration')({ base, clients, good, request, db, check, upload });
+            console.log('PASS activity suite: ' + checks + ' checks'); return;
+        }
         if (process.env.VZ2_TEST_SUITE === 'index-recordings') {
             await require('./vz2_recordings.browser')({ base, clients, good, request, db, check, temp, upload, wav });
             console.log('PASS index recordings suite: ' + checks + ' checks'); return;
