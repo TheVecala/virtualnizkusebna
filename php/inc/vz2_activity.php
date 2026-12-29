@@ -157,13 +157,36 @@ function vz2_activity_page(mysqli $db, array $query): array {
     [$where,$params] = vz2_activity_filters($query,$today);
     $where[] = 'id<=CAST(? AS UNSIGNED)';
     $params[] = $snapshot;
+    $children = isset($query['operation']);
+    if ($children) {
+        $where[] = 'operation_id=? AND actor_id=?';
+        array_push($params,vz2_id($query['operation']),vz2_id($query['group_actor'] ?? null));
+    }
+    $filter = implode(' AND ',$where);
+    $cursor = '';
     if (isset($query['before'])) {
         $before = vz2_activity_id($query['before']);
         $time = vz2_one($db,'SELECT occurred_at FROM vz2_activity_log WHERE id=CAST(? AS UNSIGNED)',[$before])['occurred_at'];
-        $where[] = '(occurred_at<? OR (occurred_at=? AND id<CAST(? AS UNSIGNED)))';
+        $cursor = ' AND (occurred_at<? OR (occurred_at=? AND id<CAST(? AS UNSIGNED)))';
         array_push($params,$time,$time,$before);
     }
-    $entries = vz2_rows($db,'SELECT * FROM vz2_activity_log WHERE '.implode(' AND ',$where).' ORDER BY occurred_at DESC,id DESC LIMIT 51',$params);
+    // Rank only identifiers. Apply the cursor after ranking, otherwise an older
+    // member of a group would appear again as the head of the next page.
+    if ($children) {
+        $sql = "SELECT *,1 group_size FROM vz2_activity_log WHERE $filter $cursor ORDER BY occurred_at DESC,id DESC LIMIT 51";
+    } else {
+        $sql = "SELECT l.*,p.group_size FROM (
+            SELECT id,occurred_at,group_size FROM (
+                SELECT id,occurred_at,
+                    ROW_NUMBER() OVER (op ORDER BY occurred_at DESC,id DESC) AS position_in_group,
+                    COUNT(*) OVER op AS group_size
+                FROM vz2_activity_log WHERE $filter
+                WINDOW op AS (PARTITION BY operation_id,actor_id,IF(operation_id IS NULL,id,0))
+            ) ranked WHERE position_in_group=1 $cursor
+            ORDER BY occurred_at DESC,id DESC LIMIT 51
+        ) p JOIN vz2_activity_log l ON l.id=p.id ORDER BY p.occurred_at DESC,p.id DESC";
+    }
+    $entries = vz2_rows($db,$sql,$params);
     $more = count($entries) > 50;
     if ($more) array_pop($entries);
     foreach ($entries as &$entry) $entry['id'] = (string)$entry['id'];

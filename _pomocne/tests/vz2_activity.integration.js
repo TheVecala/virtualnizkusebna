@@ -48,4 +48,26 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
     const spring = await page({period:'custom', from:'2024-03-31', to:'2024-03-31'});
     assert.deepEqual(spring.entries.map(e => e.time),['23:59','00:00']);
     check(true,'Prague midnight and daylight saving, inclusive day range and presets');
+
+    const op = db("INSERT INTO vz2_file_operations(request_key,action,target_type,target_id,target_title,actor_id,environment,created_at,updated_at) VALUES (REPEAT('b',32),'delete_recording','recording',999,'Sada',2,'beta',UTC_TIMESTAMP(),UTC_TIMESTAMP())").id;
+    seed([
+        ...Array.from({length:53}, (_,i) => [2,'Petr','2024-04-04 09:00:00','audio.removed','audio',i+1,'Stopa '+i,'',op]),
+        [2,'Petr','2024-04-05 09:00:00','delete_recording.completed','recording',999,'Sada','',op]
+    ]);
+    const main = await page({}), head = main.entries[0];
+    assert.equal(head.group_size,54);
+    const group = { operation:op, group_actor:2, snapshot:main.snapshot };
+    const part = await page(group), rest = await page({ ...group, before:part.before });
+    assert.equal(new Set([...part.entries,...rest.entries].map(e=>e.id)).size,54);
+    assert.equal(rest.before,null);
+    assert.equal((await page({ object:'audio' })).entries[0].group_size,53);
+    assert.equal((await page({ ...group, q:'Stopa 5' })).entries.length,4);
+    assert.equal((await page({ q:'Sada' })).entries[0].group_size,1);
+    let cursor = main.before;
+    while (cursor) {
+        const batch = await page({ before:cursor, snapshot:main.snapshot });
+        assert(!batch.entries.some(e => e.operation_id === op));
+        cursor = batch.before;
+    }
+    check(true,'group spans dates and pages, filter before grouping, each original available once');
 };

@@ -21,6 +21,16 @@
                 ? ({ song: 'Skladby', rehearsal: 'Zkoušky' }[entry.target_title] || entry.target_title) : entry.target_title;
             description.append(node('b', entry.actor_name), ' ' + entry.verb + ' ', node('strong', title || 'Bez názvu'));
             summary.append(node('time', entry.time), icon, description);
+            if (entry.group_size > 1) {
+                const count = entry.group_size;
+                description.append(node('span', count + (count < 5 ? ' záznamy' : ' záznamů'), 'log-count'));
+                const children = node('div', undefined, 'log-children');
+                row.append(summary, children);
+                row.addEventListener('toggle', () => {
+                    if (row.open && !children.childElementCount) loadGroup(entry, children);
+                });
+                return row;
+            }
             const info = node('div', undefined, 'log-info');
             info.append(node('div', [entry.exact, entry.actor_name, entry.object, entry.environment].join(' · ')));
             if (entry.detail) info.append(node('div', entry.detail, 'log-detail'));
@@ -28,6 +38,33 @@
             info.append(node('small', entry.action + ' · ' + entry.target_type + ' #' + entry.target_id));
             row.append(summary, info);
             return row;
+        }
+
+        async function loadGroup(entry, children, cursor) {
+            const { signal } = controller;
+            const notice = node('div', 'Načítám záznamy…', 'log-status');
+            children.append(notice);
+            function next(label, nextCursor) {
+                const button = node('button', label);
+                button.type = 'button';
+                button.addEventListener('click', () => {
+                    button.remove();
+                    loadGroup(entry, children, nextCursor);
+                });
+                notice.replaceChildren(button);
+            }
+            try {
+                const page = await request({ operation: entry.operation_id, group_actor: entry.actor_id,
+                    ...(cursor ? { before: cursor } : {}) }, signal);
+                if (signal.aborted) return;
+                for (const child of page.entries) notice.before(eventRow(child));
+                if (page.before) next('Další záznamy operace', page.before);
+                else notice.remove();
+            } catch (error) {
+                if (signal.aborted) return;
+                next('Zkusit znovu', cursor);
+                notice.prepend(error.message + ' ');
+            }
         }
 
         function appendPage(page) {
