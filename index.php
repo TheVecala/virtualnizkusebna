@@ -300,7 +300,9 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <button data-mobile-panel="discussion" aria-pressed="false" aria-label="Diskuse" title="Diskuse"><img class="panel-character-icon" src="meat/ikona_diskuse.png" alt=""><span class="section-button-label">Diskuse</span></button>
 </nav>
 </div></div></div></div>
-<section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2><button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div>
+<section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2>
+<button class="card-help-trigger" type="button" data-card-help="activity" aria-haspopup="dialog" aria-label="Nápověda Deníku změn" title="Nápověda Deníku změn">Nápověda</button>
+<button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div>
 <form class="log-filters" role="search">
     <div class="log-search">
         <input type="search" name="q" maxlength="200" aria-label="Hledat v celé historii" placeholder="Hledat v historii…" autocomplete="off">

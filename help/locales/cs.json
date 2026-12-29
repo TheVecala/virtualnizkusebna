@@ -33,6 +33,7 @@
     "discussion": "Diskuse",
     "comments": "Poznámky k nahrávce",
     "ideas": "Nápady",
+    "activity": "Deník změn",
     "document_history": "Historie verzí",
     "upload": "Vkládání souborů",
     "recording_management": "Správa nahrávek",
@@ -841,7 +842,9 @@
     },
     "collaboration_activity": {
       "title": "K čemu slouží Deník změn?",
-      "block_1": "Pokud jsi správce, najdeš v hlavní nabídce Deník změn. U zaznamenaných akcí vidíš, kdo je provedl, kdy a které položky se týkaly. Předchozí obsah dokumentu najdeš v jeho historii verzí.",
+      "block_1": "Jako správce otevři v hlavní nabídce Deník změn. Nejnovější události jsou nahoře, po dnech podle pražského času. Ťuknutím na řádek zobrazíš podrobnosti.",
+      "filters": "Hledej v celé historii podle jména, názvu nebo části popisu. Ve Filtrech můžeš kombinovat uživatele, období, objekt a druh operace. Starší změny zachovají výběr. Tlačítkem Zrušit smažeš hledání i filtry.",
+      "details": "Číslo u souborové operace udává počet odpovídajících záznamů. Rozbal je jednotlivě. Pokud je cíl dostupný, v detailu ho můžeš otevřít. Pro návrat vyber znovu Deník změn. Předchozí obsah dokumentu najdeš v jeho historii verzí.",
       "link_1": "Historie dokumentů",
       "link_2": "Uživatelské role",
       "link_3": "Souborové operace"

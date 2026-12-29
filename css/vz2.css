@@ -1077,10 +1077,11 @@ dialog.beat-editor {
 #activity.utility-panel { display:flex; flex-direction:column; padding:8px 10px; width:min(780px, calc(100% - 24px)); }
 #activity .dialog-header { flex:none; margin:0; gap:8px; }
 #activity h2 { font-size:1.12rem; margin:0; }
+#activity .card-help-trigger { margin-right:auto; font-size:.86rem; color:var(--color-link); }
 .log-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
 .log-day { position:sticky; top:0; z-index:1; padding:5px 6px; margin:0; font-size:.86rem; background:var(--color-primary-bg); color:var(--color-primary-text); }
 #activity .log-entry { padding:0; font-size:.91rem; line-height:1.4; }
-.log-entry > summary { cursor:pointer; display:grid; grid-template-columns: auto 18px minmax(0,1fr) 12px; align-items:center; gap:8px; min-height:40px; padding:4px 6px; }
+.log-entry > summary { border:0; border-radius:0; text-align:left; cursor:pointer; display:grid; grid-template-columns: auto 18px minmax(0,1fr) 12px; align-items:center; gap:8px; min-height:36px; padding:4px 6px; }
 .log-entry > summary::-webkit-details-marker { display:none; }
 .log-entry > summary::after { content:''; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
 .log-entry[open] > summary::after { transform:rotate(225deg); }
@@ -1092,7 +1093,7 @@ dialog.beat-editor {
 .log-entry .log-remove { color:var(--color-danger); }
 .log-entry .log-file { color:var(--color-warning); }
 .log-entry .log-other, .log-info small { color:var(--color-text-muted); }
-.log-info { padding:6px 10px 9px 48px; color:var(--color-text-secondary); font-size:.85rem; }
+.log-info { padding:6px 10px 9px 72px; color:var(--color-text-secondary); font-size:.85rem; }
 .log-detail { white-space:pre-wrap; color:var(--color-text); margin:4px 0; }
 .log-status:not(:empty), #log-more { margin:8px 0; }
 @media (max-width:560px) {

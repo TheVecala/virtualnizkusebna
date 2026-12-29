@@ -47,6 +47,10 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
     }
     const spring = await page({period:'custom', from:'2024-03-31', to:'2024-03-31'});
     assert.deepEqual(spring.entries.map(e => e.time),['23:59','00:00']);
+    seed(['2024-10-26 21:59:59','2024-10-26 22:00:00','2024-10-27 00:30:00','2024-10-27 01:30:00','2024-10-27 22:59:59','2024-10-27 23:00:00'].map(t => change(t,'Podzim')));
+    const autumn = await page({day:'2024-10-27', period:'today'});
+    assert.deepEqual(autumn.entries.map(e => e.time),['23:59','02:30','02:30','00:00']);
+    assert.notEqual(autumn.entries[1].exact,autumn.entries[2].exact);
     check(true,'Prague midnight and daylight saving, inclusive day range and presets');
 
     const op = db("INSERT INTO vz2_file_operations(request_key,action,target_type,target_id,target_title,actor_id,environment,created_at,updated_at) VALUES (REPEAT('b',32),'delete_recording','recording',999,'Sada',2,'beta',UTC_TIMESTAMP(),UTC_TIMESTAMP())").id;
@@ -54,7 +58,7 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
         ...Array.from({length:53}, (_,i) => [2,'Petr','2024-04-04 09:00:00','audio.removed','audio',i+1,'Stopa '+i,'',op]),
         [2,'Petr','2024-04-05 09:00:00','delete_recording.completed','recording',999,'Sada','',op]
     ]);
-    const main = await page({}), head = main.entries[0];
+    const main = await page({}), head = main.entries.find(e => e.operation_id === op);
     assert.equal(head.group_size,54);
     const group = { operation:op, group_actor:2, snapshot:main.snapshot };
     const part = await page(group), rest = await page({ ...group, before:part.before });
@@ -92,6 +96,8 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
     assert.equal(playlist.status,200,playlist.text);
     const live = (await page({})).entries;
     const event = action => live.find(e=>e.action===action);
+    assert(live.some(e => e.verb === 'vytvořil skladbu' && e.icon === 'plus'));
+    assert(live.some(e => e.verb === 'vytvořil zkoušku' && e.icon === 'plus'));
     assert.equal(event('document.version_created').target.panel,'tablature');
     assert.equal(event('timestamp.created').target.segment_id,'t'+mark.json().entries[0].id);
     assert.equal(event('upload_recording.completed').target.recording_id,recordingId);
@@ -106,4 +112,9 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
     assert.equal((await page({target:oldList.id})).target,null);
     assert((await page({q:'Dočasný'})).entries.every(e=>!e.target && e.target_title==='Dočasný'));
     check(true,'context links for current objects, admin-only recheck and retained title after deletion');
+    if (process.env.VZ2_TEST_BROWSER === 'activity') {
+        const doomed = (await createList('K odstranění')).json().playlist;
+        const remove = () => request(clients.admin,'php/ajax/vz2_playlists.php',{action:'delete',id:doomed.id,revision:doomed.revision});
+        await require('./vz2_activity.browser')({base, clients, check, remove, recordingId, song, rehearsal, mark:mark.json().entries[0]});
+    }
 };

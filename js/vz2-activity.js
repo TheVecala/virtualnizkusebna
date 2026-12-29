@@ -12,6 +12,21 @@
         let before, lastDay, snapshot, day, controller, timer, filters, needOptions, resume;
         let navigation;
 
+        async function readLog(query, signal) {
+            try {
+                return await api(null, 'log&' + query, signal);
+            } catch (error) {
+                if (error.status === 403) {
+                    list.replaceChildren();
+                    setOptions({ actor: [], object: [], category: [] });
+                    resume = null;
+                    more.hidden = true;
+                    status.textContent = error.message;
+                }
+                throw error;
+            }
+        }
+
         function contextLink(entry) {
             const button = node('button', entry.target.label, 'log-target');
             button.type = 'button';
@@ -21,7 +36,7 @@
                 const { signal } = navigation;
                 button.disabled = true;
                 try {
-                    const { target } = await api(null, 'log&target=' + entry.id, signal);
+                    const { target } = await readLog('target=' + entry.id, signal);
                     if (signal.aborted) return;
                     if (!target) {
                         button.replaceWith(node('span', 'Položka už není dostupná.', 'log-unavailable'));
@@ -44,7 +59,6 @@
             return button;
         }
 
-
         function eventRow(entry) {
             const row = node('details', undefined, 'log-entry');
             const summary = node('summary'), description = node('span');
@@ -66,6 +80,7 @@
             }
             const info = node('div', undefined, 'log-info');
             info.append(node('div', [entry.exact, entry.actor_name, entry.object, entry.environment].join(' · ')));
+            if (title !== entry.target_title) info.append(node('div', entry.target_title));
             if (entry.detail) info.append(node('div', entry.detail, 'log-detail'));
             if (entry.collection_title_snapshot) info.append(node('div', entry.collection_title_snapshot));
             info.append(node('small', entry.action + ' · ' + entry.target_type + ' #' + entry.target_id));
@@ -123,7 +138,7 @@
         }
 
         function request(extra, signal) {
-            return api(null, 'log&' + new URLSearchParams({ ...filters, ...(snapshot ? { snapshot, day } : {}), ...extra }), signal);
+            return readLog(new URLSearchParams({ ...filters, ...(snapshot ? { snapshot, day } : {}), ...extra }), signal);
         }
 
         async function load() {
@@ -184,14 +199,23 @@
         fields.q.addEventListener('input', () => reset(250));
         options.addEventListener('change', () => reset());
         clear.addEventListener('click', () => { form.reset(); reset(); });
-        trigger.addEventListener('click', () => {
-            panel.hidden = false;
+        trigger.addEventListener('click', async () => {
             if (resume) {
-                scroll.scrollTop = resume.position;
-                resume.button.focus({ preventScroll: true });
-                resume = null;
-                return;
+                const { signal } = navigation;
+                try {
+                    await readLog('access=1', signal);
+                    if (signal.aborted || !resume) return;
+                    panel.hidden = false;
+                    scroll.scrollTop = resume.position;
+                    resume.button.focus({ preventScroll: true });
+                    resume = null;
+                    return;
+                } catch (error) {
+                    if (signal.aborted) return;
+                    resume = null;
+                }
             }
+            panel.hidden = false;
             needOptions = true;
             reset();
         });
@@ -202,6 +226,7 @@
             navigation?.abort();
             controller?.abort();
             clearTimeout(timer);
+            resume = null;
             list.replaceChildren();
         });
     }

@@ -59,16 +59,22 @@ const VZ2_LOG_ACTIONS = [
 
 function vz2_activity_entry(array $row): array {
     [$category,$verb] = VZ2_LOG_ACTIONS[$row['action']] ?? ['other','provedl změnu'];
+    $object = VZ2_LOG_OBJECTS[$row['target_type']] ?? 'Jiný objekt';
+    if ($row['target_type'] === 'collection' && isset($row['target']['kind'])) {
+        $song = $row['target']['kind'] === 'song';
+        $object = $song ? 'Skladba' : 'Zkouška';
+        $verb = str_replace('položku',$song ? 'skladbu' : 'zkoušku',$verb);
+    }
     $local = (new DateTimeImmutable($row['occurred_at'], new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Europe/Prague'));
     return $row + [
         'category'=>$category, 'icon'=>VZ2_LOG_CATEGORIES[$category][1], 'verb'=>$verb,
-        'object'=>VZ2_LOG_OBJECTS[$row['target_type']] ?? 'Jiný objekt',
+        'object'=>$object,
         'day'=>$local->format('Y-m-d'), 'time'=>$local->format('H:i'), 'exact'=>$local->format('j. n. Y H:i:s T')
     ];
 }
 
 function vz2_activity_day($value): DateTimeImmutable {
-    $day = is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('Europe/Prague')) : false;
+    $day = is_string($value) && preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/',$value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('Europe/Prague')) : false;
     if (!$day || $day->format('Y-m-d') !== $value || $value < '1001-01-01' || $value > '9999-12-30') {
         throw new Vz2Error('Zkontrolujte zadané datum.');
     }
@@ -175,7 +181,7 @@ function vz2_activity_targets(mysqli $db, array $ids): array {
     $targets = [];
     foreach ($rows as $row) {
         $action = $row['action'];
-        if (!isset(VZ2_LOG_ACTIONS[$action]) || VZ2_LOG_ACTIONS[$action][0] === 'remove') continue;
+        if (!isset(VZ2_LOG_ACTIONS[$action]) || (VZ2_LOG_ACTIONS[$action][0] === 'remove' && $action !== 'remove_audio.completed')) continue;
         $id = $row['id'];
         if ($row['playlist_id']) {
             $targets[$id] = ['playlist_id'=>$row['playlist_id'],'label'=>'Otevřít playlist'];
@@ -207,6 +213,7 @@ function vz2_activity_targets(mysqli $db, array $ids): array {
 }
 
 function vz2_activity_page(mysqli $db, array $query): array {
+    if (isset($query['access'])) return ['userId'=>vz2_actor()];
     if (isset($query['target'])) {
         $id = vz2_activity_id($query['target']);
         return ['target'=>vz2_activity_targets($db,[$id])[$id] ?? null,'userId'=>vz2_actor()];

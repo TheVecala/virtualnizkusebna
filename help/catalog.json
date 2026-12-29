@@ -34,6 +34,7 @@
     "discussion": "discussion_intro",
     "comments": "collaboration_comments",
     "ideas": "ideas_intro",
+    "activity": "collaboration_activity",
     "document_history": "collaboration_versions",
     "upload": "management_upload",
     "recording_management": "management_operations",
