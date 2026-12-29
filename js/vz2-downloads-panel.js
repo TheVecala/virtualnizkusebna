@@ -49,7 +49,6 @@
             });
             only.className = 'vz-switch';
             only.setAttribute('role', 'switch');
-            only.setAttribute('aria-checked', 'false');
             only.append(el('span', 'Jen uložené'));
             const onlyStored = () => only.getAttribute('aria-checked') === 'true';
             const heading = el('div'), tools = el('div'), batch = el('div');
@@ -211,7 +210,8 @@
             }
             filter.onchange = () => { selected.clear(); showChoices(); };
             D.subscribe(showQueue);
-            return { refresh:showChoices, open() {
+            return { refresh:showChoices, open(resetStored = true) {
+                if (resetStored) only.setAttribute('aria-checked', 'true');
                 filter.replaceChildren(new Option('Všechny zkoušky a skladby', ''));
                 (getCatalog()?.collections || []).forEach(c => filter.add(new Option(c.title, String(c.id))));
                 selected.clear(); showChoices();

@@ -1641,9 +1641,10 @@
     if ($('show-log')) window.Vz2Activity.mount($('activity'), $('show-log'), api, node, openActivityTarget);
     let downloadsPanel;
     async function showOffline() {
-        const panel = $('offline-files'); panel.hidden = false;
+        const panel = $('offline-files'), opening = panel.hidden;
+        panel.hidden = false;
         downloadsPanel = downloadsPanel || window.Vz2DownloadsPanel.mount(panel.querySelector('.offline-files-list'), () => data);
-        downloadsPanel.open();
+        downloadsPanel.open(opening);
         $('offline-clear').disabled = false;
     }
     $('show-offline').addEventListener('click', () => showOffline().catch(e => message(e.message, true)));
