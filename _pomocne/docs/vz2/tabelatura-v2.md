@@ -1,7 +1,7 @@
 # Tabelatura V2 v Mapě skladby
 
 Tento dokument navazuje na [audit](tabelatura-v2-audit.md) a [T01 a T02](vz2.7.2-t01-t02.md).
-Pro další práci platí rozhodnutí R01–R12 a T03. TV2.1 zavedla datový základ a TV2.2 grafický editor.
+Pro další práci platí rozhodnutí R01–R12 a T03. TV2.1 zavedla datový základ, TV2.2 grafický editor a TV2.3 sdílení uvnitř skladby.
 Další etapy vyžadují samostatné schválení. Zápis schématu 3 je v repozitáři vypnutý.
 
 ## Datový kontrakt TV2.1
@@ -128,10 +128,10 @@ jednotné. Neznámé varianty zůstávají jen pro čtení.
 
 ## Rozhodnutí a hranice etap
 
-| Požadavek | Stav po TV2.2 a další práce |
+| Požadavek | Stav po TV2.3 a další práce |
 |---|---|
 | R01 | Trvalý souběh typů, editace textů V1 a zachování historie fungují. Při povoleném zápisu je V2 výchozí pro nové detaily. |
-| R02 | Vlastní metrum je uloženo nezávisle. Editor přebírá metrum taktu, u neurčeného poslední volbu šablony nebo 4/4. Varování při připojení k jinému metru patří do TV2.3. |
+| R02 | Vlastní metrum je uloženo nezávisle. Editor přebírá metrum taktu, u neurčeného poslední volbu šablony nebo 4/4. Před připojením nebo kopírováním k jinému metru lze operaci po upozornění zrušit. |
 | R03 | Model rozpozná skutečný úder. Finální značení obsahu v obou režimech patří do TV2.4. |
 | R04 | TV2.5 přidá jednosměrně generovaný náhled ke kopírování bez textové editace V2. |
 | R05 a T03 | Model dovoluje prázdné a duplicitní řádky. TV2.2 přidala + Řádek, správu přes název, přetažení a potvrzení odstranění úderů. |
@@ -140,7 +140,7 @@ jednotné. Neznámé varianty zůstávají jen pro čtení.
 | R08 | TV2.5 oddělí vestavěné a kapelní šablony od detailů. Převzetí pořadí, nástrojů a názvů vytvoří vlastní řádky bez sdílených vazeb. Šablona neobsahuje údery. Při aplikaci na vyplněný detail se před potvrzením zkontroluje ztráta dat. |
 | R09 | V1 se nepřevádí. V TV2.5 bude původní text předlohou, ruční náhradu potvrdí až uložení nové revize, zrušení zachová V1. |
 | R10 | Technické čtení je dostupné. Společný vykreslovač z TV2.2 využijí čtečky v TV2.4 bez editačních prvků. |
-| R11 | Katalog, sdílené odkazy a historie fungují. TV2.3 doplní hromadnou úpravu, počet použití, osamostatnění, odpojení a úklid pouze v novém snímku. Kopie v téže skladbě zachová identitu, kopie do jiné dostane nové ID a vlastní obsah. |
+| R11 | TV2.3 podporuje společnou úpravu, počet použití, osamostatnění, odpojení i úklid po poslední vazbě. Kopie v téže skladbě zachová identitu, kopie do jiné dostane nové ID a vlastní obsah. Historie uchovává celé snímky. |
 | R12 | Stabilní ID je podkladem pro barvu. TV2.4 přiřadí centrální paletu podle ID, na sdílených taktech volitelný rámeček přibližně 1 px bez změny symbolů nebo potlačení výběru. |
 
 Pro R12 je vhodné použít `localStorage` s `VZ2.cachePrefix` a ID účtu obdobně
@@ -343,13 +343,88 @@ Na desktopu ověřit čitelnost, myš a ovládání klávesnicí. Automatizace
 neověřila fyzická zařízení ani nasazenou Alfu a Betu. Sdílený zápis zůstává
 vypnutý. Nebyla provedena změna databáze, push ani nasazení.
 
+## TV2.3 – Sdílené detaily
+
+Etapa navazuje na schválenou TV2.2 na větvi `vz2.7.2-2a` od commitu
+`a414704856b5a21c98033535857e32059dc0a8ca`. Dokončuje R11 a upozornění
+podle R02. Datový formát, tabulky, kontrola revize a serverová ochrana
+zápisu zůstávají stejné. Dočasný režim pouze pro čtení sdíleného obsahu
+v editoru TV2.2 končí jen v prostředí s povoleným zápisem V2.
+
+### Jak pracovat s detailem
+
+- **Kopírovat detail** a **Použít detail na vybrané takty** připojí vybrané
+  takty ke stejnému ID. Stejné vazby a takty s neprázdným textem V1 se
+  nenabízejí jako cíl. Nahrazení jiné vazby V2 vyžaduje potvrzení.
+  U rozpracovaného zdroje lze nejprve potvrdit **Použít a kopírovat**.
+- Při rozdílném čitateli nebo jmenovateli se před připojením ukážou obě
+  metra. Lze se vrátit k výběru. Připojení nezmění ani jedno metrum.
+  Neurčené metrum taktu neznamená nesoulad. Při kopírování celých taktů
+  nebo pasáží se přenáší i metrum zdrojového taktu. Upozornění platí
+  také pro duplikování a pro přepis již existujících taktů.
+- U společného detailu je počet taktů v editoru, v náhledu detailu
+  a ve Výpisu detailů. V historii se počítá z právě zobrazené revize.
+  **Upravit pro všechny** mění jednu katalogovou položku pod původním ID.
+  **Osamostatnit a upravit** po uložení v mřížce a potvrzení taktu vytvoří
+  nové ID, i když se žádný úder nezměnil. Zrušení mřížky zachová původní vazbu.
+- **Odpojit detail** připraví po potvrzení odstranění vazby pouze z tohoto
+  taktu. **Vrátit změny detailu** obnoví původní návrh před potvrzením taktu.
+  V mapě vrátí **Zpět** celou operaci včetně položek katalogu.
+- **Kopírovat do jiné skladby** uloží snímek do paměti otevřené stránky.
+  Ve stejné kartě otevřít jinou skladbu přes seznam skladeb a v režimu
+  **Edit** zvolit **Vložit nezávislou kopii**. Jedno vložení do více taktů
+  vytvoří v cíli jednu novou položku. Tyto takty ji sdílejí jen mezi sebou.
+  Úprava cíle nezasáhne zdroj. Po vložení, zahození kopie nebo obnovení
+  stránky se snímek uvolní. Není uložený v systémové schránce ani na serveru.
+- Teprve **Uložit tabelaturu** přidá novou revizi. Starý text V1 se dál
+  kopíruje jako text. Nahrazení V1 pomocí editoru V2 patří do TV2.5.
+
+### Identita, úklid a historie
+
+`Draft.usage` počítá vazby přes všechny sekce. Rozhoduje ID v rámci mapy.
+Shodné řádky, názvy ani údery nikdy nespojí nezávislé položky. Při přenosu
+do jiné skladby vznikne hluboká kopie s novým ID detailu. ID řádků mají
+platnost uvnitř detailu. Kopírování celých taktů a sekcí v jedné skladbě
+ponechá odkaz na místní katalog. Přesun nemění identitu.
+
+`collectUnused` porovnává vazby před dokončenou operací a po ní. Odstraní
+jen položky, které operací ztratily poslední odkaz. To platí i při přepsání
+překrývajících se rozsahů, přepsání cílové sekce a odstranění taktů.
+Dříve uložené položky bez vazby se při nesouvisející změně nemažou.
+Připojení více cílů, import a osamostatnění ověří kandidátní mapu včetně
+velikosti před změnou pracovního stavu. Historické snímky se neupravují.
+
+### Ověření TV2.3
+
+Použít stejné izolované prostředí a proměnné jako v TV2.1.
+
+```sh
+node _pomocne/tests/vz2_tv23.test.js
+VZ2_TEST_SUITE=tv23 node _pomocne/tests/vz2_integration.test.js
+```
+
+| Ověření | Výsledek |
+|---|---|
+| Model TV2.3 | Prošlo 17 operací s kontrolou výsledku a Zpět, včetně opakovaných kopií, přesunů, překryvu rozsahů a odstranění poslední vazby. Navíc ověřeny neplatné cíle, izolace importu a odmítnutí překročení 1 MiB bez změny mapy. |
+| Chromium, PHP, MariaDB | Prošlo 23 kontrol včetně 16 společných úvodních. Dvě skladby, výběr více cílů, rozdílná metra, náhrada odkazu, takt i sekce, společná úprava, osamostatnění a odpojení. Ověřeno otevření jiné skladby v téže kartě, úprava přenesené kopie a nezměněný zdroj. |
+| Historie | Porovnáno kompletní tělo pěti revizí. Obnova druhé vytvořila šestou. Náhled čtvrté revize ukázal tehdejší tři vazby, obnovená mapa čtyři. |
+| Dotyková emulace | Při 360 × 740 prošlo osamostatnění bez změny zápisu, použití rozpracované kopie, připojení, dvě vrácení a kontrola, že se nic samo neuložilo. |
+| Regrese | TV2.1 25 kontrol, TV2.2 23 kontrol, mapa a detail 29 kontrol. Prošly také jednotkové testy TV2.1 a TV2.2, mapy, textu V1, 42 kontrol PHP a kontrola 91 kartiček nápovědy. |
+
+Regresní chyba nebyla zjištěna. Prakticky zbývá na fyzickém telefonu, tabletu
+a desktopu ověřit čitelnost volby rozsahu, přesnost výběru cílových taktů,
+zrušení upozornění a přenos při přepínání skladeb. Nasazená Alfa a Beta
+nebyly testovány. Zápis schématu 3 zůstává v konfiguraci vypnutý. Postup
+nasazení a návratu výše se nemění. Grafické čtečky a barevné označení
+sdílených taktů zůstávají pro TV2.4.
+
 ## Stav etap
 
 - TV2.1 – Datový model a kompatibilita ✅
 - TV2.2 – Grafický editor V2 a T03 ✅
-- TV2.3 – Sdílené detaily ❌
+- TV2.3 – Sdílené detaily ✅
 - TV2.4 – Grafické zobrazování a barevné rozlišení ❌
 - TV2.5 – Šablony, textový náhled a nahrazení V1 ❌
 - TV2.6 – Závěrečný audit a testování ❌
 
-TV2.2 je připravena ke schválení. TV2.3 nebyla zahájena.
+TV2.3 je připravena ke schválení. TV2.4 nebyla zahájena.

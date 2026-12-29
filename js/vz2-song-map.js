@@ -3,7 +3,9 @@
     const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
     const button = (label, run, cls) => { const b = make('button', label, cls); b.type = 'button'; b.addEventListener('click', run); return b; };
     let current, serial = 0;
-    const { Draft, meterFor, label, collectDetails, validate, hasHits } = window.Vz2SongMapModel;
+    // A snapshot survives song navigation in this tab only. Never put a foreign reference in a map.
+    let copiedScore;
+    const { Draft, meterFor, label, collectDetails, validate, hasHits, meterMismatch } = window.Vz2SongMapModel;
     const Detail = window.Vz2BarDetail;
     const live = ctx => current === ctx;
     function modal(title) {
@@ -320,8 +322,24 @@
         if (ctx.mode === 'passages') passageTools(ctx, controls, selection);
         if (ctx.mode === 'listen') palette(ctx, controls);
         if (ctx.copy) {
-            const tools = make('div', undefined, 'toolbar');
-            tools.append(make('span', 'Vyberte cílové takty (' + ctx.copy.targets.size + ')'), button('Použít detail na vybrané takty', () => applyCopy(ctx)), button('Ukončit kopírování', () => { ctx.copy = null; render(ctx); }));
+            const tools = make('div', undefined, 'song-map-passage-tools');
+            const apply = button('Použít detail na vybrané takty', () => applyCopy(ctx));
+            apply.disabled = !ctx.copy.targets.size;
+            const hint = ctx.copy.imported ? 'Nová nezávislá kopie ze skladby „' + ctx.copy.imported.title + '“. '
+                : ctx.copy.score ? 'Vybrané takty budou sdílet tentýž detail. ' : '';
+            tools.append(make('span', hint + 'Vyberte cílové takty (' + ctx.copy.targets.size + ')'), apply,
+                button('Ukončit kopírování', () => { ctx.copy = null; render(ctx); }));
+            if (ctx.copy.score) tools.append(make('span', 'Takty s původním textem V1 se nepřepisují.'));
+            controls.append(tools);
+        } else if (ctx.mode === 'edit' && ctx.response.can_edit_v2 && copiedScore &&
+            copiedScore.source !== String(ctx.collection.id)) {
+            const tools = make('div', undefined, 'song-map-passage-tools');
+            tools.append(make('span', 'Detail ze skladby „' + copiedScore.title + '“'),
+                button('Vložit nezávislou kopii', () => {
+                    ctx.copy = { imported: copiedScore, score: copiedScore.score, targets: new Set() };
+                    render(ctx);
+                }),
+                button('Zahodit kopii', () => { copiedScore = null; render(ctx); }));
             controls.append(tools);
         }
         const scroll = make('div', undefined, 'song-map-scroll');
@@ -354,7 +372,11 @@
                         render(ctx);
                         focusBar(ctx, bar.id);
                     }, 'song-map-bar');
-                    if (ctx.copy && typeof bar.detail !== 'string') cell.disabled = true;
+                    if (ctx.copy) {
+                        cell.disabled = ctx.copy.score
+                            ? (typeof bar.detail === 'string' ? bar.detail !== '' : !ctx.copy.imported && bar.detail.ref === ctx.copy.score.id)
+                            : typeof bar.detail !== 'string';
+                    }
                     cell.append(window.Vz2SongMapSvg.render(bar));
                     cell.dataset.barId = bar.id; cell.dataset.base = bar.base || '';
                     cell.setAttribute('aria-label', 'Takt ' + (++number) + ': ' + label(bar)); cell.title = label(bar);
@@ -387,10 +409,25 @@
     function focusBar(ctx, id, preventScroll = true) {
         ctx.host.querySelector('[data-bar-id="' + id + '"]')?.focus({ preventScroll });
     }
+    // Whole-bar copies carry the original meter, even when replacing an existing target.
+    function barCopyWarning(draft, bars, targets = []) {
+        if (!draft.map.details?.length) return '';
+        const scores = new Map(draft.map.details.map(item => [item.id, item]));
+        const mismatch = bars.some((bar, i) => {
+            const score = scores.get(bar.detail.ref);
+            return score && (meterMismatch(bar, score) || (targets[i] && meterMismatch(targets[i], score)));
+        });
+        if (!mismatch) return '';
+        return 'Metrum detailu se liší od metra taktu. Kopie převezme celý zdrojový takt včetně jeho metra. ' +
+            'Metrum sdíleného detailu se nezmění.';
+    }
     function sectionActions(ctx, section, host) {
         const toolbar = make('div', undefined, 'song-map-section-actions');
         const last = section.bars.at(-1);
-        const repeat = button('Přidat stejný takt', () => {
+        const repeat = button('Přidat stejný takt', async () => {
+            const warning = barCopyWarning(ctx.draft, [last]);
+            if (warning && !await ask(warning, 'Odlišné metrum', 'Přidat takt')) return;
+            if (!live(ctx)) return;
             ctx.draft.copyBar(last.id, section.id, section.bars.length);
             render(ctx);
             focusSectionAction(ctx, section.id, 'repeat');
@@ -414,17 +451,22 @@
         ctx.editor = window.Vz2SongMapEditor.open({
             onChange:syncWarning,
             allowV2: ctx.response.can_edit_v2 === true,
-            score: ctx.draft.map.details?.find(item => item.id === bar.detail.ref),
-            shared: typeof bar.detail !== 'string' && ctx.draft.isShared(bar.detail.ref),
+            score: ctx.draft.scoreFor(bar),
+            usage: typeof bar.detail === 'string' ? 0 : ctx.draft.usage(bar.detail.ref),
             bar, title: found ? 'Upravit takt' : 'Přidat takt',
             submitLabel: found ? 'Použít' : 'Přidat takt',
-            copyDetail: found && (() => {
-                ctx.copy = { source: barId, targets: new Set() };
+            copyDetail: found && (external => {
+                const score = ctx.draft.scoreFor(ctx.draft.find(barId).bar);
+                if (external && score) {
+                    copiedScore = { source: String(ctx.collection.id), title: ctx.collection.title, score: structuredClone(score) };
+                    ctx.noticeLevel = 'info';
+                    ctx.notice = 'Detail zkopírován. V této kartě otevřete jinou skladbu a v režimu Edit zvolte Vložit nezávislou kopii.';
+                } else ctx.copy = { source: barId, score, targets: new Set() };
                 render(ctx);
                 focusBar(ctx, barId);
             }),
-            onSubmit: (value, score) => {
-                if (found) { ctx.draft.replaceBar(barId, value, score); return barId; }
+            onSubmit: (value, score, scope) => {
+                if (found) { ctx.draft.replaceBar(barId, value, score, scope); return barId; }
                 return ctx.draft.insertBar(section.id, section.bars.length, value, score);
             },
             onClose: result => {
@@ -491,7 +533,10 @@
             else focusBar(ctx, bars[0].id);
         };
         const describe = section ? section.name : 'Vybrané takty: ' + bars.length;
-        const duplicate = button('Duplikovat za výběr', () => {
+        const duplicate = button('Duplikovat za výběr', async () => {
+            const warning = barCopyWarning(ctx.draft, section ? section.bars : bars);
+            if (warning && !await ask(warning, 'Odlišné metrum', 'Duplikovat')) return;
+            if (!live(ctx)) return;
             if (section) ctx.draft.placeSection(section, section, 'after');
             else {
                 const last = bars.at(-1);
@@ -537,7 +582,17 @@
         const error = make('p', '', 'error');
         error.setAttribute('role', 'alert');
         const limit = ctx.draft.copyLimit(source);
-        const place = (placement, count = 1) => {
+        const place = async (placement, count = 1) => {
+            if (!move) {
+                let targets = [];
+                if (placement === 'into') {
+                    const bars = ctx.draft.sections.flatMap(item => item.bars);
+                    targets = source.section ? section.bars : bars.slice(bars.indexOf(bar));
+                }
+                const warning = barCopyWarning(ctx.draft, source.section ? source.section.bars : source.bars, targets);
+                if (warning && !await ask(warning, 'Odlišné metrum', 'Vložit kopii')) return;
+                if (!live(ctx) || !dialog.open) return;
+            }
             const options = { move, count };
             const done = source.section
                 ? ctx.draft.placeSection(source.section, section, placement, options)
@@ -593,6 +648,7 @@
         const dialog = modal('Výpis detailů skladby');
         for (const [text, occurrences] of details) {
             const item = make('article', undefined, 'song-map-detail-item');
+            if (typeof text !== 'string' && occurrences.length > 1) item.append(make('p', usageLabel(occurrences.length)));
             item.append(make('pre', typeof text === 'string' ? text : JSON.stringify(text, null, 2), 'content-preview'));
             const links = make('div', undefined, 'toolbar');
             for (const { id, number, section } of occurrences) {
@@ -710,13 +766,38 @@
         }
         load();
     }
+    const usageLabel = count => 'Sdílený detail · počet taktů ' + count;
     async function applyCopy(ctx) {
-        if (!ctx.copy?.targets.size) return;
         const copy = ctx.copy;
-        const overwrite = [...copy.targets].some(id => ctx.draft.find(id)?.bar.detail);
-        if (overwrite && !await ask('Některé cílové takty už obsahují Detail. Přepsat jejich text?', 'Přepsat Detaily', 'Přepsat detaily')) return;
-        if (!live(ctx)) return;
-        ctx.draft.copyDetail(copy.source, [...copy.targets]); ctx.copy = null; render(ctx);
+        if (!copy?.targets.size) return;
+        const targets = [...copy.targets];
+        if (copy.score) {
+            const meters = new Set();
+            let replace = 0;
+            for (const key of targets) {
+                const bar = ctx.draft.find(key)?.bar;
+                if (!bar) return;
+                if (meterMismatch(bar, copy.score)) meters.add(window.Vz2BeatScore.meterKey(bar.meter));
+                if (typeof bar.detail !== 'string') replace++;
+            }
+            const warnings = [];
+            if (meters.size) warnings.push('Metrum detailu ' + window.Vz2BeatScore.meterKey(copy.score.meter) +
+                ' se liší od metra cílových taktů (' + [...meters].join(', ') + '). Obě metra zůstanou beze změny.');
+            if (replace) warnings.push('Počet nahrazovaných vazeb je ' + replace + '. Ostatní takty si své detaily ponechají.');
+            if (warnings.length && !await ask(warnings.join(' '), 'Připojit detail', 'Připojit')) return;
+        } else if (targets.some(key => ctx.draft.find(key)?.bar.detail) &&
+            !await ask('Některé cílové takty už obsahují Detail. Přepsat jejich text?', 'Přepsat Detaily', 'Přepsat detaily')) return;
+        if (!live(ctx) || ctx.copy !== copy) return;
+        try {
+            const done = copy.imported ? ctx.draft.importScore(copy.score, targets) : ctx.draft.copyDetail(copy.source, targets);
+            if (!done) throw new Error('Detail nelze připojit k vybraným taktům.');
+            ctx.copy = null;
+            if (copy.imported) copiedScore = null;
+        } catch (error) {
+            ctx.noticeLevel = 'error';
+            ctx.notice = error.message;
+        }
+        render(ctx);
     }
     function unsavedChoice(message) {
         return new Promise(resolve => {
@@ -734,7 +815,9 @@
         const dialog = modal('Detail taktu');
         dialog.classList.add('song-map-detail');
         const text = make('textarea');
-        const score = typeof bar.detail === 'string' ? null : ctx.draft.map.details.find(item => item.id === bar.detail.ref);
+        const score = ctx.draft.scoreFor(bar);
+        const usage = score && ctx.draft.usage(score.id);
+        if (usage > 1) dialog.append(make('p', usageLabel(usage)));
         Object.assign(text, { value: score ? JSON.stringify(score, null, 2) : Detail.normalize(bar.detail), rows: 10, readOnly: true, wrap: 'off' });
         const field = make('label', score ? 'Detail V2 · data' : 'Tabulatura / poznámka'); field.append(text);
         let fontSize = 16;

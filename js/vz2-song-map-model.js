@@ -163,6 +163,24 @@
         }
         return details;
     }
+    function references(map) {
+        const used = new Set();
+        for (const section of map.sections) for (const bar of section.bars) {
+            if (typeof bar.detail !== 'string') used.add(bar.detail.ref);
+        }
+        return used;
+    }
+    // Only collect entries that lost their last reference in this operation.
+    // Previously unreferenced data in a loaded snapshot must survive unrelated edits.
+    function collectUnused(previous, next) {
+        if (!previous.details?.length) return;
+        const before = references(previous), after = references(next);
+        next.details = next.details.filter(score => !before.has(score.id) || after.has(score.id));
+    }
+    function meterMismatch(bar, score) {
+        return !!bar.meter && (bar.meter.numerator !== score.meter.numerator ||
+            bar.meter.denominator !== score.meter.denominator);
+    }
     class Draft {
         constructor(map = null) { this.reset(map); }
         reset(map) {
@@ -187,6 +205,7 @@
         change(fn) {
             const snapshot = { map: clone(this.map), selected: this.selected };
             fn();
+            collectUnused(snapshot.map, this.map);
             if (JSON.stringify(snapshot.map) !== JSON.stringify(this.map)) {
                 this.history.push(snapshot); if (this.history.length > 100) this.history.shift();
             }
@@ -233,21 +252,34 @@
             this.change(() => this.sections.push(section));
             return section.id;
         }
-        isShared(ref) {
-            return this.sections.flatMap(section => section.bars).filter(bar => bar.detail?.ref === ref).length > 1;
+        usage(ref) {
+            let count = 0;
+            for (const section of this.sections) for (const bar of section.bars) {
+                if (bar.detail.ref === ref) count++;
+            }
+            return count;
+        }
+        scoreFor(bar) {
+            return typeof bar.detail === 'string' ? null : this.map.details.find(item => item.id === bar.detail.ref);
         }
         // Validate the complete candidate before changing either the bar or the catalog.
-        saveScore(section, index, bar, score, inserting) {
+        saveScore(section, index, bar, score, inserting, scope) {
             const previous = inserting ? '' : section.bars[index].detail;
             const details = [...(this.map.details || [])];
             const at = details.findIndex(item => item.id === score.id);
             if (previous === '') {
-                check(at < 0);
+                check(at < 0 && !scope);
                 details.push(clone(score));
             } else {
-                check(previous.ref === score.id && at >= 0 && !this.isShared(score.id),
-                    'Sdílený nebo textový detail nelze tímto způsobem přepsat.');
-                details[at] = clone(score);
+                check(previous.ref === score.id && at >= 0);
+                if (scope === 'detach') {
+                    score = { ...score, id: id() };
+                    details.push(clone(score));
+                } else {
+                    check(scope === 'all' || this.usage(score.id) === 1,
+                        'Sdílený detail vyžaduje volbu rozsahu úpravy.');
+                    details[at] = clone(score);
+                }
             }
             bar.detail = { ref: score.id };
             const bars = [...section.bars];
@@ -272,11 +304,15 @@
             });
             return bar.id;
         }
-        replaceBar(barId, value, score) {
+        replaceBar(barId, value, score, scope) {
             const found = this.find(barId);
             if (!found) return;
             const bar = { ...clone(value), id: barId };
-            if (score) this.saveScore(found.section, found.index, bar, score, false);
+            if (scope === 'unlink') {
+                check(typeof found.bar.detail !== 'string');
+                bar.detail = '';
+                this.change(() => { found.section.bars[found.index] = bar; });
+            } else if (score) this.saveScore(found.section, found.index, bar, score, false, scope);
             else this.change(() => { found.section.bars[found.index] = bar; });
         }
         copyBar(sourceId, sectionId, index, count = 1) {
@@ -418,17 +454,44 @@
         }
         setDetail(barId, text) { const found = this.find(barId); if (typeof found?.bar.detail === 'string' && typeof text === 'string') this.change(() => { found.bar.detail = text; }); }
         copyDetail(sourceId, targets) {
-            const source = this.find(sourceId); if (!source) return;
+            const source = this.find(sourceId);
+            if (!source) return false;
             const text = source.bar.detail;
-            if (typeof text !== 'string' || targets.some(id => typeof this.find(id)?.bar.detail !== 'string')) return false;
-            this.change(() => targets.forEach(target => { const found = this.find(target); if (found) found.bar.detail = text; }));
+            if (typeof text !== 'string') return this.attachScore(this.scoreFor(source.bar), targets);
+            if (targets.some(key => typeof this.find(key)?.bar.detail !== 'string')) return false;
+            this.change(() => targets.forEach(key => { this.find(key).bar.detail = text; }));
+            return true;
+        }
+        // A cross-song paste gets a fresh identity, even if an equal score is already present.
+        importScore(score, targets) {
+            return this.attachScore({ ...clone(score), id: id() }, targets, true);
+        }
+        attachScore(score, targets, imported = false) {
+            const selected = new Set(targets);
+            if (!score || !selected.size || (!imported && !this.map.details?.includes(score))) return false;
+            const sections = this.sections.map(section => ({
+                ...section,
+                bars: section.bars.map(bar => {
+                    if (!selected.has(bar.id) || (typeof bar.detail === 'string' && bar.detail !== '')) return bar;
+                    selected.delete(bar.id);
+                    return { ...bar, detail: { ref: score.id } };
+                })
+            }));
+            if (selected.size) return false;
+            const details = [...(this.map.details || [])];
+            if (imported) details.push(score);
+            const next = { schema_version: 3, sections, details };
+            collectUnused(this.map, next);
+            validate(next);
+            this.change(() => { this.map = next; });
+            return true;
         }
         undo() {
             const snapshot = this.history.pop(); if (!snapshot) return;
             this.map = snapshot.map; this.selected = snapshot.selected;
         }
     }
-    const exported = { id, parse, validate, validateCatalog, positions, hasHits, Draft, meters, meterFor, fromLegacy, label, collectDetails };
+    const exported = { id, parse, validate, validateCatalog, positions, hasHits, meterMismatch, Draft, meters, meterFor, fromLegacy, label, collectDetails };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2SongMapModel = exported;
 }(typeof window === 'undefined' ? globalThis : window));

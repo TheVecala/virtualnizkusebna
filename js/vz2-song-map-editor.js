@@ -355,11 +355,11 @@
         return { close: () => dialog.close(), dirty: () => dialog.open && changes.size > 0 };
     }
 
-    function open({ bar, allowV2, score, shared, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
+    function open({ bar, allowV2, score, usage, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
         const draft = structuredClone(bar);
         const structured = typeof bar.detail !== 'string';
-        const useV2 = allowV2 && !shared && (structured || bar.detail === '');
-        let pendingScore;
+        const useV2 = allowV2 && (structured || bar.detail === '');
+        let pendingScore, scope;
         let base = bar.base;
         const overlay = make('div', undefined, 'song-map-editor-overlay');
         const panel = make('div', undefined, 'song-map-editor');
@@ -438,25 +438,79 @@
             else run();
         }));
         let gridEditor;
-        const editHits = button('Detail taktu', () => {
-            if (useV2) {
-                const Score = window.Vz2BeatScore;
-                const initial = pendingScore || score || Score.create(draft.meter || Score.meterFor(template.value));
-                gridEditor = openScore(initial, result => {
-                    pendingScore = result === score ? undefined : result;
-                    onChange?.();
-                }, onChange);
-                return;
+        const scorePanel = make('div', undefined, 'song-map-score-actions');
+        function editScore(choice) {
+            const Score = window.Vz2BeatScore;
+            const initial = pendingScore || score || Score.create(draft.meter || Score.meterFor(template.value));
+            gridEditor = openScore(initial, result => {
+                // Saving an unchanged detached score is still an explicit request for a new identity.
+                pendingScore = result === score && choice !== 'detach' ? undefined : result;
+                scope = pendingScore && choice;
+                renderScoreActions();
+                onChange?.();
+            }, onChange);
+        }
+        function copyScore(external) {
+            if (isDirty()) {
+                confirmAction('Před kopírováním použít změny taktu v rozpracované tabelatuře?', 'Použít a kopírovat', () => {
+                    if (apply()) copyDetail(external);
+                });
+            } else {
+                close();
+                copyDetail(external);
             }
-            textEditor.flush();
-            const value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : template.value;
-            gridEditor = openGrid(text.value, value, result => textEditor.replace(result, false), onChange);
-        });
-        editHits.className = 'edit-hits';
+        }
+        function renderScoreActions() {
+            scorePanel.replaceChildren();
+            const removed = scope === 'unlink';
+            const current = pendingScore || score;
+            const shared = usage > 1;
+            const status = make('span', '', 'song-map-score-status');
+            if (removed) status.textContent = 'Po potvrzení zůstane tento takt bez detailu.';
+            else if (scope === 'detach') status.textContent = 'Samostatná kopie pouze pro tento takt';
+            else if (shared) status.textContent = (scope === 'all' ? 'Úprava pro všechny' : 'Sdílený detail') + ' · počet taktů ' + usage;
+            if (status.textContent) scorePanel.append(status);
+            if (!removed) {
+                if (shared && !scope) {
+                    scorePanel.append(button('Upravit pro všechny', () => editScore('all')),
+                        button('Osamostatnit a upravit', () => editScore('detach')));
+                } else {
+                    const edit = button('Detail taktu', () => editScore(scope));
+                    edit.className = 'edit-hits';
+                    scorePanel.append(edit);
+                }
+                if (copyDetail && current) {
+                    scorePanel.append(button('Kopírovat detail', () => copyScore(false)),
+                        button('Kopírovat do jiné skladby', () => copyScore(true)));
+                }
+                if (score && !pendingScore) {
+                    scorePanel.append(button('Odpojit detail', () => confirmAction(
+                        shared ? 'Odpojit detail pouze od tohoto taktu? Ostatní takty jej zachovají.'
+                            : 'Odpojit poslední takt? Detail zůstane v uložených verzích.',
+                        'Odpojit', () => { scope = 'unlink'; renderScoreActions(); onChange?.(); }
+                    )));
+                }
+            }
+            if (removed || pendingScore) scorePanel.append(button('Vrátit změny detailu', () => {
+                pendingScore = scope = undefined;
+                renderScoreActions();
+                onChange?.();
+            }));
+        }
         panel.append(foundations, settings, figure, legacy, summary);
-        if (useV2) panel.append(editHits);
-        else if (structured) panel.append(make('p', shared ? 'Sdílený detail V2 je zatím jen pro čtení.' : 'Detail V2 zůstane při úpravě taktu zachován.'));
-        else panel.append(editHits, detail);
+        if (useV2) {
+            renderScoreActions();
+            panel.append(scorePanel);
+        } else if (structured) panel.append(make('p', 'Detail V2 zůstane při úpravě taktu zachován.'));
+        else {
+            const editHits = button('Detail taktu', () => {
+                textEditor.flush();
+                const value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : template.value;
+                gridEditor = openGrid(text.value, value, result => textEditor.replace(result, false), onChange);
+            });
+            editHits.className = 'edit-hits';
+            panel.append(editHits, detail);
+        }
         panel.append(message, actions);
 
         function chooseBase(value) {
@@ -582,13 +636,14 @@
             const value = { ...draft, detail: structured || text.value === Detail.normalize(bar.detail) ? bar.detail : text.value };
             if (value.kind !== 'rhythm') Object.assign(value, { base: null, marks: [], unresolved_fill: null });
             let result;
-            try { result = onSubmit(value, pendingScore); }
+            try { result = onSubmit(value, pendingScore, scope); }
             catch (error) { message.textContent = error.message; return; }
             close(result);
+            return true;
         }
 
         function isDirty() {
-            return !!pendingScore || gridEditor?.dirty() || JSON.stringify(draft) !== JSON.stringify(bar) || text.value !== Detail.normalize(bar.detail);
+            return scope === 'unlink' || !!pendingScore || gridEditor?.dirty() || JSON.stringify(draft) !== JSON.stringify(bar) || text.value !== Detail.normalize(bar.detail);
         }
 
         function requestClose() {

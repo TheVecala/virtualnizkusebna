@@ -281,6 +281,10 @@ body[data-collection-kind=rehearsal] #tablature-content { overflow-y: auto; }
 .song-map-editor-description, .song-map-editor-message { font-size: 12px; }
 .song-map-editor-description { display: block; margin-bottom: 6px; overflow-wrap: anywhere; }
 .song-map-editor-message { flex-wrap: wrap; }
+.song-map-score-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.song-map-score-actions button { flex: 1 1 135px; }
+.song-map-score-actions .edit-hits { flex-basis: 100%; }
+.song-map-score-status { width: 100%; color: var(--color-primary-text); font-size: 13px; font-weight: 600; }
 .song-map-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin: 8px 0 0; }
 
 .panel-body input:not([type=checkbox]), .panel-body textarea, .panel-body select { min-width: 0; max-width: 100%; }

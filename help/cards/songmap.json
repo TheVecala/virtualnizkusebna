@@ -231,6 +231,18 @@
       {
         "type": "paragraph",
         "runs": [
+          "@share_detail"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@copy_to_song"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
           "@block_3_runs_1",
           {
             "strong": "@block_3_runs_2_strong"
