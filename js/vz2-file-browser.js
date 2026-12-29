@@ -150,9 +150,14 @@
             try {
                 const response = await fetch(button.dataset.preview, { signal: controller.signal, cache: 'no-store' });
                 if (!response.ok) throw new Error();
-                const text = button.hasAttribute('data-document') ? (await response.json()).version?.body : await response.text();
+                const doc = button.hasAttribute('data-document') ? await response.json() : null;
+                const text = doc ? doc.version?.body : await response.text();
                 if (request !== controller) return;
                 if (typeof text !== 'string') throw new Error();
+                if (doc?.kind === 'song_map') {
+                    content.replaceChildren(window.Vz2BeatScore.mapPreview(text));
+                    return;
+                }
                 const body = document.createElement('pre');
                 body.textContent = text;
                 content.replaceChildren(body);

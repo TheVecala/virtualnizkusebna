@@ -1,4 +1,5 @@
 'use strict';
+const checkScore = require('./vz2_score_reader');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -199,7 +200,7 @@ module.exports = async ({ base, clients, request, good, check, web }) => {
         const viewer = dialog('Verze 4');
         await viewer.locator('.song-map-bar').nth(2).click();
         assert.match(await grid.innerText(), /počet taktů 3/);
-        assert.deepEqual(JSON.parse(await grid.locator('textarea').inputValue()),updated.details[0]);
+        await checkScore(grid,updated.details[0]);
         await click(grid,'Zavřít');
         await click(viewer,'Zavřít Verze 4');
         await click(history,'Zavřít Historie tabelatury');

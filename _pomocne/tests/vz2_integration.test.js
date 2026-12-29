@@ -377,6 +377,11 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             console.log('PASS song map migration: ' + checks + ' checks');
             return;
         }
+        if (process.env.VZ2_TEST_SUITE === 'tv24') {
+            await require('./vz2_tv24.integration')({ base, clients, request, good, check, web, temp });
+            console.log('PASS TV2.4: ' + checks + ' checks');
+            return;
+        }
         if (process.env.VZ2_TEST_SUITE === 'tv23') {
             await require('./vz2_tv23.integration')({ base, clients, request, good, check, web });
             console.log('PASS TV2.3: ' + checks + ' checks');

@@ -471,6 +471,7 @@
             else if (shared) status.textContent = (scope === 'all' ? 'Úprava pro všechny' : 'Sdílený detail') + ' · počet taktů ' + usage;
             if (status.textContent) scorePanel.append(status);
             if (!removed) {
+                if (current) scorePanel.append(window.Vz2BeatScore.reader(current));
                 if (shared && !scope) {
                     scorePanel.append(button('Upravit pro všechny', () => editScore('all')),
                         button('Osamostatnit a upravit', () => editScore('detach')));

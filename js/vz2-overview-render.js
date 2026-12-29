@@ -15,7 +15,7 @@
     const time = window.Vz2TimestampModel.format;
     const markerNames = { take: 'Úsek', boundary: 'Konec bez začátku', passage: 'Pasáž', note: 'Poznámka' };
 
-    function renderEntry(entry, filters) {
+    function renderEntry(entry, filters, readScore) {
         const body = entry.body || '';
         const wide = entry.type !== 'marker' && (entry.type === 'document' || entry.type === 'map' || body.includes('\n') || body.length > 100);
         const row = make('div', undefined, `overview-entry${entry.type === 'marker' ? ' overview-entry-marker' : ''}${wide ? ' overview-entry-wide' : ''}${entry.type === 'map_detail' ? ' overview-entry-map-detail' : ''}`);
@@ -84,7 +84,11 @@
             return row;
         }
         row.append(make('strong', entry.label, 'overview-entry-label'));
-        content.append(make(entry.type === 'document' ? 'pre' : 'span', body, 'overview-entry-body'));
+        const notation = entry.type === 'map_detail' && entry.detail_ref && readScore(entry.detail_ref);
+        if (notation) {
+            row.classList.add('overview-entry-wide');
+            content.append(notation);
+        } else content.append(make(entry.type === 'document' ? 'pre' : 'span', body, 'overview-entry-body'));
         if (attribution) content.append(make('small', ` · ${attribution}`, 'overview-entry-meta'));
         row.append(content);
         return row;
@@ -123,11 +127,12 @@
         }
         if (collection.entries.length) {
             const entries = make('div', undefined, 'overview-entries');
+            const readScore = window.Vz2BeatScore.listReader(collection.map_details);
             let markerGroup = null, markerRecordingId = null;
             for (const entry of collection.entries) {
                 if (entry.type !== 'marker') {
                     markerGroup = null;
-                    entries.append(renderEntry(entry, filters));
+                    entries.append(renderEntry(entry, filters, readScore));
                     continue;
                 }
                 if (!markerGroup || markerRecordingId !== entry.recording_id) {

@@ -120,6 +120,7 @@ body[data-distance="wall"] :is(#song-overview, #song-extra) :is(.overview-entry-
 .simple-map-options { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
 .simple-map-options label { display: inline-flex; gap: .5rem; align-items: center; min-height: 42px; cursor: pointer; }
 .simple-map-options input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; accent-color: var(--accent); }
+.simple-map, .simple-map > .panel, .simple-bar-details, .simple-bar-detail { min-width: 0; }
 .simple-map { display: grid; gap: var(--gap); }
 .simple-bars { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .35rem; }
 .simple-bar { --song-map-icon-background: var(--surface); display: grid; place-items: center; min-height: 48px; min-width: 0; }

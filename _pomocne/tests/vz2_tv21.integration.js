@@ -1,4 +1,5 @@
 'use strict';
+const checkScore = require('./vz2_score_reader');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -95,7 +96,7 @@ module.exports = async ({base,clients,request,good,db,check,web}) => {
         await bars.first().waitFor();
         assert.equal(await host.locator('[data-start-edit]').count(),0);
         await bars.nth(1).click();
-        assert.deepEqual(JSON.parse(await field.inputValue()),mixed.details[0]);
+        await checkScore(dialog('Detail taktu'),mixed.details[0]);
         await click(dialog('Detail taktu'),'Zavřít');
         const actions = page.locator('#tablature-actions');
         const menu = button(actions,'Nabídka tabelatury');
@@ -108,9 +109,8 @@ module.exports = async ({base,clients,request,good,db,check,web}) => {
             if ([3,4].includes(rev)) assert.equal(await viewer.locator('pre').textContent(),snapshots[rev-2]);
             else {
                 await viewer.locator('.song-map-bar').nth(rev===6 ? 2 : 0).click();
-                const body = await field.inputValue();
-                if (rev===2) assert.equal(body,text.replace(/\r\n?/g,'\n'));
-                else assert.deepEqual(JSON.parse(body),v2.details[0]);
+                if (rev===2) assert.equal(await field.inputValue(),text.replace(/\r\n?/g,'\n'));
+                else await checkScore(dialog('Detail taktu'),v2.details[0]);
                 await click(dialog('Detail taktu'),'Zavřít');
             }
             await click(viewer,'Zavřít Verze '+rev);
@@ -122,12 +122,14 @@ module.exports = async ({base,clients,request,good,db,check,web}) => {
         await page.locator('[data-song-view="map"]').click();
         await page.locator('.simple-bar-detail').first().waitFor({state:'attached'});
         assert.equal(await page.locator('.simple-bar-detail').count(),4);
-        assert.equal(await page.locator('.simple-bar-detail .score').nth(1).textContent(),'Detail V2 · 3/4 · úderů 7');
+        await checkScore(page.locator('.simple-bar-detail').nth(1),mixed.details[0]);
+        assert.equal(await page.locator('.simple-bar-detail pre').textContent(),text);
         await page.goto(base+'prehled.php');
         await page.locator('#overview-generate').click();
         await page.locator('.overview-map-bar').first().waitFor();
         assert.equal(await page.locator('.overview-entry-map-detail').count(),4);
         assert.equal(await page.locator('.overview-map-bar.has-detail').count(),4);
+        await checkScore(page.locator('.overview-entry-map-detail').nth(1),mixed.details[0]);
         check(true,'TV2.1: mixed read-only fallback in Live and Overview excludes empty scores');
 
         configure('beta',true);

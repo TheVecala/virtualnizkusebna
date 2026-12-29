@@ -66,6 +66,11 @@
         if (!response.ok || !data.ok) { const e = new Error(data.error || 'Operace selhala.'); e.status = response.status; throw e; }
         return data;
     }
+    const Score = window.Vz2BeatScore;
+    const colorKey = window.VZ2.cachePrefix + window.VZ2.userId + ':song-map:shared-colors';
+    let showShared = false;
+    try { showShared = localStorage.getItem(colorKey) === '1'; } catch (_) { /* Keep the in-memory default. */ }
+
     const viewPreference = { size: 28, spacing: 0 };
     try {
         const saved = JSON.parse(localStorage.getItem('vz2-song-map-display'));
@@ -251,6 +256,16 @@
             detailList(ctx, details);
         }));
 
+        if (draft.map.details?.length) {
+            const colors = button('Barvy sdílených detailů', () => {
+                showShared = !showShared;
+                try { localStorage.setItem(colorKey, showShared ? '1' : '0'); } catch (_) { /* Session only. */ }
+                colors.setAttribute('aria-pressed', String(showShared));
+                ctx.view.toggleAttribute('data-shared-colors', showShared);
+            });
+            colors.setAttribute('aria-pressed', String(showShared));
+            menu.append(colors);
+        }
         ctx.displayButtons = [];
         for (const [key, title, step] of [['size', 'Velikost ikon', 4], ['spacing', 'Rozestup ikon', 1]]) {
             const group = make('div', undefined, 'song-map-display-controls');
@@ -300,9 +315,11 @@
         syncWarning();
         const draft = ctx.draft, map = draft.map;
         const saved = ctx.response.version && JSON.parse(ctx.response.version.body);
-        const scores = new Set((saved?.details || []).filter(hasHits).map(score => score.id));
-        const savedDetails = new Set((saved?.sections || []).flatMap(section => section.bars
-            .filter(bar => Detail.hasDetail(bar.detail) || scores.has(bar.detail.ref)).map(bar => bar.id)));
+        // V1 retains its saved-text marker. V2 follows the current draft, including undo.
+        const savedTexts = new Set((saved?.sections || []).flatMap(section => section.bars
+            .filter(bar => Detail.hasDetail(bar.detail)).map(bar => bar.id)));
+        const scores = new Set((map?.details || []).filter(hasHits).map(score => score.id));
+        const shared = window.Vz2SongMapModel.sharedColors(map, ctx.colors ??= new Map());
         const previousScroll = ctx.host.querySelector('.song-map-scroll')?.scrollTop || 0;
         ctx.host.replaceChildren(); ctx.actions.replaceChildren();
         const controls = make('div', undefined, 'song-map-controls');
@@ -344,6 +361,7 @@
         }
         const scroll = make('div', undefined, 'song-map-scroll');
         const view = make('div', undefined, 'song-map'); view.dataset.mode = ctx.mode;
+        view.toggleAttribute('data-shared-colors', showShared);
         if (!map.sections.length || (ctx.mode !== 'passages' && !draft.barCount)) view.append(emptyMapPrompt(ctx));
         let number = 0;
         map.sections.forEach(section => {
@@ -385,7 +403,14 @@
                         if (ctx.mode === 'passages') cell.setAttribute('aria-pressed', String(selectedBars.has(bar.id)));
                         else if (ctx.copy) cell.setAttribute('aria-pressed', String(ctx.copy.targets.has(bar.id)));
                     }
-                    if (savedDetails.has(bar.id)) cell.classList.add('has-detail'); row.append(cell);
+                    const ref = bar.detail.ref;
+                    if (ref) cell.dataset.v2 = '';
+                    if (ref ? scores.has(ref) : savedTexts.has(bar.id)) cell.classList.add('has-detail');
+                    if (shared.has(ref)) {
+                        cell.dataset.shared = ref;
+                        cell.style.setProperty('--shared-color', shared.get(ref));
+                    }
+                    row.append(cell);
                 });
                 block.append(row);
             }
@@ -646,10 +671,11 @@
     }
     function detailList(ctx, details) {
         const dialog = modal('Výpis detailů skladby');
+        const read = Score.listReader(ctx.draft.map.details);
         for (const [text, occurrences] of details) {
             const item = make('article', undefined, 'song-map-detail-item');
             if (typeof text !== 'string' && occurrences.length > 1) item.append(make('p', usageLabel(occurrences.length)));
-            item.append(make('pre', typeof text === 'string' ? text : JSON.stringify(text, null, 2), 'content-preview'));
+            item.append(typeof text === 'string' ? make('pre', text, 'content-preview') : read(text.id));
             const links = make('div', undefined, 'toolbar');
             for (const { id, number, section } of occurrences) {
                 links.append(button(section + ' · takt ' + number, () => { dialog.close(); focusBar(ctx, id, false); }));
@@ -716,7 +742,7 @@
             if (!live(ctx)) return;
             const dialog = modal('Porovnání Tabelatury');
             dialog.append(make('p', 'Rozpracovaná Tabelatura zůstává zachovaná. Aktuálně na serveru: verze ' + (latest.document?.current_revision || 0)));
-            const text = make('pre', latest.map_error ? latest.version.body : latest.version ? JSON.stringify(JSON.parse(latest.version.body), null, 2) : 'Tabelatura zatím neexistuje.', 'content-preview'); dialog.append(text);
+            dialog.append(latest.version ? Score.mapPreview(latest.version.body) : make('p', 'Tabelatura zatím neexistuje.'));
             const newerSchema = latest.version && !latest.map_error && JSON.parse(latest.version.body).schema_version === 3 && ctx.draft.map?.schema_version !== 3;
             if (latest.can_edit && !newerSchema) dialog.append(button('Použít aktuální revizi pro další uložení', async () => {
                 if (!await ask('Dalším uložením vytvoříte novou verzi ze své rozpracované Tabelatury nad touto serverovou verzí. Pokračovat?', 'Použít aktuální revizi', 'Použít revizi')) return;
@@ -755,7 +781,7 @@
                 const viewer = modal('Verze ' + revision), host = make('div'), actions = make('div', undefined, 'toolbar');
                 viewer.append(actions, host);
                 const draft = readSnapshot(result, host);
-                if (draft) render({ ...ctx, host, actions, draft, response: result, mode: 'map', preview: true, notice: '', copy: null, transfer: null, passageSelection: null, conflict: false });
+                if (draft) render({ ...ctx, host, actions, draft, colors: new Map(ctx.colors), response: result, mode: 'map', preview: true, notice: '', copy: null, transfer: null, passageSelection: null, conflict: false });
                 if (!draft || !ctx.response.can_edit || !result.can_edit) viewer.append(window.Vz2Controls.locked('Obnovit tuto verzi'));
                 else viewer.append(button('Obnovit tuto verzi', async () => {
                     if (!await ask('Obnovit verzi ' + revision + ' jako novou verzi Tabelatury?' + (ctx.draft.dirty ? ' Rozpracované změny se nahradí.' : ''), 'Obnovit Tabelaturu', 'Obnovit tuto verzi')) return;
@@ -777,11 +803,11 @@
             for (const key of targets) {
                 const bar = ctx.draft.find(key)?.bar;
                 if (!bar) return;
-                if (meterMismatch(bar, copy.score)) meters.add(window.Vz2BeatScore.meterKey(bar.meter));
+                if (meterMismatch(bar, copy.score)) meters.add(Score.meterKey(bar.meter));
                 if (typeof bar.detail !== 'string') replace++;
             }
             const warnings = [];
-            if (meters.size) warnings.push('Metrum detailu ' + window.Vz2BeatScore.meterKey(copy.score.meter) +
+            if (meters.size) warnings.push('Metrum detailu ' + Score.meterKey(copy.score.meter) +
                 ' se liší od metra cílových taktů (' + [...meters].join(', ') + '). Obě metra zůstanou beze změny.');
             if (replace) warnings.push('Počet nahrazovaných vazeb je ' + replace + '. Ostatní takty si své detaily ponechají.');
             if (warnings.length && !await ask(warnings.join(' '), 'Připojit detail', 'Připojit')) return;
@@ -814,28 +840,32 @@
         if (ctx.detailDialog?.open) return;
         const dialog = modal('Detail taktu');
         dialog.classList.add('song-map-detail');
-        const text = make('textarea');
         const score = ctx.draft.scoreFor(bar);
         const usage = score && ctx.draft.usage(score.id);
         if (usage > 1) dialog.append(make('p', usageLabel(usage)));
-        Object.assign(text, { value: score ? JSON.stringify(score, null, 2) : Detail.normalize(bar.detail), rows: 10, readOnly: true, wrap: 'off' });
-        const field = make('label', score ? 'Detail V2 · data' : 'Tabulatura / poznámka'); field.append(text);
-        let fontSize = 16;
-        const smaller = button('−', () => resize(-2)), bigger = button('+', () => resize(2));
-        smaller.setAttribute('aria-label', 'Zmenšit písmo'); bigger.setAttribute('aria-label', 'Zvětšit písmo');
-        function resize(delta) {
-            fontSize = Math.max(12, Math.min(28, fontSize + delta));
-            text.style.fontSize = fontSize + 'px';
-            smaller.disabled = fontSize === 12;
-            bigger.disabled = fontSize === 28;
+        if (score) dialog.append(Score.reader(score));
+        else {
+            const text = make('textarea');
+            Object.assign(text, { value: Detail.normalize(bar.detail), rows: 10, readOnly: true, wrap: 'off' });
+            const field = make('label', 'Tabulatura / poznámka'); field.append(text);
+            let fontSize = 16;
+            const smaller = button('−', () => resize(-2)), bigger = button('+', () => resize(2));
+            smaller.setAttribute('aria-label', 'Zmenšit písmo'); bigger.setAttribute('aria-label', 'Zvětšit písmo');
+            function resize(delta) {
+                fontSize = Math.max(12, Math.min(28, fontSize + delta));
+                text.style.fontSize = fontSize + 'px';
+                smaller.disabled = fontSize === 12;
+                bigger.disabled = fontSize === 28;
+            }
+            for (const control of [smaller, bigger]) control.addEventListener('mousedown', event => event.preventDefault());
+            const tools = make('div', undefined, 'song-map-detail-tools song-map-detail-font');
+            tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Velikost písma');
+            tools.append(smaller, bigger);
+            dialog.append(tools, field);
         }
-        for (const control of [smaller, bigger]) control.addEventListener('mousedown', event => event.preventDefault());
-        const tools = make('div', undefined, 'song-map-detail-tools song-map-detail-font');
-        tools.setAttribute('role', 'group'); tools.setAttribute('aria-label', 'Velikost písma');
-        tools.append(smaller, bigger);
         const actions = make('div', undefined, 'toolbar');
         actions.append(button('Zavřít', () => dialog.close()));
-        dialog.append(tools, field, actions);
+        dialog.append(actions);
         ctx.detailDialog = dialog;
         dialog.addEventListener('close', () => { if (ctx.detailDialog === dialog) ctx.detailDialog = null; });
         dialog.showModal();

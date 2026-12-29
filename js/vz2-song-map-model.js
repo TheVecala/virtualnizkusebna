@@ -163,6 +163,36 @@
         }
         return details;
     }
+    const palette = ['#4899dc', '#d78b30', '#9d78db', '#27ab96', '#e26a82', '#97b43c',
+        '#bd78a7', '#40b4ce', '#be6943', '#6484d3', '#58a563', '#c4a036'];
+    function sharedColors(map, assigned = new Map()) {
+        const shared = new Map();
+        if (!map?.details?.length) return shared;
+        const seen = new Set();
+        for (const section of map.sections) for (const bar of section.bars) {
+            const ref = bar.detail.ref;
+            if (!ref) continue;
+            if (seen.has(ref)) shared.set(ref, assigned.get(ref));
+            seen.add(ref);
+        }
+        // Keep active assignments when moving or copying bars. Single-use scores
+        // never consume a palette slot. Allocate in catalog order, not bar order.
+        const use = new Map(palette.map(color => [color, 0]));
+        for (const color of shared.values()) if (color) use.set(color, use.get(color) + 1);
+        for (const { id } of map.details) {
+            if (!shared.has(id) || shared.get(id)) continue;
+            let hash = 0;
+            for (const digit of id) hash = (Math.imul(hash, 31) + parseInt(digit, 16)) >>> 0;
+            const minimum = Math.min(...use.values());
+            let index = hash % palette.length;
+            while (use.get(palette[index]) > minimum) index = (index + 1) % palette.length;
+            const color = palette[index];
+            shared.set(id, color);
+            assigned.set(id, color);
+            use.set(color, minimum + 1);
+        }
+        return shared;
+    }
     function references(map) {
         const used = new Set();
         for (const section of map.sections) for (const bar of section.bars) {
@@ -491,7 +521,7 @@
             this.map = snapshot.map; this.selected = snapshot.selected;
         }
     }
-    const exported = { id, parse, validate, validateCatalog, positions, hasHits, meterMismatch, Draft, meters, meterFor, fromLegacy, label, collectDetails };
+    const exported = { id, parse, validate, validateCatalog, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2SongMapModel = exported;
 }(typeof window === 'undefined' ? globalThis : window));

@@ -641,11 +641,13 @@
       "block_1_sections_7_title": "Stop"
     },
     "songmap_play": {
-      "title": "Poznámky k jednotlivým taktům",
+      "title": "Detaily a poznámky k taktům",
       "link_1": "Význam symbolů",
       "link_2": "Procvičování v Looperu",
       "link_3": "Úprava tabelatury",
-      "block_1_runs_1": "Klepnutím na takt zobrazíš jeho detail a případnou poznámku. U sdíleného detailu V2 uvidíš i počet taktů, které ho používají. Pokud je mapa s detaily V2 jen pro čtení, můžeš si dál prohlížet i její historii. U původního textového detailu v režimu Edit otevři takt a zvol Detail taktu. Vyber symbol a klepej na pozice v mřížce. Pomlčka úder odstraní. Zpět vrátí i hromadné vymazání. Po Uložit potvrď takt a ulož tabelaturu. Původní zápis najdeš pod Text a poznámka.",
+      "block_1_runs_1": "Klepnutím na takt otevřeš původní text nebo grafickou mřížku V2. Tečka u taktu značí obsah. U V2 se objeví od prvního úderu. V nabídce Výpis detailů najdeš každý sdílený detail V2 jednou a přes čísla taktů se vrátíš do mapy.",
+      "shared_colors": "V nabídce tabelatury zapni Barvy sdílených detailů. Tenký rámeček označuje sdílení i u prázdné osnovy. Počet taktů uvidíš po otevření detailu. Volba se pamatuje pro tvůj účet v tomto prohlížeči. I v režimu jen pro čtení můžeš procházet historii.",
+      "text_detail": "U původního textového detailu v režimu Edit otevři takt a zvol Detail taktu. Vyber symbol a klepej na pozice v mřížce. Pomlčka úder odstraní. Zpět vrátí i hromadné vymazání. Po Uložit potvrď takt a ulož tabelaturu. Původní zápis najdeš pod Text a poznámka.",
       "block_2_alt": "Takt 4",
       "block_2_sections_1_title": "Takt 4",
       "block_3_controls_1_label": "Takt 4",

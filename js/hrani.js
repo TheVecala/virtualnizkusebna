@@ -214,6 +214,7 @@
       host.append(element('p', 'empty-state', map.label));
       return host;
     }
+    const readScore = window.Vz2BeatScore.listReader(snapshot.map_details);
     const details = new Map(snapshot.entries.filter(entry => entry.type === 'map_detail').map(entry => [entry.bar_number, entry]));
     const controls = element('div', 'simple-map-options');
     controls.setAttribute('role', 'group');
@@ -254,7 +255,8 @@
         grid.append(cell);
         if (detail) {
           const annotation = element('div', 'simple-bar-detail');
-          annotation.append(element('h3', '', 'Takt ' + number), element('pre', 'score', detail.body));
+          const notation = detail.detail_ref && readScore(detail.detail_ref);
+          annotation.append(element('h3', '', 'Takt ' + number), notation || element('pre', 'score', detail.body));
           annotations.append(annotation);
         }
       });

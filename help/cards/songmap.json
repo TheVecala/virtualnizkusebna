@@ -161,6 +161,18 @@
         ]
       },
       {
+        "type": "paragraph",
+        "runs": [
+          "@shared_colors"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@text_detail"
+        ]
+      },
+      {
         "type": "song_map",
         "alt": "@block_2_alt",
         "sections": [
