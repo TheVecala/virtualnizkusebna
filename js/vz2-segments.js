@@ -50,6 +50,16 @@
         matchesPick, touchSeek: true,
         followTake: () => selection?.wholePlayback,
         onSeek: seekPosition,
+        expandableRatings(id) {
+            const expansion = window.Vz2Ratings.preference('segments:' + id, false);
+            return {
+                userId: window.VZ2.userId, expanded: expansion.read(), onExpand: expansion.write,
+                async remove(row) {
+                    try { await store.removeRating(id, row); }
+                    catch (error) { status(error.message, true); }
+                }
+            };
+        },
         onActivate: value => chooseRow(value, true)
     });
     if (!workspace) {
@@ -441,7 +451,9 @@
         const host = $('segments-legend'); host.replaceChildren();
         const entries = new Map();
         for (const r of recordings) {
-            for (const s of M.build(r, catalog).segments) entries.set(s.song_title || 'Bez přiřazené skladby', M.color(s, r.id, 'song'));
+            for (const s of M.build(r, catalog).segments) {
+                if (!window.Vz2Ratings.isRating(s.source)) entries.set(s.song_title || 'Bez přiřazené skladby', M.color(s, r.id, 'song'));
+            }
         }
         for (const [title, color] of entries) { const item = make('span'), swatch = make('i'); swatch.className = 'segments-swatch'; swatch.style.setProperty('--segment-color', color); item.append(swatch, make('span', title)); host.append(item); }
     }

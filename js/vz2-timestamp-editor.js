@@ -330,8 +330,16 @@
         dialog.querySelector('.annotation-close').onclick = close;
         dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
         dialog.addEventListener('keydown', e => { if (panel && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
-        const unsubscribe = Store.subscribe(value => {
-            if (Number(value.recording_id) === Number(recording_id)) { latestList = value; fillOptions(); update(); reference(); }
+        const looperPassage = panel?.containerId === 'looper-timestamps' && kind === 'passage';
+        const unsubscribe = Store.subscribe((value, write) => {
+            if (Number(value.recording_id) !== Number(recording_id)) return;
+            // Only our confirmed thumb can advance the draft by one revision.
+            // A reload or any intervening edit must still require comparison.
+            if (looperPassage && !mustCompare && write?.action === 'create' && root.Vz2Ratings.isRating(write)
+                && write.timestamps_revision === revision && value.timestamps_revision === revision + 1) {
+                revision = value.timestamps_revision;
+            }
+            latestList = value; fillOptions(); update(); reference();
         });
         const resize = () => {
             const viewport = root.visualViewport;
@@ -429,6 +437,11 @@
             const knownIds = new Set(items().map(i => i.timestamp_id));
             busy = true; update(); const buttons = [...form.querySelectorAll('button,input,textarea,select')]; buttons.forEach(b => b.disabled = true);
             try {
+                if (looperPassage && panel.quickBusy) {
+                    await Store.settle(recording_id);
+                    if (disposed) return;
+                    fields.timestamps_revision = revision;
+                }
                 latestList = await (kind === 'note' ? Store.saveNote(recording_id, fields) : Store.saveInterval(recording_id, fields));
                 if (disposed) return;
                 revision = latestList.timestamps_revision;

@@ -295,7 +295,7 @@
       "link_1": "Výběr úseku",
       "link_2": "Opakované přehrávání",
       "link_3": "Vytváření úseků",
-      "block_1_runs_1": "Otevři nahrávku v Looperu. Můžeš si v něm pouštět libovolnou část pořád dokola.",
+      "block_1_runs_1": "Otevři nahrávku v Looperu. Můžeš si v něm pouštět libovolnou část pořád dokola. I během vytváření pasáže můžeš nahrávku hodnotit palcem.",
       "block_2_controls_1_label": "Otevřít v editoru",
       "block_2_controls_2_label": "Smyčka",
       "block_3_alt": "Vybraný úsek skladby na časové ose."
@@ -539,7 +539,7 @@
       "block_1_runs_2_strong": "Úseky",
       "block_1_runs_3": " v hlavní nabídce nebo stiskni ",
       "block_1_runs_4_strong": "Porovnat úseky",
-      "block_1_runs_5": " v Looperu. Ve Výběru nahrávek přidáš tlačítkem + jednu nahrávku nebo celou zkoušku. Vybraná zahrání poznáš podle olivového pozadí. Klepnutím nebo tahem do strany nastavíš čas, svislým tahem posuneš seznam. Křížkem skryješ osu bez smazání souboru.",
+      "block_1_runs_5": " v Looperu. Ve Výběru nahrávek přidáš tlačítkem + jednu nahrávku nebo celou zkoušku. Vybraná zahrání poznáš podle olivového pozadí. Klepnutím nebo tahem do strany nastavíš čas, svislým tahem posuneš seznam. Barevné tečky ukazují hodnocení. Klepnutím na tečku přejdeš na její čas, klepnutím na počty palců rozbalíš hodnocení podle autorů. Křížkem skryješ osu bez smazání souboru.",
       "block_2_alt": "Tři zahrání skladby na samostatných časových osách."
     },
     "lyrics_intro": {

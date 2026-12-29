@@ -233,6 +233,11 @@ body.segments-page:has(.standalone-layout) .segments-collection-lists label {
 #tool-sidebar-slot #segments-recordings { max-height:40vh; }
 #segments-mode { font-size:12px; color:var(--color-text-muted); }
 #segments-toggle-picker { display:none; }
+/* Keep the dots aligned with the full time axis, even on a narrow phone. */
+#segments-panel .ratings-expandable .rating-line { flex-direction:column; align-items:stretch; }
+#segments-panel .ratings-expandable .rating-line > :first-child { flex-basis:auto; align-self:flex-start; max-width:100%; }
+#segments-panel .ratings-expandable .rating-rail { flex:none; height:24px; }
+#segments-panel .segment-plot:has(.segment-playhead[hidden]) + .ratings-expandable .rating-rail::after { display:none; }
 #segments-panel .segment-recording.is-current { outline:2px solid var(--color-primary); outline-offset:-2px; }
 #segments-panel .segment-recording-header button { color:var(--color-recording-title); font-size:13px; max-width:100%; overflow-wrap:anywhere; padding:3px 6px; }
 #segments-transport[hidden], #segments-empty[hidden] { display:none; }

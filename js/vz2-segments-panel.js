@@ -130,8 +130,14 @@
                 rows.push(...M.lanes(visible.filter(s => s.kind === 'passage' && (!s.parent_id || !takes.some(t => t.id === s.parent_id)))));
                 // Point markers use lanes as well, keeping coincident annotations selectable.
                 const pointSpacing = (view.end - view.start) * (options.labels ? options.compact ? 115 : 155 : 24) / Math.max(200, viewport.clientWidth - 48);
-                rows.push(...M.lanes(visible.filter(s => s.kind === 'note' || s.kind === 'boundary'), pointSpacing));
-                if (!rows.length) plot.append(el('p', model.segments.length ? 'Tento výběr neobsahuje viditelné úseky.' : 'Nahrávka zatím nemá časové značky.', 'segment-empty'));
+                const points = [], ratings = [];
+                for (const point of visible) {
+                    if (point.kind !== 'note' && point.kind !== 'boundary') continue;
+                    if (config.expandableRatings && root.Vz2Ratings.isRating(point.source)) ratings.push(point.source);
+                    else points.push(point);
+                }
+                rows.push(...M.lanes(points, pointSpacing));
+                if (!rows.length && !ratings.length) plot.append(el('p', model.segments.length ? 'Tento výběr neobsahuje viditelné úseky.' : 'Nahrávka zatím nemá časové značky.', 'segment-empty'));
                 for (const row of rows) { const lane = el('div', undefined, 'segment-lane'); for (const s of row) lane.append(segment(model, s, view)); plot.append(lane); }
                 if (config.followTake) {
                     const buttons = new Map(Array.from(plot.querySelectorAll('.segment-take'), b => [b.dataset.segmentId, b]));
@@ -157,6 +163,14 @@
                     ratingTracks.push(track);
                 }
                 card.append(plot);
+                if (ratings.length) {
+                    const host = el('div');
+                    card.append(host);
+                    const track = root.Vz2Ratings.mount(host, { mode: 'expandable', seek, ...config.expandableRatings(model.id) });
+                    track.update(ratings, view.start, view.end);
+                    plot.ratingTrack = track;
+                    ratingTracks.push(track);
+                }
                 if (model.incomplete || model.omitted) card.append(el('p', [model.incomplete ? 'Neúplné úseky a hranice: ' + model.incomplete : '', model.omitted ? 'Značky mimo délku nahrávky: ' + model.omitted : ''].filter(Boolean).join(' · '), 'segment-warning'));
                 surface.append(card);
             }
@@ -171,6 +185,7 @@
                 const cursor = plot.querySelector('.segment-playhead');
                 const from = Number(plot.dataset.viewStart), to = Number(plot.dataset.viewEnd);
                 cursor.hidden = String(id) !== plot.dataset.recordingId || ms === null || ms < from || ms > to;
+                if (!cursor.hidden) plot.ratingTrack?.move(ms);
                 plot.follow?.(!cursor.hidden && config.followTake() ? ms : null);
                 cursor.style.left = Math.max(0, Math.min(100, ((ms || 0) - from) / (to - from) * 100)) + '%';
                 plot.setAttribute('aria-valuenow', String(String(id) === plot.dataset.recordingId ? ms || 0 : 0));
