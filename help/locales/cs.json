@@ -379,9 +379,9 @@
       "link_3": "Server a zařízení",
       "block_1_runs_1": "V nabídce otevři ",
       "block_1_runs_2_strong": "Správa souborů v zařízení",
-      "block_1_runs_3": " a odeber nahrávky, které už nepotřebuješ.",
+      "block_1_runs_3": " a zapni Jen uložené. U každého souboru můžeš uložit kopii do počítače nebo ji odebrat ze zařízení. Přepínač nemění frontu stahování.",
       "block_2_runs_1": "Ostatním členům kapely zůstanou.",
-      "preview_alt": "Velikost uložené nahrávky a volba Odebrat místní kopii."
+      "preview_alt": "Velikost uložené nahrávky a volba Odebrat ze zařízení."
     },
     "recordings_player": {
       "title": "Rychlý poslech nahrávky",

@@ -733,7 +733,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(await betaLinks.last().isVisible());
         await page.getByRole('button', { name: 'Správa souborů v zařízení', exact: true }).click();
         const offlineFiles = page.getByRole('region', { name: 'Správa souborů v zařízení', exact: true });
-        await offlineFiles.getByRole('heading', { name: 'Soubory v zařízení', exact: true }).waitFor();
+        await offlineFiles.getByRole('switch', { name: 'Jen uložené', exact: true }).waitFor();
         await offlineFiles.getByRole('button', { name: 'Zavřít správu souborů' }).click();
         assert(await sections.isVisible());
         const segment = sections.locator('[data-segment-id="t101"]');

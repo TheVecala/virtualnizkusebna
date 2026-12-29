@@ -877,27 +877,39 @@ input[type=checkbox], input[type=range], progress { accent-color: var(--color-pr
 
 /* Shared timestamp selection and the download manager. */
 .vz2-timestamps li.ts-selected { box-shadow: inset 3px 0 var(--color-primary); }
-.download-manager { display: grid; gap: 10px; min-width: 0; }
-.download-manager > div > label { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
-.download-manager > div:has(> label) { max-height: 240px; overflow: auto; }
-.download-task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--color-border); }
-.download-task > span { flex: 1 1 220px; overflow-wrap: anywhere; }
-.download-manager select { max-width: 100%; }
-
 .looper-wave-marker[aria-pressed="true"] .looper-wave-marker-label { outline: 2px solid var(--color-primary); }
-#offline-files .download-manager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
-#offline-files .download-manager > h3, #offline-files .download-manager > p, #offline-files .download-manager > div, #offline-files .download-manager > select { grid-column: 1 / -1; margin: 0; }
-#offline-files .download-manager > h3:not(:first-child) { margin-top: 10px; }
-#offline-files .download-task { gap: 6px; padding: 7px; }
-#offline-files .download-manager { display: block; }
-.download-section { padding: 12px 0; border-top: 1px solid var(--color-border); }
-.download-section h3 { margin: 0 0 8px; }
-.download-section p { margin: 6px 0; }
-.download-selection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.download-selection > h3, .download-selection > select, .download-selection > .download-choices, .download-selection > p { grid-column: 1 / -1; }
-.download-choices { max-height: 240px; overflow-y: auto; }
-.download-choices label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 5px 0; text-align: left; }
+
+#offline-files.utility-panel { gap: 6px; padding: 10px; }
+.download-manager, .download-selection, .download-choices { min-width: 0; display: grid; gap: 5px; grid-template-columns: minmax(0,1fr); }
+.download-manager { font-size: 13px; }
+.download-manager p, .download-choices label { margin: 0; }
+.download-manager button:not(.vz-switch) { min-height: 36px; padding: 4px 8px; }
+.download-queue summary { padding: 7px 0; color: var(--color-primary-text); cursor: pointer; }
+.download-queue > div { max-height: min(22dvh, 180px); overflow: auto; }
+.download-task, .download-file, .download-heading, .download-tools, .download-batch, .download-choices label {
+    display: flex; align-items: center; gap: 6px; min-width: 0;
+}
+.download-heading, .download-batch { justify-content: space-between; font-size: 12px; }
+.download-batch { flex-wrap: wrap; }
+.download-batch button { background: var(--color-primary-bg); color: var(--color-primary-text); margin-left: auto; }
+.download-tools > button { flex: 1; }
+.download-choices { max-height: min(50dvh, 520px); overflow: auto; gap: 0; overscroll-behavior: contain; }
+.download-recording, .download-task { border-bottom: 1px solid var(--color-border); padding: 4px 0; }
+.download-recording > label { min-height: 34px; color: var(--color-recording-title); }
+.download-file { min-height: 42px; }
+.download-file > span, .download-file label, .download-task > span { flex: 1; }
+.download-choices span, .download-choices strong, .download-task > span { overflow-wrap: anywhere; min-width: 0; }
+.download-file small { display: block; font-size: 11px; }
+.download-file > button { flex: none; width: 38px; display: grid; place-items: center; }
+.download-file svg { width: 19px; height: 19px; stroke-width: 1.8; }
 .download-choices input[type=checkbox] { flex: 0 0 18px; width: 18px; height: 18px; margin: 0; }
+.download-choices.stored-only :is(input, .download-file:not(.is-local), .download-recording:not(:has(.is-local))) { display: none; }
+.download-choices label { cursor: pointer; }
+.download-choices.stored-only label { pointer-events: none; }
+@media (pointer:coarse) {
+    .download-manager button:not(.vz-switch) { min-height: 40px; }
+    .download-file > button { width: 40px; }
+}
 .looper-draft-edge { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--color-danger); color: var(--color-danger); font-size: 12px; font-weight: bold; padding: 26px 2px 0; pointer-events: none; }
 
 :is(#looper-wave-option,#looper-rating-option) { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0 4px; font-size: 12px; white-space: nowrap; }
