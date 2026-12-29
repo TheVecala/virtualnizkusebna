@@ -15,8 +15,8 @@ try {
         elseif($action==='mixer')$result=vz2_mixer(isset($_GET['id'])?vz2_id($_GET['id']):null);
         elseif($action==='log'){
             if(!auth_is_admin())throw new Vz2Error('Deník je dostupný pouze adminovi.',403);
-            $before=isset($_GET['before']) && is_string($_GET['before']) && preg_match('/\A[1-9][0-9]{0,19}\z/',$_GET['before'])?$_GET['before']:null;
-            $result=['entries'=>vz2_rows(vz2_db(),'SELECT id,actor_name,occurred_at,environment,action,target_type,target_id,target_title,detail FROM vz2_activity_log'.($before?' WHERE id<?':'').' ORDER BY id DESC LIMIT 50',$before?[$before]:[])];
+            require_once __DIR__.'/../inc/vz2_activity.php';
+            $result=vz2_activity_page(vz2_db(),$_GET);
         }else throw new Vz2Error('Neznámé čtení.');
         if(in_array($action,['catalog','mixer'],true))$result['userId']=(int)($_SESSION['user_id']??0);
     }elseif($method==='POST'){

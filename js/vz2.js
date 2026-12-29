@@ -4,7 +4,7 @@
     const share = window.Vz2Share;
     let sharedEntry = !!share?.hasVersion();
     let qs = new URLSearchParams(sharedEntry ? '' : location.search);
-    let data, selected, kind = 'song', edit, move, logBefore, mixerId = null;
+    let data, selected, kind = 'song', edit, move, mixerId = null;
     let navigationSerial = 0, catalogSerial = 0, mixerSeek = null;
     let renderedCollection, renderedData;
     const collectionMemory = { song: null, rehearsal: null };
@@ -1614,15 +1614,7 @@
         editForm.querySelector('.edit-error').textContent = 'Zkontrolujte svoje údaje a znovu uložte.';
         syncEdit();
     });
-    async function loadLog(reset) {
-        if (reset) { logBefore = null; $('activity').querySelector('.log-entries').replaceChildren(); }
-        const r = await api(null, 'log' + (logBefore ? '&before=' + encodeURIComponent(logBefore) : ''));
-        $('activity').hidden = false;
-        r.entries.forEach(e => { const row = node('div', undefined, 'log-entry'); row.append(node('strong', e.target_title + ' · ' + e.action), node('div', e.actor_name + ' · ' + new Date(e.occurred_at.replace(' ', 'T') + 'Z').toLocaleString('cs-CZ') + ' · ' + e.environment, 'vz2-attribution'), node('small', e.detail)); $('activity').querySelector('.log-entries').append(row); });
-        logBefore = r.entries.at(-1)?.id; $('log-more').hidden = r.entries.length < 50;
-    }
-    $('show-log')?.addEventListener('click', () => loadLog(true).catch(e => message(e.message, true)));
-    $('log-more').addEventListener('click', () => loadLog(false).catch(e => message(e.message, true)));
+    if ($('show-log')) window.Vz2Activity.mount($('activity'), $('show-log'), api, node);
     let downloadsPanel;
     async function showOffline() {
         const panel = $('offline-files'); panel.hidden = false;
