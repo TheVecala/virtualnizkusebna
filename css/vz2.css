@@ -1066,11 +1066,63 @@ dialog.beat-editor {
     .beat-editor::backdrop { background: var(--color-shell); }
     @media (orientation: portrait) {
         dialog.beat-editor {
+            --beat-rotated: 1;
             width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg);
             padding: max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom))
                      max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-top));
         }
     }
+}
+
+.beat-grid.beat-score {
+    grid-template-columns: max-content repeat(var(--positions), minmax(30px, 1fr));
+    grid-template-rows: repeat(var(--instruments), minmax(32px, 1fr)) 23px;
+    color: var(--color-text);
+}
+.beat-editor .beat-score {
+    grid-template-columns: max-content repeat(var(--positions), minmax(40px, 1fr));
+    grid-template-rows: repeat(var(--instruments), minmax(44px, 1fr)) 23px;
+}
+.beat-score.beat-no-rows { display: flex; align-items: center; justify-content: center; text-align: center; }
+.beat-score .beat-name {
+    position: sticky; left: 0; z-index: 1;
+    box-sizing: border-box; padding: 0 8px; min-width: 62px; max-width: 140px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-content: center;
+    font: bold 15px/1.2 system-ui, sans-serif; text-align: left;
+    background: var(--color-shell); color: var(--color-primary-text);
+    border: 0; border-bottom: 1px solid var(--color-border); touch-action: none; cursor: grab;
+}
+.beat-score button.beat-name::before { content: '⠿'; margin-right: 5px; color: var(--color-text-muted); }
+.beat-score .beat-name.beat-dragging { cursor: grabbing; background: var(--color-primary-bg); }
+.beat-score .beat-name.beat-drop { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.beat-score .beat-hit { display: grid; place-items: center; background: var(--color-panel); }
+.beat-score span.beat-hit {
+    border-left: 1px dashed var(--color-border-strong); border-bottom: 1px solid var(--color-border);
+    font-size: 21px;
+}
+.beat-score span.beat-start { border-left: 2px solid var(--color-navigation-border); }
+.beat-score span[data-empty=true] { color: var(--color-text-muted); }
+.beat-score span[data-wide=true] { font-size: 14px; }
+.beat-score small, .beat-score strong { position: sticky; bottom: 0; background: var(--color-shell); }
+.beat-score strong { z-index: 2; }
+.beat-score-actions { grid-template-columns: .8fr 1.65fr 1.1fr .8fr 1fr .9fr .9fr; }
+.beat-score-actions select { min-width: 0; width: 100%; padding: 0 3px; font-size: 14px; }
+.beat-row-settings {
+    position: absolute; z-index: 3; inset: 0; margin: auto; height: fit-content; max-height: 100%;
+    box-sizing: border-box; width: min(96%, 510px); padding: 14px; overflow: auto;
+    border-radius: 10px; border: 1px solid var(--color-border-strong);
+    background: var(--color-panel); box-shadow: 0 0 0 150vmax var(--color-overlay);
+    display: grid; gap: 12px; grid-template-columns: 1fr 1fr;
+}
+.beat-row-settings label { display: grid; gap: 5px; min-width: 0; }
+.beat-row-settings input, .beat-row-settings select { min-width: 0; box-sizing: border-box; width: 100%; font-size: 16px; height: 44px; }
+.beat-row-settings > div { grid-column: 1 / -1; display: grid; grid-template-columns: .7fr .7fr 1.8fr 1fr 1fr; gap: 6px; }
+.beat-row-settings button { min-height: 44px; font-size: 14px; }
+.beat-row-settings button:last-child { background: var(--color-primary); color: var(--color-on-primary); }
+@media (max-width: 720px) and (max-height: 720px) {
+    .beat-score-actions { gap: 3px; }
+    .beat-score-actions :is(select,button) { font-size: 12px; padding: 0; }
+    .beat-score .beat-name { max-width: 100px; }
 }
 
 /* Deník změn */

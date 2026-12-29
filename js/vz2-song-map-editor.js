@@ -32,10 +32,248 @@
         return select;
     }
 
-    function openGrid(text, meter, save, changed) {
+    function keyboard(keys, select) {
+        for (const symbol of Detail.strokes) {
+            const key = button(symbol.glyph, () => {
+                select(symbol);
+                for (const item of keys.children) item.setAttribute('aria-pressed', String(item === key));
+            });
+            key.title = symbol.title;
+            key.setAttribute('aria-label', symbol.glyph + ' · ' + symbol.title);
+            key.setAttribute('aria-pressed', String(symbol === Detail.strokes[0]));
+            keys.append(key);
+        }
+    }
+
+    function showGrid(viewport, actions, keys, changed) {
         const dialog = make('dialog', undefined, 'beat-editor');
         dialog.dataset.theme = 'dark';
         dialog.setAttribute('aria-label', 'Detail taktu');
+        dialog.append(viewport, actions, keys);
+        document.body.append(dialog);
+        let locked = false;
+        dialog.addEventListener('close', () => {
+            if (locked) screen.orientation.unlock();
+            dialog.remove();
+            changed?.();
+        }, { once:true });
+        dialog.showModal();
+        // Keep the landscape CSS fallback while the lock is pending or unavailable.
+        if (matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
+            Promise.resolve().then(() => screen.orientation.lock('landscape')).then(() => {
+                if (dialog.open) locked = true;
+                else screen.orientation.unlock();
+            }).catch(() => {});
+        }
+        return dialog;
+    }
+
+    function rowHandle(header, index, edit, move) {
+        header.setAttribute('aria-label', 'Upravit řádek ' + (index + 1) + ' · ' + header.textContent);
+        let start, target, dragged = false, frame;
+        header.addEventListener('click', event => {
+            if (!dragged || !event.detail) edit(index, header);
+        });
+        header.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0) return;
+            dragged = false;
+            start = { x: event.clientX, y: event.clientY };
+            header.setPointerCapture(event.pointerId);
+        });
+        function locate(x, y) {
+            // Use the row axis of the landscape score even in the rotated fallback.
+            const viewport = header.closest('.beat-viewport');
+            const bounds = viewport.getBoundingClientRect();
+            const rotated = getComputedStyle(viewport).getPropertyValue('--beat-rotated').trim() === '1';
+            const offset = rotated ? bounds.right - x : y - bounds.top;
+            const bottom = viewport.clientHeight - 23;
+            const rect = header.getBoundingClientRect();
+            const hovered = document.elementFromPoint(rotated ? x : rect.left + rect.width / 2,
+                rotated ? rect.top + rect.height / 2 : y)?.closest('.beat-name');
+            if (hovered !== target) {
+                target?.classList.remove('beat-drop');
+                target = hovered;
+                target?.classList.add('beat-drop');
+            }
+            if (offset >= 0 && offset < bottom && (offset < 20 || offset > bottom - 20)) {
+                frame = requestAnimationFrame(() => {
+                    const previous = viewport.scrollTop;
+                    viewport.scrollTop += offset < 20 ? -6 : 6;
+                    if (viewport.scrollTop !== previous) locate(x, y);
+                });
+            }
+        }
+        header.addEventListener('pointermove', event => {
+            if (!start || !event.isPrimary) return;
+            if (!dragged && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 6) return;
+            dragged = true;
+            header.classList.add('beat-dragging');
+            cancelAnimationFrame(frame);
+            locate(event.clientX, event.clientY);
+        });
+        function finish(event) {
+            if (!event.isPrimary || !start) return;
+            cancelAnimationFrame(frame);
+            if (event.type === 'pointerup' && dragged) {
+                locate(event.clientX, event.clientY);
+                cancelAnimationFrame(frame);
+            }
+            const destination = target;
+            start = target = null;
+            header.classList.remove('beat-dragging');
+            destination?.classList.remove('beat-drop');
+            if (event.type === 'pointerup' && destination && destination !== header) {
+                move(index, [...header.parentNode.querySelectorAll('.beat-name')].indexOf(destination));
+            }
+        }
+        header.addEventListener('pointerup', finish);
+        header.addEventListener('lostpointercapture', finish);
+    }
+
+    function openScore(initial, save, changed) {
+        const Score = window.Vz2BeatScore;
+        const viewport = make('div', undefined, 'beat-viewport');
+        const actions = make('div', undefined, 'beat-actions beat-score-actions');
+        const keys = make('div', undefined, 'beat-keys');
+        const meter = options(Detail.meters.map(key => [key, key]));
+        meter.setAttribute('aria-label', 'Metrum detailu');
+        const division = options(Object.entries(Score.subdivisions));
+        division.setAttribute('aria-label', 'Rytmické členění');
+        const history = [];
+        let active = Detail.strokes[0].kind, score = initial, cancelRow;
+        keyboard(keys, symbol => { active = symbol.kind; });
+
+        function display() {
+            meter.value = Score.meterKey(score.meter);
+            division.value = score.grid.subdivision;
+            viewport.replaceChildren(Score.render(score, {
+                row: (header, index) => rowHandle(header, index, editRow, moveRow),
+                write(index, position, cell) {
+                    const row = score.rows[index];
+                    if (row.cells[position] === active) return;
+                    const rows = [...score.rows], cells = [...row.cells];
+                    cells[position] = active;
+                    rows[index] = { ...row, cells };
+                    if (apply({ ...score, rows }, false)) Score.paint(cell, active, Score.rowName(row, index), position);
+                }
+            }));
+        }
+        function apply(next, redraw = true) {
+            try {
+                window.Vz2SongMapModel.validateCatalog([next]);
+            } catch (error) {
+                window.alert(error.message);
+                return false;
+            }
+            history.push(score);
+            if (history.length > 100) history.shift();
+            undo.disabled = false;
+            score = next;
+            if (redraw) display();
+            changed?.();
+            return true;
+        }
+        function resize() {
+            const nextMeter = meter.value === Score.meterKey(score.meter) ? score.meter : Score.meterFor(meter.value);
+            const next = Score.convert(score, nextMeter, division.value);
+            meter.value = Score.meterKey(score.meter);
+            division.value = score.grid.subdivision;
+            if (next.lost.length) {
+                const examples = next.lost.slice(0, 5).map(hit => hit.name + ' · pozice ' + hit.position + ' · ' + hit.glyph);
+                if (!window.confirm('Počet úderů bez přesné pozice v nové mřížce je ' + next.lost.length + '.\n' +
+                    examples.join('\n') + (next.lost.length > 5 ? '\n…' : '') + '\nOdstranit tyto údery a změnit mřížku?')) return;
+            }
+            apply(next.score);
+        }
+        meter.addEventListener('change', resize);
+        division.addEventListener('change', resize);
+
+        function reveal(index) {
+            const header = viewport.querySelectorAll('.beat-name')[index];
+            if (header) {
+                header.focus({ preventScroll: true });
+                viewport.scrollTop = header.offsetTop - viewport.offsetTop - (viewport.clientHeight - header.offsetHeight) / 2;
+            }
+        }
+        function moveRow(index, target, row = score.rows[index]) {
+            const rows = [...score.rows];
+            rows.splice(index, 1);
+            rows.splice(target, 0, row);
+            if (apply({ ...score, rows })) {
+                cancelRow?.();
+                reveal(target);
+            }
+        }
+        function editRow(index, header) {
+            const row = score.rows[index];
+            const panel = make('div', undefined, 'beat-row-settings');
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', 'Upravit řádek');
+            const instrument = options([['', 'Bez nástroje'], ...Object.entries(Detail.instruments)
+                .map(([code, name]) => [code, code + ' · ' + name])]);
+            instrument.value = row.instrument || '';
+            const name = make('input');
+            name.value = row.label;
+            name.maxLength = 200;
+            name.placeholder = 'Volitelný název';
+            function update(target) {
+                const edited = { ...row, instrument: instrument.value || null, label: name.value };
+                if (target === index && edited.label === row.label && edited.instrument === row.instrument) cancelRow();
+                else moveRow(index, target, edited);
+            }
+            const up = button('Výš', () => update(index - 1));
+            const down = button('Níž', () => update(index + 1));
+            up.disabled = index === 0;
+            down.disabled = index === score.rows.length - 1;
+            const remove = button('Odstranit řádek', () => {
+                if (row.cells.some(Boolean) && !window.confirm('Odstranit řádek „' + Score.rowName(row, index) + '“ včetně úderů?')) return;
+                if (apply({ ...score, rows: score.rows.filter(item => item !== row) })) {
+                    cancelRow();
+                    if (score.rows.length) reveal(Math.min(index, score.rows.length - 1));
+                    else add.focus();
+                }
+            });
+            const controls = make('div');
+            controls.append(up, down, remove, button('Zrušit', () => cancelRow()), button('Použít', () => update(index)));
+            panel.append(field('Nástroj', instrument), field('Vlastní název', name), controls);
+            viewport.inert = actions.inert = keys.inert = true;
+            cancelRow = () => {
+                panel.remove();
+                viewport.inert = actions.inert = keys.inert = false;
+                cancelRow = null;
+                header.focus({ preventScroll: true });
+                changed?.();
+            };
+            dialog.append(panel);
+            instrument.focus();
+            if (changed) panel.addEventListener('input', changed);
+            name.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) update(index); });
+        }
+        const add = button('+ Řádek', () => {
+            if (apply({ ...score, rows: [...score.rows, Score.newRow(score)] })) reveal(score.rows.length - 1);
+        });
+        const undo = button('Zpět', () => {
+            score = history.pop();
+            undo.disabled = !history.length;
+            display();
+            changed?.();
+        });
+        undo.disabled = true;
+        const clear = button('Vymazat', () => {
+            if (!window.Vz2SongMapModel.hasHits(score)) return;
+            apply({ ...score, rows: score.rows.map(row => ({ ...row, cells: Array(row.cells.length).fill(null) })) });
+        });
+        actions.append(meter, division, add, undo, clear, button('Zrušit', () => dialog.close()),
+            button('Uložit', () => { save(score); dialog.close(); }));
+        display();
+        const dialog = showGrid(viewport, actions, keys, changed);
+        dialog.addEventListener('cancel', event => {
+            if (cancelRow) { event.preventDefault(); cancelRow(); }
+        });
+        return { close: () => dialog.close(), dirty: () => dialog.open && (score !== initial || !!cancelRow) };
+    }
+
+    function openGrid(text, meter, save, changed) {
         const viewport = make('div', undefined, 'beat-viewport');
         const grid = make('div', undefined, 'beat-grid');
         const actions = make('div', undefined, 'beat-actions');
@@ -94,17 +332,7 @@
         undo.disabled = true;
         actions.append(undo, button('Vymazat', () => write(score.rows.flatMap(row => row.cells), Detail.emptyToken)),
             button('Zrušit', () => dialog.close()), button('Uložit', commit));
-        for (const { token, glyph, title } of Detail.strokes) {
-            const key = button(glyph, () => {
-                active = token;
-                for (const item of keys.children) item.setAttribute('aria-pressed', String(item === key));
-            });
-            key.title = title;
-            key.setAttribute('aria-label', glyph + ' · ' + title);
-            key.setAttribute('aria-pressed', String(active === token));
-            keys.append(key);
-        }
-
+        keyboard(keys, symbol => { active = symbol.token; });
         const count = Math.max(...score.rows.map(row => row.cells.length));
         const beats = Number(score.meter.split('/')[0]);
         const beatAt = i => Math.floor(i * beats / count);
@@ -123,28 +351,15 @@
         grid.append(make('strong', score.meter));
         for (let i = 0; i < count; i++) grid.append(make('small', beatAt(i) !== beatAt(i - 1) ? beatAt(i) + 1 : ''));
         viewport.append(grid);
-        dialog.append(viewport, actions, keys);
-        document.body.append(dialog);
-        let locked = false;
-        dialog.addEventListener('close', () => {
-            if (locked) screen.orientation.unlock();
-            dialog.remove();
-            changed?.();
-        }, { once:true });
-        dialog.showModal();
-        // CSS keeps the score landscape while a lock is pending or unavailable.
-        if (matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
-            screen.orientation.lock('landscape').then(() => {
-                if (dialog.open) locked = true;
-                else screen.orientation.unlock();
-            }).catch(() => {});
-        }
+        const dialog = showGrid(viewport, actions, keys, changed);
         return { close: () => dialog.close(), dirty: () => dialog.open && changes.size > 0 };
     }
 
-    function open({ bar, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
+    function open({ bar, allowV2, score, shared, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
         const draft = structuredClone(bar);
         const structured = typeof bar.detail !== 'string';
+        const useV2 = allowV2 && !shared && (structured || bar.detail === '');
+        let pendingScore;
         let base = bar.base;
         const overlay = make('div', undefined, 'song-map-editor-overlay');
         const panel = make('div', undefined, 'song-map-editor');
@@ -217,20 +432,30 @@
         const submit = button(submitLabel, apply);
         actions.append(cancel, submit);
         settings.append(field('Typ', kind), field('Metrum', meter), field('Členění', groups));
-        if (copyDetail && !structured) actions.prepend(button('Kopírovat detail', () => {
+        if (copyDetail && !structured && !useV2) actions.prepend(button('Kopírovat detail', () => {
             const run = () => { close(); copyDetail(); };
             if (isDirty()) confirmAction('Zahodit rozpracované změny taktu a pokračovat?', 'Pokračovat', run);
             else run();
         }));
         let gridEditor;
         const editHits = button('Detail taktu', () => {
+            if (useV2) {
+                const Score = window.Vz2BeatScore;
+                const initial = pendingScore || score || Score.create(draft.meter || Score.meterFor(template.value));
+                gridEditor = openScore(initial, result => {
+                    pendingScore = result === score ? undefined : result;
+                    onChange?.();
+                }, onChange);
+                return;
+            }
             textEditor.flush();
             const value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : template.value;
             gridEditor = openGrid(text.value, value, result => textEditor.replace(result, false), onChange);
         });
         editHits.className = 'edit-hits';
         panel.append(foundations, settings, figure, legacy, summary);
-        if (structured) panel.append(make('p', 'Detail V2 zůstane při úpravě taktu zachován.'));
+        if (useV2) panel.append(editHits);
+        else if (structured) panel.append(make('p', shared ? 'Sdílený detail V2 je zatím jen pro čtení.' : 'Detail V2 zůstane při úpravě taktu zachován.'));
         else panel.append(editHits, detail);
         panel.append(message, actions);
 
@@ -356,11 +581,14 @@
             }
             const value = { ...draft, detail: structured || text.value === Detail.normalize(bar.detail) ? bar.detail : text.value };
             if (value.kind !== 'rhythm') Object.assign(value, { base: null, marks: [], unresolved_fill: null });
-            close(onSubmit(value));
+            let result;
+            try { result = onSubmit(value, pendingScore); }
+            catch (error) { message.textContent = error.message; return; }
+            close(result);
         }
 
         function isDirty() {
-            return gridEditor?.dirty() || JSON.stringify(draft) !== JSON.stringify(bar) || text.value !== Detail.normalize(bar.detail);
+            return !!pendingScore || gridEditor?.dirty() || JSON.stringify(draft) !== JSON.stringify(bar) || text.value !== Detail.normalize(bar.detail);
         }
 
         function requestClose() {

@@ -75,6 +75,7 @@ function vz2_document_read(mysqli $db, array $in): array {
     vz2_document_collection_kind($kind,$collection);
     $rows = vz2_rows($db, 'SELECT d.*,a.name author,a.active author_active,e.name editor,e.active editor_active FROM vz2_documents d JOIN users a ON a.id=d.created_by JOIN users e ON e.id=d.updated_by WHERE d.collection_id=? AND d.kind=?', [$collection['id'],$kind]);
     $result = ['collection_id'=>(int)$collection['id'], 'collection_title'=>$collection['title'], 'kind'=>$kind, 'can_edit'=>$collection['lifecycle']==='active' && vz2_content_right('edit_text'), 'document'=>null];
+    if ($kind === 'song_map') $result['can_edit_v2'] = $result['can_edit'] && vz2_song_map_writes_v3();
     if (!$rows) {
         if (isset($in['revision']) || ($in['action'] ?? '') === 'history') throw new Vz2Error('Dokument ještě neexistuje.',404);
         return $result;
@@ -102,6 +103,7 @@ function vz2_document_read(mysqli $db, array $in): array {
             } catch (Vz2Error $e) {
                 // Keep the original version available verbatim, including unknown formats.
                 $result['can_edit'] = false;
+                $result['can_edit_v2'] = false;
                 $result['map_error'] = $e->getMessage();
             }
         }

@@ -233,19 +233,51 @@
             this.change(() => this.sections.push(section));
             return section.id;
         }
-        insertBar(sectionId, index, value) {
+        isShared(ref) {
+            return this.sections.flatMap(section => section.bars).filter(bar => bar.detail?.ref === ref).length > 1;
+        }
+        // Validate the complete candidate before changing either the bar or the catalog.
+        saveScore(section, index, bar, score, inserting) {
+            const previous = inserting ? '' : section.bars[index].detail;
+            const details = [...(this.map.details || [])];
+            const at = details.findIndex(item => item.id === score.id);
+            if (previous === '') {
+                check(at < 0);
+                details.push(clone(score));
+            } else {
+                check(previous.ref === score.id && at >= 0 && !this.isShared(score.id),
+                    'Sdílený nebo textový detail nelze tímto způsobem přepsat.');
+                details[at] = clone(score);
+            }
+            bar.detail = { ref: score.id };
+            const bars = [...section.bars];
+            bars.splice(index, inserting ? 0 : 1, bar);
+            const sections = this.sections.map(item => item === section ? { ...section, bars } : item);
+            validate({ schema_version: 3, sections, details });
+            this.change(() => {
+                this.map.schema_version = 3;
+                this.map.details = details;
+                section.bars = bars;
+                if (inserting) this.selected = bar.id;
+            });
+        }
+        insertBar(sectionId, index, value, score) {
             const section = this.sections.find(item => item.id === sectionId);
             if (!section || index < 0 || index > section.bars.length || this.barCount >= 8192) return;
             const bar = { ...clone(value), id: id() };
-            this.change(() => {
+            if (score) this.saveScore(section, index, bar, score, true);
+            else this.change(() => {
                 section.bars.splice(index, 0, bar);
                 this.selected = bar.id;
             });
             return bar.id;
         }
-        replaceBar(barId, value) {
+        replaceBar(barId, value, score) {
             const found = this.find(barId);
-            if (found) this.change(() => { found.section.bars[found.index] = { ...clone(value), id: barId }; });
+            if (!found) return;
+            const bar = { ...clone(value), id: barId };
+            if (score) this.saveScore(found.section, found.index, bar, score, false);
+            else this.change(() => { found.section.bars[found.index] = bar; });
         }
         copyBar(sourceId, sectionId, index, count = 1) {
             const source = this.find(sourceId);
@@ -396,7 +428,7 @@
             this.map = snapshot.map; this.selected = snapshot.selected;
         }
     }
-    const exported = { parse, validate, positions, hasHits, Draft, meters, meterFor, fromLegacy, label, collectDetails };
+    const exported = { id, parse, validate, validateCatalog, positions, hasHits, Draft, meters, meterFor, fromLegacy, label, collectDetails };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2SongMapModel = exported;
 }(typeof window === 'undefined' ? globalThis : window));

@@ -413,6 +413,9 @@
         };
         ctx.editor = window.Vz2SongMapEditor.open({
             onChange:syncWarning,
+            allowV2: ctx.response.can_edit_v2 === true,
+            score: ctx.draft.map.details?.find(item => item.id === bar.detail.ref),
+            shared: typeof bar.detail !== 'string' && ctx.draft.isShared(bar.detail.ref),
             bar, title: found ? 'Upravit takt' : 'Přidat takt',
             submitLabel: found ? 'Použít' : 'Přidat takt',
             copyDetail: found && (() => {
@@ -420,9 +423,9 @@
                 render(ctx);
                 focusBar(ctx, barId);
             }),
-            onSubmit: value => {
-                if (found) { ctx.draft.replaceBar(barId, value); return barId; }
-                return ctx.draft.insertBar(section.id, section.bars.length, value);
+            onSubmit: (value, score) => {
+                if (found) { ctx.draft.replaceBar(barId, value, score); return barId; }
+                return ctx.draft.insertBar(section.id, section.bars.length, value, score);
             },
             onClose: result => {
                 ctx.editor = null; syncWarning();

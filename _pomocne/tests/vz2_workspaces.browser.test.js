@@ -2207,7 +2207,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             const touch = process.argv.includes('--beat-touch');
             const detail = 'Poznámka\nHH | ---- ---- ---- ---- |\nSD | ---- ---- ---- ---- |\nBD | ---- ---- ---- ---- |';
             savedMaps.set('1', JSON.stringify({schema_version:1, sections:[{
-                id:'section-1',name:'Intro',bars:[{id:'bar-1',base:'ride',fill:null,crash:false,special:null,detail}]
+                id:'1'.repeat(32),name:'Intro',bars:[{id:'2'.repeat(32),base:'ride',fill:0,crash:false,special:null,detail}]
             }]}));
             const map = page.locator('#song-map-content');
             const grid = page.locator('.beat-editor[open]');

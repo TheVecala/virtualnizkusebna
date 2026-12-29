@@ -1,7 +1,7 @@
 # Tabelatura V2 v Mapě skladby
 
 Tento dokument navazuje na [audit](tabelatura-v2-audit.md) a [T01 a T02](vz2.7.2-t01-t02.md).
-Pro další práci platí rozhodnutí R01–R12 a T03. TV2.1 zavádí datový základ.
+Pro další práci platí rozhodnutí R01–R12 a T03. TV2.1 zavedla datový základ a TV2.2 grafický editor.
 Další etapy vyžadují samostatné schválení. Zápis schématu 3 je v repozitáři vypnutý.
 
 ## Datový kontrakt TV2.1
@@ -128,25 +128,20 @@ jednotné. Neznámé varianty zůstávají jen pro čtení.
 
 ## Rozhodnutí a hranice etap
 
-| Požadavek | TV2.1 a další práce |
+| Požadavek | Stav po TV2.2 a další práce |
 |---|---|
-| R01 | Trvalý souběh typů, editace textů V1 a zachování historie fungují. Vytváření V2 jako výchozí volby patří k novému editoru po povolení zápisu. |
-| R02 | Vlastní metrum je uloženo nezávisle. Editor převezme metrum taktu, u neurčeného nabídne poslední volbu nebo 4/4. Při připojení k jinému metru zobrazí varování a ponechá původní metrum detailu. |
+| R01 | Trvalý souběh typů, editace textů V1 a zachování historie fungují. Při povoleném zápisu je V2 výchozí pro nové detaily. |
+| R02 | Vlastní metrum je uloženo nezávisle. Editor přebírá metrum taktu, u neurčeného poslední volbu šablony nebo 4/4. Varování při připojení k jinému metru patří do TV2.3. |
 | R03 | Model rozpozná skutečný úder. Finální značení obsahu v obou režimech patří do TV2.4. |
 | R04 | TV2.5 přidá jednosměrně generovaný náhled ke kopírování bez textové editace V2. |
-| R05 a T03 | Model dovoluje prázdné a duplicitní řádky. TV2.2 přidá + Řádek, správu přes název, přetažení a potvrzení odstranění úderů. |
-| R06 | Pět členění a přesný počet buněk se validují. Editor začne šestnáctinami. Při změnách porovná zlomky času celočíselně, upozorní na nepřenosné údery a umožní zrušení bez změny. |
+| R05 a T03 | Model dovoluje prázdné a duplicitní řádky. TV2.2 přidala + Řádek, správu přes název, přetažení a potvrzení odstranění úderů. |
+| R06 | Pět členění a přesný počet buněk se validují. Editor začíná šestnáctinami, při změnách kontroluje přesnou časovou shodu a umožňuje zrušení bez ztráty úderů. |
 | R07 | V2 vylučuje samostatné poznámky. Původní text V1 je zachován. |
 | R08 | TV2.5 oddělí vestavěné a kapelní šablony od detailů. Převzetí pořadí, nástrojů a názvů vytvoří vlastní řádky bez sdílených vazeb. Šablona neobsahuje údery. Při aplikaci na vyplněný detail se před potvrzením zkontroluje ztráta dat. |
 | R09 | V1 se nepřevádí. V TV2.5 bude původní text předlohou, ruční náhradu potvrdí až uložení nové revize, zrušení zachová V1. |
 | R10 | Technické čtení je dostupné. Společný vykreslovač z TV2.2 využijí čtečky v TV2.4 bez editačních prvků. |
 | R11 | Katalog, sdílené odkazy a historie fungují. TV2.3 doplní hromadnou úpravu, počet použití, osamostatnění, odpojení a úklid pouze v novém snímku. Kopie v téže skladbě zachová identitu, kopie do jiné dostane nové ID a vlastní obsah. |
 | R12 | Stabilní ID je podkladem pro barvu. TV2.4 přiřadí centrální paletu podle ID, na sdílených taktech volitelný rámeček přibližně 1 px bez změny symbolů nebo potlačení výběru. |
-
-TV2.2 naváže na celoplošnou mřížku, ovládání Zpět, Vymazat, Zrušit, Uložit
-a jednořádkovou klávesnici T01–T02. Zvolený symbol zůstane aktivní pro více
-úderů, bez systémové klávesnice. Počítá se s otočením při nedostupném zámku
-orientace, posouváním dlouhé osnovy, odlišením dob a olivovým výběrem.
 
 Pro R12 je vhodné použít `localStorage` s `VZ2.cachePrefix` a ID účtu obdobně
 jako u hodnocení. Vestavěné sestavy mohou být konstanty. Kapelní šablony
@@ -273,11 +268,88 @@ uvedený postup. Při praktické zkoušce dalších etap ověřit desktop, telef
 na výšku i na šířku, tablet, dotyk, zámek orientace i náhradní otočení,
 velký počet nástrojů a jemnou mřížku na skutečných zařízeních.
 
+## TV2.2 – Grafický editor a T03
+
+Výchozí commit na větvi `vz2.7.2-2a` je `bbfc1c8f799e8ca4ed81a74bca4a9b4b775f42cf`.
+Etapa navazuje na schválenou TV2.1. Datový kontrakt, databázové schéma,
+limity, serverová kontrola zápisu a postup návratu se nemění.
+
+### Vstup a uložení
+
+- `vz2_document_read` vrací pro mapu `can_edit_v2` podle oprávnění a serverového
+  přepínače. Při vypnutém zápisu zůstávají u původních map dostupné T01 a T02.
+  Mapy schématu 3 zůstávají jen ke čtení. Server povolení znovu kontroluje při zápisu.
+- Po povolení zápisu otevře **Detail taktu** pro prázdný řetězec nový detail
+  HH, SD, BD v šestnáctinách. Neprázdný text včetně samotných mezer zůstane V1.
+  Existující samostatný detail V2 se otevře se svým ID a vlastním metrem.
+  Při více odkazech lze měnit vlastnosti taktu, sdílený obsah je až do
+  zavedení volby rozsahu změny v TV2.3 chráněný před přepsáním.
+- **Uložit** v mřížce vrací návrh editoru taktu. **Použít** nebo **Přidat takt**
+  ověří celou výslednou mapu a zapíše do pracovní kopie takt i položku
+  katalogu jako jeden krok Zpět. Při prvním detailu V2 vznikne schéma 3.
+  Zrušení na obou úrovních ponechá předchozí stav. Teprve **Uložit tabelaturu**
+  vytvoří novou revizi. Historie se nepřepisuje.
+
+### Ovládání a přesnost
+
+Společné okno a jednořádková klávesnice T01 a T02 používají centrální definice
+`Vz2BarDetail.strokes`. Symbol zůstává aktivní. Pomlčka zapíše `null`, ghost
+note zabere jednu buňku. **Vymazat** zachová nástroje, jejich názvy a pořadí.
+**Zpět** vrací až 100 kroků otevřené mřížky včetně smazání úderů a změn řádků.
+
+**+ Řádek** přidá prázdný řádek bez přiřazeného nástroje. Přes název se
+vybírá nástroj z katalogu, zadává vlastní název, mění pořadí a odstraňuje
+řádek. Odstranění s údery vyžaduje potvrzení. Přetažení za název nebo
+tlačítka **Výš** a **Níž** přesunou celý řádek i s ID. Více řádků může mít
+shodný nástroj. Při posunu osnovy zůstávají názvy a číslování dob viditelné.
+Na dotykové obrazovce se okno pokusí zamknout orientaci na šířku, při
+nedostupnosti zámku zajistí otočení CSS.
+
+`js/vz2-beat-score.js` odvozuje hustotu jako počet pozic na celou notu.
+Pro pozici `i` od nuly je nová pozice `i × nová hustota / stará hustota`.
+Přenášejí se jen celá čísla v rozsahu nové osnovy. Při ztrátě editor předem
+ukáže počet a až pět příkladů s řádkem, pozicí a symbolem. Odmítnutí zachová
+i původní volbu metra a členění. Změna metra detailu nemění metrum taktu.
+`Vz2BeatScore.render(score, editor)` vytváří mřížku pro úpravy, volání
+bez druhého argumentu stejnou notaci bez ovladačů. Zapojení čteček v aplikaci
+patří do TV2.4.
+
+### Automatické ověření TV2.2
+
+Spustit se stejnými proměnnými prostředí jako TV2.1. Zápis V2 byl zapnutý
+výhradně v dočasné kopii PHP aplikace nad izolovanou MariaDB.
+
+```sh
+node _pomocne/tests/vz2_tv22.test.js
+VZ2_TEST_SUITE=tv22 node _pomocne/tests/vz2_integration.test.js
+node _pomocne/tests/vz2_workspaces.browser.test.js --beat-grid
+node _pomocne/tests/vz2_workspaces.browser.test.js --beat-grid --beat-touch
+```
+
+| Test | Výsledek |
+|---|---|
+| Model TV2.2 | 2 500 převodů mezi 50 kombinacemi metra a členění včetně zpětné kontroly, stabilní ID, atomické uložení, ochrana V1 a sdílené položky, Zpět. |
+| Chromium, PHP, MariaDB (`tv22`) | 23 kontrol včetně společného úvodu. Ověřený vypnutý a zapnutý zápis, zrušení v obou oknech, všechny symboly, přesun a úpravy řádků, varování při ztrátě, dvě uložení s opětovným načtením, shoda V1 a nezávislé metrum. Samostatně ověřena notace bez tlačítek. |
+| Dotyková emulace v `tv22` | 390 × 844, 320 × 568 a 768 × 1024 v obou orientacích, zamítnutý zámek orientace, dotykový zápis a přetažení, 21 řádků s dvaatřicetinami a dostupnou poslední pozicí. |
+| Regrese | `tv21` 25 kontrol, `songmap` 29 kontrol, PHP 42 kontrol, JS model mapy, editor V1, 49 přijatých a 40 odmítnutých vstupů JS a PHP. Kontrola 91 kartiček, syntaxe a rozdílů bez chyb. |
+| T01 a T02 | Původní testovací mapa měla neplatná ID a `fill: null`. Po opravě vstupu na platnou historickou mapu prošel test desktopu a dotykové emulace bez uvolnění validace. |
+
+### Praktická kontrola před nasazením
+
+Na telefonu a tabletu zbývá vyzkoušet obě orientace, skutečný zámek a jeho
+uvolnění, náhradní otočení, přetažení prstem i posun na okraji dlouhé osnovy,
+zadávání vlastního názvu při zobrazené klávesnici a hustou mřížku.
+Na desktopu ověřit čitelnost, myš a ovládání klávesnicí. Automatizace
+neověřila fyzická zařízení ani nasazenou Alfu a Betu. Sdílený zápis zůstává
+vypnutý. Nebyla provedena změna databáze, push ani nasazení.
+
+## Stav etap
+
 - TV2.1 – Datový model a kompatibilita ✅
-- TV2.2 – Grafický editor V2 a T03 ❌
+- TV2.2 – Grafický editor V2 a T03 ✅
 - TV2.3 – Sdílené detaily ❌
 - TV2.4 – Grafické zobrazování a barevné rozlišení ❌
 - TV2.5 – Šablony, textový náhled a nahrazení V1 ❌
 - TV2.6 – Závěrečný audit a testování ❌
 
-TV2.1 je připravena ke schválení. Další etapa nebyla zahájena.
+TV2.2 je připravena ke schválení. TV2.3 nebyla zahájena.

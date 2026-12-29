@@ -1,0 +1,95 @@
+(function (root) {
+    'use strict';
+    const node = typeof module !== 'undefined' && module.exports;
+    const Model = node ? require('./vz2-song-map-model') : root.Vz2SongMapModel;
+    const Detail = node ? require('./vz2-bar-detail') : root.Vz2BarDetail;
+    const symbols = new Map(Detail.strokes.map(symbol => [symbol.kind, symbol]));
+    const subdivisions = {
+        eighth: 'Osminy', triplet: 'Trioly', sixteenth: 'Šestnáctiny',
+        sextuplet: 'Sextoly', thirtySecond: 'Dvaatřicetiny'
+    };
+    const meterKey = meter => meter.numerator + '/' + meter.denominator;
+    function meterFor(key) {
+        if (key === '3/8' || key === '12/8') {
+            const numerator = Number(key.split('/')[0]);
+            return { numerator, denominator: 8, groups: Array(numerator / 3).fill(3) };
+        }
+        return Model.meterFor(key);
+    }
+    function newRow(score, instrument = null) {
+        return { id: Model.id(), instrument, label: '', cells: Array(Model.positions(score.meter, score.grid)).fill(null) };
+    }
+    function create(meter) {
+        const score = { id: Model.id(), version: 2, meter: structuredClone(meter), grid: { subdivision: 'sixteenth' } };
+        score.rows = ['HH', 'SD', 'BD'].map(type => newRow(score, type));
+        return score;
+    }
+    const rowName = (row, index) => row.label.trim() || row.instrument || 'Řádek ' + (index + 1);
+
+    // Compare time from the start in whole-note units, including denominator changes.
+    function convert(score, meter, subdivision) {
+        const grid = { subdivision }, lost = [];
+        const count = Model.positions(meter, grid);
+        const before = Model.positions(score.meter, score.grid) / score.meter.numerator * score.meter.denominator;
+        const after = count / meter.numerator * meter.denominator;
+        const rows = score.rows.map((row, index) => {
+            const cells = Array(count).fill(null);
+            row.cells.forEach((kind, i) => {
+                if (kind === null) return;
+                const target = i * after / before;
+                if (Number.isInteger(target) && target < count) cells[target] = kind;
+                else lost.push({ name: rowName(row, index), position: i + 1, glyph: symbols.get(kind).glyph });
+            });
+            return { ...row, cells };
+        });
+        return { score: { ...score, rows, meter, grid }, lost };
+    }
+
+    function paint(cell, kind, name, position) {
+        const symbol = symbols.get(kind);
+        cell.textContent = symbol.glyph;
+        cell.dataset.empty = String(kind === null);
+        cell.dataset.wide = String(symbol.glyph.length > 1);
+        cell.setAttribute('aria-label', name + ', pozice ' + (position + 1) + ', ' + symbol.title);
+    }
+    // A reader uses the same notation without controls, pointer handlers or keyboard.
+    function render(score, editor) {
+        const grid = document.createElement('div');
+        grid.className = 'beat-grid beat-score';
+        const count = Model.positions(score.meter, score.grid);
+        const perBeat = count / score.meter.numerator;
+        grid.style.setProperty('--positions', count);
+        grid.style.setProperty('--instruments', score.rows.length);
+        if (!score.rows.length) {
+            grid.classList.add('beat-no-rows');
+            grid.textContent = editor ? 'Přidej první nástroj tlačítkem + Řádek.' : 'Bez nástrojů';
+            return grid;
+        }
+        function item(tag, className, text) {
+            const element = document.createElement(tag);
+            if (tag === 'button') element.type = 'button';
+            element.className = className;
+            element.textContent = text;
+            grid.append(element);
+            return element;
+        }
+        score.rows.forEach((row, index) => {
+            const name = rowName(row, index);
+            const header = item(editor ? 'button' : 'span', 'beat-name', name);
+            header.title = [name, Detail.instruments[row.instrument]].filter(Boolean).join(' · ');
+            if (editor) editor.row(header, index);
+            row.cells.forEach((kind, i) => {
+                const cell = item(editor ? 'button' : 'span', 'beat-hit', '');
+                if (i % perBeat === 0) cell.classList.add('beat-start');
+                paint(cell, kind, name, i);
+                if (editor) cell.addEventListener('click', () => editor.write(index, i, cell));
+            });
+        });
+        item('strong', 'beat-meter', meterKey(score.meter));
+        for (let i = 0; i < count; i++) item('small', '', i % perBeat === 0 ? i / perBeat + 1 : '');
+        return grid;
+    }
+    const api = { create, meterFor, meterKey, subdivisions, newRow, rowName, convert, render, paint };
+    if (node) module.exports = api;
+    else root.Vz2BeatScore = api;
+}(typeof window === 'undefined' ? globalThis : window));
