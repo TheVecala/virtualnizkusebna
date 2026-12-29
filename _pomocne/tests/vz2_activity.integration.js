@@ -70,4 +70,40 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
         cursor = batch.before;
     }
     check(true,'group spans dates and pages, filter before grouping, each original available once');
+
+    const song = await good('admin',{action:'collection_create',kind:'song',title:'Modrá'});
+    const rehearsal = await good('admin',{action:'collection_create',kind:'rehearsal',title:'Čtvrtek'});
+    const recording = await upload('alice',rehearsal.id,'Závěr zkoušky');
+    assert.equal(recording.status,201,recording.text);
+    const recordingId = recording.json().id;
+    const mark = await request(clients.admin,'php/ajax/vz2_timestamps.php',{
+        recording_id:recordingId,action:'create',timestamps_revision:1,kind:'passage',time_ms:100,end_time_ms:600,body:'Sloka'
+    });
+    assert.equal(mark.status,201,mark.text);
+    const map = await request(clients.admin,'php/ajax/vz2_content.php',{
+        action:'document_save', kind:'song_map', collection_id:song.id, document_id:null, current_revision:0,
+        body:JSON.stringify({schema_version:1,sections:[{id:'a'.repeat(32),name:'Sloka',bars:[
+            {id:'b'.repeat(32),base:'ride',fill:0,crash:false,special:null,detail:''}
+        ]}]})
+    });
+    assert.equal(map.status,200,map.text);
+    const createList = title => request(clients.admin,'php/ajax/vz2_playlists.php',{action:'create',title});
+    const playlist = await createList('Na koncert');
+    assert.equal(playlist.status,200,playlist.text);
+    const live = (await page({})).entries;
+    const event = action => live.find(e=>e.action===action);
+    assert.equal(event('document.version_created').target.panel,'tablature');
+    assert.equal(event('timestamp.created').target.segment_id,'t'+mark.json().entries[0].id);
+    assert.equal(event('upload_recording.completed').target.recording_id,recordingId);
+    assert.equal(event('upload_recording.completed').group_size,2);
+    assert.equal(event('collection.created').target.kind,'rehearsal');
+    assert.equal(event('playlist.create').target.playlist_id,playlist.json().playlist.id);
+    assert.equal((await read({target:event('playlist.create').id},'alice')).status,403);
+    const obsolete = (await createList('Dočasný')).json().playlist;
+    const oldList = (await page({q:'Dočasný'})).entries[0];
+    const removeList = () => request(clients.admin,'php/ajax/vz2_playlists.php',{action:'delete',id:obsolete.id,revision:obsolete.revision});
+    assert.equal((await removeList()).status,200);
+    assert.equal((await page({target:oldList.id})).target,null);
+    assert((await page({q:'Dočasný'})).entries.every(e=>!e.target && e.target_title==='Dočasný'));
+    check(true,'context links for current objects, admin-only recheck and retained title after deletion');
 };

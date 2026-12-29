@@ -77,5 +77,11 @@
             }
         }
     }
-    root.Vz2IndexPlaylists = { add, checkRecording:(before, after) => workspace?.checkRecording(before, after) };
+    root.Vz2IndexPlaylists = { add,
+        async open(id, signal) {
+            if (workspace?.editing()) throw Error('Nejdřív dokončete úpravu playlistu.');
+            const plan = await store.get(id, signal);
+            return workspace?.applyShared({}, plan, { signal, live: () => !signal.aborted });
+        },
+        checkRecording:(before, after) => workspace?.checkRecording(before, after) };
 })(window);

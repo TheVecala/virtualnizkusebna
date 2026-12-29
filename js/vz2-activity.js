@@ -2,14 +2,47 @@
     'use strict';
     const dayLabel = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'full', timeZone: 'Europe/Prague' });
 
-    function mount(panel, trigger, api, node) {
+    function mount(panel, trigger, api, node, openTarget) {
         const list = panel.querySelector('.log-entries'), more = panel.querySelector('#log-more');
         const status = panel.querySelector('.log-status');
         const form = panel.querySelector('form'), fields = form.elements;
         const toggle = panel.querySelector('#log-toggle'), clear = panel.querySelector('#log-clear');
         const options = panel.querySelector('#log-options'), dates = panel.querySelector('.log-dates');
         const scroll = panel.querySelector('.log-scroll');
-        let before, lastDay, snapshot, day, controller, timer, filters, needOptions;
+        let before, lastDay, snapshot, day, controller, timer, filters, needOptions, resume;
+        let navigation;
+
+        function contextLink(entry) {
+            const button = node('button', entry.target.label, 'log-target');
+            button.type = 'button';
+            button.addEventListener('click', async () => {
+                navigation?.abort();
+                navigation = new AbortController();
+                const { signal } = navigation;
+                button.disabled = true;
+                try {
+                    const { target } = await api(null, 'log&target=' + entry.id, signal);
+                    if (signal.aborted) return;
+                    if (!target) {
+                        button.replaceWith(node('span', 'Položka už není dostupná.', 'log-unavailable'));
+                        return;
+                    }
+                    const position = scroll.scrollTop;
+                    if (await openTarget(target, signal) && !signal.aborted) {
+                        resume = { position, button };
+                        panel.hidden = true;
+                    }
+                } catch (error) {
+                    if (!signal.aborted) {
+                        const warning = node('span', error.message, 'log-unavailable');
+                        warning.setAttribute('role', 'status');
+                        button.parentNode?.querySelector('.log-unavailable')?.remove();
+                        button.after(warning);
+                    }
+                } finally { button.disabled = false; }
+            });
+            return button;
+        }
 
 
         function eventRow(entry) {
@@ -36,6 +69,7 @@
             if (entry.detail) info.append(node('div', entry.detail, 'log-detail'));
             if (entry.collection_title_snapshot) info.append(node('div', entry.collection_title_snapshot));
             info.append(node('small', entry.action + ' · ' + entry.target_type + ' #' + entry.target_id));
+            if (entry.target) info.append(contextLink(entry));
             row.append(summary, info);
             return row;
         }
@@ -115,6 +149,7 @@
         }
 
         function reset(delay = 0) {
+            navigation?.abort();
             controller?.abort();
             controller = new AbortController();
             clearTimeout(timer);
@@ -151,12 +186,20 @@
         clear.addEventListener('click', () => { form.reset(); reset(); });
         trigger.addEventListener('click', () => {
             panel.hidden = false;
+            if (resume) {
+                scroll.scrollTop = resume.position;
+                resume.button.focus({ preventScroll: true });
+                resume = null;
+                return;
+            }
             needOptions = true;
             reset();
         });
+        panel.querySelector('[data-close-utility]').addEventListener('click', () => navigation?.abort());
         more.addEventListener('click', () => { more.textContent = 'Starší změny'; load(); });
         document.addEventListener('vz2:session-revoked', () => {
             panel.hidden = true;
+            navigation?.abort();
             controller?.abort();
             clearTimeout(timer);
             list.replaceChildren();

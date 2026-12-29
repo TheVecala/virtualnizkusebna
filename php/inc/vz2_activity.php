@@ -150,7 +150,67 @@ function vz2_activity_id($value): string {
     return $value;
 }
 
+// Resolve the visible page in one batch. Never interpret a title or detail as an ID.
+function vz2_activity_targets(mysqli $db, array $ids): array {
+    if (!$ids) return [];
+    $marks = implode(',',array_fill(0,count($ids),'CAST(? AS UNSIGNED)'));
+    $rows = vz2_rows($db,"SELECT l.id,l.action,l.target_type,l.target_id,
+            c.id collection_id,c.kind,d.kind document_kind,r.id recording_id,
+            t.id timestamp_id,t.kind marker_kind,t.paired_timestamp_id,
+            a.id attachment_id,p.id playlist_id
+        FROM vz2_activity_log l
+        LEFT JOIN vz2_playlists p ON l.target_type='playlist' AND p.id=l.target_id
+        LEFT JOIN vz2_documents d ON l.target_type='document' AND d.id=l.target_id
+        LEFT JOIN vz2_attachments a ON l.target_type='attachment' AND a.id=l.target_id AND a.state='available'
+        LEFT JOIN vz2_audio_files f ON l.target_type='audio' AND f.id=l.target_id AND f.state='available'
+        LEFT JOIN vz2_rehearsal_plays h ON l.target_type='rehearsal_play' AND h.id=l.target_id
+        LEFT JOIN vz2_timestamps t ON t.id=IF(l.target_type='timestamp',l.target_id,h.start_timestamp_id)
+        LEFT JOIN vz2_recordings r ON r.lifecycle='active' AND r.id=CASE
+            WHEN l.target_type IN ('recording','tracks') THEN l.target_id
+            ELSE COALESCE(t.recording_id,f.recording_id) END
+        LEFT JOIN vz2_collections c ON c.lifecycle='active' AND c.id=CASE
+            WHEN l.target_type IN ('collection','recordings') THEN l.target_id
+            ELSE COALESCE(r.collection_id,d.collection_id,a.collection_id) END
+        WHERE l.id IN ($marks)",$ids);
+    $targets = [];
+    foreach ($rows as $row) {
+        $action = $row['action'];
+        if (!isset(VZ2_LOG_ACTIONS[$action]) || VZ2_LOG_ACTIONS[$action][0] === 'remove') continue;
+        $id = $row['id'];
+        if ($row['playlist_id']) {
+            $targets[$id] = ['playlist_id'=>$row['playlist_id'],'label'=>'Otevřít playlist'];
+            continue;
+        }
+        if (!$row['collection_id']) continue;
+        $target = ['collection_id'=>$row['collection_id'], 'kind'=>$row['kind']];
+        if ($row['timestamp_id']) {
+            $marker = $row['marker_kind']==='song_end' ? ($row['paired_timestamp_id'] ?? $row['timestamp_id']) : $row['timestamp_id'];
+            $target += ['recording_id'=>$row['recording_id'],'segment_id'=>'t'.$marker,'label'=>'Otevřít úsek'];
+        } elseif ($row['recording_id']) {
+            $target += ['recording_id'=>$row['recording_id'],'label'=>'Najít nahrávku'];
+        } elseif ($row['attachment_id']) {
+            $target += ['attachment_id'=>$row['attachment_id'],'label'=>'Najít přílohu'];
+        } elseif ($row['document_kind']) {
+            if ($row['document_kind']==='song_map' && $row['kind']==='song') {
+                $target += ['panel'=>'tablature','label'=>'Otevřít mapu skladby'];
+            } elseif ($row['document_kind']==='lyrics_chords') {
+                $target += ['panel'=>'lyrics','label'=>'Otevřít dokument'];
+            } else continue;
+        } elseif ($row['target_type']==='recordings') {
+            $target += ['panel'=>'recordings','label'=>'Otevřít nahrávky'];
+        } else {
+            $target['label'] = $row['kind']==='song' ? 'Otevřít skladbu' : 'Otevřít zkoušku';
+        }
+        $targets[$id] = $target;
+    }
+    return $targets;
+}
+
 function vz2_activity_page(mysqli $db, array $query): array {
+    if (isset($query['target'])) {
+        $id = vz2_activity_id($query['target']);
+        return ['target'=>vz2_activity_targets($db,[$id])[$id] ?? null,'userId'=>vz2_actor()];
+    }
     $today = isset($query['day']) ? vz2_activity_day($query['day']) : new DateTimeImmutable('today', new DateTimeZone('Europe/Prague'));
     $snapshot = isset($query['snapshot']) ? vz2_activity_id($query['snapshot'])
         : (string)vz2_one($db,'SELECT COALESCE(MAX(id),0) last_id FROM vz2_activity_log')['last_id'];
@@ -189,7 +249,11 @@ function vz2_activity_page(mysqli $db, array $query): array {
     $entries = vz2_rows($db,$sql,$params);
     $more = count($entries) > 50;
     if ($more) array_pop($entries);
-    foreach ($entries as &$entry) $entry['id'] = (string)$entry['id'];
+    $targets = vz2_activity_targets($db,array_column($entries,'id'));
+    foreach ($entries as &$entry) {
+        $entry['id'] = (string)$entry['id'];
+        $entry['target'] = $targets[$entry['id']] ?? null;
+    }
     unset($entry);
     $result = ['entries'=>array_map('vz2_activity_entry',$entries), 'today'=>$today->format('Y-m-d'),
         'yesterday'=>$today->modify('-1 day')->format('Y-m-d'), 'userId'=>vz2_actor(), 'snapshot'=>$snapshot,

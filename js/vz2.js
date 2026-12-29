@@ -1614,7 +1614,31 @@
         editForm.querySelector('.edit-error').textContent = 'Zkontrolujte svoje údaje a znovu uložte.';
         syncEdit();
     });
-    if ($('show-log')) window.Vz2Activity.mount($('activity'), $('show-log'), api, node);
+    async function openActivityTarget(target, signal) {
+        if (!mixerPanel.hidden) leaveMixer();
+        if (target.playlist_id) {
+            if (!await navigate({ workspace: 'playlists' })) return false;
+            return window.Vz2IndexPlaylists.open(target.playlist_id, signal);
+        }
+        const { collection_id, kind, recording_id, segment_id, attachment_id, panel } = target;
+        if (segment_id) return navigate({ workspace: 'segments', recording_id, segment_id });
+        const available = () => data?.collections.some(c => c.id === collection_id && c.lifecycle === 'active' && c.kind === kind)
+            && (!recording_id || data.recordings.some(r => r.id === recording_id && r.collection_id === collection_id && r.lifecycle === 'active'))
+            && (!attachment_id || data.attachments.some(a => a.id === attachment_id && a.collection_id === collection_id && a.url));
+        if (!available()) await refresh();
+        if (signal.aborted) return false;
+        if (!available()) throw Error('Položka už není v dostupném katalogu.');
+        if (!await navigate({ collection_id, kind })) return false;
+        if (recording_id || attachment_id) {
+            window.Vz2Layout.revealRecording();
+            if (recording_id) {
+                if ($('recording-' + recording_id)) indexRecordings.showFile(recording_id);
+                else indexRecordings.reveal(recording_id);
+            } else $('attachment-body-' + attachment_id)?.closest('article').scrollIntoView({ block: 'nearest' });
+        } else if (panel) window.Vz2Layout.revealPanel(panel);
+        return true;
+    }
+    if ($('show-log')) window.Vz2Activity.mount($('activity'), $('show-log'), api, node, openActivityTarget);
     let downloadsPanel;
     async function showOffline() {
         const panel = $('offline-files'); panel.hidden = false;

@@ -1114,3 +1114,5 @@ dialog.beat-editor {
 }
 .log-count { display:inline-block; margin-left:6px; padding:1px 6px; font-size:.8rem; border:1px solid var(--color-primary); border-radius:10px; color:var(--color-primary-text); }
 .log-children { margin-left:8px; padding-left:6px; border-left:2px solid var(--color-primary); }
+#activity .log-target { display:block; min-height:36px; margin-top:5px; padding:5px 10px; font-size:inherit; background:var(--color-primary-bg); color:var(--color-primary-text); }
+.log-unavailable { display:block; color:var(--color-warning); }

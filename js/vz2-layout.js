@@ -597,18 +597,20 @@
         registerFullscreen(panel, handlers = {}) { fullscreenHandlers.set(panel, handlers); addFullscreenButton(panel); },
         exitFullscreen(panel) { if (fullscreenPanel === panel) setPanelFullscreen(null); },
         showIdeas() { showWorkspace('ideas'); },
-        revealRecording() {
+        revealRecording() { window.Vz2Layout.revealPanel('recordings'); },
+        revealPanel(id) {
+            if (!ids.includes(id)) return;
             if (fixedSidebar() && fullscreenPanel === player) {
                 coveredPanel = null;
                 setPanelFullscreen(null);
             }
             showWorkspace(collectionKind === 'rehearsal' ? 'rehearsals' : 'songs');
             const current = viewport.mode;
-            if (current === 'mobile') state.mobile = 'recordings';
-            else if (!state[current].includes('recordings')) {
-                if (current === 'tablet') state.tablet[0] = 'recordings'; else state.desktop.push('recordings');
+            if (current === 'mobile') state.mobile = id;
+            else if (!state[current].includes(id)) {
+                if (current === 'tablet') state.tablet[0] = id; else state.desktop.push(id);
             }
-            if (current === 'tablet') state.last = 'recordings';
+            if (current === 'tablet') state.last = id;
             save(current); apply();
         }
     };
