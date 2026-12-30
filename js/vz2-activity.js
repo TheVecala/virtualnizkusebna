@@ -181,7 +181,37 @@
             }
         }
 
+        function aggregate(data) {
+            const counts = node('dl', undefined, 'log-counts');
+            const number = value => value == null ? 'Neznámo' : Number(value).toLocaleString('cs-CZ');
+            for (const [label, value] of [['Události',data.events],['Doložené operace',data.operations],
+                ['Dávky',data.batches],['Potvrzené soubory',data.files]]) {
+                const pair = node('div');
+                pair.append(node('dt',label),node('dd',number(value)));
+                counts.append(pair);
+            }
+            list.append(counts);
+            if (data.legacy) list.append(node('p','Záznamy bez ověřených podrobností: ' + number(data.legacy) +
+                '. Počty dávek a souborů mohou být neúplné. Události bez určené operace: ' + number(data.unknown_operations) + '.', 'muted'));
+            if (!data.events) return;
+            list.append(node('p','Počítají se jednotlivé události. Zahrání se může týkat skladby i zkoušky.', 'muted'));
+            const sections = node('div', undefined, 'log-breakdown');
+            list.append(sections);
+            for (const [key,label] of [['actor','Uživatelé'],['category','Druhy událostí'],['object','Typy objektů'],
+                ['song','Skladby'],['rehearsal','Zkoušky'],['environment','Prostředí']]) {
+                const block = node('section');
+                block.append(node('h3',label));
+                for (const item of data[key]) {
+                    const line = node('div',undefined,'log-value');
+                    line.append(node('span',item.label),node('b',number(item.count)));
+                    block.append(line);
+                }
+                sections.append(block);
+            }
+        }
+
         function appendPage(page) {
+            if (page.summary) return aggregate(page.summary);
             if (mode === 'table') return appendTable(page.entries);
             for (const entry of page.entries) {
                 if (entry.day !== lastDay) {

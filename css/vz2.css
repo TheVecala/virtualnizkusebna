@@ -1203,3 +1203,10 @@ dialog.beat-editor {
 @media(max-height:500px){
     #log-options { max-height:22vh; }
 }
+.log-counts,.log-breakdown { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:4px 0; }
+.log-counts > div,.log-breakdown section { padding:8px; background:var(--color-primary-bg); border-radius:5px; font-size:.86rem; overflow-wrap:anywhere; }
+.log-counts dd { margin:0; color:var(--color-primary-text); font-weight:700; font-size:1.25rem; }
+.log-value { display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-top:1px solid var(--color-divider); font-variant-numeric:tabular-nums; }
+.log-value b { white-space:nowrap; }
+@media(min-width:660px){ .log-counts { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:560px){ .log-breakdown { grid-template-columns:1fr; } }

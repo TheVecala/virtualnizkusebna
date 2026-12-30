@@ -36,6 +36,13 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
     assert.deepEqual(sorted.map(e=>e.target_title),sorted.map(e=>e.target_title).sort());
     assert.equal((await read({mode:'table',sort:'not-a-column'})).status,400);
     check(true,'server table order and pagination across all 105 hits');
+    const stats = (await page({...filter,mode:'summary',snapshot:first.snapshot})).summary;
+    assert.equal(stats.events,105);
+    assert.equal(stats.files,null);
+    assert.equal(stats.batches,null);
+    assert.equal(stats.operations,null);
+    for(const key of ['actor','category','object','song','rehearsal','environment','values'])
+        assert.equal(stats[key].reduce((n,item)=>n+item.count,0),105,key);
     assert(first.options.category.some(([key]) => key === 'other'));
     seed([change('2024-04-04 09:00:00','Sestup nový')]);
     const next = last => page({ ...filter, before:last.before, snapshot:first.snapshot, day:first.today });

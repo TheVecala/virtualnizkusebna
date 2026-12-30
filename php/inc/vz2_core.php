@@ -89,6 +89,7 @@ function vz2_write(callable $fn) {
         if (empty($_SESSION['user_id'])) throw new Vz2Error('Zápis vyžaduje osobní účet.', 403);
         // A small single-band application: serialize short catalog writes in a fixed order.
         $db->query('SELECT kind FROM vz2_collection_orders ORDER BY kind FOR UPDATE');
+        vz2_log_transaction(true);
         $result = $fn($db);
         $db->commit();
         return $result;

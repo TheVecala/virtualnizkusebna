@@ -307,17 +307,24 @@ function vz2_activity_page(mysqli $db, array $query): array {
         array_push($params,$query['batch'],vz2_id($query['group_actor']??null),$query['group_env']);
     } elseif ($children) {
         $where[] = 'operation_id=? AND actor_id=?';
+        array_push($params,vz2_id($query['operation']),vz2_id($query['group_actor'] ?? null));
         if(isset($query['group_env'])){
             if(!in_array($query['group_env'],['alpha','beta'],true)) throw new Vz2Error('Neplatné prostředí.');
             $where[]='environment=?';
             $params[]=$query['group_env'];
         }
-        array_push($params,vz2_id($query['operation']),vz2_id($query['group_actor'] ?? null));
     }
     $filter = implode(' AND ',$where);
     $source=isset($query['song']) || isset($query['rehearsal']) || isset($query['q']) ? vz2_activity_source() : 'vz2_activity_log';
     $mode=$query['mode']??'timeline';
-    if(!in_array($mode,['timeline','table'],true))throw new Vz2Error('Neplatné zobrazení.');
+    if(!in_array($mode,['timeline','table','summary'],true))throw new Vz2Error('Neplatné zobrazení.');
+    if ($mode==='summary') {
+        require_once __DIR__.'/vz2_activity_summary.php';
+        $result=['summary'=>vz2_activity_summary($db,$filter,$params,vz2_activity_bounds($query,$today)),
+            'snapshot'=>$snapshot,'today'=>$today->format('Y-m-d'),'userId'=>vz2_actor()];
+        if(isset($query['options']))$result['options']=vz2_activity_options($db);
+        return $result;
+    }
     $table=$mode==='table' && !$children;
     $order='occurred_at DESC,id DESC';
     $offset=0;

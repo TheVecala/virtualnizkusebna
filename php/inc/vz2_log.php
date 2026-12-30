@@ -41,6 +41,12 @@ function vz2_mark_batch(mysqli $db,int $operation): void {
         [bin2hex(random_bytes(16)),$operation,$operation]);
 }
 
+function vz2_log_transaction(bool $begin=false): string {
+    static $id=null;
+    if($begin || $id===null)$id=bin2hex(random_bytes(16));
+    return $id;
+}
+
 function vz2_log(mysqli $db,string $action,string $type,int $id,string $title,string $detail='',
     ?int $operation=null,?int $actor=null,?array $changes=null,?int $collection=null,
     ?int $recording=null,?array $origin=null,?array $play=null,?string $batch=null): void {
@@ -49,6 +55,7 @@ function vz2_log(mysqli $db,string $action,string $type,int $id,string $title,st
     $environment=VZ2_ENVIRONMENT;
     $files=null;
     $meta=['v'=>1];
+    if (!$operation) $meta['transaction_id']=vz2_log_transaction();
     if ($operation) {
         $op=vz2_one($db,'SELECT actor_id,environment,batch_id FROM vz2_file_operations WHERE id=? AND actor_id=?',[$operation,$actor]);
         $batch=$op['batch_id'];
