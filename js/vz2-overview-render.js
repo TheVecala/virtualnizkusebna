@@ -83,7 +83,10 @@
             row.append(content);
             return row;
         }
-        row.append(make('strong', entry.label, 'overview-entry-label'));
+        const repeated = entry.occurrences?.length > 1;
+        const label = repeated ? (entry.detail_ref ? 'Sdílený detail' : 'Shodný text') + ' · ' +
+            entry.occurrences.map(item => item.label).join(', ') : entry.label;
+        row.append(make('strong', label, 'overview-entry-label'));
         const notation = entry.type === 'map_detail' && entry.detail_ref && readScore(entry.detail_ref);
         if (notation) {
             row.classList.add('overview-entry-wide');
@@ -129,7 +132,8 @@
             const entries = make('div', undefined, 'overview-entries');
             const readScore = window.Vz2BeatScore.listReader(collection.map_details);
             let markerGroup = null, markerRecordingId = null;
-            for (const entry of collection.entries) {
+            const visible = filters.uniqueDetails ? window.Vz2SongMapModel.groupEntries(collection.entries) : collection.entries;
+            for (const entry of visible) {
                 if (entry.type !== 'marker') {
                     markerGroup = null;
                     entries.append(renderEntry(entry, filters, readScore));

@@ -167,6 +167,25 @@
                 [state === 'fill' ? 'přechod' : state === 'pause' ? 'pauza' : '', crash ? 'crash' : ''].filter(Boolean).join(' + '))
         ].filter(Boolean).join(', ');
     }
+    // Keep references and literal V1 strings in separate namespaces, scoped to one song.
+    function groupEntries(entries) {
+        const texts = new Map(), refs = new Map(), result = [];
+        for (const entry of entries) {
+            if (entry.type !== 'map_detail') {
+                result.push(entry);
+                continue;
+            }
+            const index = entry.detail_ref ? refs : texts;
+            const key = entry.detail_ref || entry.body;
+            if (!index.has(key)) {
+                const group = { ...entry, occurrences: [] };
+                result.push(group);
+                index.set(key, group);
+            }
+            index.get(key).occurrences.push(entry);
+        }
+        return result;
+    }
     function collectDetails(sections, catalog = []) {
         const scores = new Map(catalog.filter(hasHits).map(score => [score.id, score]));
         const details = new Map();
@@ -579,7 +598,7 @@
             this.map = snapshot.map; this.selected = snapshot.selected;
         }
     }
-    const exported = { id, parse, validate, validateCatalog, validateTemplateRows, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails };
+    const exported = { id, parse, validate, validateCatalog, validateTemplateRows, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails, groupEntries };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2SongMapModel = exported;
 }(typeof window === 'undefined' ? globalThis : window));

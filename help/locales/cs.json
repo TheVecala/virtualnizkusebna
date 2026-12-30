@@ -645,7 +645,7 @@
       "link_1": "Význam symbolů",
       "link_2": "Procvičování v Looperu",
       "link_3": "Úprava tabelatury",
-      "block_1_runs_1": "Klepnutím na takt otevřeš původní text nebo grafickou mřížku V2. Tečka u taktu značí obsah. U V2 se objeví od prvního úderu. V nabídce Výpis detailů najdeš každý sdílený detail V2 jednou a přes čísla taktů se vrátíš do mapy.",
+      "block_1_runs_1": "Klepnutím na takt otevřeš původní text nebo grafickou mřížku V2. Tečka u taktu značí obsah. U V2 se objeví od prvního úderu. V nabídce Výpis detailů najdeš každý sdílený detail V2 jednou a přes čísla taktů se vrátíš do mapy. Stáhnout můžeš TXT s unikátními detaily nebo se všemi výskyty v pořadí taktů. Soubor zahrnuje i změny použité v neuloženém konceptu. V Přehledu a Hraní vypni Jen unikátní detaily, pokud chceš vidět každý výskyt. Shodné texty se seskupují přesně, nezávislé grafické detaily zůstávají oddělené.",
       "shared_colors": "V nabídce tabelatury zapni Barvy sdílených detailů. Tenký rámeček označuje sdílení i u prázdné osnovy. Prohlížeč si pro tvůj účet pamatuje volbu i barvy ve skladbě. Po vyčerpání 12 barev se odstíny opakují. Které takty patří k sobě, vždy zjistíš ve Výpisu detailů u zápisů s údery. Počet použití uvidíš po otevření detailu.",
       "text_detail": "U původního textového detailu v režimu Edit otevři takt a zvol Detail taktu. Vyber symbol a klepej na pozice v mřížce. Pomlčka úder odstraní. Zpět vrátí i hromadné vymazání. Po Uložit potvrď takt a ulož tabelaturu. Původní zápis najdeš pod Text a poznámka.",
       "block_2_alt": "Takt 4",

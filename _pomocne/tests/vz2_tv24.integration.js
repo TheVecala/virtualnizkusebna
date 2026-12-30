@@ -98,6 +98,19 @@ module.exports = async ({base,clients,request,good,check,web,temp}) => {
         await checkScore(items.nth(2),same);
         await checkScore(items.nth(3),dense);
         assert.deepEqual(await items.nth(1).locator('button').allTextContents(),['Sloka · takt 2','Refrén · takt 3']);
+        for (const unique of [true,false]) {
+            const pending = page.waitForEvent('download');
+            await click(list,unique ? 'TXT · unikátní detaily' : 'TXT · všechny výskyty');
+            const file = await pending;
+            assert.equal(file.suggestedFilename(), 'TV2-4-detaily-' + (unique ? 'unikatni' : 'vse') + '.txt');
+            const body = fs.readFileSync(await file.path(),'utf8');
+            assert(body.includes(text));
+            assert(body.includes('TV2.4 — revize 1'));
+            assert(body.includes('Závěrečný úder <test>'));
+            assert.deepEqual([...body.matchAll(/D\d+ · V[12]/g)].map(m=>m[0].slice(0,3)),
+                unique ? ['D01','D02','D03','D04'] : ['D01','D02','D02','D03','D03','D04']);
+        }
+        check(true,'T04: both downloaded TXT files preserve original V1, V2 identity, revision and order');
         await click(items.nth(1),'Refrén · takt 3');
         await list.waitFor({state:'hidden'});
         assert(await cells.nth(2).evaluate(el=>el===document.activeElement));
@@ -206,7 +219,16 @@ module.exports = async ({base,clients,request,good,check,web,temp}) => {
                 await phone.page.locator('#overview-generate').click();
                 const entries = phone.page.locator('.overview-entry-map-detail');
                 await checkScore(entries.last(),dense);
+                assert.equal(await entries.count(),4);
+                const toggle = phone.page.getByRole('checkbox',{name:'Jen unikátní detaily'});
+                assert(await toggle.isChecked());
+                const repeated = entries.nth(1);
+                assert((await repeated.textContent()).includes('Sloka · takt 2'));
+                assert((await repeated.textContent()).includes('Refrén · takt 3'));
+                await toggle.uncheck();
                 assert.equal(await entries.count(),6);
+                await toggle.check();
+                assert.equal(await entries.count(),4);
             } else if (route==='soubory.php') {
                 const file = phone.page.locator('button[data-preview*="kind=song_map"]');
                 await file.evaluate(node=>{
@@ -218,9 +240,25 @@ module.exports = async ({base,clients,request,good,check,web,temp}) => {
                 assert.deepEqual(JSON.parse(await phone.page.locator('#file-preview details pre').textContent()),map);
             } else {
                 await phone.page.locator('[data-song-view="map"]').click();
+                const jump = phone.page.getByRole('button',{name:'Refrén · takt 3',exact:true});
+                await jump.click();
+                assert(await phone.page.locator('.simple-bar').nth(2).evaluate(node=>node===document.activeElement));
+                const barsToggle = phone.page.getByRole('checkbox',{name:'Zobrazit takty',exact:true});
+                await barsToggle.uncheck();
+                assert(await jump.isDisabled());
+                await barsToggle.check();
                 const entries = phone.page.locator('.simple-bar-detail');
                 await checkScore(entries.last(),dense);
+                assert.equal(await entries.count(),4);
+                const toggle = phone.page.getByRole('checkbox',{name:'Jen unikátní detaily'});
+                assert(await toggle.isChecked());
+                const repeated = entries.nth(1);
+                assert((await repeated.textContent()).includes('Sloka · takt 2'));
+                assert((await repeated.textContent()).includes('Refrén · takt 3'));
+                await toggle.uncheck();
                 assert.equal(await entries.count(),6);
+                await toggle.check();
+                assert.equal(await entries.count(),4);
             }
             assert(await phone.page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),route);
         }

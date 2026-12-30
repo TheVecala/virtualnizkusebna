@@ -707,6 +707,30 @@
     }
     function detailList(ctx, details) {
         const dialog = modal('Výpis detailů skladby');
+        const tools = make('div', undefined, 'toolbar');
+        const status = make('p', '', 'muted');
+        status.setAttribute('role', 'status');
+        async function download(unique) {
+            try {
+                const revision = ctx.draft.dirty ? null : ctx.response.document?.current_revision;
+                const file = Score.detailExport(ctx.draft.map, ctx.collection.title, revision, unique);
+                const mb = file.size / (1024 * 1024);
+                if (mb > 8 && !await ask('Soubor má přibližně ' + Math.ceil(mb) + ' MiB.' +
+                    (unique ? '' : ' Pro menší soubor zvolte unikátní detaily.'),
+                    'Velký soubor TXT', 'Stáhnout')) return;
+                const link = make('a');
+                link.download = file.filename;
+                link.href = URL.createObjectURL(new Blob(file.parts, { type: 'text/plain;charset=utf-8' }));
+                try { link.click(); }
+                finally { setTimeout(() => URL.revokeObjectURL(link.href), 60000); }
+                status.textContent = file.filename;
+            } catch (error) {
+                status.textContent = 'Export se nezdařil. ' + error.message;
+            }
+        }
+        tools.append(button('TXT · unikátní detaily', () => download(true)),
+            button('TXT · všechny výskyty', () => download(false)));
+        dialog.append(tools, status);
         const read = Score.listReader(ctx.draft.map.details);
         for (const [text, occurrences] of details) {
             const item = make('article', undefined, 'song-map-detail-item');

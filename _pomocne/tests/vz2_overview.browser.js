@@ -26,7 +26,15 @@ module.exports = async ({ base, clients, db, check, rehearsal, rehearsalRecordin
             await page.goto(base + 'index.php?v=2&workspace=overview');
             assert.equal((await response).status(),200);
             await page.locator('#overview-output .overview-entry').first().waitFor();
-            check(true,'embedded overview renders for '+role);
+            const unique = page.locator('#overview-unique');
+            assert(await unique.isChecked());
+            const details = page.locator('.overview-entry-map-detail');
+            assert.equal(await details.count(),1);
+            assert.match(await details.textContent(), /Shodný text.*Refrén · takt 1, Bridge · takt 10/);
+            await unique.uncheck();
+            assert.equal(await details.count(),2);
+            await unique.check();
+            check(true,'embedded overview renders and switches exact V1 groups for '+role);
         }
         // An already rendered catalogue can outlive its PHP session.
         await page.goto(base + 'index.php?v=2&collection_id=' + rehearsal.id, {waitUntil:'networkidle'});
@@ -143,7 +151,7 @@ module.exports = async ({ base, clients, db, check, rehearsal, rehearsalRecordin
         assert.deepEqual(await bars.allTextContents(), ['', 'F2', '', 'F4', '?', '—', '', '', 'F3']);
         assert.deepEqual(await bars.evaluateAll(cells => cells.map(cell => cell.dataset.base)),
             ['hihat', 'ride', 'hihat', '', '', '', '', 'ride', 'hihat']);
-        assert.equal(await map.locator('.overview-map-bar.has-detail').count(), 1);
+        assert.equal(await map.locator('.overview-map-bar.has-detail').count(), 2);
         assert.equal(await sections.nth(1).locator('.overview-map-bar').getAttribute('aria-label'), 'Takt 10: Ride');
         const mapRow = await sections.first().locator('.overview-map-row').first().evaluate(row => {
             const bars = [...row.children].map(bar => bar.getBoundingClientRect());
@@ -183,6 +191,10 @@ module.exports = async ({ base, clients, db, check, rehearsal, rehearsalRecordin
                 assert.equal(await page.locator('#overview-songs .overview-entry-map-detail').count(), 1);
                 assert.equal(await page.locator('#overview-songs .overview-entry').count(), 1,
                     'bar details preset hides other song content');
+                await page.locator('#overview-unique').uncheck();
+                assert.equal(await page.locator('#overview-songs .overview-entry').count(),2);
+                assert(await page.locator('#overview-rehearsals').isHidden());
+                await page.locator('#overview-unique').check();
             }
         }
         await page.locator('[data-overview-preset=all]').click();

@@ -118,7 +118,9 @@ body[data-distance="wall"] .song-navigation button { font-size: 1.3rem; }
 :is(#song-overview, #song-extra) .overview-entries { margin-top: 0; border-top: 0; }
 body[data-distance="wall"] :is(#song-overview, #song-extra) :is(.overview-entry-body, .overview-entry-label, .overview-song-music) { font-size: 1.2rem; }
 .simple-map-options { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
-.simple-map-options label { display: inline-flex; gap: .5rem; align-items: center; min-height: 42px; cursor: pointer; }
+.simple-detail-link { margin: 0 .4rem .4rem 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.simple-bar:focus { outline: 2px solid var(--accent); }
+.simple-map-options label:not([hidden]) { display: inline-flex; gap: .5rem; align-items: center; min-height: 42px; cursor: pointer; }
 .simple-map-options input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; accent-color: var(--accent); }
 .simple-map, .simple-map > .panel, .simple-bar-details, .simple-bar-detail { min-width: 0; }
 .simple-map { display: grid; gap: var(--gap); }

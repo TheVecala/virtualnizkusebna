@@ -121,13 +121,13 @@ module.exports = async ({base,clients,request,good,db,check,web}) => {
         await page.goto(base+'live.php#song='+song.id);
         await page.locator('[data-song-view="map"]').click();
         await page.locator('.simple-bar-detail').first().waitFor({state:'attached'});
-        assert.equal(await page.locator('.simple-bar-detail').count(),4);
+        assert.equal(await page.locator('.simple-bar-detail').count(),3);
         await checkScore(page.locator('.simple-bar-detail').nth(1),mixed.details[0]);
         assert.equal(await page.locator('.simple-bar-detail pre').textContent(),text);
         await page.goto(base+'prehled.php');
         await page.locator('#overview-generate').click();
         await page.locator('.overview-map-bar').first().waitFor();
-        assert.equal(await page.locator('.overview-entry-map-detail').count(),4);
+        assert.equal(await page.locator('.overview-entry-map-detail').count(),3);
         assert.equal(await page.locator('.overview-map-bar.has-detail').count(),4);
         await checkScore(page.locator('.overview-entry-map-detail').nth(1),mixed.details[0]);
         check(true,'TV2.1: mixed read-only fallback in Live and Overview excludes empty scores');

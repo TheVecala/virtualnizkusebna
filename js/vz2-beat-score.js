@@ -192,7 +192,59 @@
         return preview;
     }
 
-    const api = { create, meterFor, meterKey, subdivisions, newRow, rowName, convert, render, paint, reader,
+    // Keep repeated payloads as references until the user accepts a large download.
+    function detailExport(map, title, revision, unique) {
+        Model.validate(map);
+        const groups = Model.collectDetails(map.sections, map.details);
+        if (!groups.size) throw new Error('Skladba nemá žádné vyplněné detaily.');
+        const names = new Map(), bars = [];
+        for (const section of map.sections) names.set(section.name, (names.get(section.name) || 0) + 1);
+        map.sections.forEach(({ name, bars: sectionBars }, index) => {
+            const section = names.get(name) > 1 ? name + ' (sekce ' + (index + 1) + ')' : name;
+            for (const bar of sectionBars) bars.push({ bar, section, index });
+        });
+        const encoder = new TextEncoder();
+        const blocks = [];
+        let count = 0, serial = 0;
+        for (const [detail, uses] of groups) {
+            const v1 = typeof detail === 'string';
+            const body = v1 ? detail : textPreview(detail);
+            const bytes = encoder.encode(body).length;
+            const key = 'D' + String(++serial).padStart(2, '0') + (v1 ? ' · V1' : ' · V2');
+            const locations = [];
+            for (const { number } of uses) {
+                const { bar, section, index } = bars[number - 1];
+                const meter = bar.meter ? meterKey(bar.meter) : 'neuvedeno';
+                const location = 'Takt ' + number + ' · ' + meter +
+                    (!v1 && Model.meterMismatch(bar, detail) ? ' · jiné metrum než detail' : '');
+                if (unique) locations.push(section + ' · ' + location);
+                else blocks.push({ number, index, section, heading: location + ' · ' + key, body, bytes });
+                count++;
+            }
+            if (unique) {
+                const suffix = uses.length > 1 ? (v1 ? ' · shodný text' : ' · sdílený') : '';
+                blocks.push({ heading: key + suffix + '\n' + locations.join('\n'), body, bytes });
+            }
+        }
+        if (!unique) blocks.sort((a,b) => a.number - b.number);
+        const header = title + ' — ' + (revision ? 'revize ' + revision : 'neuložený koncept') +
+            (unique ? ' — unikátní detaily' : ' — všechny výskyty') +
+            '\nPočet výskytů ' + count + ' · počet skupin ' + groups.size + '\n';
+        const parts = [header];
+        let size = encoder.encode(header).length, last;
+        for (const block of blocks) {
+            const section = !unique && last !== block.index ? '\n' + block.section + '\n' : '';
+            const prefix = section + '\n' + block.heading + '\n';
+            parts.push(prefix, block.body, '\n');
+            size += encoder.encode(prefix).length + block.bytes + 1;
+            last = block.index;
+        }
+        const stem = title.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-zA-Z0-9]+/g, '-')
+            .slice(0, 100).replace(/^-|-$/g, '') || 'Skladba';
+        return { parts, size, filename: stem + '-detaily-' + (unique ? 'unikatni' : 'vse') + '.txt' };
+    }
+
+    const api = { detailExport, create, meterFor, meterKey, subdivisions, newRow, rowName, convert, render, paint, reader,
         listReader, mapPreview, builtins, templateRows, applyTemplate, textPreview };
     if (node) module.exports = api;
     else root.Vz2BeatScore = api;

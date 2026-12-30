@@ -59,7 +59,9 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
             $barNumber = 1;
             $mapSections = [];
             $mapDetails = [];
-            foreach ($map->sections as $section) {
+            $names = array_count_values(array_column($map->sections, 'name'));
+            foreach ($map->sections as $sectionIndex => $section) {
+                $sectionLabel = $section->name . ($names[$section->name] > 1 ? ' (sekce '.($sectionIndex+1).')' : '');
                 $playingBars = [];
                 foreach ($section->bars as $index => $bar) {
                     $playingBar = array_intersect_key((array)$bar, array_flip([
@@ -68,10 +70,11 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
                     $ref = is_string($bar->detail) ? null : $bar->detail->ref;
                     $text = $ref === null ? $bar->detail : ($summariesById[$ref] ?? '');
                     if ($ref !== null) $playingBar['detail_ref'] = $ref;
-                    $playingBar['has_detail'] = trim($text) !== '';
+                    // Match JS trim() for presence only. V1 grouping uses the untouched string.
+                    $playingBar['has_detail'] = preg_match('/[^\p{Z}\x09-\x0D\x{FEFF}]/u', $text) === 1;
                     $playingBars[] = $playingBar;
                     if (!$playingBar['has_detail']) continue;
-                    $entry = ['type'=>'map_detail','label'=>$section->name.' · takt '.($barNumber+$index),
+                    $entry = ['type'=>'map_detail','label'=>$sectionLabel.' · takt '.($barNumber+$index),
                         'bar_number'=>$barNumber+$index, 'body'=>$text, 'at'=>$document['updated_at'], 'author'=>$document['author']];
                     if ($ref !== null) $entry['detail_ref'] = $ref;
                     $mapDetails[] = $entry;
