@@ -1,6 +1,6 @@
 # VZ2.7.2 – Deník změn, návrh druhé fáze
 
-Pouze návrh k samostatnému schválení. Prioritu má bezpečné zachycení nových údajů. Starší texty zůstanou čitelné bez zpětného doplňování odhadů. Úplné stavy objektů, jejich obnova ani ukládání obsahu dokumentů nejsou součástí návrhu.
+Výchozí návrh před schválením druhé fáze. Prioritu má bezpečné zachycení nových údajů. Starší texty zůstanou čitelné bez zpětného doplňování odhadů. Úplné stavy objektů, jejich obnova ani ukládání obsahu dokumentů nejsou součástí návrhu.
 
 ## Co odhalila první fáze
 
@@ -22,3 +22,23 @@ Odhady níže jsou orientační pro jednoho vývojáře včetně automatických 
 2. Vyzkoušet přejmenování, přesun, zánik cíle a změnu oprávnění mezi zobrazením a kliknutím.
 3. Na umělých dávkách ověřit částečné selhání, opakování bez dvojího započítání, stejné názvy, souběh uživatelů a hranice dnů.
 4. Změřit velikost a dobu dotazů na vzorku odpovídajícím provozu. O indexech rozhodnout podle naměřených plánů dotazů.
+
+## DZ2.1 – Schválený kontrakt od 3ce2b7c
+
+V izolované MariaDB ověřeny sloupce z migrace 002 včetně obou nullable snímků.
+Inventuru fáze 1 doplňují beat_template.created a beat_template.updated. Centrální
+zapisovač zůstává součástí transakce. Migrace 019 přidá volitelný metadata_json
+s v=1, batch_id pro prokazatelné dávky a počet potvrzených souborů. Snímek
+kolekce popisuje umístění při změně, přesun ponechá i zdroj. Živé cíle se
+ověřují při čtení i před přechodem. Staré záznamy se nemění.
+
+- Kolekce, nahrávky, soubory, dokumenty, příspěvky a značky mohou obsahovat
+  druh rodiče. Nahrávka má ID a název, dokument druh a číslo verze.
+- Úpravy nesou jen povolené názvy skutečně změněných polí. Hodnoty obsahu,
+  identity přihlášení, hesla, URL a tokeny se do JSON nekopírují.
+- Více stop jedné nahrávky a mazání více souborů mají společnou serverovou
+  operaci. Samostatné přesuny bez prokázané vazby se neslučují. Identita
+  dávky je oddělená podle účtu a prostředí. Počítají se potvrzené položky
+  bez cache, každá jen jednou. Neznámé počty zůstanou neurčené.
+- Výběr je společný pro všechny režimy. Seskupuje se až po filtraci.
+  Součty jsou nad událostmi před stránkováním. Hranice určuje Europe/Prague.
