@@ -10,15 +10,23 @@
         const options = panel.querySelector('#log-options'), dates = panel.querySelector('.log-dates');
         const scroll = panel.querySelector('.log-scroll');
         let before, lastDay, snapshot, day, controller, timer, filters, needOptions, resume;
-        let navigation;
+        let navigation, body;
+        let mode = 'timeline', sort = 'time', direction = 'desc';
+        const modes = panel.querySelectorAll('.log-modes button');
+        for (const button of modes) button.addEventListener('click', () => {
+            mode = button.dataset.mode;
+            panel.dataset.mode = mode;
+            for (const item of modes) item.setAttribute('aria-pressed', String(button === item));
+            reset(0, true);
+        });
 
         async function readLog(query, signal) {
             try {
                 return await api(null, 'log&' + query, signal);
             } catch (error) {
-                if (error.status === 403) {
-                    list.replaceChildren();
-                    setOptions({ actor: [], object: [], category: [] });
+                if (!signal.aborted && (error.status === 403 || error.status === 401)) {
+                    body = null; list.replaceChildren();
+                    setOptions({ actor: [], object: [], category: [], song: [], rehearsal: [] });
                     resume = null;
                     more.hidden = true;
                     status.textContent = error.message;
@@ -109,7 +117,7 @@
             }
             try {
                 const page = await request({
-                    ...(entry.batch_id ? { batch: entry.batch_id, group_env: entry.environment } : { operation: entry.operation_id }),
+                    ...(entry.batch_id ? { batch: entry.batch_id, group_env: entry.environment } : { operation: entry.operation_id, group_env: entry.environment }),
                     group_actor: entry.actor_id,
                     ...(cursor ? { before: cursor } : {}) }, signal);
                 if (signal.aborted) return;
@@ -123,7 +131,58 @@
             }
         }
 
+        function appendTable(entries) {
+            if (!entries.length) return;
+            if (!body) {
+                const table = node('table', undefined, 'log-table');
+                const header = table.createTHead().insertRow();
+                for (const [field, label] of [['time','Kdy'],['actor','Uživatel'],['action','Událost'],['title','Objekt'],
+                    ['collection','Skladba / zkouška'],[null,'Popis'],['environment','Prostředí']]) {
+                    const th = node('th');
+                    th.scope = 'col';
+                    if (field) {
+                        const active = sort === field;
+                        const control = node('button', label + (active ? direction === 'asc' ? ' ↑' : ' ↓' : ''));
+                        if (active) th.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
+                        control.onclick = () => {
+                            direction = active && direction === 'asc' ? 'desc' : 'asc';
+                            sort = field;
+                            reset(0, true);
+                        };
+                        th.append(control);
+                    } else th.textContent = label;
+                    header.append(th);
+                }
+                body = table.createTBody();
+                list.append(table);
+            }
+            for (const entry of entries) {
+                const row = body.insertRow(), detail = body.insertRow();
+                detail.hidden = true;
+                const cell = detail.insertCell();
+                cell.colSpan = 7;
+                const item = eventRow(entry);
+                const button = node('button', entry.verb + (entry.group_size > 1 ? ' × ' + entry.group_size : ''));
+                button.setAttribute('aria-expanded', 'false');
+                button.onclick = () => {
+                    detail.hidden = !detail.hidden;
+                    button.setAttribute('aria-expanded', String(!detail.hidden));
+                    item.open = !detail.hidden;
+                };
+                cell.append(item);
+                row.insertCell().textContent = entry.day.split('-').reverse().join('.') + ' ' + entry.time;
+                row.insertCell().textContent = entry.actor_name;
+                row.insertCell().append(button);
+                for (const value of [entry.target_title || entry.object, entry.collection_title_snapshot,
+                    entry.detail, entry.environment === 'alpha' ? 'Alfa' : 'Beta']) {
+                    const td = row.insertCell();
+                    td.append(node('span', value || '—'));
+                }
+            }
+        }
+
         function appendPage(page) {
+            if (mode === 'table') return appendTable(page.entries);
             for (const entry of page.entries) {
                 if (entry.day !== lastDay) {
                     const label = entry.day === page.today ? 'Dnes' : entry.day === page.yesterday ? 'Včera'
@@ -153,7 +212,12 @@
             more.hidden = true;
             status.textContent = 'Načítám…';
             try {
-                const page = await request({ ...(before ? { before } : {}), ...(needOptions ? { options: 1 } : {}) }, signal);
+                const page = await request({
+                    ...(mode === 'timeline' ? {} : { mode }),
+                    ...(mode === 'table' ? { sort, direction } : {}),
+                    ...(before ? { [mode === 'table' ? 'offset' : 'before']: before } : {}),
+                    ...(needOptions ? { options: 1 } : {})
+                }, signal);
                 if (signal.aborted) return;
                 if (page.options) setOptions(page.options);
                 snapshot = page.snapshot;
@@ -170,16 +234,17 @@
             }
         }
 
-        function reset(delay = 0) {
+        function reset(delay = 0, keep = false) {
             navigation?.abort();
             controller?.abort();
             controller = new AbortController();
             clearTimeout(timer);
-            list.replaceChildren();
+            body = null; list.replaceChildren();
             scroll.scrollTop = 0;
-            before = lastDay = snapshot = null;
+            before = lastDay = body = null;
+            if (!keep || snapshot === '0') snapshot = null;
             more.hidden = true;
-            more.textContent = 'Starší změny';
+            more.textContent = mode === 'table' ? 'Další řádky' : 'Starší změny';
             dates.hidden = fields.period.value !== 'custom';
             filters = {};
             for (const [name, value] of new FormData(form)) {
@@ -227,14 +292,14 @@
             reset();
         });
         panel.querySelector('[data-close-utility]').addEventListener('click', () => navigation?.abort());
-        more.addEventListener('click', () => { more.textContent = 'Starší změny'; load(); });
+        more.addEventListener('click', () => { more.textContent = mode === 'table' ? 'Další řádky' : 'Starší změny'; load(); });
         document.addEventListener('vz2:session-revoked', () => {
             panel.hidden = true;
             navigation?.abort();
             controller?.abort();
             clearTimeout(timer);
             resume = null;
-            list.replaceChildren();
+            body = null; list.replaceChildren();
         });
     }
     window.Vz2Activity = { mount };

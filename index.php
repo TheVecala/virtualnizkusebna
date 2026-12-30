@@ -304,6 +304,10 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
 <section id="activity" class="utility-panel" hidden aria-label="Deník změn"><div class="dialog-header"><h2>Deník změn</h2>
 <button class="card-help-trigger" type="button" data-card-help="activity" aria-haspopup="dialog" aria-label="Nápověda Deníku změn" title="Nápověda Deníku změn">Nápověda</button>
 <button class="modal-close" type="button" data-close-utility="activity" aria-label="Zavřít deník" title="Zavřít deník">×</button></div>
+<div class="log-modes" role="group" aria-label="Zobrazení deníku">
+    <button type="button" data-mode="timeline" aria-pressed="true">Časová osa</button>
+    <button type="button" data-mode="table" aria-pressed="false">Tabulka</button>
+</div>
 <form class="log-filters" role="search">
     <div class="log-search">
         <input type="search" name="q" maxlength="200" aria-label="Hledat v celé historii" placeholder="Hledat v historii…" autocomplete="off">
@@ -318,6 +322,9 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
         </select>
         <select name="object" aria-label="Typ objektu"><option value="">Všechny objekty</option></select>
         <select name="category" aria-label="Druh operace"><option value="">Všechny operace</option></select>
+        <select name="song" aria-label="Skladba"><option value="">Všechny skladby</option></select>
+        <select name="rehearsal" aria-label="Zkouška"><option value="">Všechny zkoušky</option></select>
+        <select name="environment" aria-label="Prostředí"><option value="">Alfa i Beta</option><option value="alpha">Alfa</option><option value="beta">Beta</option></select>
         <div class="log-dates" hidden><label>Od <input type="date" name="from"></label><label>Do <input type="date" name="to"></label></div>
     </div>
 </form>

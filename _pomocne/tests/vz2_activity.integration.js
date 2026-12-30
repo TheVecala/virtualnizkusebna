@@ -25,6 +25,17 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
     const filter = { actor:2, object:'recording', category:'edit', period:'custom', from:'2024-04-04', to:'2024-04-04', q:'sestup' };
     const first = await page({ ...filter, options:1 });
     assert.equal(first.entries.length, 50);
+    const table = await page({...filter,mode:'table',sort:'title',direction:'asc',snapshot:first.snapshot});
+    const sorted = [...table.entries];
+    for (let offset = table.before; offset;) {
+        const part = await page({...filter,mode:'table',sort:'title',direction:'asc',snapshot:first.snapshot,offset});
+        sorted.push(...part.entries);
+        offset = part.before;
+    }
+    assert.equal(new Set(sorted.map(e=>e.id)).size,105);
+    assert.deepEqual(sorted.map(e=>e.target_title),sorted.map(e=>e.target_title).sort());
+    assert.equal((await read({mode:'table',sort:'not-a-column'})).status,400);
+    check(true,'server table order and pagination across all 105 hits');
     assert(first.options.category.some(([key]) => key === 'other'));
     seed([change('2024-04-04 09:00:00','Sestup nový')]);
     const next = last => page({ ...filter, before:last.before, snapshot:first.snapshot, day:first.today });

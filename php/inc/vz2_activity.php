@@ -133,8 +133,31 @@ function vz2_activity_bounds(array $query, DateTimeImmutable $day): array {
     return [$from?->setTimezone($utc)->format('Y-m-d H:i:s'), $to?->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s')];
 }
 
+// The parent and assigned song are separate dimensions. A move belongs to
+// its destination. Broken or unsupported extensions have no secondary identity.
+function vz2_activity_source(): string {
+    return "(SELECT x.*,
+        IF(parent_kind='song',collection_id_snapshot,assigned) song_key,
+        IF(parent_kind='song',collection_title_snapshot,assigned_title) song_label,
+        IF(parent_kind='rehearsal',collection_id_snapshot,NULL) rehearsal_key,
+        IF(parent_kind='rehearsal',collection_title_snapshot,NULL) rehearsal_label
+        FROM (SELECT a.*, JSON_VALUE(valid_meta,'$.collection_kind') parent_kind,
+            IF(target_type IN ('timestamp','rehearsal_play') AND JSON_VALUE(valid_meta,'$.song_id') REGEXP '^[1-9][0-9]{0,9}$',
+                CAST(JSON_VALUE(valid_meta,'$.song_id') AS UNSIGNED),NULL) assigned,
+            JSON_VALUE(valid_meta,'$.song_title') assigned_title
+            FROM (SELECT l.*,IF(JSON_VALID(metadata_json) AND JSON_EXTRACT(IF(JSON_VALID(metadata_json),metadata_json,NULL),'$.v')=1,
+                metadata_json,NULL) valid_meta FROM vz2_activity_log l) a) x) events";
+}
+
 function vz2_activity_options(mysqli $db): array {
     $options = ['actor'=>[], 'object'=>[], 'category'=>[]];
+    $source=vz2_activity_source();
+    foreach(['song','rehearsal'] as $kind){
+        $options[$kind]=[];
+        $sql="SELECT {$kind}_key k,{$kind}_label label FROM $source
+            JOIN (SELECT MAX(id) latest FROM $source WHERE {$kind}_key IS NOT NULL GROUP BY {$kind}_key) s ON id=latest ORDER BY label,k";
+        foreach(vz2_rows($db,$sql) as $row) $options[$kind][]=[$row['k'],$row['label'].' (#'.$row['k'].')'];
+    }
     $actors = vz2_rows($db, 'SELECT actor_id,actor_name FROM vz2_activity_log
         JOIN (SELECT MAX(id) last_id FROM vz2_activity_log GROUP BY actor_id) latest ON id=last_id ORDER BY actor_name,actor_id');
     foreach ($actors as $actor) {
@@ -156,6 +179,17 @@ function vz2_activity_options(mysqli $db): array {
 
 function vz2_activity_filters(array $query, DateTimeImmutable $today): array {
     $where = []; $params = [];
+    foreach(['song','rehearsal'] as $kind){
+        if(isset($query[$kind])){
+            $where[]=$kind.'_key=?';
+            $params[]=vz2_id($query[$kind]);
+        }
+    }
+    if(isset($query['environment'])){
+        if(!in_array($query['environment'],['alpha','beta'],true)) throw new Vz2Error('Neplatné prostředí.');
+        $where[]='environment=?';
+        $params[]=$query['environment'];
+    }
     if (isset($query['actor'])) {
         $where[] = 'actor_id=?';
         $params[] = vz2_id($query['actor']);
@@ -175,8 +209,8 @@ function vz2_activity_filters(array $query, DateTimeImmutable $today): array {
     }
     $term = vz2_text($query['q'] ?? '',200,true);
     if ($term !== '') {
-        $where[] = '(LOCATE(?,target_title)>0 OR LOCATE(?,actor_name)>0 OR LOCATE(?,detail)>0 OR LOCATE(?,collection_title_snapshot)>0)';
-        array_push($params,$term,$term,$term,$term);
+        $where[] = '(LOCATE(?,target_title)>0 OR LOCATE(?,actor_name)>0 OR LOCATE(?,detail)>0 OR LOCATE(?,collection_title_snapshot)>0 OR LOCATE(?,song_label)>0)';
+        array_push($params,$term,$term,$term,$term,$term);
     }
     [$from,$until] = vz2_activity_bounds($query,$today);
     if ($from) {
@@ -273,31 +307,54 @@ function vz2_activity_page(mysqli $db, array $query): array {
         array_push($params,$query['batch'],vz2_id($query['group_actor']??null),$query['group_env']);
     } elseif ($children) {
         $where[] = 'operation_id=? AND actor_id=?';
+        if(isset($query['group_env'])){
+            if(!in_array($query['group_env'],['alpha','beta'],true)) throw new Vz2Error('Neplatné prostředí.');
+            $where[]='environment=?';
+            $params[]=$query['group_env'];
+        }
         array_push($params,vz2_id($query['operation']),vz2_id($query['group_actor'] ?? null));
     }
     $filter = implode(' AND ',$where);
+    $source=isset($query['song']) || isset($query['rehearsal']) || isset($query['q']) ? vz2_activity_source() : 'vz2_activity_log';
+    $mode=$query['mode']??'timeline';
+    if(!in_array($mode,['timeline','table'],true))throw new Vz2Error('Neplatné zobrazení.');
+    $table=$mode==='table' && !$children;
+    $order='occurred_at DESC,id DESC';
+    $offset=0;
+    if($table){
+        $field=match($query['sort']??'time'){
+            'time'=>'occurred_at','actor'=>'actor_name','action'=>'action','title'=>'target_title',
+            'collection'=>'collection_title_snapshot','environment'=>'environment',
+            default=>throw new Vz2Error('Neplatné řazení.')
+        };
+        $dir=match($query['direction']??'desc'){'asc'=>'ASC','desc'=>'DESC',default=>throw new Vz2Error('Neplatný směr.')};
+        $order="$field $dir,id $dir";
+        if(isset($query['offset']))$offset=vz2_id($query['offset']);
+    }
     $cursor = '';
-    if (isset($query['before'])) {
+    if (!$table && isset($query['before'])) {
         $before = vz2_activity_id($query['before']);
         $time = vz2_one($db,'SELECT occurred_at FROM vz2_activity_log WHERE id=CAST(? AS UNSIGNED)',[$before])['occurred_at'];
         $cursor = ' AND (occurred_at<? OR (occurred_at=? AND id<CAST(? AS UNSIGNED)))';
         array_push($params,$time,$time,$before);
     }
-    // Rank only identifiers. Apply the cursor after ranking, otherwise an older
+    // Rank before pagination. Apply the cursor after ranking, otherwise an older
     // member of a group would appear again as the head of the next page.
     if ($children) {
-        $sql = "SELECT *,1 group_size FROM vz2_activity_log WHERE $filter $cursor ORDER BY occurred_at DESC,id DESC LIMIT 51";
+        $sql = "SELECT l.*,1 group_size FROM vz2_activity_log l JOIN (SELECT id child_id FROM $source WHERE $filter $cursor ORDER BY occurred_at DESC,id DESC LIMIT 51) c ON l.id=c.child_id ORDER BY occurred_at DESC,id DESC";
     } else {
+        $extra=$table && $field!=='occurred_at' ? ",$field" : '';
+        $outer=$table ? "l.$field $dir,l.id $dir" : 'l.occurred_at DESC,l.id DESC';
         $sql = "SELECT l.*,p.group_size FROM (
-            SELECT id,occurred_at,group_size FROM (
-                SELECT id,occurred_at,
+            SELECT id,occurred_at,group_size $extra FROM (
+                SELECT id,occurred_at $extra,
                     ROW_NUMBER() OVER (op ORDER BY occurred_at DESC,id DESC) AS position_in_group,
                     COUNT(*) OVER op AS group_size
-                FROM vz2_activity_log WHERE $filter
+                FROM $source WHERE $filter
                 WINDOW op AS (PARTITION BY actor_id,environment,batch_id,IF(batch_id IS NULL,operation_id,NULL),IF(operation_id IS NULL AND batch_id IS NULL,id,0))
             ) ranked WHERE position_in_group=1 $cursor
-            ORDER BY occurred_at DESC,id DESC LIMIT 51
-        ) p JOIN vz2_activity_log l ON l.id=p.id ORDER BY p.occurred_at DESC,p.id DESC";
+            ORDER BY $order LIMIT 51 OFFSET $offset
+        ) p JOIN vz2_activity_log l ON l.id=p.id ORDER BY $outer";
     }
     $entries = vz2_rows($db,$sql,$params);
     $more = count($entries) > 50;
@@ -310,7 +367,7 @@ function vz2_activity_page(mysqli $db, array $query): array {
     unset($entry);
     $result = ['entries'=>array_map('vz2_activity_entry',$entries), 'today'=>$today->format('Y-m-d'),
         'yesterday'=>$today->modify('-1 day')->format('Y-m-d'), 'userId'=>vz2_actor(), 'snapshot'=>$snapshot,
-        'before'=>$more ? end($entries)['id'] : null];
+        'before'=>$more ? ($table ? $offset+50 : end($entries)['id']) : null];
     if (isset($query['options'])) $result['options'] = vz2_activity_options($db);
     return $result;
 }
