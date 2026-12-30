@@ -40,6 +40,22 @@ Kompatibilní balíček musí být na obou webech před obnovením zápisů.
 Migrace zachovává existující playlisty a nahrávky. Pořadí operací,
 podmínky pokračování a obnovu určuje výše uvedený postup etapy 7.
 
+## Kapelní šablony Tabelatury V2
+
+Po záloze společné databáze použijte jednou
+`2_migrace/018_vz2_beat_templates.sql`. Migrace přidá tabulku šablon
+bez úprav skladeb a jejich historie. Nezávisí na přihlašovací migraci 017.
+Po migraci ověřte přesné schéma pomocí aktuálního `vz2_preflight.php`
+z repozitáře. Starší kontrola očekávající 19 tabulek novou tabulku ohlásí
+jako odchylku.
+
+Na obou webech ponechte `VZ2_SONG_MAP_V3_WRITES=false`, dokud není ověřeno
+čtení, ukládání a historie sdílených detailů ve všech nasazených klientech.
+Migrace sama zápis nepovolí. Při návratu zápis opět vypněte a šablony
+ponechte v databázi. Po vzniku map schématu 3 používejte pouze verzi
+aplikace, která jejich strukturu bezpečně zachová. Následující jednorázový
+převod starších map se na schéma 3 nevztahuje.
+
 ## Jednorázový přechod Mapy skladby na schéma 2
 
 Pro tento balíček platí koordinovaný postup pro alfu i betu podle

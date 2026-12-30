@@ -1,7 +1,7 @@
 # Tabelatura V2 v Mapě skladby
 
 Tento dokument navazuje na [audit](tabelatura-v2-audit.md) a [T01 a T02](vz2.7.2-t01-t02.md).
-Pro další práci platí rozhodnutí R01–R12 a T03. TV2.1 zavedla datový základ, TV2.2 grafický editor, TV2.3 sdílení uvnitř skladby a TV2.4 grafické čtení a volitelné barvy.
+Pro další práci platí rozhodnutí R01–R12 a T03. TV2.1 zavedla datový základ, TV2.2 grafický editor, TV2.3 sdílení uvnitř skladby a TV2.4 grafické čtení a volitelné barvy. TV2.5 přidala šablony, textový náhled a ruční náhradu V1.
 Další etapy vyžadují samostatné schválení. Zápis schématu 3 je v repozitáři vypnutý.
 
 ## Datový kontrakt TV2.1
@@ -128,28 +128,25 @@ jednotné. Neznámé varianty zůstávají jen pro čtení.
 
 ## Rozhodnutí a hranice etap
 
-| Požadavek | Stav po TV2.4 a další práce |
+| Požadavek | Stav po TV2.5 a další práce |
 |---|---|
 | R01 | Trvalý souběh typů, editace textů V1 a zachování historie fungují. Při povoleném zápisu je V2 výchozí pro nové detaily. |
 | R02 | Vlastní metrum je uloženo nezávisle. Editor přebírá metrum taktu, u neurčeného poslední volbu šablony nebo 4/4. Před připojením nebo kopírováním k jinému metru lze operaci po upozornění zrušit. |
 | R03 | U V2 tečka označuje alespoň jeden úder. Je nezávislá na rámečku sdílení. V1 zachovává označení uloženého textu. |
-| R04 | TV2.5 přidá jednosměrně generovaný náhled ke kopírování bez textové editace V2. |
+| R04 | Textový náhled se generuje z aktuálních dat V2 pouze pro čtení a kopírování. |
 | R05 a T03 | Model dovoluje prázdné a duplicitní řádky. TV2.2 přidala + Řádek, správu přes název, přetažení a potvrzení odstranění úderů. |
 | R06 | Pět členění a přesný počet buněk se validují. Editor začíná šestnáctinami, při změnách kontroluje přesnou časovou shodu a umožňuje zrušení bez ztráty úderů. |
 | R07 | V2 vylučuje samostatné poznámky. Původní text V1 je zachován. |
-| R08 | TV2.5 oddělí vestavěné a kapelní šablony od detailů. Převzetí pořadí, nástrojů a názvů vytvoří vlastní řádky bez sdílených vazeb. Šablona neobsahuje údery. Při aplikaci na vyplněný detail se před potvrzením zkontroluje ztráta dat. |
-| R09 | V1 se nepřevádí. V TV2.5 bude původní text předlohou, ruční náhradu potvrdí až uložení nové revize, zrušení zachová V1. |
+| R08 | Vestavěné a kapelní šablony jsou nezávislé na detailech. Převzetí pořadí, nástrojů a názvů vytvoří vlastní řádky bez sdílených vazeb. Šablona neobsahuje údery. Při změně sestavy se zachovají všechny údery. |
+| R09 | V1 se nepřevádí. Původní text je předlohou pro ruční zápis. Náhradu dokončí uložení nové revize, zrušení zachová V1. |
 | R10 | Čtecí režim využívá mřížku editoru bez ovladačů. Výpis sdružuje podle ID a odkazuje na všechny takty. |
 | R11 | TV2.3 podporuje společnou úpravu, počet použití, osamostatnění, odpojení i úklid po poslední vazbě. Kopie v téže skladbě zachová identitu, kopie do jiné dostane nové ID a vlastní obsah. Historie uchovává celé snímky. |
 | R12 | Přepínatelné rámečky 1 px mají barvu podle ID sdíleného detailu. Volba se ukládá pro účet v daném prohlížeči. |
 
-Vestavěné sestavy mohou být konstanty. Kapelní šablony
-potřebují trvalé společné úložiště nezávislé na životnosti skladby.
+Kapelní šablony potřebují úložiště nezávislé na životnosti skladby.
 `vz2_documents` vyžaduje vazbu na konkrétní celek a jedinečný druh dokumentu.
-Pro TV2.5 je proto k rozhodnutí samostatná tabulka šablon s ID, názvem, JSON
-konfigurací řádků, revizí, autorem a časem změny. Umožnila by využít existující
-transakce, oprávnění a audit změn. Návrh vyžaduje schválení před případnou
-změnou schématu. TV2.1 nepřidává žádnou tabulku ani migraci.
+Pro TV2.5 byla schválena samostatná tabulka šablon. Katalog detailů
+zůstává v JSON každé verze Mapy skladby.
 
 ## Prověřené cesty
 
@@ -489,13 +486,136 @@ i tmavém motivu. Přímé porovnání při konfliktu s V2 nebylo prakticky
 ověřeno. Nasazená Alfa, Beta ani produkční data nebyly testovány.
 Bez změn databáze a postupu návratu. Zápis schématu 3 zůstává vypnutý.
 
+## TV2.5 – Šablony, textový náhled a nahrazení V1
+
+Výchozí commit na větvi `vz2.7.2-2a` je `8458ce4021848954a25d187cdecb1d778767406b` (TV2.4).
+
+### R04 – Text
+
+Tlačítko **Text** generuje náhled z aktuálního konceptu. Nad zápisem je
+metrum a členění. Svislice oddělují doby. Sloupec s `(o)` je rozšířený
+ve všech řádcích, pořád jde o jedinou pozici. Pomlčka zastupuje prázdné
+místo. Nástroje se zobrazují podle stejných pravidel jako v mřížce.
+Náhled je pouze pro čtení. Při zamítnutí přístupu ke schránce se text
+označí k ručnímu zkopírování. Náhled se neukládá do mapy.
+
+### R08 – Sestavy nástrojů
+
+Vestavěné sestavy jsou Základ (HH, SD, BD), Rock (CR, RD, HH, SD, T1,
+T2, FT, BD) a Jazz (RD, HH, SD, BD, HF). Výchozí sestava zůstává stejná.
+`Vz2BeatScore.templateRows` vybírá pouze dvojice `instrument` a `label`
+v pořadí řádků. Identifikátory, metrum, členění a údery se nepřenášejí.
+
+Při použití šablony se řádky se stejným nástrojem a názvem párují
+v pořadí výskytu. Každý se použije nejvýše jednou a zachová své ID i údery.
+Nové řádky dostanou vlastní ID a prázdné pozice podle aktuálního členění.
+Nepřiřazené řádky s údery zůstávají na konci, nepřiřazené prázdné řádky
+se vypustí. Změnu vyplněného detailu lze zrušit před použitím i vrátit
+jedním krokem Zpět. Překročení limitu detailu se odmítne před změnou.
+
+#### Kapelní šablony
+
+Po schválení byla připravena migrace
+[`018_vz2_beat_templates.sql`](../../migrations/018_vz2_beat_templates.sql).
+Tabulka `vz2_beat_templates` (InnoDB, utf8mb4) je společná pro kapelu.
+Má vlastní číselné `id`, jedinečný `name` do 200 znaků, `body` typu MEDIUMTEXT,
+`revision` od 1, vazby `created_by` a `updated_by` na `users` a časy UTC
+`created_at`, `updated_at`. Není svázaná se skladbou ani s historií map.
+
+Příklad úplného těla šablony v první verzi formátu
+
+```json
+{"version":1,"rows":[{"instrument":"HH","label":""},{"instrument":"HH","label":"Druhá HH"},{"instrument":null,"label":"Vlastní"}]}
+```
+
+- Limit těla je 64 KiB v UTF-8. Povinný je alespoň jeden řádek. Platí
+  stejný katalog nástrojů a kontrola názvu jako pro detail. Vlastní
+  název smí mít do 200 znaků. Přebytečná pole včetně úderů, poznámek či ID,
+  duplicitní klíče a nepodporované verze server odmítne. Poškozenou
+  uloženou šablonu nelze přepsat starším klientem.
+- Přes `php/ajax/vz2_content.php` načte `GET action=beat_templates`
+  seznam metadat. S parametrem `id` vrátí vybranou sestavu i revizi.
+  Při rychlé změně výběru se opožděná odpověď předchozí volby zahodí.
+  Při nedostupném úložišti zůstanou k dispozici vestavěné sestavy.
+- `POST action=beat_template_save` vyžaduje CSRF, název a řetězec `body`.
+  Nová šablona má v požadavku `revision=0` a žádné ID. Aktualizace vyžaduje
+  `id` a načtenou revizi. Vybraný řádek se při změně zamyká. Konflikt revize
+  nebo názvu vrátí HTTP 409. Uložení a záznam do stávajícího auditu
+  proběhnou v jedné transakci. Číslo revize šablony slouží ke kontrole
+  souběhu. Historie detailů je nadále součástí úplných snímků map.
+- Osobní účty s právem `edit_text` mohou sestavy vytvářet a používat.
+  Aktualizovat může autor nebo správce po potvrzení. Host přístup nemá.
+  Server vyžaduje povolení V2, zápis navíc běžný přepínač zápisů.
+  **Uložit novou šablonu** i **Aktualizovat šablonu** převezmou aktuální
+  řádky editoru. Tyto akce jsou samostatné a platí i po zrušení změn taktu.
+  Použitá sestava zůstane součástí detailu i po pozdější změně šablony.
+
+#### Nasazení a návrat pro TV2.5
+
+Migrace byla spuštěna pouze v izolované testovací databázi. Po schválení
+nasazení se v plánovaném okně se zastavenými zápisy a zálohou provede
+jednou na společné databázi. Migrace přidá pouze novou tabulku.
+Manifest úplného balíčku uvádí 018, SQL je mimo veřejný web v `2_migrace/`.
+Aktuální `vz2_preflight.php` počítá s 20 tabulkami VZ2 a kontroluje
+sloupce šablon i jedinečnost názvu. Původní kontrola 19 tabulek po
+migraci ohlásí rozdíl. Migrace 017 pro přihlašování je nezávislá.
+
+Po aktualizaci obou aplikací platí podmínky uvedené výše v oddílu Zápis,
+nasazení a návrat. Samotné přidání tabulky zápisy nepovolí. Při návratu
+vypnout zápisy schématu 3 na obou serverech, ponechat tabulku i její data
+a použít verzi schopnou číst všechny již uložené mapy. Historii nepřepisovat.
+
+### R09 – Ruční nahrazení
+
+Volba **Nahradit detailem V2** je dostupná při povoleném zápisu V2.
+V1 se otevře jako sbalitelná předloha nad prázdnou mřížkou. Konce
+řádků se sjednotí jen pro zobrazení. Automatický převod ani import
+poznámek neprobíhá. Nový nebo změněný text, který ještě nemá
+uloženou revizi, je potřeba nejprve uložit, aby byl zachován v historii.
+
+Po **Uložit** editor požádá o potvrzení včetně upozornění na prázdnou
+osnovu. **Vrátit změny detailu** obnoví text ve formuláři. Po potvrzení
+taktu vznikne v konceptu nové ID a vazba. Zpět vrátí původní mapu
+i katalog. Teprve **Uložit tabelaturu** vytvoří novou revizi.
+Předchozí revize se nemění. Běžné kopírování V2 přes V1 zůstává blokované.
+
+### Ověření TV2.5
+
+V izolovaném prostředí z TV2.1 s PHP, MariaDB a Chromiem lze spustit
+
+```sh
+node _pomocne/tests/vz2_tv25.test.js
+VZ2_TEST_SUITE=tv25 node _pomocne/tests/vz2_integration.test.js
+```
+
+- Model prošel pro 50 kombinací metra a členění se třemi sestavami.
+  Ověřeno zachování duplicit, pojmenovaných řádků a úderů, nezávislost
+  na pozdější změně objektu šablony, ochrana neuloženého textu a Zpět.
+- Integrace prošla 26 kontrolami včetně 16 společných úvodních. Ověřen
+  vypnutý zápis, předloha nad prázdnou osnovou, zrušení a potvrzení,
+  skutečná schránka Chromia i ruční výběr, návrat v editoru a mapě,
+  uložení a opětovné načtení. Tělo první revize zůstalo přesně zachované.
+  Při startu testu se používá stejná synchronizace katalogu jako v TV2.4.
+- Dva účty a dvě skladby ověřily přenos sestavy bez úderů, použití názvů
+  a nezávislost uložených detailů. Prošly kontroly práv, CSRF, formátu,
+  kolize jmen, dvou zápisů nad stejnou revizí, opakované migrace,
+  odmítnutí přepisu neznámé verze a práce bez tabulky kapelních šablon.
+- Regrese TV2.1 až TV2.4 prošly postupně 25, 23, 23 a 23 kontrolami.
+  Mapa a detail prošly 29 kontrolami, PHP 42 a nápověda kontrolou 91 karet.
+- Ověřen desktopový rozměr 1440 × 940 a dotyková emulace 360 × 740.
+  Prošel původní editor V1 včetně dotykové emulace i kontrola úplného
+  lokálního balíčku. Na fyzickém telefonu a tabletu zbývá vyzkoušet
+  zadávání názvu s otevřenou klávesnicí, přepínání předlohy a přístup
+  ke schránce. Nasazená Alfa a Beta ani produkční data nebyly testovány.
+  Zápis schématu 3 zůstává v repozitáři vypnutý.
+
 ## Stav etap
 
 - TV2.1 – Datový model a kompatibilita ✅
 - TV2.2 – Grafický editor V2 a T03 ✅
 - TV2.3 – Sdílené detaily ✅
 - TV2.4 – Grafické zobrazování a barevné rozlišení ✅
-- TV2.5 – Šablony, textový náhled a nahrazení V1 ❌
+- TV2.5 – Šablony, textový náhled a nahrazení V1 ✅
 - TV2.6 – Závěrečný audit a testování ❌
 
-TV2.4 je připravena ke schválení. TV2.5 nebyla zahájena.
+TV2.5 je připravena ke schválení. TV2.6 nebyla zahájena.

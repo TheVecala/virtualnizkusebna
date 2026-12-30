@@ -39,6 +39,14 @@ function vz2_song_map_meter($meter, bool $detail = false): int {
     return $meter->numerator;
 }
 
+function vz2_song_map_instrument(stdClass $row): void {
+    if (!in_array($row->instrument, [null,'HH','RD','CR','SD','BD','T1','T2','FT','CH','SP','HF'], true)
+        || !is_string($row->label) || preg_match('/[\x00-\x1f\x7f]/', $row->label)
+        || preg_match_all('/./us', $row->label) > 200) {
+        throw new Vz2Error('Neplatný nástroj nebo název řádku.');
+    }
+}
+
 function vz2_song_map_catalog($details): array {
     if (!is_array($details) || count($details) > 8192) throw new Vz2Error('Neplatný katalog detailů.');
     $ids = [];
@@ -62,11 +70,7 @@ function vz2_song_map_catalog($details): array {
         foreach ($detail->rows as $row) {
             vz2_song_map_keys($row, ['id','instrument','label','cells']);
             vz2_song_map_id($row->id, $rowIds);
-            if (!in_array($row->instrument, [null,'HH','RD','CR','SD','BD','T1','T2','FT','CH','SP','HF'], true)
-                || !is_string($row->label) || preg_match('/[\x00-\x1f\x7f]/', $row->label)
-                || preg_match_all('/./us', $row->label) > 200) {
-                throw new Vz2Error('Neplatný nástroj nebo název řádku.');
-            }
+            vz2_song_map_instrument($row);
             if (!is_array($row->cells) || count($row->cells) !== $units * $steps) {
                 throw new Vz2Error('Počet pozic neodpovídá metru a členění detailu.');
             }

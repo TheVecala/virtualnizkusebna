@@ -19,12 +19,56 @@
     function newRow(score, instrument = null) {
         return { id: Model.id(), instrument, label: '', cells: Array(Model.positions(score.meter, score.grid)).fill(null) };
     }
+    const builtins = [
+        ['Základ', ['HH', 'SD', 'BD']],
+        ['Rock', ['CR', 'RD', 'HH', 'SD', 'T1', 'T2', 'FT', 'BD']],
+        ['Jazz', ['RD', 'HH', 'SD', 'BD', 'HF']]
+    ].map(([name, instruments]) => ({ name, rows: instruments.map(instrument => ({ instrument, label: '' })) }));
     function create(meter) {
         const score = { id: Model.id(), version: 2, meter: structuredClone(meter), grid: { subdivision: 'sixteenth' } };
-        score.rows = ['HH', 'SD', 'BD'].map(type => newRow(score, type));
+        score.rows = builtins[0].rows.map(row => newRow(score, row.instrument));
         return score;
     }
     const rowName = (row, index) => row.label.trim() || row.instrument || 'Řádek ' + (index + 1);
+
+    function templateRows(score) {
+        return score.rows.map(({ instrument, label }) => ({ instrument, label }));
+    }
+
+    function applyTemplate(score, template) {
+        Model.validateTemplateRows(template.rows);
+        const remaining = [...score.rows];
+        const rows = template.rows.map(({ instrument, label }) => {
+            // Match repeated instruments one-to-one, preserving identity and timing.
+            const index = remaining.findIndex(row => row.instrument === instrument && row.label === label);
+            if (index < 0) return { ...newRow(score, instrument), label };
+            const [row] = remaining.splice(index, 1);
+            return row;
+        });
+        const kept = remaining.filter(row => row.cells.some(Boolean));
+        const next = { ...score, rows: rows.concat(kept) };
+        Model.validateCatalog([next]);
+        return { score: next, kept: kept.length };
+    }
+
+    function textPreview(score) {
+        const perBeat = Model.positions(score.meter, score.grid) / score.meter.numerator;
+        const labels = score.rows.map(rowName);
+        const width = Math.max(0, ...labels.map(name => Detail.graphemes(name).length));
+        // A ghost note occupies one column. Only widen columns which need it.
+        const sizes = Array(Model.positions(score.meter, score.grid)).fill(1);
+        const lines = score.rows.map(row => row.cells.map((kind, i) => {
+            const glyph = symbols.get(kind).glyph;
+            sizes[i] = Math.max(sizes[i], glyph.length);
+            return glyph;
+        }));
+        return [meterKey(score.meter) + ' · ' + subdivisions[score.grid.subdivision], ...lines.map((line, index) => {
+            const name = labels[index];
+            const prefix = name + ' '.repeat(width - Detail.graphemes(name).length);
+            return prefix + ' ' + line.map((glyph, i) =>
+                (i % perBeat === 0 ? '| ' : '') + glyph.padEnd(sizes[i]) + ' ').join('') + '|';
+        })].join('\n');
+    }
 
     // Compare time from the start in whole-note units, including denominator changes.
     function convert(score, meter, subdivision) {
@@ -148,7 +192,8 @@
         return preview;
     }
 
-    const api = { create, meterFor, meterKey, subdivisions, newRow, rowName, convert, render, paint, reader, listReader, mapPreview };
+    const api = { create, meterFor, meterKey, subdivisions, newRow, rowName, convert, render, paint, reader,
+        listReader, mapPreview, builtins, templateRows, applyTemplate, textPreview };
     if (node) module.exports = api;
     else root.Vz2BeatScore = api;
 }(typeof window === 'undefined' ? globalThis : window));

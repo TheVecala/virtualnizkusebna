@@ -130,7 +130,7 @@
         header.addEventListener('lostpointercapture', finish);
     }
 
-    function openScore(initial, save, changed) {
+    function openScore(initial, save, changed, templateStore, reference) {
         const Score = window.Vz2BeatScore;
         const viewport = make('div', undefined, 'beat-viewport');
         const actions = make('div', undefined, 'beat-actions beat-score-actions');
@@ -140,7 +140,7 @@
         const division = options(Object.entries(Score.subdivisions));
         division.setAttribute('aria-label', 'Rytmické členění');
         const history = [];
-        let active = Detail.strokes[0].kind, score = initial, cancelRow;
+        let active = Detail.strokes[0].kind, score = initial, closePanel;
         keyboard(keys, symbol => { active = symbol.kind; });
 
         function display() {
@@ -200,15 +200,148 @@
             rows.splice(index, 1);
             rows.splice(target, 0, row);
             if (apply({ ...score, rows })) {
-                cancelRow?.();
+                closePanel?.();
                 reveal(target);
             }
         }
+        function showPanel(title, className, trigger) {
+            const panel = make('div', undefined, className);
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', title);
+            panel.setAttribute('aria-modal', 'true');
+            const siblings = [...dialog.children];
+            siblings.forEach(item => { item.inert = true; });
+            closePanel = () => {
+                panel.remove();
+                siblings.forEach(item => { item.inert = false; });
+                closePanel = null;
+                trigger.focus({ preventScroll: true });
+                changed?.();
+            };
+            dialog.append(panel);
+            return panel;
+        }
+        function preview(event) {
+            const panel = showPanel('Textový náhled', 'beat-tools', event.currentTarget);
+            const content = Score.textPreview(score);
+            const output = make('pre', content);
+            output.tabIndex = 0;
+            const status = make('span');
+            status.setAttribute('role', 'status');
+            const copy = button('Kopírovat do schránky', async () => {
+                try {
+                    await navigator.clipboard.writeText(content);
+                    status.textContent = 'Zkopírováno.';
+                } catch (_) {
+                    if (!panel.isConnected) return;
+                    output.focus();
+                    window.getSelection().selectAllChildren(output);
+                    status.textContent = 'Automatické kopírování se nezdařilo. Zkopírujte označený text ručně.';
+                }
+            });
+            const controls = make('div', undefined, 'toolbar');
+            controls.append(button('Zavřít', closePanel), copy);
+            panel.append(make('strong', 'Textový náhled'), output, status, controls);
+            copy.focus();
+        }
+        function templates(event) {
+            const panel = showPanel('Šablony nástrojů', 'beat-tools', event.currentTarget);
+            const select = options(Score.builtins.map((item, index) => [index, item.name]));
+            const band = make('optgroup');
+            band.label = 'Kapelní šablony';
+            select.append(band);
+            const rows = make('div', undefined, 'beat-template-rows');
+            const status = make('span');
+            status.setAttribute('role', 'status');
+            const name = make('input');
+            name.maxLength = 200;
+            name.placeholder = 'Název nové šablony';
+            name.setAttribute('aria-label', name.placeholder);
+            let current, request = 0;
+            function describe(template) {
+                current = template;
+                use.disabled = !template;
+                update.hidden = !template?.can_update;
+                rows.replaceChildren(...(template?.rows || []).map((row, i) => make('span', Score.rowName(row, i))));
+            }
+            const use = button('Použít šablonu', () => {
+                let result;
+                try { result = Score.applyTemplate(score, current); }
+                catch (error) { status.textContent = error.message; return; }
+                if (window.Vz2SongMapModel.hasHits(score) && !window.confirm(
+                    'Změnit sestavu podle šablony „' + current.name + '“? Všechny údery zůstanou zachované.' +
+                    (result.kept ? ' Řádky s údery mimo šablonu zůstanou na konci (' + result.kept + ').' : ''))) return;
+                if (apply(result.score)) closePanel();
+            });
+            async function saveSetup(previous) {
+                const title = previous ? previous.name : name.value.trim();
+                if (!title) { name.focus(); status.textContent = 'Zadejte název nové šablony.'; return; }
+                if (previous && !window.confirm('Nahradit sestavu kapelní šablony „' + title +
+                    '“ aktuálními řádky? Již vytvořené detaily se nezmění.')) return;
+                select.disabled = name.disabled = create.disabled = update.disabled = use.disabled = true;
+                status.textContent = 'Ukládám sestavu…';
+                try {
+                    const {template} = await templateStore.save(title, Score.templateRows(score), previous);
+                    if (!panel.isConnected) return;
+                    const key = 'band-' + template.id;
+                    if (!previous) {
+                        band.append(new Option(template.name, key));
+                        name.value = '';
+                    }
+                    select.value = key;
+                    describe(template);
+                    status.textContent = 'Šablona uložena pro celou kapelu.';
+                } catch (error) {
+                    status.textContent = error.message;
+                } finally {
+                    select.disabled = name.disabled = create.disabled = update.disabled = false;
+                    use.disabled = !current;
+                }
+            }
+            const create = button('Uložit novou šablonu', () => saveSetup());
+            const update = button('Aktualizovat šablonu', () => saveSetup(current));
+            const save = make('div', undefined, 'beat-template-save');
+            save.append(name, create);
+            create.disabled = true;
+            const controls = make('div', undefined, 'toolbar');
+            controls.append(button('Zavřít', closePanel), update, use);
+            panel.append(field('Šablona nástrojů', select), rows, controls,
+                make('small', 'Pro celou kapelu se uloží aktuální řádky editoru bez úderů. Uložení je nezávislé na taktu.'),
+                save, status);
+            select.addEventListener('change', async () => {
+                const token = ++request;
+                status.textContent = '';
+                if (!select.value.startsWith('band-')) {
+                    describe(Score.builtins[select.value]);
+                    if (band.children.length) create.disabled = false;
+                    return;
+                }
+                describe(null);
+                create.disabled = true;
+                status.textContent = 'Načítám sestavu…';
+                try {
+                    const {template} = await templateStore.read(select.value.slice(5));
+                    if (token !== request || !panel.isConnected) return;
+                    window.Vz2SongMapModel.validateTemplateRows(template.rows);
+                    describe(template);
+                    status.textContent = '';
+                } catch (error) {
+                    if (token === request) status.textContent = error.message;
+                } finally {
+                    if (token === request) create.disabled = false;
+                }
+            });
+            describe(Score.builtins[0]);
+            templateStore.list().then(({templates}) => {
+                if (!panel.isConnected) return;
+                for (const item of templates) band.append(new Option(item.name, 'band-' + item.id));
+                create.disabled = false;
+            }).catch(error => { status.textContent = 'Kapelní šablony nejsou dostupné. ' + error.message; });
+            select.focus();
+        }
         function editRow(index, header) {
             const row = score.rows[index];
-            const panel = make('div', undefined, 'beat-row-settings');
-            panel.setAttribute('role', 'dialog');
-            panel.setAttribute('aria-label', 'Upravit řádek');
+            const panel = showPanel('Upravit řádek', 'beat-row-settings', header);
             const instrument = options([['', 'Bez nástroje'], ...Object.entries(Detail.instruments)
                 .map(([code, name]) => [code, code + ' · ' + name])]);
             instrument.value = row.instrument || '';
@@ -218,7 +351,7 @@
             name.placeholder = 'Volitelný název';
             function update(target) {
                 const edited = { ...row, instrument: instrument.value || null, label: name.value };
-                if (target === index && edited.label === row.label && edited.instrument === row.instrument) cancelRow();
+                if (target === index && edited.label === row.label && edited.instrument === row.instrument) closePanel();
                 else moveRow(index, target, edited);
             }
             const up = button('Výš', () => update(index - 1));
@@ -228,23 +361,14 @@
             const remove = button('Odstranit řádek', () => {
                 if (row.cells.some(Boolean) && !window.confirm('Odstranit řádek „' + Score.rowName(row, index) + '“ včetně úderů?')) return;
                 if (apply({ ...score, rows: score.rows.filter(item => item !== row) })) {
-                    cancelRow();
+                    closePanel();
                     if (score.rows.length) reveal(Math.min(index, score.rows.length - 1));
                     else add.focus();
                 }
             });
             const controls = make('div');
-            controls.append(up, down, remove, button('Zrušit', () => cancelRow()), button('Použít', () => update(index)));
+            controls.append(up, down, remove, button('Zrušit', () => closePanel()), button('Použít', () => update(index)));
             panel.append(field('Nástroj', instrument), field('Vlastní název', name), controls);
-            viewport.inert = actions.inert = keys.inert = true;
-            cancelRow = () => {
-                panel.remove();
-                viewport.inert = actions.inert = keys.inert = false;
-                cancelRow = null;
-                header.focus({ preventScroll: true });
-                changed?.();
-            };
-            dialog.append(panel);
             instrument.focus();
             if (changed) panel.addEventListener('input', changed);
             name.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) update(index); });
@@ -263,14 +387,28 @@
             if (!window.Vz2SongMapModel.hasHits(score)) return;
             apply({ ...score, rows: score.rows.map(row => ({ ...row, cells: Array(row.cells.length).fill(null) })) });
         });
-        actions.append(meter, division, add, undo, clear, button('Zrušit', () => dialog.close()),
-            button('Uložit', () => { save(score); dialog.close(); }));
+        const text = button('Text', preview);
+        text.setAttribute('aria-label', 'Textový náhled');
+        actions.append(meter, division, add, button('Šablony', templates), text, undo, clear, button('Zrušit', () => dialog.close()),
+            button('Uložit', () => {
+                if (reference !== undefined && !window.confirm('Připravit náhradu původního textu V1 detailem V2?' +
+                    (window.Vz2SongMapModel.hasHits(score) ? '' : ' Nová osnova nemá žádné údery.') +
+                    ' Náhradu dokončíte potvrzením taktu a uložením tabelatury.')) return;
+                save(score);
+                dialog.close();
+            }));
         display();
         const dialog = showGrid(viewport, actions, keys, changed);
+        if (reference !== undefined) {
+            const source = make('details', undefined, 'beat-reference');
+            source.open = true;
+            source.append(make('summary', 'Předloha V1'), make('pre', Detail.normalize(reference)));
+            dialog.prepend(source);
+        }
         dialog.addEventListener('cancel', event => {
-            if (cancelRow) { event.preventDefault(); cancelRow(); }
+            if (closePanel) { event.preventDefault(); closePanel(); }
         });
-        return { close: () => dialog.close(), dirty: () => dialog.open && (score !== initial || !!cancelRow) };
+        return { close: () => dialog.close(), dirty: () => dialog.open && (score !== initial || !!closePanel) };
     }
 
     function openGrid(text, meter, save, changed) {
@@ -355,7 +493,7 @@
         return { close: () => dialog.close(), dirty: () => dialog.open && changes.size > 0 };
     }
 
-    function open({ bar, allowV2, score, usage, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
+    function open({ bar, allowV2, hasSavedText, templateStore, score, usage, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
         const draft = structuredClone(bar);
         const structured = typeof bar.detail !== 'string';
         const useV2 = allowV2 && (structured || bar.detail === '');
@@ -432,11 +570,13 @@
         const submit = button(submitLabel, apply);
         actions.append(cancel, submit);
         settings.append(field('Typ', kind), field('Metrum', meter), field('Členění', groups));
-        if (copyDetail && !structured && !useV2) actions.prepend(button('Kopírovat detail', () => {
+        const legacyControls = make('div', undefined, 'song-map-legacy-controls');
+        const copyText = button('Kopírovat detail', () => {
             const run = () => { close(); copyDetail(); };
             if (isDirty()) confirmAction('Zahodit rozpracované změny taktu a pokračovat?', 'Pokračovat', run);
             else run();
-        }));
+        });
+        if (copyDetail && !structured && !useV2) actions.prepend(copyText);
         let gridEditor;
         const scorePanel = make('div', undefined, 'song-map-score-actions');
         function editScore(choice) {
@@ -448,7 +588,7 @@
                 scope = pendingScore && choice;
                 renderScoreActions();
                 onChange?.();
-            }, onChange);
+            }, onChange, templateStore, choice === 'replace' ? bar.detail : undefined);
         }
         function copyScore(external) {
             if (isDirty()) {
@@ -462,11 +602,14 @@
         }
         function renderScoreActions() {
             scorePanel.replaceChildren();
+            legacyControls.hidden = copyText.hidden = !!pendingScore;
+            if (!useV2 && !pendingScore) return;
             const removed = scope === 'unlink';
             const current = pendingScore || score;
             const shared = usage > 1;
             const status = make('span', '', 'song-map-score-status');
             if (removed) status.textContent = 'Po potvrzení zůstane tento takt bez detailu.';
+            else if (scope === 'replace') status.textContent = 'Náhrada V1 čeká na potvrzení taktu a uložení tabelatury.';
             else if (scope === 'detach') status.textContent = 'Samostatná kopie pouze pro tento takt';
             else if (shared) status.textContent = (scope === 'all' ? 'Úprava pro všechny' : 'Sdílený detail') + ' · počet taktů ' + usage;
             if (status.textContent) scorePanel.append(status);
@@ -510,7 +653,18 @@
                 gridEditor = openGrid(text.value, value, result => textEditor.replace(result, false), onChange);
             });
             editHits.className = 'edit-hits';
-            panel.append(editHits, detail);
+            legacyControls.append(editHits);
+            if (allowV2) legacyControls.append(button('Nahradit detailem V2', () => {
+                textEditor.flush();
+                if (text.value !== Detail.normalize(bar.detail) || !hasSavedText()) {
+                    message.textContent = 'Před nahrazením nejprve uložte změny textu V1 do historie nebo je vraťte.';
+                    return;
+                }
+                message.textContent = '';
+                editScore('replace');
+            }));
+            legacyControls.append(detail);
+            panel.append(legacyControls, scorePanel);
         }
         panel.append(message, actions);
 

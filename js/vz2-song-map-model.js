@@ -42,6 +42,19 @@
         check(typeof grid.subdivision === 'string' && Object.hasOwn(steps, grid.subdivision), 'Neplatné rytmické členění detailu.');
         return meter.numerator * steps[grid.subdivision];
     }
+    function validateInstrument(row, instruments) {
+        check(row.instrument === null || typeof row.instrument === 'string' && Object.hasOwn(instruments, row.instrument));
+        check(validText(row.label) && !/[\x00-\x1f\x7f]/.test(row.label) && [...row.label].length <= 200);
+    }
+    function validateTemplateRows(rows) {
+        check(Array.isArray(rows) && rows.length > 0, 'Šablona musí mít alespoň jeden řádek.');
+        check(bytes(encode({version:1, rows})) <= 65536, 'Šablona může mít nejvýše 64 KiB.');
+        const notation = typeof module !== 'undefined' && module.exports ? require('./vz2-bar-detail') : root.Vz2BarDetail;
+        for (const row of rows) {
+            keys(row, ['instrument','label']);
+            validateInstrument(row, notation.instruments);
+        }
+    }
     function validateCatalog(details) {
         check(Array.isArray(details) && details.length <= 8192);
         const ids = new Set();
@@ -56,8 +69,7 @@
             for (const row of detail.rows) {
                 keys(row, ['id','instrument','label','cells']);
                 uniqueId(row.id, rows);
-                check(row.instrument === null || typeof row.instrument === 'string' && Object.hasOwn(notation.instruments, row.instrument));
-                check(validText(row.label) && !/[\x00-\x1f\x7f]/.test(row.label) && [...row.label].length <= 200);
+                validateInstrument(row, notation.instruments);
                 check(Array.isArray(row.cells) && row.cells.length === count, 'Nesprávný počet pozic v řádku.');
                 for (const hit of row.cells) check(hits.has(hit), 'Neplatný úder v detailu.');
             }
@@ -292,16 +304,23 @@
         scoreFor(bar) {
             return typeof bar.detail === 'string' ? null : this.map.details.find(item => item.id === bar.detail.ref);
         }
+        hasSavedText(bar) {
+            return typeof bar.detail === 'string' && JSON.parse(this.saved)?.sections.some(group =>
+                group.bars.some(item => item.id === bar.id && item.detail === bar.detail));
+        }
         // Validate the complete candidate before changing either the bar or the catalog.
         saveScore(section, index, bar, score, inserting, scope) {
             const previous = inserting ? '' : section.bars[index].detail;
             const details = [...(this.map.details || [])];
             const at = details.findIndex(item => item.id === score.id);
-            if (previous === '') {
-                check(at < 0 && !scope);
+            if (typeof previous === 'string') {
+                check(at < 0 && (previous === '' ? !scope : scope === 'replace'));
+                if (scope === 'replace') {
+                    check(this.hasSavedText(section.bars[index]), 'Nejprve uložte tabelaturu, aby text V1 zůstal v historii.');
+                }
                 details.push(clone(score));
             } else {
-                check(previous.ref === score.id && at >= 0);
+                check(scope !== 'replace' && previous.ref === score.id && at >= 0);
                 if (scope === 'detach') {
                     score = { ...score, id: id() };
                     details.push(clone(score));
@@ -521,7 +540,7 @@
             this.map = snapshot.map; this.selected = snapshot.selected;
         }
     }
-    const exported = { id, parse, validate, validateCatalog, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails };
+    const exported = { id, parse, validate, validateCatalog, validateTemplateRows, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2SongMapModel = exported;
 }(typeof window === 'undefined' ? globalThis : window));

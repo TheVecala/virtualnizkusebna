@@ -243,6 +243,24 @@
       {
         "type": "paragraph",
         "runs": [
+          "@score_tools"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@band_templates"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@replace_text"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
           "@share_detail"
         ]
       },

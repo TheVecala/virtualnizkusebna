@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 const php = process.env.PHP_BIN;
 const dbPort = Number(process.env.VZ2_TEST_DB_PORT);
-const vz2TableCount = 19;
+const vz2TableCount = 20;
 const playMigrationSuite = process.env.VZ2_TEST_SUITE === 'play-migration';
 const playsBrowserSuite = process.env.VZ2_TEST_SUITE === 'plays-browser';
 const recordingsPageSuite = process.env.VZ2_TEST_SUITE === 'recordings-page';
@@ -47,7 +47,7 @@ $command=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
 if($command['action']==='init'){
  $db->query('CREATE DATABASE ${database} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$db->select_db('${database}');
  $db->query("SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION,NO_ZERO_DATE'");
- foreach(['001_personal_accounts.sql','002_vz2.sql','003_vz2_discussion_body.sql','004_vz2_song_map.sql','005_vz2_rehearsal_history.sql','006_vz2_rehearsal_starts.sql','007_login_usernames.sql','008_login_usernames_finalize.sql','009_timestamp_intervals.sql','010_vz2_song_details.sql','011_vz2_audio_replacement.sql','012_vz2_best_takes.sql','013_vz2_best_take_song_orders.sql','014_vz2_playlists.sql','015_vz2_playlist_plays.sql'${playMigrationSuite ? '' : ",'016_vz2_play_identity.sql'"}] as $file){$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations') + '/')}.$file));do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());}
+ foreach(['001_personal_accounts.sql','002_vz2.sql','003_vz2_discussion_body.sql','004_vz2_song_map.sql','005_vz2_rehearsal_history.sql','006_vz2_rehearsal_starts.sql','007_login_usernames.sql','008_login_usernames_finalize.sql','009_timestamp_intervals.sql','010_vz2_song_details.sql','011_vz2_audio_replacement.sql','012_vz2_best_takes.sql','013_vz2_best_take_song_orders.sql','014_vz2_playlists.sql','015_vz2_playlist_plays.sql'${playMigrationSuite ? '' : ",'016_vz2_play_identity.sql'"},'018_vz2_beat_templates.sql'] as $file){$db->multi_query(file_get_contents(${phpString(path.join(web, 'migrations') + '/')}.$file));do{if($r=$db->store_result())$r->free();}while($db->more_results()&&$db->next_result());}
  foreach([['Admin','admin','admin-test'],['Alice','muzikant','alice-test'],['Bob','muzikant','bob-test']] as $u){$s=$db->prepare('INSERT INTO users(username,name,role,password_hash) VALUES (?,?,?,?)');$s->execute([strtolower($u[0]),$u[0],$u[1],password_hash($u[2],PASSWORD_DEFAULT)]);}
  $s=$db->prepare('UPDATE auth_settings SET guest_enabled=1,guest_password_hash=? WHERE id=1');$s->execute([password_hash('guest-test',PASSWORD_DEFAULT)]);
  echo json_encode(['version'=>$db->server_info,'mode'=>$db->query('SELECT @@SESSION.sql_mode')->fetch_row()[0]]);
@@ -375,6 +375,11 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
         if (process.env.VZ2_TEST_SUITE === 'songmap-migration') {
             await require('./vz2_song_map_migration.integration')({ request, clients, db, good, check, database, dbPort, php, root });
             console.log('PASS song map migration: ' + checks + ' checks');
+            return;
+        }
+        if (process.env.VZ2_TEST_SUITE === 'tv25') {
+            await require('./vz2_tv25.integration')({ base, clients, request, good, check, web, temp, db });
+            console.log('PASS TV2.5: ' + checks + ' checks');
             return;
         }
         if (process.env.VZ2_TEST_SUITE === 'tv24') {

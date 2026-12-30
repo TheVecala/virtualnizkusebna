@@ -66,6 +66,15 @@
         if (!response.ok || !data.ok) { const e = new Error(data.error || 'Operace selhala.'); e.status = response.status; throw e; }
         return data;
     }
+    const templates = {
+        list: () => api({action:'beat_templates'}),
+        read: id => api({action:'beat_templates', id}),
+        save(name, rows, previous) {
+            window.Vz2SongMapModel.validateTemplateRows(rows);
+            return api(null, {action:'beat_template_save', id:previous?.id, revision:previous?.revision ?? 0,
+                name, body:JSON.stringify({version:1, rows})});
+        }
+    };
     const Score = window.Vz2BeatScore;
     const colorKey = window.VZ2.cachePrefix + window.VZ2.userId + ':song-map:shared-colors';
     let showShared = false;
@@ -476,6 +485,7 @@
         ctx.editor = window.Vz2SongMapEditor.open({
             onChange:syncWarning,
             allowV2: ctx.response.can_edit_v2 === true,
+            hasSavedText: () => ctx.draft.hasSavedText(bar), templateStore: templates,
             score: ctx.draft.scoreFor(bar),
             usage: typeof bar.detail === 'string' ? 0 : ctx.draft.usage(bar.detail.ref),
             bar, title: found ? 'Upravit takt' : 'Přidat takt',
