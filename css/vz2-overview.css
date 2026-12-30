@@ -53,6 +53,8 @@ html:has(body.overview-page) { scroll-behavior: smooth; }
 .overview-page .overview-filters { position: static; box-shadow: none; }
 .overview-page .overview-filter-body { position: static; max-height: none; border: 0; box-shadow: none; }
 .overview-page .overview-filter-grid { grid-template-columns: minmax(0, 1fr); }
+.overview-unique:not([hidden]) { display: inline-flex; gap: .45rem; align-items: center; min-height: 40px; cursor: pointer; }
+.overview-unique input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--color-primary); }
 .overview-meta { margin: 15px 0 6px; color: var(--color-text-muted); font-size: 12px; }
 .overview-jump { display: flex; gap: 14px; margin: 0 0 18px; font-size: 12px; }
 .overview-section { margin: 22px 0 30px; scroll-margin-top: 68px; }

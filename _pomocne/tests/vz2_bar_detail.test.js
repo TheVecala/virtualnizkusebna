@@ -45,3 +45,14 @@ for (const [value,start,type,data,expected,cursor,end = start] of cases) {
     const actual = apply(value,start,type,data,end); assert.equal(actual.value,expected, JSON.stringify({value,start,type,data})); assert.equal(actual.start,cursor); assert.equal(actual.end,cursor);
 }
 console.log('PASS bar detail: 10 aligned templates, session fallback, saved indication, 20 grapheme/overwrite operations');
+const { score, strokes } = require('../../js/vz2-bar-detail');
+for (const [i, meter] of meters.entries()) {
+    const grid = score(template(meter), '4/4');
+    assert.equal(grid.meter, meter);
+    assert.deepEqual(grid.rows.map(row => row.cells.length), Array(3).fill(counts[i]));
+}
+const raw = 'Poznámka\n  HH | xXoO (o)f-. |\nSD | --o-\nBD | vlastní text';
+const parsed = score(raw, '2/4');
+assert.deepEqual(parsed.rows.map(row=>row.cells.length),[8,4]);
+assert.deepEqual(parsed.rows[0].cells.map(c=>raw.slice(c.start,c.start+c.token.length)),strokes.map(s=>s.token));
+console.log('PASS grid offsets, ghost note, different lengths and all template meters');

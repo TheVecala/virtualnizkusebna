@@ -225,6 +225,21 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
         assert(maximum<=3);
         assert.equal(attempts,11);
         assert.equal(requests.filter(r=>r.path==='/sample.wav').length,audioCount);
+        await page.locator('#segments-panel .segment-recording-header button').first().click();
+        await page.locator('#segments-selection').waitFor();
+        for (const [width, height] of [[1280,720], [390,844], [844,390]]) {
+            await page.setViewportSize({width, height});
+            assert(await page.evaluate(() => {
+                const content = document.querySelector('.segments-content');
+                const player = document.querySelector('#segments-selection');
+                const top = player.getBoundingClientRect().top;
+                content.scrollTop = content.scrollHeight;
+                const last = [...document.querySelectorAll('.segment-recording')].at(-1);
+                return content.scrollTop > 0 && player.getBoundingClientRect().top === top
+                    && player.getBoundingClientRect().bottom <= innerHeight + 1
+                    && last.getBoundingClientRect().bottom <= top + 1;
+            }), 'The last timeline stays above the player at ' + width);
+        }
         await page.click('#segments-clear');
         assert.equal(await page.locator('.segment-wave').count(),0);
         assert(await page.locator('#segments-empty').isVisible());

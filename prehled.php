@@ -24,6 +24,7 @@ try {
 <meta name="robots" content="noindex,nofollow">
 <title>Kompaktní přehled · Zkušebna DK!</title>
 <link rel="stylesheet" href="css/vz2-song-map-symbol.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-song-map-symbol.css')?>">
+<link rel="stylesheet" href="css/vz2-beat-score.css?v=<?=hash_file('sha256', __DIR__.'/css/vz2-beat-score.css')?>">
 <link rel="stylesheet" href="css/themes.css?v=<?=filemtime(__DIR__.'/css/themes.css')?>">
 <link rel="stylesheet" href="css/vz2-overview-render.css?v=<?=filemtime(__DIR__.'/css/vz2-overview-render.css')?>">
 <link rel="stylesheet" href="css/vz2-overview.css?v=<?=filemtime(__DIR__.'/css/vz2-overview.css')?>">
@@ -31,6 +32,8 @@ try {
 <script defer src="js/vz2-timestamp-model.js?v=<?=filemtime(__DIR__.'/js/vz2-timestamp-model.js')?>"></script>
 <script src="js/vz2-song-map-model.js?v=<?=filemtime(__DIR__.'/js/vz2-song-map-model.js')?>" defer></script>
 <script defer src="js/vz2-song-map-svg.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-song-map-svg.js')?>"></script>
+<script defer src="js/vz2-bar-detail.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-bar-detail.js')?>"></script>
+<script defer src="js/vz2-beat-score.js?v=<?=hash_file('sha256', __DIR__.'/js/vz2-beat-score.js')?>"></script>
 <script src="js/vz2-overview-filter.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-filter.js')?>" defer></script>
 <script src="js/vz2-overview-render.js?v=<?=filemtime(__DIR__.'/js/vz2-overview-render.js')?>" defer></script>
 <script src="js/vz2-overview.js?v=<?=filemtime(__DIR__.'/js/vz2-overview.js')?>" defer></script>

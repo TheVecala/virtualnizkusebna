@@ -1,6 +1,7 @@
 (function () {
     'use strict';
     const iconPaths = {
+        plus: '<path d="M12 4v16M4 12h16"/>',
         pencil: '<path d="M4 20h4L20 8a2.83 2.83 0 0 0-4-4L4 16zM13.5 6.5l4 4"/>',
         upload: '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5 5 5M12 4v12"/>',
         move: '<path d="M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3"/>',

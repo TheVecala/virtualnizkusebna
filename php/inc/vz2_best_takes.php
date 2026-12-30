@@ -223,6 +223,8 @@ function vz2_best_takes_save(array $in): array {
         if (array_diff($playIds, $valid)) throw new Vz2Error('Některá nahrávka už ke skladbě nepatří. Obnovte seznam.', 409);
 
         $revision = (int)$list['revision'] + 1;
+        $previous=array_column(vz2_rows($db,"SELECT i.play_id FROM vz2_best_take_items i JOIN vz2_rehearsal_plays p ON p.id=i.play_id
+            WHERE i.list_id=? AND p.song_collection_id=? AND $counted ORDER BY i.position",[$list['id'],$songId]),'play_id');
         $reservedPositions = [];
         if ($list['id'] === null) {
             vz2_query($db, 'INSERT INTO vz2_best_take_lists(song_collection_id,owner_user_id,revision,updated_by,updated_at)
@@ -244,7 +246,7 @@ function vz2_best_takes_save(array $in): array {
             ++$position;
         }
         vz2_log($db, 'best_takes.saved', 'collection', $songId, $song['title'],
-            ($ownerId === null ? 'Sdílený výběr' : 'Osobní výběr').' · Vybrané nahrávky: '.count($playIds));
+            ($ownerId === null ? 'Sdílený výběr' : 'Osobní výběr').' · Vybrané nahrávky: '.count($playIds), changes:$previous===$playIds?[]:['items']);
         return ['revision'=>$revision, 'play_ids'=>$playIds];
     });
 }

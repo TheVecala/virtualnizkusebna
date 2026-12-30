@@ -257,15 +257,12 @@
         if (drawer() && catalogHeader.parentElement !== $('sidebar-drawer-header')) $('sidebar-close').before(catalogHeader);
         else if (!drawer() && catalogHeader.parentElement !== $('sidebar')) $('sidebar').prepend(catalogHeader);
         const navigation = $('workspace-navigation');
-        const ideas = $('show-ideas');
         if (fixedSidebar() || drawer()) {
             const menu = document.querySelector('.shell-menu > nav');
             const slot = drawer() ? $('mobile-dock') : narrow ? menu
                 : landscapePhone ? sidebar.parentElement : sidebar;
-            if (ideas.parentElement !== menu) menu.prepend(ideas);
             if (navigation.parentElement !== slot) slot.prepend(navigation);
         } else if (navigation.parentElement !== $('topbar')) {
-            navigation.append(ideas);
             document.querySelector('.topbar-account').before(navigation);
         }
     }
@@ -321,14 +318,18 @@
         $('sidebar').hidden = !collection;
         $('pl-sidebar').hidden = activeWorkspace !== 'playlists';
         $('song-workspace').setAttribute('aria-label', collectionKind === 'rehearsal' ? 'Pracovní plocha zkoušky' : 'Pracovní plocha skladby');
-        document.querySelectorAll('[data-workspace-target]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.workspaceTarget === activeWorkspace)));
+        syncNavigation();
         const label = collectionKind === 'rehearsal' ? 'Zkoušky' : 'Skladby';
         $('catalog-heading').textContent = $('collection-kind-label').textContent = label;
         const surface = surfaces.get(activeWorkspace);
         $('catalog-heading-mobile').textContent = collection ? label : $(surface.getAttribute('aria-labelledby')).textContent;
         const create = $('create-collection-open');
         if (create) create.hidden = !collection;
-        $('sidebar-open').hidden = ideasOpen;
+        const opener = $('sidebar-open');
+        const heading = collection ? document.querySelector('.collection-heading-row')
+            : surface.querySelector('.workspace-header, .pl-playlist-heading');
+        opener.hidden = ideasOpen;
+        if (!ideasOpen && opener.parentElement !== heading) heading.prepend(opener);
         $('collection-kind-inline').textContent = collectionKind === 'rehearsal' ? 'Zkouška:' : 'Skladba:';
         $('collection-kind-icon').className = 'punk ' + (collectionKind === 'rehearsal' ? 'punk-zkousky' : 'punk-skladby');
         catalogDialog.setAttribute('aria-label', drawer() ? 'Levý panel' : label);
@@ -452,11 +453,25 @@
         $(b.dataset.closeUtility).hidden = true;
         $(b.dataset.closeUtility === 'activity' ? 'show-log' : 'show-offline')?.focus();
     }));
-    document.querySelector('.shell-menu').addEventListener('click', e => {
-        if (e.target.closest('button,a')) document.querySelector('.shell-menu').open = false;
+    const shellMenu = document.querySelector('.shell-menu');
+    const pages = shellMenu.querySelector('.shell-pages');
+    $('shell-pages-back').onclick = event => {
+        event.stopPropagation();
+        pages.open = false;
+        pages.querySelector('summary').focus();
+    };
+    shellMenu.addEventListener('toggle', () => { if (!shellMenu.open) pages.open = false; });
+    shellMenu.addEventListener('click', e => {
+        if (e.target.closest('button,a')) shellMenu.open = false;
+        if (!pages.contains(e.target)) pages.open = false;
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.shell-menu').open = false; });
-    document.addEventListener('click', e => { if (!e.target.closest('.shell-menu')) document.querySelector('.shell-menu').open = false; });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !shellMenu.open) return;
+        const target = pages.open ? pages : shellMenu;
+        target.open = false;
+        target.querySelector('summary').focus();
+    });
+    document.addEventListener('click', e => { if (!shellMenu.contains(e.target)) shellMenu.open = false; });
     const menuSelector = '.actions-menu, .collection-menu';
     function placeCollectionMenu(menu) {
         const popover = menu.querySelector('.collection-menu-popover');
@@ -552,13 +567,18 @@
         apply();
         if (changed) document.dispatchEvent(new CustomEvent('vz2:workspace-changed', { detail: { workspace: key } }));
     }
+    function syncNavigation() {
+        const current = document.body.classList.contains('mix-workspace') ? 'mixer' : activeWorkspace;
+        document.querySelectorAll('[data-workspace-target]').forEach(control =>
+            control.setAttribute('aria-pressed', String(control.dataset.workspaceTarget === current)));
+    }
     function requestWorkspace(workspace, collapsePlayer = false) {
         document.dispatchEvent(new CustomEvent('vz2:workspace-request', { detail: { workspace, collapsePlayer } }));
     }
     function hideIdeas() { requestWorkspace(collectionKind === 'rehearsal' ? 'rehearsals' : 'songs'); }
     document.querySelectorAll('[data-workspace-target]').forEach(control => control.addEventListener('click', () => {
         const workspace = control.dataset.workspaceTarget;
-        requestWorkspace(workspace, workspace !== 'ideas');
+        if (workspace !== 'mixer') requestWorkspace(workspace, workspace !== 'ideas');
     }));
     document.querySelectorAll('[data-idea-section]').forEach(control => control.addEventListener('click', () => {
         ideaSection = control.dataset.ideaSection;
@@ -569,7 +589,7 @@
     window.visualViewport?.addEventListener('resize', placeCatalog);
     for (const key of ['history', 'ideas', 'segments', 'overview']) addPanelControls(surfaces.get(key), key);
     window.Vz2Layout = {
-        closeCatalog, hideIdeas, showWorkspace, isAuxiliaryWorkspace, updatePlayerPosition,
+        syncNavigation, closeCatalog, hideIdeas, showWorkspace, isAuxiliaryWorkspace, updatePlayerPosition,
         getWorkspace: () => activeWorkspace,
         usesSidePanel: () => viewport.side,
         maximizePlayer() { if (fullscreenPanel !== player) setPanelFullscreen(player); },
@@ -577,18 +597,20 @@
         registerFullscreen(panel, handlers = {}) { fullscreenHandlers.set(panel, handlers); addFullscreenButton(panel); },
         exitFullscreen(panel) { if (fullscreenPanel === panel) setPanelFullscreen(null); },
         showIdeas() { showWorkspace('ideas'); },
-        revealRecording() {
+        revealRecording() { window.Vz2Layout.revealPanel('recordings'); },
+        revealPanel(id) {
+            if (!ids.includes(id)) return;
             if (fixedSidebar() && fullscreenPanel === player) {
                 coveredPanel = null;
                 setPanelFullscreen(null);
             }
             showWorkspace(collectionKind === 'rehearsal' ? 'rehearsals' : 'songs');
             const current = viewport.mode;
-            if (current === 'mobile') state.mobile = 'recordings';
-            else if (!state[current].includes('recordings')) {
-                if (current === 'tablet') state.tablet[0] = 'recordings'; else state.desktop.push('recordings');
+            if (current === 'mobile') state.mobile = id;
+            else if (!state[current].includes(id)) {
+                if (current === 'tablet') state.tablet[0] = id; else state.desktop.push(id);
             }
-            if (current === 'tablet') state.last = 'recordings';
+            if (current === 'tablet') state.last = id;
             save(current); apply();
         }
     };

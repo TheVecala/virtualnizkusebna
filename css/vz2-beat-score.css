@@ -1,0 +1,57 @@
+.beat-grid {
+    display: grid; width: 100%; height: 100%;
+    grid-template-columns: max-content repeat(var(--positions), minmax(32px,1fr));
+    grid-template-rows: repeat(var(--instruments), minmax(40px,1fr)) 23px;
+    background: var(--color-panel); font: bold 15px/1 ui-monospace, monospace;
+}
+.beat-grid strong, .beat-grid small { display: grid; place-items: center; color: var(--color-primary-text); }
+.beat-grid strong { grid-column: 1; position: sticky; left: 0; z-index: 1; background: var(--color-shell); padding: 0 6px; }
+.beat-grid small { font-size: 14px; font-weight: bold; }
+
+.beat-grid.beat-score {
+    /* Sticky labels need the width of all tracks, including the scrollable part. */
+    width: max-content; min-width: 100%;
+    grid-template-columns: max-content repeat(var(--positions), minmax(30px, 1fr));
+    grid-template-rows: repeat(var(--instruments), minmax(32px, 1fr)) 23px;
+    color: var(--color-text);
+}
+.beat-score.beat-no-rows { display: flex; align-items: center; justify-content: center; text-align: center; }
+.beat-score .beat-name {
+    position: sticky; left: 0; z-index: 1;
+    box-sizing: border-box; padding: 0 8px; min-width: 62px; max-width: 140px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-content: center;
+    font: bold 15px/1.2 system-ui, sans-serif; text-align: left;
+    background: var(--color-shell); color: var(--color-primary-text);
+    border: 0; border-bottom: 1px solid var(--color-border);
+}
+.beat-score .beat-hit { display: grid; place-items: center; background: var(--color-panel); }
+.beat-score span.beat-hit {
+    border-left: 1px dashed var(--color-border-strong); border-bottom: 1px solid var(--color-border);
+    font-size: 21px;
+}
+.beat-score span.beat-start { border-left: 2px solid var(--color-navigation-border); }
+.beat-score span[data-empty=true] { color: var(--color-text-muted); }
+.beat-score span[data-wide=true] { font-size: 14px; }
+.beat-score small, .beat-score strong { position: sticky; bottom: 0; background: var(--color-shell); }
+.beat-score strong { z-index: 2; }
+
+.beat-reader {
+    container-type: inline-size;
+    width: 100%; min-width: 0; max-width: 100%; max-height: min(58dvh, 500px);
+    overflow: auto; overscroll-behavior-inline: contain; border-radius: 5px;
+    background: var(--color-panel); border: 1px solid var(--color-border);
+}
+.beat-reader .beat-score {
+    --min-slot: 20px;
+    --slot: clamp(var(--min-slot), calc((100cqi - 82px) / var(--positions)), 38px);
+    grid-template-columns: max-content repeat(var(--positions), minmax(var(--min-slot), 1fr));
+    grid-template-rows: repeat(var(--instruments), minmax(32px, var(--slot))) 22px;
+    height: auto;
+}
+.beat-reader .beat-score[data-dense] { --min-slot: 26px; }
+.beat-reader .beat-no-rows { min-height: 50px; }
+.beat-reader .beat-name { max-width: clamp(66px, 24cqi, 150px); min-width: 45px; font-size: 13px; }
+.beat-reader .beat-hit { font-size: clamp(17px, calc(.78 * var(--slot)), 27px); }
+.beat-reader .beat-hit[data-wide=true] { font-size: clamp(10px, calc(.5 * var(--slot)), 16px); }
+.beat-reader .beat-meter, .beat-reader small { font-size: 12px; }
+.beat-reader .beat-hit, .beat-reader .beat-name { white-space: nowrap; overflow-wrap: normal; }

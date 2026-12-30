@@ -89,17 +89,13 @@ function vz2_write(callable $fn) {
         if (empty($_SESSION['user_id'])) throw new Vz2Error('Zápis vyžaduje osobní účet.', 403);
         // A small single-band application: serialize short catalog writes in a fixed order.
         $db->query('SELECT kind FROM vz2_collection_orders ORDER BY kind FOR UPDATE');
+        vz2_log_transaction(true);
         $result = $fn($db);
         $db->commit();
         return $result;
     } catch (Throwable $e) { $db->rollback(); throw $e; }
 }
-function vz2_log(mysqli $db, string $action, string $type, int $id, string $title, string $detail = '', ?int $operation = null, ?int $actor = null): void {
-    $actor = $actor ?? vz2_actor();
-    $user = vz2_one($db, 'SELECT name FROM users WHERE id=?', [$actor]);
-    vz2_query($db, 'INSERT INTO vz2_activity_log (actor_id,actor_name,occurred_at,environment,action,target_type,target_id,target_title,detail,operation_id) VALUES (?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?)',
-        [$actor, $user['name'], VZ2_ENVIRONMENT, $action, $type, $id, $title, $detail, $operation]);
-}
+require_once __DIR__.'/vz2_log.php';
 function vz2_slug(string $name, int $limit = 60): string {
     $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
     return trim(substr(strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $ascii === false ? '' : $ascii)), 0, $limit), '-') ?: 'polozka';
@@ -147,7 +143,7 @@ function vz2_mutate(array $in): array {
             vz2_permission('rename_val',(int)$r['created_by']); vz2_revision($r,$in['revision'] ?? null);
             $title = vz2_text($in['title'] ?? null);
             vz2_query($db,'UPDATE vz2_collections SET title=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$title,vz2_actor(),$r['id']]);
-            vz2_log($db,'collection.renamed','collection',(int)$r['id'],$title,'Původní název: '.$r['title']);
+            vz2_log($db,'collection.renamed','collection',(int)$r['id'],$title,'Původní název: '.$r['title'], changes:vz2_changes($r,['title'=>$title]));
             return ['id'=>(int)$r['id'],'revision'=>(int)$r['revision']+1];
         }
         if ($action === 'reorder') return vz2_reorder($db,$in);
@@ -162,6 +158,7 @@ function vz2_mutate(array $in): array {
             vz2_permission($move?'move_file':'edit_recording_label',(int)$r['created_by']); vz2_revision($r,$in['revision'] ?? null);
             if ($move) {
                 $target = vz2_collection($db,vz2_id($in['collection_id'] ?? null)); vz2_active($target);
+                $batch=null;
                 if (!$attachment) {
                     $links=vz2_rows($db,'SELECT id,source_recording_id,start_timestamp_id,song_collection_id FROM vz2_rehearsal_plays WHERE source_recording_id=? OR clip_recording_id=? FOR UPDATE',[$id,$id]);
                     if ($links && $origin['kind']!==$target['kind']) throw new Vz2Error('Nahrávku s historií lze přesunout jen mezi složkami stejného druhu.',409);
@@ -171,7 +168,8 @@ function vz2_mutate(array $in): array {
                         if (!$source && $link['song_collection_id']!==null && (int)$target['id']!==(int)$link['song_collection_id']) {
                             if($link['start_timestamp_id']!==null)throw new Vz2Error('Nejprve odpojte výstřižek od úseku v historii.',409);
                             vz2_query($db,'UPDATE vz2_rehearsal_plays SET song_collection_id=?,song_title_snapshot=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$target['id'],$target['title'],vz2_actor(),$link['id']]);
-                            vz2_log($db,'history.reassigned','rehearsal_play',(int)$link['id'],$r['title'],'Přesun výstřižku #'.$id);
+                            $batch ??= bin2hex(random_bytes(16));
+                            vz2_log($db,'history.reassigned','rehearsal_play',(int)$link['id'],$r['title'],'Přesun výstřižku #'.$id,batch:$batch);
                         }
                     }
                 }
@@ -183,13 +181,13 @@ function vz2_mutate(array $in): array {
                     foreach(vz2_rows($db,"SELECT id FROM vz2_timestamps WHERE recording_id=? AND kind='song_start'",[$id]) as $take)
                         vz2_timestamp_sync_history($db,$moved,(int)$take['id']);
                 }
-                vz2_log($db,$type.'.moved',$type,$id,$r['title'],'Z kolekce #'.$r['collection_id'].' do #'.$target['id'].' '.$target['title']);
+                vz2_log($db,$type.'.moved',$type,$id,$r['title'],'Z kolekce #'.$r['collection_id'].' do #'.$target['id'].' '.$target['title'], changes:vz2_changes($r,['collection_id'=>$target['id']]), origin:$origin,batch:$batch);
             } elseif ($action === 'track_update') {
                 $file = vz2_one($db,'SELECT * FROM vz2_audio_files WHERE id=? AND recording_id=?',[vz2_id($in['file_id'] ?? null),$id]);
                 $title = vz2_text($in['title'] ?? null);
                 vz2_query($db,'UPDATE vz2_audio_files SET title=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$title,vz2_actor(),$file['id']]);
                 vz2_query($db,'UPDATE vz2_recordings SET revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[vz2_actor(),$id]);
-                vz2_log($db,'audio.renamed','audio',(int)$file['id'],$title,'Nahrávka #'.$id.'; původně '.$file['title']);
+                vz2_log($db,'audio.renamed','audio',(int)$file['id'],$title,'Nahrávka #'.$id.'; původně '.$file['title'], changes:vz2_changes($file,['title'=>$title]));
             } else {
                 $title = vz2_text($in['title'] ?? '',200,true);
                 $summary = vz2_text($in['summary'] ?? '',10000,true);
@@ -199,7 +197,7 @@ function vz2_mutate(array $in): array {
                 $editor = $changed ? vz2_actor() : ($r['summary_updated_by'] ?? null);
                 $edited = $changed ? gmdate('Y-m-d H:i:s') : ($r['summary_updated_at'] ?? null);
                 vz2_query($db,"UPDATE $table SET title=?,summary=?,summary_created_by=?,summary_created_at=?,summary_updated_by=?,summary_updated_at=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?",[$title,$author===null?null:$summary,$author,$created,$editor,$edited,vz2_actor(),$id]);
-                vz2_log($db,$type.'.updated',$type,$id,$title,'Revize '.((int)$r['revision']+1).'; původní název: '.$r['title']);
+                vz2_log($db,$type.'.updated',$type,$id,$title,'Revize '.((int)$r['revision']+1).'; původní název: '.$r['title'], changes:vz2_changes($r,['title'=>$title,'summary'=>$summary]));
             }
             return ['id'=>$id,'revision'=>(int)$r['revision']+1];
         }
@@ -214,26 +212,27 @@ function vz2_reorder(mysqli $db, array $in): array {
         if (!in_array($kind,['song','rehearsal'],true)) throw new Vz2Error('Neplatný seznam.');
         $parent = vz2_one($db,'SELECT * FROM vz2_collection_orders WHERE kind=?',[$kind]);
         vz2_revision($parent,$in['revision'] ?? null);
-        $rows = vz2_rows($db,"SELECT id FROM vz2_collections WHERE kind=? AND lifecycle='active'",[$kind]);
+        $rows = vz2_rows($db,"SELECT id FROM vz2_collections WHERE kind=? AND lifecycle='active' ORDER BY sort_order,id",[$kind]);
         $table='vz2_collections'; $title=$kind; $id= $kind==='song'?1:2;
     } elseif ($scope === 'recordings') {
         $id=vz2_id($in['collection_id']??null); $parent=vz2_collection($db,$id); vz2_active($parent);
         vz2_revision($parent,$in['revision']??null,'recordings_revision');
-        $rows=vz2_rows($db,'SELECT id FROM vz2_recordings WHERE collection_id=?',[$id]);
+        $rows=vz2_rows($db,'SELECT id FROM vz2_recordings WHERE collection_id=? ORDER BY sort_order,id',[$id]);
         $table='vz2_recordings'; $title=$parent['title'];
     } elseif ($scope === 'tracks') {
         $id=vz2_id($in['recording_id']??null); $parent=vz2_recording($db,$id); vz2_active($parent); vz2_idle($db,'recording',$id);
         vz2_permission('reorder',(int)$parent['created_by']); vz2_revision($parent,$in['revision']??null);
-        $rows=vz2_rows($db,'SELECT id FROM vz2_audio_files WHERE recording_id=?',[$id]);
+        $rows=vz2_rows($db,'SELECT id FROM vz2_audio_files WHERE recording_id=? ORDER BY sort_order,id',[$id]);
         $table='vz2_audio_files'; $title=$parent['title'];
     } else throw new Vz2Error('Neplatný seznam.');
     if (!isset($in['ids']) || !is_array($in['ids'])) throw new Vz2Error('Chybí pořadí.');
-    $ids=array_map('vz2_id',$in['ids']); $actual=array_map('intval',array_column($rows,'id')); $sorted=$ids; sort($sorted); sort($actual);
+    $ids=array_map('vz2_id',$in['ids']); $actual=array_map('intval',array_column($rows,'id')); $changed=$ids!==$actual;
+    $sorted=$ids; sort($sorted); sort($actual);
     if ($sorted!==$actual || count(array_unique($ids))!==count($ids)) throw new Vz2Error('Seznam se změnil nebo obsahuje nesprávná ID.',409);
     foreach ($ids as $position=>$child) vz2_query($db,"UPDATE $table SET sort_order=? WHERE id=?",[$position,$child]);
     if ($scope==='collections') vz2_query($db,'UPDATE vz2_collection_orders SET revision=revision+1 WHERE kind=?',[$kind]);
     elseif ($scope==='recordings') vz2_query($db,'UPDATE vz2_collections SET recordings_revision=recordings_revision+1 WHERE id=?',[$id]);
     else vz2_query($db,'UPDATE vz2_recordings SET revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[vz2_actor(),$id]);
-    vz2_log($db,$scope.'.reordered',$scope,$id,$title,'Položek: '.count($ids));
+    vz2_log($db,$scope.'.reordered',$scope,$id,$title,'Položek: '.count($ids), changes:$changed?['order']:[]);
     return ['id'=>$id];
 }

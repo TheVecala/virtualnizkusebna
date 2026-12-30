@@ -10,6 +10,7 @@
 <button type="button" id="segments-toggle-picker" aria-expanded="true" aria-controls="segments-recordings-pane">Výběr nahrávek</button>
 <div id="segments-recordings-pane">
 <button type="button" id="segments-clear">Vyprázdnit osy</button>
+<div id="segments-open-recordings" aria-label="Otevřené nahrávky" hidden></div>
 <div id="segments-plays"></div>
 <details id="segments-multitracks"><summary>Vícestopé nahrávky</summary><div id="segments-multitrack-choices"></div></details>
 

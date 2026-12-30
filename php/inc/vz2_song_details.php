@@ -52,8 +52,10 @@ function vz2_collection_details_save(mysqli $db, array $in, string $kind): array
         $action = 'rehearsal.description_updated';
         $detail = [];
     }
+    $detailValues = $detail;
     $detail['description_length'] = preg_match_all('/./us', $description);
     vz2_log($db, $action, 'collection', (int)$row['id'], $row['title'],
-        json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+        changes:vz2_changes(vz2_song_details_decode($row),['song_description'=>$description]+$detailValues));
     return ['id'=>(int)$row['id'], 'revision'=>(int)$row['revision'] + 1] + $values;
 }

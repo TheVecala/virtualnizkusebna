@@ -720,6 +720,14 @@
         "runs": [
           "@block_1"
         ]
+      },
+      {
+        "type": "paragraph",
+        "runs": ["@filters"]
+      },
+      {
+        "type": "paragraph",
+        "runs": ["@details"]
       }
     ],
     "links": [

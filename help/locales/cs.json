@@ -33,6 +33,7 @@
     "discussion": "Diskuse",
     "comments": "Poznámky k nahrávce",
     "ideas": "Nápady",
+    "activity": "Deník změn",
     "document_history": "Historie verzí",
     "upload": "Vkládání souborů",
     "recording_management": "Správa nahrávek",
@@ -210,9 +211,9 @@
       "label_13": "⋯"
     },
     "mixer_select": {
-      "label_0": "Skladba 1 · Bicí.wav +3",
-      "label_1": "▾",
-      "label_2": "Načíst"
+      "label_0": "Skladba 1 · 4 soubory",
+      "label_1": "●",
+      "label_2": "Otevřít"
     },
     "capture": {
       "label_0": "00:12",
@@ -294,7 +295,7 @@
       "link_1": "Výběr úseku",
       "link_2": "Opakované přehrávání",
       "link_3": "Vytváření úseků",
-      "block_1_runs_1": "Otevři nahrávku v Looperu. Můžeš si v něm pouštět libovolnou část pořád dokola.",
+      "block_1_runs_1": "Otevři nahrávku v Looperu. Můžeš si v něm pouštět libovolnou část pořád dokola. I během vytváření pasáže můžeš nahrávku hodnotit palcem.",
       "block_2_controls_1_label": "Otevřít v editoru",
       "block_2_controls_2_label": "Smyčka",
       "block_3_alt": "Vybraný úsek skladby na časové ose."
@@ -379,9 +380,9 @@
       "link_3": "Server a zařízení",
       "block_1_runs_1": "V nabídce otevři ",
       "block_1_runs_2_strong": "Správa souborů v zařízení",
-      "block_1_runs_3": " a odeber nahrávky, které už nepotřebuješ.",
+      "block_1_runs_3": ". Při každém otevření je zapnuté Jen uložené. Místní kopii můžeš uložit do počítače nebo odebrat ze zařízení. Když přepínač vypneš, uvidíš i soubory ke stažení. Fronta stahování se tím nezmění.",
       "block_2_runs_1": "Ostatním členům kapely zůstanou.",
-      "preview_alt": "Velikost uložené nahrávky a volba Odebrat místní kopii."
+      "preview_alt": "Velikost uložené nahrávky a volba Odebrat ze zařízení."
     },
     "recordings_player": {
       "title": "Rychlý poslech nahrávky",
@@ -451,7 +452,7 @@
       "link_1": "Nahrávky a soubory",
       "link_2": "Looper",
       "link_3": "Vícestopé nahrávky",
-      "paragraph_1_runs_1": "Vyber si nahrávku k poslechu, úsek k procvičování nebo vícestopou sadu k práci v Mixéru."
+      "paragraph_1_runs_1": "Vyber si nahrávku k poslechu, úsek k procvičování nebo vícestopou sadu k práci v Mixéru. Pro rychlý poslech zapni v horní liště Simple mode. Vypnutím se vrátíš do celé Zkušebny."
     },
     "mixer_intro": {
       "title": "Jak otevřít vícestopou skladbu?",
@@ -459,22 +460,22 @@
       "link_3": "Vícestopé nahrávky",
       "block_1_runs_1": "V hlavní nabídce otevři ",
       "block_1_runs_2_strong": "Mixér",
-      "block_1_runs_3": ", vyber skladbu a stiskni ",
-      "block_1_runs_4_strong": "Načíst",
+      "block_1_runs_3": ", najdi nahrávku a stiskni ",
+      "block_1_runs_4_strong": "Otevřít",
       "block_1_runs_5": ".",
       "block_2_runs_1": "Tlačítkem ",
       "block_2_runs_2_strong": "Mix",
-      "block_2_runs_3": " si zobrazíš jednotlivé stopy.",
+      "block_2_runs_3": " skryješ nebo zobrazíš stopy. Na užší obrazovce se názvy otočí vedle táhel. Klepnutím na název zobrazíš celý název stopy i souboru. Výběr otevře seznam bez přerušení přehrávání. Zpět do mixu tě vrátí ke stejné sadě a jejímu nastavení.",
       "block_3_controls_3_label": "Mix",
-      "preview_0": "Výběr vícestopé skladby a tlačítko Načíst."
+      "preview_0": "Řádek vícestopé nahrávky a tlačítko Otevřít."
     },
     "mixer_offline": {
       "title": "Vícestopá nahrávka spotřebuje hodně dat!",
       "link_1": "Správa úložiště",
       "link_2": "Objem dat",
-      "block_1_runs_1": "Pokud si chceš s nahrávkou hrát, vyber ",
+      "block_1_runs_1": "Ve výběru nahrávek stiskni ",
       "block_1_runs_2_strong": "Podržet v zařízení",
-      "block_1_runs_3": " a Ulož všechny stopy.",
+      "block_1_runs_3": ". U částečné kopie použij Doplnit do zařízení. Odebrat ze zařízení smaže místní kopie pro všechny části Zkušebny. Jakmile uvidíš V zařízení, můžeš v otevřené Zkušebně načíst mix i bez připojení.",
       "block_2_controls_1_label": "Podržet v zařízení",
       "block_3_controls_1_label": "Bicí",
       "block_3_controls_2_label": "Basa",
@@ -538,7 +539,7 @@
       "block_1_runs_2_strong": "Úseky",
       "block_1_runs_3": " v hlavní nabídce nebo stiskni ",
       "block_1_runs_4_strong": "Porovnat úseky",
-      "block_1_runs_5": " v Looperu. Nahrávky uvidíš pod sebou.",
+      "block_1_runs_5": " v Looperu. Ve Výběru nahrávek přidáš tlačítkem + jednu nahrávku nebo celou zkoušku. Vybraná zahrání poznáš podle olivového pozadí. Klepnutím nebo tahem do strany nastavíš čas, svislým tahem posuneš seznam. Barevné tečky ukazují hodnocení. Klepnutím na tečku přejdeš na její čas, klepnutím na počty palců rozbalíš hodnocení podle autorů. Křížkem skryješ osu bez smazání souboru.",
       "block_2_alt": "Tři zahrání skladby na samostatných časových osách."
     },
     "lyrics_intro": {
@@ -640,11 +641,13 @@
       "block_1_sections_7_title": "Stop"
     },
     "songmap_play": {
-      "title": "Poznámky k jednotlivým taktům",
+      "title": "Detaily a poznámky k taktům",
       "link_1": "Význam symbolů",
       "link_2": "Procvičování v Looperu",
       "link_3": "Úprava tabelatury",
-      "block_1_runs_1": "Klepnutím na takt zobrazíš jeho detail a případnou poznámku.",
+      "block_1_runs_1": "Klepnutím na takt otevřeš původní text nebo grafickou mřížku V2. Tečka u taktu značí obsah. U V2 se objeví od prvního úderu. V nabídce Výpis detailů najdeš každý sdílený detail V2 jednou a přes čísla taktů se vrátíš do mapy. Stáhnout můžeš TXT s unikátními detaily nebo se všemi výskyty v pořadí taktů. Soubor zahrnuje i změny použité v neuloženém konceptu. V Přehledu a Hraní vypni Jen unikátní detaily, pokud chceš vidět každý výskyt. Shodné texty se seskupují přesně, nezávislé grafické detaily zůstávají oddělené.",
+      "shared_colors": "V nabídce tabelatury zapni Barvy sdílených detailů. Tenký rámeček označuje sdílení i u prázdné osnovy. Prohlížeč si pro tvůj účet pamatuje volbu i barvy ve skladbě. Po vyčerpání 12 barev se odstíny opakují. Které takty patří k sobě, vždy zjistíš ve Výpisu detailů u zápisů s údery. Počet použití uvidíš po otevření detailu.",
+      "text_detail": "U původního textového detailu v režimu Edit otevři takt a zvol Detail taktu. Vyber symbol a klepej na pozice v mřížce. Pomlčka úder odstraní. Zpět vrátí i hromadné vymazání. Po Uložit potvrď takt a ulož tabelaturu. Původní zápis najdeš pod Text a poznámka.",
       "block_2_alt": "Takt 4",
       "block_2_sections_1_title": "Takt 4",
       "block_3_controls_1_label": "Takt 4",
@@ -658,7 +661,13 @@
       "block_1_runs_1": "V Tabelatuře klepni na ",
       "block_1_runs_2_strong": "Edit",
       "block_1_runs_3": ".",
-      "block_2_runs_1": "Můžeš přidávat sekce i upravovat jednotlivé takty.",
+      "block_2_runs_1": "Můžeš přidávat sekce i upravovat jednotlivé takty. Pokud je povolený zápis V2, otevři u prázdného taktu Detail taktu. Vyber symbol a klepej do mřížky. Tlačítkem + Řádek přidáš nástroj. Klepnutím na název řádek upravíš nebo odstraníš, přetažením změníš pořadí. Metrum detailu můžeš měnit nezávisle na taktu. Pokud nové metrum nebo rytmické členění nezachová všechny údery, můžeš změnu zrušit. Stiskni Uložit a potvrď úpravu taktu.",
+      "score_tools": "V editoru V2 otevři Text a zvol Kopírovat do schránky. Náhled se vytváří z mřížky a je jen ke čtení. V nabídce Šablony vyber sestavu nástrojů. Řádky s údery, které do sestavy nepatří, zůstanou na konci. Tlačítkem Zpět vrátíš celou změnu.",
+      "band_templates": "Chceš sestavu používat i v jiných skladbách? V nabídce Šablony napiš název a zvol Uložit novou šablonu. Kapela hned získá řádky z editoru včetně vlastních názvů a pořadí, bez úderů. Šablona zůstane uložená i po zrušení úprav taktu. Autor nebo správce může vybranou šablonu aktualizovat podle aktuální sestavy. Dříve vytvořené detaily se nezmění.",
+      "replace_text": "Pokud je povolený zápis V2, můžeš u uloženého textu zvolit Nahradit detailem V2. Původní zápis uvidíš jako předlohu nad prázdnou mřížkou. Údery doplň ručně. Zrušit ponechá text beze změny. Po potvrzení a uložení tabelatury zůstane původní text v historii.",
+      "share_detail": "U detailu V2 zvol Kopírovat detail a vyber cílové takty. Ve stejné skladbě budou sdílet jeden zápis. Při rozdílném metru se zobrazí upozornění. Před úpravou vyber Upravit pro všechny nebo Osamostatnit a upravit. Odpojit detail zruší vazbu jen u otevřeného taktu.",
+      "copy_to_song": "Pro přenos zvol Kopírovat do jiné skladby. Ve stejné kartě otevři cílovou skladbu, klepni na Edit a zvol Vložit nezávislou kopii. Vyber cílové takty a potvrď. Původní textové detaily V1 zůstanou chráněné.",
+      "copy_limits": "Při opakovaném vkládání závisí počet kopií na volném místě. Do tabelatury se vejde nejvýše 200 pasáží, 8 192 taktů a 1 MiB dat. Když se výběr nevejde, zkus méně kopií nebo kratší pasáž. Původní takty zůstanou beze změny.",
       "block_3_runs_1": "Nakonec stiskni ",
       "block_3_runs_2_strong": "Uložit tabelaturu",
       "block_3_runs_3": ".",
@@ -807,7 +816,7 @@
     },
     "ideas_add": {
       "title": "Jak přidat nápad?",
-      "block_1": "Otevři Nápady, zvol Piš, napiš krátký text a použij Odeslat. Přidej třeba název motivu a napiš, co byste měli zkusit příště.",
+      "block_1": "V horní liště otevři Nápady, zvol Piš, napiš krátký text a použij Odeslat. Přidej třeba název motivu a napiš, co byste měli zkusit příště.",
       "link_1": "Práce s nápady",
       "link_2": "Kdo může přispívat?"
     },
@@ -841,7 +850,9 @@
     },
     "collaboration_activity": {
       "title": "K čemu slouží Deník změn?",
-      "block_1": "Pokud jsi správce, najdeš v hlavní nabídce Deník změn. U zaznamenaných akcí vidíš, kdo je provedl, kdy a které položky se týkaly. Předchozí obsah dokumentu najdeš v jeho historii verzí.",
+      "block_1": "Jako správce otevři v hlavní nabídce Deník změn. Časová osa řadí události od nejnovějších podle pražského času. V Tabulce řaď tlačítky v záhlaví. Ťuknutím na událost otevřeš podrobnosti a dostupné odkazy.",
+      "filters": "Hledej podle jména, názvu nebo části popisu. Ve Filtrech kombinuj období, uživatele, kategorii, typ objektu, skladbu, zkoušku a prostředí. Výběr platí pro všechny čtyři pohledy. V Grafech ho můžeš zúžit ťuknutím na příslušný pruh. Tlačítkem Zrušit smažeš hledání i filtry.",
+      "details": "Souhrny a Grafy zahrnují celý výběr. Číslo u skupiny udává počet událostí. Jedna operace jich může vytvořit více a zpracovat několik souborů. Dávka může zahrnovat více operací. U starších změn mohou počty chybět. Předchozí obsah dokumentu najdeš v historii verzí.",
       "link_1": "Historie dokumentů",
       "link_2": "Uživatelské role",
       "link_3": "Souborové operace"

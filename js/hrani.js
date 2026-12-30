@@ -13,7 +13,7 @@
   let lastOpened = null;
   let songView = 'map';
   let songLoad = null;
-  const mapVisibility = { bars: true, details: true };
+  const mapVisibility = { bars: true, details: true, unique: true };
 
   function remember(key, value) {
     try { localStorage.setItem(`hrani.${key}`, value); } catch (_) { /* Private browsing can disable storage. */ }
@@ -210,6 +210,11 @@
       host.append(element('p', 'empty-state', 'Skladba zatím nemá tabelaturu.'));
       return host;
     }
+    if (!map.sections.length) {
+      host.append(element('p', 'empty-state', map.label));
+      return host;
+    }
+    const cells = new Map(), panels = [];
     const details = new Map(snapshot.entries.filter(entry => entry.type === 'map_detail').map(entry => [entry.bar_number, entry]));
     const controls = element('div', 'simple-map-options');
     controls.setAttribute('role', 'group');
@@ -221,11 +226,22 @@
       input.checked = mapVisibility[key];
       input.addEventListener('change', () => {
         mapVisibility[key] = input.checked;
+        updateVisibility();
         host.querySelectorAll(`[data-map-part="${key}"]`).forEach(part => { part.hidden = !input.checked; });
       });
       label.append(input, document.createTextNode(text));
       controls.append(label);
     }
+    const mode = element('label');
+    const unique = element('input');
+    unique.type = 'checkbox';
+    unique.checked = mapVisibility.unique;
+    unique.onchange = () => {
+      mapVisibility.unique = unique.checked;
+      renderDetails();
+    };
+    mode.append(unique, document.createTextNode('Jen unikátní detaily'));
+    if (details.size) controls.append(mode);
     host.append(controls);
     const model = window.Vz2SongMapModel;
     for (const section of map.sections) {
@@ -234,9 +250,6 @@
       const grid = element('div', 'simple-bars');
       grid.dataset.mapPart = 'bars';
       grid.hidden = !mapVisibility.bars;
-      const annotations = element('div', 'simple-bar-details');
-      annotations.dataset.mapPart = 'details';
-      annotations.hidden = !mapVisibility.details;
       section.bars.forEach((bar, index) => {
         const number = section.first_bar + index;
         const detail = details.get(number);
@@ -249,15 +262,58 @@
         cell.append(element('span', 'simple-bar-number', String(number)), window.Vz2SongMapSvg.render(bar));
         grid.append(cell);
         if (detail) {
-          const annotation = element('div', 'simple-bar-detail');
-          annotation.append(element('h3', '', 'Takt ' + number), element('pre', 'score', detail.body));
-          annotations.append(annotation);
+          cell.tabIndex = -1;
+          cells.set(number, cell);
         }
       });
       group.append(grid);
-      if (annotations.childElementCount) group.append(annotations);
+      panels.push({ group, section });
       host.append(group);
     }
+
+    function updateVisibility() {
+      mode.hidden = !mapVisibility.details;
+      for (const { group } of panels) group.hidden = !mapVisibility.bars &&
+        (!mapVisibility.details || !group.querySelector('.simple-bar-details'));
+      for (const link of host.querySelectorAll('.simple-detail-link')) link.disabled = !mapVisibility.bars;
+    }
+
+    function renderDetails() {
+      host.querySelectorAll('.simple-bar-details').forEach(node => node.remove());
+      const readScore = window.Vz2BeatScore.listReader(snapshot.map_details);
+      function append(parent, entries) {
+        if (!entries.length) return;
+        const annotations = element('div', 'simple-bar-details');
+        annotations.dataset.mapPart = 'details';
+        annotations.hidden = !mapVisibility.details;
+        for (const detail of entries) {
+          const annotation = element('div', 'simple-bar-detail');
+          if (detail.occurrences) {
+            if (detail.occurrences.length > 1) annotation.append(element('h3', '', detail.detail_ref ? 'Sdílený detail' : 'Shodný text'));
+            for (const item of detail.occurrences) {
+              const link = element('button', 'simple-detail-link', item.label);
+              link.type = 'button';
+              link.onclick = () => {
+                const cell = cells.get(item.bar_number);
+                cell.focus();
+                cell.scrollIntoView({ block: 'center' });
+              };
+              annotation.append(link);
+            }
+          } else annotation.append(element('h3', '', 'Takt ' + detail.bar_number));
+          const notation = detail.detail_ref && readScore(detail.detail_ref);
+          annotation.append(notation || element('pre', 'score', detail.body));
+          annotations.append(annotation);
+        }
+        parent.append(annotations);
+      }
+      if (mapVisibility.unique) append(host, model.groupEntries([...details.values()]));
+      else for (const { group, section } of panels) {
+        append(group, section.bars.map((_, i) => details.get(section.first_bar + i)).filter(Boolean));
+      }
+      updateVisibility();
+    }
+    renderDetails();
     return host;
   }
 

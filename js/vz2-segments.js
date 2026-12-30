@@ -26,11 +26,40 @@
     const filterKinds = collectionDialog?.querySelectorAll('[data-collection-filter-kind]') || [];
     const selectedCollectionIds = new Set();
     let collections = new Map(), collectionKind = 'all';
+    // A single visible source can represent multiple picks from the song list.
+    const pickedPlays = new Map();
+    function rememberPick(id, choice) {
+        if (choice?.item.play_id == null) return;
+        if (!pickedPlays.has(id)) pickedPlays.set(id, new Map());
+        pickedPlays.get(id).set(String(choice.item.play_id), choice);
+    }
+    function matchesPick(model, segment) {
+        if (segment.kind !== 'take') return false;
+        const picks = pickedPlays.get(String(model.id));
+        if (!picks) return false;
+        const entry = segment.source;
+        if (entry?.history_play_id != null) return picks.has(String(entry.history_play_id));
+        return [...picks.values()].some(({item, rule, source}) =>
+            (item.song_id == null || segment.song_id == null || String(segment.song_id) === String(item.song_id)) &&
+            segment.start_ms === (rule.source === 'clip' ? source.start_ms ?? 0 : item.range?.start_ms));
+    }
     const panel = window.Vz2SegmentsPanel.mount($('segments-panel'), {
         emptyMessage: workspace ? undefined : 'Vyberte nahrávku',
         onResume: recording => chooseRow(restored(recording)),
         onSelect: value => chooseRow(value),
+        matchesPick, touchSeek: true,
+        followTake: () => selection?.wholePlayback,
         onSeek: seekPosition,
+        expandableRatings(id) {
+            const expansion = window.Vz2Ratings.preference('segments:' + id, false);
+            return {
+                userId: window.VZ2.userId, expanded: expansion.read(), onExpand: expansion.write,
+                async remove(row) {
+                    try { await store.removeRating(id, row); }
+                    catch (error) { status(error.message, true); }
+                }
+            };
+        },
         onActivate: value => chooseRow(value, true)
     });
     if (!workspace) {
@@ -116,7 +145,7 @@
     document.addEventListener('vz2:audio-denied', e => deny(e.detail));
     document.addEventListener('vz2:session-revoked', () => {
         locked = true; supersedeOpen(); clearSelection(); window.Vz2Downloads.revoke();
-        selectedIds.clear(); opened.clear(); positions.clear(); waveVersions.clear(); panel.clearWaveforms(); sourcePicker?.destroy(); panel.setData([]);
+        selectedIds.clear(); pickedPlays.clear(); opened.clear(); positions.clear(); waveVersions.clear(); panel.clearWaveforms(); sourcePicker?.destroy(); panel.setData([]);
         $('segments-controls').hidden = true;
         status('Přihlášení vypršelo. Obnovte stránku.', true);
     });
@@ -280,27 +309,76 @@
         if (collection && !catalog.collections.some(c => String(c.id) === String(collection.id))) catalog.collections.push(collection);
     }
 
+    async function prepareSource(payload, signal) {
+        const current = opened.get(String(payload.source.recording_id));
+        const sameVersion = current && Source.fileVersion(current.files[0]) === Source.fileVersion(payload.file);
+        const choice = await Source.resolve(payload, signal,
+            sameVersion && !!store.peek(current.id));
+        if (signal.aborted) return;
+        const { item, source, file } = choice;
+        const id = String(source.recording_id);
+        const previous = opened.get(id);
+        const unchanged = previous && Source.fileVersion(previous.files[0]) === Source.fileVersion(file);
+        const list = (unchanged && store.peek(id)) || await store.load(id);
+        if (signal.aborted) return;
+        const collection = choice.rule.source === 'original' || item.kind === 'rehearsal_recording'
+            ? { id:item.rehearsal_id, title:item.rehearsal_title, kind:'rehearsal' }
+            : list.songs?.find(song => song.id === list.default_song_id);
+        const existing = catalog?.recordings?.find(row => String(row.id) === id);
+        const recording = unchanged ? previous : { id:source.recording_id, kind:'single', files:[file],
+            title:list.title ?? existing?.title, lifecycle:'active', collection_id:existing?.collection_id ?? collection?.id };
+        return { choice, recording, collection, list };
+    }
+
+    async function addFromPlays(choices) {
+        if (!catalog || locked) return;
+        const serial = supersedeOpen();
+        const { signal } = openRequest;
+        const pending = new Map();
+        let failed = 0;
+        for (const payload of choices) {
+            if (locked || signal.aborted) return;
+            const requested = String(payload.source.recording_id);
+            if (selectedIds.has(requested) || pending.has(requested)) continue;
+            try {
+                const result = await prepareSource(payload, signal);
+                if (!result || locked || serial !== openSerial) return;
+                pending.set(String(result.recording.id), result);
+            } catch (error) {
+                if (signal.aborted) return;
+                if (Source.isRevoked(payload)) deny(payload.file);
+                failed++;
+            }
+        }
+        // A newer selection cancels the batch before it changes the visible axes.
+        if (locked || serial !== openSerial) return;
+        for (const [id, { choice, recording, collection, list }] of pending) {
+            if (selectedIds.has(id)) continue;
+            adoptTimestamps(recording, store.peek(id) || list);
+            registerRecording(recording, collection);
+            selectedIds.add(id);
+            sourceActions.set(id, choice);
+        }
+        for (const payload of choices) {
+            const id = String(payload.source.recording_id);
+            const recording = opened.get(id);
+            if (selectedIds.has(id) && recording && Source.fileVersion(recording.files[0]) === Source.fileVersion(payload.file))
+                rememberPick(id, payload);
+        }
+        for (const [id, result] of pending) rememberPick(id, result.choice);
+        render();
+        status(failed ? 'Nepodařilo se přidat některé nahrávky (' + failed + ').' : '', !!failed);
+    }
+
     async function openFromPlays(payload) {
         const serial = supersedeOpen();
         const controller = openRequest;
         const live = () => serial === openSerial;
         try {
-            const current = opened.get(String(payload.source.recording_id));
-            const sameVersion = current && Source.fileVersion(current.files[0]) === Source.fileVersion(payload.file);
-            const choice = await Source.resolve(payload, controller.signal,
-                sameVersion && !!store.peek(current.id));
-            if (!live()) return;
-            const { item, source, file } = choice;
-            const id = String(source.recording_id);
-            const previous = opened.get(id);
-            const unchanged = previous && Source.fileVersion(previous.files[0]) === Source.fileVersion(file);
-            const list = (unchanged && store.peek(id)) || await store.load(id);
-            if (!live()) return;
-            const collection = choice.rule.source === 'original' || item.kind === 'rehearsal_recording'
-                ? { id:item.rehearsal_id, title:item.rehearsal_title, kind:'rehearsal' }
-                : list.songs.find(song => song.id === list.default_song_id);
-            const recording = unchanged ? previous : { id:source.recording_id, kind:'single', files:[file],
-                title:list.title, lifecycle:'active', collection_id:collection?.id };
+            const result = await prepareSource(payload, controller.signal);
+            if (!live() || !result) return;
+            const { choice, recording, collection, list } = result;
+            const { source, item } = choice;
             const start = Math.min(source.start_ms ?? 0, list.duration_ms ?? Infinity);
             const focused = choice.rule.source === 'original'
                 ? list.entries.find(t => t.kind === 'song_start' && t.history_play_id === item.play_id) : null;
@@ -339,7 +417,9 @@
         } finally { staged?.release(); }
         if (list) adoptTimestamps(recording, list);
         registerRecording(recording, collection);
-        const redraw = !selectedIds.has(id) || versionChanged || !!transfer;
+        if (versionChanged) pickedPlays.delete(id);
+        rememberPick(id, choice);
+        const redraw = !!choice || !selectedIds.has(id) || versionChanged || !!transfer;
         selectedIds.add(id);
         if (choice) sourceActions.set(id, choice);
         else sourceActions.delete(id);
@@ -371,7 +451,9 @@
         const host = $('segments-legend'); host.replaceChildren();
         const entries = new Map();
         for (const r of recordings) {
-            for (const s of M.build(r, catalog).segments) entries.set(s.song_title || 'Bez přiřazené skladby', M.color(s, r.id, 'song'));
+            for (const s of M.build(r, catalog).segments) {
+                if (!window.Vz2Ratings.isRating(s.source)) entries.set(s.song_title || 'Bez přiřazené skladby', M.color(s, r.id, 'song'));
+            }
         }
         for (const [title, color] of entries) { const item = make('span'), swatch = make('i'); swatch.className = 'segments-swatch'; swatch.style.setProperty('--segment-color', color); item.append(swatch, make('span', title)); host.append(item); }
     }
@@ -424,7 +506,7 @@
         $('segments-clear').disabled = !selectedIds.size;
         const byId = new Map(available().map(r => [String(r.id),r]));
         const recordings = Array.from(selectedIds, id => byId.get(id)).filter(Boolean);
-        for (const id of opened.keys()) if (!selectedIds.has(id)) { opened.delete(id); sourceActions.delete(id); }
+        for (const id of opened.keys()) if (!selectedIds.has(id)) { opened.delete(id); sourceActions.delete(id); pickedPlays.delete(id); }
         panel.setOptions(options()); panel.setData(recordings, catalog); legend(recordings);
         syncWaves(recordings);
     }
@@ -621,12 +703,6 @@
         if (!selection || !loadedAudio) return;
         seekPosition({ ...selection, time_ms: Number(e.target.value) * 1000 });
     };
-    $('segments-volume').oninput = e => { audio.volume = Number(e.target.value); };
-    $('segments-mute').onclick = e => {
-        audio.muted = !audio.muted;
-        e.currentTarget.setAttribute('aria-pressed', String(audio.muted));
-        e.currentTarget.textContent = audio.muted ? 'Zapnout zvuk' : 'Ztlumit';
-    };
     function atBoundary() {
         updateTransport();
         if (selection && hasAudio(selectedFile()) && audio.readyState > 0) panel.setPlayhead(selection.recording_id, audio.currentTime * 1000);
@@ -769,7 +845,7 @@
         return Boolean(recording);
     }
     function mountPicker() {
-        if (sourceHost && !sourcePicker) sourcePicker = Source.mount(sourceHost, openFromPlays);
+        if (sourceHost && !sourcePicker) sourcePicker = Source.mount(sourceHost, openFromPlays, addFromPlays);
     }
     function applyCatalog(data) {
         const byId = new Map(data.recordings.map(r => [String(r.id),r]));
@@ -817,7 +893,7 @@
             const data = count && await get('php/ajax/vz2.php?action=catalog');
             if (locked || serial !== openSerial || !await window.Vz2TimestampEditor.leaveSource(adapter) || serial !== openSerial) return;
             clearSelection();
-            selectedIds.clear();
+            selectedIds.clear(); pickedPlays.clear();
             if (data) {
                 const rows = applyCatalog(data);
                 const clips = new Set((data.recording_links || []).map(x => String(x.clip_recording_id)));
@@ -897,6 +973,7 @@
         const r = available().find(item => String(item.id) === String(e.detail.recording_id));
         if (!r) return;
         adoptTimestamps(r, e.detail);
+        if (!selectedIds.has(String(r.id))) return;
         if (String(selection?.recording_id) === String(r.id)) {
             const item = M.build(r, catalog).segments.find(i => i.id === selection.segment.id);
             if (item) select({ ...selection, recording:r, segment:item }, true);

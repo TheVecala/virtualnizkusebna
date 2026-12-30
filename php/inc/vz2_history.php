@@ -106,7 +106,7 @@ function vz2_history_update_play(mysqli $db, array $in, string $action): void {
             vz2_query($db, 'UPDATE vz2_recordings SET timestamps_revision=timestamps_revision+1 WHERE id=?', [$recording['id']]);
         } else {
             vz2_query($db, 'DELETE FROM vz2_rehearsal_plays WHERE id=?', [$id]);
-            vz2_log($db, 'history.deleted', 'rehearsal_play', $id, $title);
+            vz2_log($db, 'history.deleted', 'rehearsal_play', $id, $title, play:$play);
         }
         return;
     }
@@ -120,7 +120,7 @@ function vz2_history_update_play(mysqli $db, array $in, string $action): void {
         } else {
             vz2_query($db, 'UPDATE vz2_rehearsal_plays SET song_collection_id=NULL,song_title_snapshot=NULL,
                 revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?', [vz2_actor(),$id]);
-            vz2_log($db, 'history.unassigned', 'rehearsal_play', $id, $title);
+            vz2_log($db, 'history.unassigned', 'rehearsal_play', $id, $title, changes:['song_collection_id'],play:$play);
         }
         return;
     }
@@ -138,7 +138,7 @@ function vz2_history_update_play(mysqli $db, array $in, string $action): void {
     }
     vz2_query($db, 'UPDATE vz2_rehearsal_plays SET clip_recording_id=?,revision=revision+1,
         updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?', [$clipId,vz2_actor(),$id]);
-    vz2_log($db, 'history.updated', 'rehearsal_play', $id, $title);
+    vz2_log($db, 'history.updated', 'rehearsal_play', $id, $title, changes:vz2_changes($play,['clip_recording_id'=>$clipId]));
 }
 
 function vz2_history_assign(mysqli $db, array $in): void {
@@ -202,7 +202,7 @@ function vz2_history_assign(mysqli $db, array $in): void {
     } else {
         vz2_query($db, 'UPDATE vz2_rehearsal_plays SET song_collection_id=?,song_title_snapshot=?,
             revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?', [$songId,$song['title'],$actor,$id]);
-        vz2_log($db, 'history.updated', 'rehearsal_play', $id, $song['title']);
+        vz2_log($db, 'history.updated', 'rehearsal_play', $id, $song['title'], changes:['song_collection_id']);
     }
 }
 

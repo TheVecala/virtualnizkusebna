@@ -78,7 +78,12 @@
         updateFilterCount();
     }
 
+    const unique = $('overview-unique');
+    unique.addEventListener('change', renderSnapshot);
+
     function render(data, filters, original) {
+        unique.parentElement.hidden = !data.songs.some(song => song.entries.some(e => e.type === 'map_detail'));
+        filters.uniqueDetails = unique.checked;
         const rehearsals = $('overview-rehearsal-list'), songs = $('overview-song-list');
         rehearsals.replaceChildren(); songs.replaceChildren();
         const visibleSongIds = new Set(data.songs.map(item => Number(item.id)));

@@ -23,7 +23,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
     const open = async (index = 0) => {
         if (await control('Edit').isVisible()) await control('Edit').click();
         await bars.nth(index).click();
-        await detail.getByText('Detail taktu', { exact: true }).click();
+        await detail.getByText('Text a poznámka', { exact: true }).click();
     };
     const close = () => detail.getByRole('button', { name: 'Zrušit', exact: true }).click();
     const discard = async () => {

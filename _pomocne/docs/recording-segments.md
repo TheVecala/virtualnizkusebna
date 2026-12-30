@@ -1,11 +1,11 @@
 # Úseky nahrávek
 
-Samostatná přihlášená stránka [Úseky nahrávek](../../useky.php) je dostupná z hlavní nabídky. Po otevření stránky je editor prázdný. V levém panelu vyber zahrání podle skladby nebo zkoušky. Na telefonu otevři **Možnosti → Výběr zahrání**. Hledání a filtry pomáhají zúžit seznam. Pohled, vybrané skladby a filtr dostupnosti si stránka zapamatuje.
+Samostatná přihlášená stránka [Úseky nahrávek](../../useky.php) je dostupná z hlavní nabídky. Po otevření stránky je editor prázdný. V levém panelu vyber zahrání podle skladby nebo zkoušky. Na telefonu otevři **Možnosti → Výběr nahrávek**. Hledání a filtry pomáhají zúžit seznam. Pohled, vybrané skladby a filtr dostupnosti si stránka zapamatuje.
 
 - Vybrané zahrání otevře původní nahrávku na jeho začátku. Přehrávač zůstane pozastavený a můžeš pracovat s celou nahrávkou.
 - Pokud originál chybí a existuje použitelný výstřižek, otevře se od začátku se svými značkami. Historie bez dostupného audia zůstává šedá a nabízí informativní detail.
 - Celou zkoušku můžeš otevřít od začátku v pohledu **Podle zkoušek**. Vícestopé nahrávky najdeš pod stejnojmenným rozbalovacím výběrem a pro poslech je otevřeš v Mixéru.
-- Prázdný hlavní panel nabízí nahrávky z poslední zkoušky, pěti nebo deseti zkoušek. Osy se vždy řadí pod sebe. Tlačítko u názvu nahrávky ji odebere z osy. Klepnutím na značku přímo na časové ose vybereš konkrétní interval; dvojklik spustí jeho poslech.
+- Prázdný hlavní panel nabízí nahrávky z poslední zkoušky, pěti nebo deseti zkoušek. Osy se vždy řadí pod sebe. Ve **Výběru nahrávek** přidá **+** u skupiny i při sbalení všechny dostupné zdroje odpovídající filtru. U řádku přidá jeho zdroj. Více zahrání z jednoho souboru sdílí osu. Křížek u názvu ve výběru odebere pouze osu. Soubor i značky zůstanou uložené. Klepnutím na značku přímo na časové ose vybereš konkrétní interval; dvojklik spustí jeho poslech.
 
 ## Společná data a význam pásů
 
@@ -45,6 +45,8 @@ Model `Vz2SegmentsModel.build(recording, catalog)` je čistá funkce použiteln�
 Editor aktualizuje časovou osu přes `vz2:timestamps-updated`. Seznam se obnoví po úspěšném zápisu značek. Po změně zdroje, výstřižku nebo historie z jiné stránky použij „Obnovit data“.
 
 ## Přehrávání a křivka
+
+Po výběru úseku je přehrávač pod posuvnou částí s osami. Horní řada ovládá přehrávání, opakování a pozici. Ve spodní řadě jsou nástroje pro úseky, pasáže a poznámky. Na úzkém displeji lze tuto řadu posunout do strany. Hlasitost upravíš v zařízení.
 
 Běžné nahrávky mají přehrání/pozastavení a opakování vybraného rozsahu. Body spouštějí přehrávání od značky; nelze je opakovat jako interval. Po výběru ze seznamu načte přehrávač potřebná metadata. Stávající přímé odkazy načtou audio při pokynu k přehrání. Hranice smyčky řídí HTML audio, nejde o vzorkově přesný looper. Vícestopé nahrávky odkazují do stávajícího mixéru, nikdy nepřehrávají jen první stopu jako celek.
 

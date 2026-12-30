@@ -161,6 +161,18 @@
         ]
       },
       {
+        "type": "paragraph",
+        "runs": [
+          "@shared_colors"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@text_detail"
+        ]
+      },
+      {
         "type": "song_map",
         "alt": "@block_2_alt",
         "sections": [
@@ -226,6 +238,42 @@
         "type": "paragraph",
         "runs": [
           "@block_2_runs_1"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@score_tools"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@band_templates"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@replace_text"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@share_detail"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@copy_to_song"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@copy_limits"
         ]
       },
       {

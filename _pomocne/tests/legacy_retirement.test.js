@@ -35,7 +35,7 @@ assert.deepEqual(manifest.removed_files, removed);
 const version = execFileSync('git', ['tag', '--points-at', 'HEAD'], { cwd:root, encoding:'utf8' })
     .split(/\r?\n/).find(tag => /^VZ[0-9]+(?:\.[0-9]+)+$/.test(tag));
 assert.equal(manifest.version, version || null);
-assert.equal(manifest.required_migration, '016');
+assert.equal(manifest.required_migration, '019');
 assert.equal(manifest.required_song_map_schema, 2);
 for (const file of manifest.support_files) {
     const bytes = fs.readFileSync(path.join(out, file.path));
@@ -43,7 +43,7 @@ for (const file of manifest.support_files) {
     assert(!manifest.files.some(runtime => runtime.path === file.path), 'SQL and deployment docs stay outside web root');
 }
 assert(manifest.support_files.some(file => file.path === '2_migrace/010_vz2_song_details.sql'));
-for (const file of ['2_migrace/016_vz2_play_identity.sql', '2_migrace/seznam-zahrani-kontrola.sql',
+for (const file of ['2_migrace/016_vz2_play_identity.sql', '2_migrace/018_vz2_beat_templates.sql', '2_migrace/019_vz2_activity.sql', '2_migrace/seznam-zahrani-kontrola.sql',
     '2_migrace/seznam-zahrani-etapa-2.md', '2_migrace/song-map-cutover.md', '2_migrace/song-map-inventory.sql',
     '2_migrace/vz2_song_map_migrate.php', 'CHANGELOG.md', 'seznam-zahrani-etapa-7-nasazeni.md',
     'seznam-zahrani-etapa-7-hosting.md', 'seznam-zahrani-etapa-7-uat.md']) {
@@ -85,7 +85,7 @@ put('_pomocne/tools/vz2_release.js', read('_pomocne/tools/vz2_release.js'));
 put('_pomocne/deploy/vz1-retirement/removed-files.txt', read('_pomocne/deploy/vz1-retirement/removed-files.txt'));
 put('_pomocne/deploy/current/README.cs.md', read('_pomocne/deploy/current/README.cs.md'));
 for (const file of ['_pomocne/migrations/015_vz2_playlist_plays.sql', '_pomocne/migrations/011_vz2_audio_replacement.sql', '_pomocne/migrations/012_vz2_best_takes.sql', '_pomocne/migrations/013_vz2_best_take_song_orders.sql', '_pomocne/migrations/014_vz2_playlists.sql', '_pomocne/docs/vz2/playlists.md', '_pomocne/migrations/010_vz2_song_details.sql', '_pomocne/docs/vz2/song-details-v2.1.1.md',
-    '_pomocne/migrations/016_vz2_play_identity.sql', '_pomocne/sql/seznam-zahrani-kontrola.sql', '_pomocne/docs/vz2/seznam-zahrani-etapa-2.md',
+    '_pomocne/migrations/016_vz2_play_identity.sql', '_pomocne/migrations/018_vz2_beat_templates.sql', '_pomocne/migrations/019_vz2_activity.sql', '_pomocne/sql/seznam-zahrani-kontrola.sql', '_pomocne/docs/vz2/seznam-zahrani-etapa-2.md',
     '_pomocne/docs/vz2/seznam-zahrani-etapa-7-nasazeni.md', '_pomocne/docs/vz2/seznam-zahrani-etapa-7-hosting.md',
     '_pomocne/docs/vz2/seznam-zahrani-etapa-7-uat.md',
     '_pomocne/docs/vz2/song-map-cutover.md', '_pomocne/sql/song-map-inventory.sql',

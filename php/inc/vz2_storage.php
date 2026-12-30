@@ -61,8 +61,30 @@ function vz2_key($value): string {
     if(!is_string($value) || !preg_match('/\A[a-f0-9]{32}\z/',$value))throw new Vz2Error('Chybí identifikátor operace.');
     return $value;
 }
+// Only keys minted together by this session can join a multi-request queue.
+function vz2_prepare_batch(array $in): array {
+    $count=vz2_id($in['count']??null);
+    $action=$in['operation']??'';
+    if ($count<2 || $count>100 || !in_array($action,['upload_attachment','upload_recording','delete_recording','remove_attachment','remove_audio'],true))
+        throw new Vz2Error('Neplatná dávka.');
+    vz2_permission(str_starts_with($action,'upload_')?'upload':'delete_file');
+    $batch=bin2hex(random_bytes(16));
+    $keys=[];
+    $pending=array_filter($_SESSION['file_batch']??[],fn($item)=>$item['until']>=time());
+    if(count($pending)+$count>1000)throw new Vz2Error('Příliš mnoho otevřených dávek.',429);
+    for($i=0;$i<$count;++$i){
+        $key=bin2hex(random_bytes(16));
+        $pending[$key]=['id'=>$batch,'actor'=>vz2_actor(),'env'=>VZ2_ENVIRONMENT,'action'=>$action,'until'=>time()+3600];
+        $keys[]=$key;
+    }
+    $_SESSION['file_batch']=$pending;
+    return ['batch_id'=>$batch,'request_keys'=>$keys];
+}
 function vz2_operation(mysqli $db,string $key,string $action,string $type,int $id,string $title): int {
-    vz2_query($db,'INSERT INTO vz2_file_operations (request_key,action,target_type,target_id,target_title,actor_id,environment,created_at,updated_at) VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())',[$key,$action,$type,$id,$title,vz2_actor(),VZ2_ENVIRONMENT]);
+    $batch=$_SESSION['file_batch'][$key]??null;
+    if($batch && ($batch['actor']!==vz2_actor() || $batch['env']!==VZ2_ENVIRONMENT || $batch['action']!==$action || $batch['until']<time()))
+        throw new Vz2Error('Neplatná nebo ukončená dávka.',409);
+    vz2_query($db,'INSERT INTO vz2_file_operations (request_key,batch_id,action,target_type,target_id,target_title,actor_id,environment,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())',[$key,$batch['id']??null,$action,$type,$id,$title,vz2_actor(),VZ2_ENVIRONMENT]);
     return (int)$db->insert_id;
 }
 function vz2_existing_operation(string $key): ?array {
@@ -137,6 +159,7 @@ function vz2_upload(array $in,array $files): array {
             }
             vz2_query($db,'UPDATE vz2_collections SET recordings_revision=recordings_revision+1 WHERE id=?',[$collection]);
         }
+        vz2_mark_batch($db,$op);
         return $op;
     });
     return vz2_run_operation($operation);
@@ -229,6 +252,7 @@ function vz2_remove(array $in): array {
         }
         if($full)vz2_query($db,"UPDATE $table SET lifecycle='deleting',revision=revision+1 WHERE id=?",[$id]);
         elseif($type==='recording')vz2_query($db,'UPDATE vz2_recordings SET revision=revision+1 WHERE id=?',[$id]);
+        vz2_mark_batch($db,$op);
         return $op;
     });
     return vz2_run_operation($op);
@@ -291,8 +315,8 @@ function vz2_run_operation(int $id): array {
                     vz2_log($db,'recording.created','recording',$target,$op['target_title'],'Upload dokončen.',$id,$actor);
                 }else vz2_query($db,"UPDATE vz2_attachments SET state='available' WHERE id=?",[$target]);
             }
-            if(str_starts_with($op['action'],'delete_') || $op['action']==='remove_attachment')vz2_delete_rows($db,$op);
             vz2_log($db,$op['action'].'.completed',$op['target_type'],$target,$op['target_title'],'Souborová operace dokončena.',$id,$actor);
+            if(str_starts_with($op['action'],'delete_') || $op['action']==='remove_attachment')vz2_delete_rows($db,$op);
             vz2_query($db,"UPDATE vz2_file_operations SET state='completed',error_code=NULL,updated_at=UTC_TIMESTAMP(),completed_at=UTC_TIMESTAMP() WHERE id=?",[$id]);
         });
         return ['id'=>(int)$op['target_id'],'operation_id'=>$id,'completed'=>true];

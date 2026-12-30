@@ -92,12 +92,24 @@ try {
     $expected = ['vz2_collection_orders','vz2_collections','vz2_recordings','vz2_audio_files',
         'vz2_timestamps','vz2_discussion_threads','vz2_discussion_posts','vz2_documents',
         'vz2_document_versions','vz2_attachments','vz2_file_operations','vz2_file_operation_items','vz2_activity_log','vz2_rehearsal_plays',
-        'vz2_best_take_lists','vz2_best_take_items','vz2_best_take_song_orders','vz2_playlists','vz2_playlist_items'];
+        'vz2_best_take_lists','vz2_best_take_items','vz2_best_take_song_orders','vz2_playlists','vz2_playlist_items','vz2_beat_templates'];
     $tables = vz2_rows($db,"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND LEFT(TABLE_NAME,4)='vz2_'");
     $names = array_column($tables, 'TABLE_NAME');
     sort($names); sort($expected);
     $details['tables'] = $names;
-    vz2_preflight_report($names === $expected, '19 VZ2 tables (migrations through 016), exact names');
+    vz2_preflight_report($names === $expected, '20 VZ2 tables (including migration 018), exact names');
+    foreach (['vz2_activity_log'=>['metadata_json','batch_id','processed_files'],'vz2_file_operations'=>['batch_id']] as $table=>$required) {
+        $columns = in_array($table,$names,true) ? vz2_rows($db,"SHOW COLUMNS FROM $table") : [];
+        $nullable = array_filter($columns,fn($column)=>$column['Null']==='YES');
+        vz2_preflight_report(!array_diff($required,array_column($nullable,'Field')), "Activity migration 019 ($table)");
+    }
+    if (in_array('vz2_beat_templates', $names, true)) {
+        $columns = array_column(vz2_rows($db, 'SHOW COLUMNS FROM vz2_beat_templates'), 'Field');
+        $unique = vz2_rows($db, "SHOW INDEX FROM vz2_beat_templates WHERE Key_name='uq_vz2_beat_template_name'");
+        vz2_preflight_report($columns === ['id','name','body','revision','created_by','updated_by','created_at','updated_at']
+            && count($unique) === 1 && !(int)$unique[0]['Non_unique'] && $unique[0]['Column_name'] === 'name',
+            'Band instrument templates (migration 018)');
+    }
     vz2_preflight_report(count($tables)===count($expected) && !array_filter($tables, static fn($table) => $table['ENGINE'] !== 'InnoDB'), 'All VZ2 tables use InnoDB');
     $playlistColumns=array_column(vz2_rows($db,'SHOW COLUMNS FROM vz2_playlist_items'),'Field');
     vz2_preflight_report(!array_diff(['item_kind','play_id','file_name_snapshot'],$playlistColumns),'Playlist play references (migration 015)');

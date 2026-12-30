@@ -1,0 +1,18 @@
+'use strict';
+const assert = require('node:assert/strict');
+const labels = require('../../js/vz2-track-labels');
+const names = ['S128_Sestup_Kopák.mp3', 'S128_Sestup_Virbl.WAV'];
+const fit = (names, width) => labels(names, text => Array.from(text).length <= width);
+assert.deepEqual(fit(names, 50), ['S128_Sestup_Kopák', 'S128_Sestup_Virbl']);
+assert.deepEqual(fit(names, 11), ['S128_…Kopák', 'S128_…Virbl']);
+assert.deepEqual(fit(names, 5), ['Kopák','Virbl']);
+assert.deepEqual(fit(names, 4), ['…pák','…rbl']);
+assert.deepEqual(fit(['Baskytara.flac','Zpěv.wav'], 5), ['…tara','Zpěv']);
+assert.deepEqual(fit(['session - bicí 01.wav','session - bicí 02.wav'], 2), ['01','02']);
+assert.deepEqual(fit(['Mix-A','Mix-B'], 1), ['A','B']);
+assert.deepEqual(fit(['A','A'], 6), ['A #1','A #2']);
+assert.deepEqual(fit(['A','AB'], 2), ['A','AB']);
+assert.deepEqual(fit([], 0), []);
+assert.deepEqual(fit(['Kytara.wav'], 4), ['…ara']);
+assert.deepEqual(labels(['WWWW1','iiii2'], s => s.replaceAll('W','ww').length <= 5), ['…W1','iiii2']);
+console.log('PASS track labels, widths, prefixes, numbers, duplicate names and diacritics');
