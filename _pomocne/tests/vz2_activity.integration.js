@@ -38,6 +38,12 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
     check(true,'server table order and pagination across all 105 hits');
     const stats = (await page({...filter,mode:'summary',snapshot:first.snapshot})).summary;
     assert.equal(stats.events,105);
+    assert.deepEqual((await page({...filter,mode:'charts',snapshot:first.snapshot})).summary,stats);
+    assert.equal(stats.values[0].from,'2024-04-04');
+    assert.equal(stats.unit,'day');
+    assert.equal((await page({mode:'charts',period:'custom',from:'2024-02-01',to:'2024-04-05'})).summary.unit,'week');
+    assert.equal((await page({mode:'charts',period:'custom',from:'2024-01-01',to:'2024-12-31'})).summary.unit,'month');
+    check(true,'same whole-period counts for summary and charts with calendar buckets');
     assert.equal(stats.files,null);
     assert.equal(stats.batches,null);
     assert.equal(stats.operations,null);

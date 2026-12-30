@@ -308,6 +308,7 @@ html.vz2-booting body > :not(#vz2-boot) { visibility: hidden; }
     <button type="button" data-mode="timeline" aria-pressed="true">Časová osa</button>
     <button type="button" data-mode="table" aria-pressed="false">Tabulka</button>
     <button type="button" data-mode="summary" aria-pressed="false">Souhrny</button>
+    <button type="button" data-mode="charts" aria-pressed="false">Grafy</button>
 </div>
 <form class="log-filters" role="search">
     <div class="log-search">

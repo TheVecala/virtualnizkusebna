@@ -195,15 +195,39 @@
                 '. Počty dávek a souborů mohou být neúplné. Události bez určené operace: ' + number(data.unknown_operations) + '.', 'muted'));
             if (!data.events) return;
             list.append(node('p','Počítají se jednotlivé události. Zahrání se může týkat skladby i zkoušky.', 'muted'));
+            const charts = mode === 'charts';
+            if (charts) list.append(node('p','Počet událostí · Kliknutím na pruh upřesníš výběr.', 'muted'));
             const sections = node('div', undefined, 'log-breakdown');
             list.append(sections);
-            for (const [key,label] of [['actor','Uživatelé'],['category','Druhy událostí'],['object','Typy objektů'],
-                ['song','Skladby'],['rehearsal','Zkoušky'],['environment','Prostředí']]) {
+            const unit = { day:'po dnech', week:'po týdnech', month:'po měsících' }[data.unit];
+            for (const [key,label] of [['values','Vývoj ' + unit],['actor','Uživatelé'],['category','Druhy událostí'],
+                ['object','Typy objektů'],['song','Skladby'],['rehearsal','Zkoušky'],['environment','Prostředí']]) {
                 const block = node('section');
                 block.append(node('h3',label));
+                const max = data[key].reduce((n,item) => Math.max(n,item.count),1);
                 for (const item of data[key]) {
-                    const line = node('div',undefined,'log-value');
+                    const interactive = charts && (item.from || item.key != null);
+                    const line = node(interactive ? 'button' : 'div',undefined,'log-value');
                     line.append(node('span',item.label),node('b',number(item.count)));
+                    if (charts) {
+                        line.classList.add('log-bar');
+                        line.style.setProperty('--share', (item.count / max * 100) + '%');
+                    }
+                    if (interactive) {
+                        line.type = 'button';
+                        line.setAttribute('aria-label', label + ' · ' + item.label + ' · počet událostí ' + number(item.count));
+                        line.onclick = () => {
+                            if (item.from) {
+                                fields.period.value = 'custom';
+                                fields.from.value = item.from;
+                                fields.to.value = item.to;
+                            } else fields[key].value = String(item.key);
+                            options.hidden = false;
+                            toggle.setAttribute('aria-expanded','true');
+                            reset(0,true);
+                            toggle.focus();
+                        };
+                    }
                     block.append(line);
                 }
                 sections.append(block);

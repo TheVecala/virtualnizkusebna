@@ -317,8 +317,8 @@ function vz2_activity_page(mysqli $db, array $query): array {
     $filter = implode(' AND ',$where);
     $source=isset($query['song']) || isset($query['rehearsal']) || isset($query['q']) ? vz2_activity_source() : 'vz2_activity_log';
     $mode=$query['mode']??'timeline';
-    if(!in_array($mode,['timeline','table','summary'],true))throw new Vz2Error('Neplatné zobrazení.');
-    if ($mode==='summary') {
+    if(!in_array($mode,['timeline','table','summary','charts'],true))throw new Vz2Error('Neplatné zobrazení.');
+    if ($mode==='summary' || $mode==='charts') {
         require_once __DIR__.'/vz2_activity_summary.php';
         $result=['summary'=>vz2_activity_summary($db,$filter,$params,vz2_activity_bounds($query,$today)),
             'snapshot'=>$snapshot,'today'=>$today->format('Y-m-d'),'userId'=>vz2_actor()];

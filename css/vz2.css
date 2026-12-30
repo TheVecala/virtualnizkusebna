@@ -1210,3 +1210,7 @@ dialog.beat-editor {
 .log-value b { white-space:nowrap; }
 @media(min-width:660px){ .log-counts { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media(max-width:560px){ .log-breakdown { grid-template-columns:1fr; } }
+.log-breakdown section:first-child { grid-column:1/-1; }
+.log-breakdown .log-bar { position:relative; border:0; border-radius:0; color:inherit; width:100%; text-align:left; background:none; padding:7px 2px 10px; }
+.log-bar::after { content:''; position:absolute; bottom:2px; left:0; height:5px; width:100%; background:linear-gradient(to right,var(--color-primary) var(--share),var(--color-divider) var(--share)); }
+.log-breakdown button.log-bar:hover { background:var(--color-control-selected-bg); }
