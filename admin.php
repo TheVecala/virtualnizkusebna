@@ -38,7 +38,7 @@ try {
             $action = auth_input($_POST, 'action');
             if (vz2_enabled()) vz2_ready(true);
             if ($action === 'member') {
-                $prior = empty($_POST['id']) ? null : vz2_rows($db,'SELECT username,name,role,active FROM users WHERE id=? FOR UPDATE',[(int)$_POST['id']])[0] ?? null;
+                $prior = (!vz2_enabled() || empty($_POST['id'])) ? null : (vz2_rows($db,'SELECT username,name,role,active FROM users WHERE id=? FOR UPDATE',[(int)$_POST['id']])[0] ?? null);
                 $memberId = auth_save_member($db, $_POST, $guest);
                 if (vz2_enabled()) {
                     $member = vz2_one($db, 'SELECT username,name,role,active FROM users WHERE id=?', [$memberId]);

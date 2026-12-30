@@ -127,3 +127,8 @@ Obě se reprodukovaly i v samostatné kopii čistého `ba9c9466`. Původní kont
 
 1. Obecná integrační sada po 94 kontrolách skončila v `vz2_timestamps.integration.js:52`. Porovnává odpověď vytvoření obsahující created_timestamp_id s následným čtením bez tohoto pole. V jednorázové testovací kopii s porovnáním dvou čtení před a po simulované chybě auditu prošlo všech 207 kontrol. Jde o diagnostický běh s upraveným testem.
 2. `vz2_workspaces.browser.test.js:2843` čeká na `#recording-14 .recording-toggle`, který v dané podobě seznamu není dostupný. Zbytek této sady za místem zastavení nebyl ověřen.
+
+## Návaznost
+
+Rozšíření zápisu, filtrů a zobrazení popisuje [druhá fáze](vz2.7.2-denik-faze-2.md).
+Omezení zápisu uvedená výše se vztahují k první fázi.

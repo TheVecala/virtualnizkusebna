@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 
-module.exports = async ({ base, clients, good, request, db, check, upload }) => {
+module.exports = async ({ base, clients, good, request, db, check, upload, wav }) => {
     const read = (params, who = 'admin') => request(clients[who], 'php/ajax/vz2.php?action=log&' + new URLSearchParams(params));
     async function page(params) {
         const response = await read(params);
@@ -141,4 +141,5 @@ module.exports = async ({ base, clients, good, request, db, check, upload }) => 
         const remove = () => request(clients.admin,'php/ajax/vz2_playlists.php',{action:'delete',id:doomed.id,revision:doomed.revision});
         await require('./vz2_activity.browser')({base, clients, check, remove, recordingId, song, rehearsal, mark:mark.json().entries[0]});
     }
+    await require("./vz2_activity_phase2.integration")({page,read,db,good,upload,check,wav,clients,request,song,rehearsal});
 };

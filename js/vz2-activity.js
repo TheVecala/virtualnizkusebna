@@ -88,7 +88,7 @@
             }
             const info = node('div', undefined, 'log-info');
             info.append(node('div', [entry.exact, entry.actor_name, entry.object, entry.environment].join(' · ')));
-            if (title !== entry.target_title) info.append(node('div', entry.target_title));
+            if (mode === 'table' || title !== entry.target_title) info.append(node('div', entry.target_title));
             if (entry.detail) info.append(node('div', entry.detail, 'log-detail'));
             for (const [label, value] of Object.entries(entry.properties || {})) {
                 const line = node('div');

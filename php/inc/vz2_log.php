@@ -14,6 +14,7 @@ const VZ2_CHANGE_LABELS = [
     'song_tempos'=>'BPM','song_meters'=>'metrum','order'=>'pořadí','items'=>'položky a pořadí',
     'collection_id'=>'umístění','revision'=>'revize dokumentu','body'=>'obsah','kind'=>'typ',
     'time_ms'=>'začátek','end_time_ms'=>'konec','paired_timestamp_id'=>'párování',
+    'source_recording_id'=>'zdrojová nahrávka','start_timestamp_id'=>'počáteční značka',
     'end_timestamp_id'=>'konec','parent_timestamp_id'=>'nadřazený úsek','passage_type'=>'typ pasáže',
     'song_collection_id'=>'skladba','rehearsal_collection_id'=>'zkouška','note_text'=>'poznámka',
     'clip_recording_id'=>'výstřižek','name'=>'jméno','username'=>'přihlašovací jméno',
@@ -24,12 +25,12 @@ const VZ2_CHANGE_FIELDS = [
     'recording.updated'=>['title','summary'],'attachment.updated'=>['title','summary'],
     'recording.moved'=>['collection_id'],'attachment.moved'=>['collection_id'],
     'song.details_updated'=>['song_description','song_tempos','song_meters'],
-    'rehearsal.description_updated'=>['song_description'],'document.version_created'=>['revision'],
+    'rehearsal.description_updated'=>['song_description'],'document.version_created'=>['revision','title'],
     'user.updated'=>['username','name','active','role'],'auth.guest_changed'=>['guest_enabled'],
     'playlist.save'=>['title','description','items'],'beat_template.updated'=>['name','body'],
     'discussion.post_updated'=>['body'],'best_takes.saved'=>['items'],
     'history.updated'=>['song_collection_id','rehearsal_collection_id','clip_recording_id','end_timestamp_id'],
-    'history.reassigned'=>['song_collection_id'],'history.unassigned'=>['song_collection_id','end_timestamp_id'],
+    'history.reassigned'=>['song_collection_id'],'history.unassigned'=>['song_collection_id','end_timestamp_id','source_recording_id','start_timestamp_id'],
     'timestamp.updated'=>['kind','time_ms','body','paired_timestamp_id','end_time_ms','passage_type','note_text','song_collection_id','parent_timestamp_id'],
     'collections.reordered'=>['order'],'tracks.reordered'=>['order'],'recordings.reordered'=>['order']
 ];
@@ -49,7 +50,7 @@ function vz2_log_transaction(bool $begin=false): string {
 
 function vz2_log(mysqli $db,string $action,string $type,int $id,string $title,string $detail='',
     ?int $operation=null,?int $actor=null,?array $changes=null,?int $collection=null,
-    ?int $recording=null,?array $origin=null,?array $play=null,?string $batch=null): void {
+    ?int $recording=null,?array $origin=null,?array $play=null,?string $batch=null,?int $song=null): void {
     $actor ??= vz2_actor();
     $user=vz2_one($db,'SELECT name FROM users WHERE id=?',[$actor]);
     $environment=VZ2_ENVIRONMENT;
@@ -86,7 +87,7 @@ function vz2_log(mysqli $db,string $action,string $type,int $id,string $title,st
         $recording=$play['source_recording_id']??$play['clip_recording_id']??null;
         $song=$play['song_collection_id']??null;
     }
-    if ($type==='timestamp') $song=vz2_rows($db,'SELECT song_collection_id FROM vz2_timestamps WHERE id=?',[$id])[0]['song_collection_id']??null;
+    if ($type==='timestamp' && $action!=='timestamp.deleted') $song=vz2_rows($db,'SELECT song_collection_id FROM vz2_timestamps WHERE id=?',[$id])[0]['song_collection_id']??null;
     if ($recording) {
         $rec=vz2_rows($db,'SELECT collection_id,title FROM vz2_recordings WHERE id=?',[$recording])[0]??null;
         $collection ??= $rec['collection_id']??null;

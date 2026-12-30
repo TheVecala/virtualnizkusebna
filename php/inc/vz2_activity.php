@@ -145,7 +145,7 @@ function vz2_activity_source(): string {
             IF(target_type IN ('timestamp','rehearsal_play') AND JSON_VALUE(valid_meta,'$.song_id') REGEXP '^[1-9][0-9]{0,9}$',
                 CAST(JSON_VALUE(valid_meta,'$.song_id') AS UNSIGNED),NULL) assigned,
             JSON_VALUE(valid_meta,'$.song_title') assigned_title
-            FROM (SELECT l.*,IF(JSON_VALID(metadata_json) AND JSON_EXTRACT(IF(JSON_VALID(metadata_json),metadata_json,NULL),'$.v')=1,
+            FROM (SELECT l.*,IF(JSON_TYPE(JSON_EXTRACT(IF(JSON_VALID(metadata_json),metadata_json,NULL),'$.v'))='INTEGER' AND JSON_EXTRACT(IF(JSON_VALID(metadata_json),metadata_json,NULL),'$.v')=1,
                 metadata_json,NULL) valid_meta FROM vz2_activity_log l) a) x) events";
 }
 

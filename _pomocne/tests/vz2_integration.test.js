@@ -321,7 +321,7 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             console.log('PASS L01 + U03: ' + checks + ' checks'); return;
         }
         if (process.env.VZ2_TEST_SUITE === 'activity') {
-            await require('./vz2_activity.integration')({ base, clients, good, request, db, check, upload });
+            await require('./vz2_activity.integration')({ base, clients, good, request, db, check, upload, wav });
             console.log('PASS activity suite: ' + checks + ' checks'); return;
         }
         if (process.env.VZ2_TEST_SUITE === 'index-recordings') {

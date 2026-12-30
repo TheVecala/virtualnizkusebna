@@ -850,9 +850,9 @@
     },
     "collaboration_activity": {
       "title": "K čemu slouží Deník změn?",
-      "block_1": "Jako správce otevři v hlavní nabídce Deník změn. Nejnovější události jsou nahoře, po dnech podle pražského času. Ťuknutím na řádek zobrazíš podrobnosti.",
-      "filters": "Hledej v celé historii podle jména, názvu nebo části popisu. Ve Filtrech můžeš kombinovat uživatele, období, objekt a druh operace. Starší změny zachovají výběr. Tlačítkem Zrušit smažeš hledání i filtry.",
-      "details": "Číslo u souborové operace udává počet odpovídajících záznamů. Rozbal je jednotlivě. Pokud je cíl dostupný, v detailu ho můžeš otevřít. Pro návrat vyber znovu Deník změn. Předchozí obsah dokumentu najdeš v jeho historii verzí.",
+      "block_1": "Jako správce otevři v hlavní nabídce Deník změn. Časová osa řadí události od nejnovějších podle pražského času. V Tabulce řaď tlačítky v záhlaví. Ťuknutím na událost otevřeš podrobnosti a dostupné odkazy.",
+      "filters": "Hledej podle jména, názvu nebo části popisu. Ve Filtrech kombinuj období, uživatele, kategorii, typ objektu, skladbu, zkoušku a prostředí. Výběr platí pro všechny čtyři pohledy. V Grafech ho můžeš zúžit ťuknutím na příslušný pruh. Tlačítkem Zrušit smažeš hledání i filtry.",
+      "details": "Souhrny a Grafy zahrnují celý výběr. Číslo u skupiny udává počet událostí. Jedna operace jich může vytvořit více a zpracovat několik souborů. Dávka může zahrnovat více operací. U starších změn mohou počty chybět. Předchozí obsah dokumentu najdeš v historii verzí.",
       "link_1": "Historie dokumentů",
       "link_2": "Uživatelské role",
       "link_3": "Souborové operace"

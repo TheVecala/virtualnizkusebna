@@ -155,7 +155,7 @@ function vz2_document_write(array $in): array {
         $revision = $expected + 1;
         vz2_query($db,'INSERT INTO vz2_document_versions(document_id,revision,body,created_by,created_at) VALUES (?,?,?,?,UTC_TIMESTAMP())',[$id,$revision,$body,vz2_actor()]);
         vz2_query($db,'UPDATE vz2_documents SET title=?,current_revision=?,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$title,$revision,vz2_actor(),$id]);
-        vz2_log($db,'document.version_created','document',$id,$title,'Celek #'.$collection['id'].' '.$collection['title'].'; verze '.$revision.($restore?'; obnovena z verze '.$source:''), changes:['revision']);
+        vz2_log($db,'document.version_created','document',$id,$title,'Celek #'.$collection['id'].' '.$collection['title'].'; verze '.$revision.($restore?'; obnovena z verze '.$source:''), changes:($doc && $doc['title']!==$title) ? ['revision','title'] : ['revision']);
         return vz2_document_read($db,['collection_id'=>(int)$collection['id'],'kind'=>$kind]);
     });
 }

@@ -226,12 +226,13 @@ function vz2_reorder(mysqli $db, array $in): array {
         $table='vz2_audio_files'; $title=$parent['title'];
     } else throw new Vz2Error('Neplatný seznam.');
     if (!isset($in['ids']) || !is_array($in['ids'])) throw new Vz2Error('Chybí pořadí.');
-    $ids=array_map('vz2_id',$in['ids']); $actual=array_map('intval',array_column($rows,'id')); $sorted=$ids; sort($sorted); sort($actual);
+    $ids=array_map('vz2_id',$in['ids']); $actual=array_map('intval',array_column($rows,'id')); $changed=$ids!==$actual;
+    $sorted=$ids; sort($sorted); sort($actual);
     if ($sorted!==$actual || count(array_unique($ids))!==count($ids)) throw new Vz2Error('Seznam se změnil nebo obsahuje nesprávná ID.',409);
     foreach ($ids as $position=>$child) vz2_query($db,"UPDATE $table SET sort_order=? WHERE id=?",[$position,$child]);
     if ($scope==='collections') vz2_query($db,'UPDATE vz2_collection_orders SET revision=revision+1 WHERE kind=?',[$kind]);
     elseif ($scope==='recordings') vz2_query($db,'UPDATE vz2_collections SET recordings_revision=recordings_revision+1 WHERE id=?',[$id]);
     else vz2_query($db,'UPDATE vz2_recordings SET revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[vz2_actor(),$id]);
-    vz2_log($db,$scope.'.reordered',$scope,$id,$title,'Položek: '.count($ids), changes:$ids===$actual?[]:['order']);
+    vz2_log($db,$scope.'.reordered',$scope,$id,$title,'Položek: '.count($ids), changes:$changed?['order']:[]);
     return ['id'=>$id];
 }

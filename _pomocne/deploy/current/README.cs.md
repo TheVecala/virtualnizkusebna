@@ -113,3 +113,20 @@ PHP souborů. Migraci 008 proveďte až po ověření nového loginu na všech
 instalacích nad společnou databází. Již provedené migrace neopakujte.
 Po 008 se nevracejte k loginu založenému pouze na hesle. Podrobnosti jsou
 v `_pomocne/docs/prihlasovani-jmenem.md` ve zdrojovém repozitáři.
+
+## Deník změn, fáze 2
+
+1. Na kopii společné databáze ověřte schéma po 018 a vyzkoušejte 019.
+   Před změnou zastavte zápisy na Alfě i Betě, dokončete rozpracované
+   souborové operace a ověřte obnovitelnost zálohy.
+2. Jednou na společné databázi spusťte `2_migrace/019_vz2_activity.sql`.
+   Dva příkazy ALTER přidávají pouze volitelné sloupce, bez indexů a bez
+   doplňování historie. Při přerušení ověřte schéma a dokončete oba kroky.
+   DDL může čekat na zámek a jednotlivé příkazy se potvrzují samostatně.
+3. Na obou webech ověřte nový preflight. Teprve poté nasaďte nový kód,
+   nejprve na Alfu, po kontrole i na Betu. Starší kód může dočasně zapisovat
+   bez metadat a zná jen seskupování podle souborové operace.
+4. Ověřte starou i novou událost, společné filtry, počty po nahrání více stop,
+   rozbalení, otevření cíle a odmítnutí přístupu běžnému členovi.
+   Při návratu zastavte zápis, vraťte předchozí kompatibilní kód a ponechte
+   rozšířené schéma i novou historii. Neměňte nastavení zápisu Mapy skladby.
