@@ -33,7 +33,8 @@ try {
         }
         vz2_ready(true);
         if(empty($_SESSION['user_id']))throw new Vz2Error('Zápis vyžaduje osobní účet.',403);
-        if($action==='upload'){$result=vz2_upload($in,$_FILES);http_response_code(201);}
+        if($action==='prepare_batch')$result=vz2_prepare_batch($in);
+        elseif($action==='upload'){$result=vz2_upload($in,$_FILES);http_response_code(201);}
         elseif($action==='prepare_audio_replacement')$result=vz2_prepare_audio_replacement($in,$_FILES);
         elseif($action==='replace_audio')$result=vz2_replace_audio($in);
         elseif($action==='discard_audio_replacement')$result=vz2_discard_audio_replacement($in);

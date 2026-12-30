@@ -98,6 +98,11 @@ try {
     sort($names); sort($expected);
     $details['tables'] = $names;
     vz2_preflight_report($names === $expected, '20 VZ2 tables (including migration 018), exact names');
+    foreach (['vz2_activity_log'=>['metadata_json','batch_id','processed_files'],'vz2_file_operations'=>['batch_id']] as $table=>$required) {
+        $columns = in_array($table,$names,true) ? vz2_rows($db,"SHOW COLUMNS FROM $table") : [];
+        $nullable = array_filter($columns,fn($column)=>$column['Null']==='YES');
+        vz2_preflight_report(!array_diff($required,array_column($nullable,'Field')), "Activity migration 019 ($table)");
+    }
     if (in_array('vz2_beat_templates', $names, true)) {
         $columns = array_column(vz2_rows($db, 'SHOW COLUMNS FROM vz2_beat_templates'), 'Field');
         $unique = vz2_rows($db, "SHOW INDEX FROM vz2_beat_templates WHERE Key_name='uq_vz2_beat_template_name'");

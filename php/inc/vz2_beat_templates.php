@@ -46,7 +46,7 @@ function vz2_beat_template_write(array $in): array {
         $actor = vz2_actor();
         $id = isset($in['id']) ? vz2_id($in['id']) : null;
         if ($id !== null) {
-            $old = vz2_one($db, 'SELECT created_by,revision,body FROM vz2_beat_templates WHERE id=? FOR UPDATE', [$id]);
+            $old = vz2_one($db, 'SELECT name,created_by,revision,body FROM vz2_beat_templates WHERE id=? FOR UPDATE', [$id]);
             vz2_permission('edit_text', (int)$old['created_by']);
             // Never replace an unsupported or damaged template via a stale client.
             vz2_beat_template_decode($old['body']);
@@ -71,7 +71,7 @@ function vz2_beat_template_write(array $in): array {
             if ($e->getCode() === 1062) throw new Vz2Error('Kapelní šablona s tímto názvem už existuje.', 409);
             throw $e;
         }
-        vz2_log($db, $action, 'beat_template', $id, $name, 'Verze '.($in['revision'] + 1));
+        vz2_log($db, $action, 'beat_template', $id, $name, 'Verze '.($in['revision'] + 1), changes:isset($old)?vz2_changes($old,['name'=>$name,'body'=>$body]):null);
         return vz2_beat_templates_read($db, ['id'=>$id]);
     });
 }

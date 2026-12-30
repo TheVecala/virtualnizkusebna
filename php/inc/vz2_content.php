@@ -155,7 +155,7 @@ function vz2_document_write(array $in): array {
         $revision = $expected + 1;
         vz2_query($db,'INSERT INTO vz2_document_versions(document_id,revision,body,created_by,created_at) VALUES (?,?,?,?,UTC_TIMESTAMP())',[$id,$revision,$body,vz2_actor()]);
         vz2_query($db,'UPDATE vz2_documents SET title=?,current_revision=?,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$title,$revision,vz2_actor(),$id]);
-        vz2_log($db,'document.version_created','document',$id,$title,'Celek #'.$collection['id'].' '.$collection['title'].'; verze '.$revision.($restore?'; obnovena z verze '.$source:''));
+        vz2_log($db,'document.version_created','document',$id,$title,'Celek #'.$collection['id'].' '.$collection['title'].'; verze '.$revision.($restore?'; obnovena z verze '.$source:''), changes:['revision']);
         return vz2_document_read($db,['collection_id'=>(int)$collection['id'],'kind'=>$kind]);
     });
 }
@@ -208,7 +208,7 @@ function vz2_discussion_write(array $in): array {
             else vz2_query($db,'UPDATE vz2_discussion_posts SET body=?,revision=revision+1,updated_by=?,updated_at=UTC_TIMESTAMP() WHERE id=?',[$body,vz2_actor(),$id]);
         }
         $verb = ['post_create'=>'created','post_update'=>'updated','post_delete'=>'deleted'][$action];
-        vz2_log($db,'discussion.post_'.$verb,'discussion_post',$id,$thread['title'],'Vlákno #'.$thread['id'].'; příspěvek #'.$id);
+        vz2_log($db,'discussion.post_'.$verb,'discussion_post',$id,$thread['title'],'Vlákno #'.$thread['id'].'; příspěvek #'.$id, changes:$verb==='updated'?vz2_changes($post,['body'=>$body]):null, collection:$thread['collection_id']??null);
         return ['thread_id'=>$thread['id'],'post_id'=>$id,'revision'=>$post?(int)$post['revision']+1:1];
     });
 }

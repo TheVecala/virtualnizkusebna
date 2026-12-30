@@ -6,13 +6,15 @@ const VZ2_LOG_CATEGORIES = [
     'file'=>['Nahrání nebo nahrazení','upload'], 'other'=>['Ostatní','adjustments-horizontal']
 ];
 const VZ2_LOG_OBJECTS = [
-    'collection'=>'Skladba nebo zkouška', 'recording'=>'Nahrávka', 'attachment'=>'Příloha',
+    'beat_template'=>'Šablona nástrojů', 'collection'=>'Skladba nebo zkouška', 'recording'=>'Nahrávka', 'attachment'=>'Příloha',
     'audio'=>'Zvukový soubor', 'timestamp'=>'Časová značka', 'document'=>'Dokument',
     'rehearsal_play'=>'Zahrání', 'playlist'=>'Playlist', 'discussion_post'=>'Příspěvek',
     'user'=>'Účet', 'auth_settings'=>'Přístup hosta', 'collections'=>'Seznam skladeb nebo zkoušek',
     'recordings'=>'Seznam nahrávek', 'tracks'=>'Seznam stop'
 ];
 const VZ2_LOG_ACTIONS = [
+    'beat_template.created'=>['add','vytvořil šablonu nástrojů'],
+    'beat_template.updated'=>['edit','upravil šablonu nástrojů'],
     'collection.created'=>['add','vytvořil položku'],
     'collection.renamed'=>['edit','přejmenoval položku na'],
     'collection.archived'=>['remove','archivoval skladbu'],
@@ -57,7 +59,42 @@ const VZ2_LOG_ACTIONS = [
     'auth.guest_changed'=>['other','změnil nastavení']
 ];
 
+// Never forward the raw extension, including on a future or malformed row.
+function vz2_activity_properties(array $row): array {
+    $meta=json_decode($row['metadata_json']??'',true,6);
+    if (!is_array($meta) || ($meta['v']??null)!==1 || !isset(VZ2_LOG_ACTIONS[$row['action']])) return [];
+    $result=[];
+    $parent=match($meta['collection_kind']??null){'song'=>'Skladba','rehearsal'=>'Zkouška',default=>null};
+    if($parent && $row['collection_id_snapshot']) $result[$parent]=$row['collection_title_snapshot'].' (#'.$row['collection_id_snapshot'].')';
+    $type=$row['target_type'];
+    if(in_array($type,['recording','tracks','audio','timestamp','rehearsal_play'],true)
+        && is_int($meta['recording_id']??null) && is_string($meta['recording_title']??null))
+        $result['Nahrávka']=$meta['recording_title'].' (#'.$meta['recording_id'].')';
+    if(in_array($type,['timestamp','rehearsal_play'],true) && is_int($meta['song_id']??null) && is_string($meta['song_title']??null))
+        $result['Přiřazená skladba']=$meta['song_title'].' (#'.$meta['song_id'].')';
+    if(in_array($type,['audio','attachment'],true) && is_string($meta['file']??null)) $result['Soubor']=$meta['file'];
+    if(in_array($row['action'],['recording.moved','attachment.moved'],true) && is_int($meta['from_id']??null) && is_string($meta['from_title']??null))
+        $result['Odkud']=$meta['from_title'].' (#'.$meta['from_id'].')';
+    if($type==='document' && is_string($meta['document_kind']??null) && is_int($meta['revision']??null)){
+        $result['Dokument']=['lyrics_chords'=>'Text a akordy','song_map'=>'Mapa skladby','rehearsal_starts'=>'Začátky','tablature'=>'Tabulatura'][$meta['document_kind']]??'Dokument';
+        $result['Revize']=$meta['revision'];
+    }
+    $allowed=VZ2_CHANGE_FIELDS[$row['action']]??[];
+    if($allowed && is_array($meta['changed']??null) && array_is_list($meta['changed'])){
+        $names=[];
+        foreach($meta['changed'] as $field){
+            if(!in_array($field,$allowed,true))return [];
+            $names[]=VZ2_CHANGE_LABELS[$field];
+        }
+        $result['Změněná pole']=$names?implode(', ',$names):'Bez změny sledovaných polí';
+    }
+    if($row['processed_files']!==null) $result['Zpracované soubory']=$row['processed_files'];
+    return $result;
+}
+
 function vz2_activity_entry(array $row): array {
+    $row['properties']=vz2_activity_properties($row);
+    unset($row['metadata_json']);
     [$category,$verb] = VZ2_LOG_ACTIONS[$row['action']] ?? ['other','provedl změnu'];
     $object = VZ2_LOG_OBJECTS[$row['target_type']] ?? 'Jiný objekt';
     if ($row['target_type'] === 'collection' && isset($row['target']['kind'])) {
@@ -165,6 +202,8 @@ function vz2_activity_targets(mysqli $db, array $ids): array {
             t.id timestamp_id,t.kind marker_kind,t.paired_timestamp_id,
             a.id attachment_id,p.id playlist_id
         FROM vz2_activity_log l
+        LEFT JOIN vz2_discussion_posts post ON l.target_type='discussion_post' AND post.id=l.target_id
+        LEFT JOIN vz2_discussion_threads thread ON thread.id=post.thread_id
         LEFT JOIN vz2_playlists p ON l.target_type='playlist' AND p.id=l.target_id
         LEFT JOIN vz2_documents d ON l.target_type='document' AND d.id=l.target_id
         LEFT JOIN vz2_attachments a ON l.target_type='attachment' AND a.id=l.target_id AND a.state='available'
@@ -173,10 +212,10 @@ function vz2_activity_targets(mysqli $db, array $ids): array {
         LEFT JOIN vz2_timestamps t ON t.id=IF(l.target_type='timestamp',l.target_id,h.start_timestamp_id)
         LEFT JOIN vz2_recordings r ON r.lifecycle='active' AND r.id=CASE
             WHEN l.target_type IN ('recording','tracks') THEN l.target_id
-            ELSE COALESCE(t.recording_id,f.recording_id) END
+            ELSE COALESCE(t.recording_id,f.recording_id,h.clip_recording_id) END
         LEFT JOIN vz2_collections c ON c.lifecycle='active' AND c.id=CASE
             WHEN l.target_type IN ('collection','recordings') THEN l.target_id
-            ELSE COALESCE(r.collection_id,d.collection_id,a.collection_id) END
+            ELSE COALESCE(r.collection_id,d.collection_id,a.collection_id,thread.collection_id) END
         WHERE l.id IN ($marks)",$ids);
     $targets = [];
     foreach ($rows as $row) {
@@ -189,7 +228,9 @@ function vz2_activity_targets(mysqli $db, array $ids): array {
         }
         if (!$row['collection_id']) continue;
         $target = ['collection_id'=>$row['collection_id'], 'kind'=>$row['kind']];
-        if ($row['timestamp_id']) {
+        if ($row['target_type']==='discussion_post') {
+            $target+=['panel'=>'discussion','label'=>'Otevřít diskusi'];
+        } elseif ($row['timestamp_id']) {
             $marker = $row['marker_kind']==='song_end' ? ($row['paired_timestamp_id'] ?? $row['timestamp_id']) : $row['timestamp_id'];
             $target += ['recording_id'=>$row['recording_id'],'segment_id'=>'t'.$marker,'label'=>'Otevřít úsek'];
         } elseif ($row['recording_id']) {
@@ -224,8 +265,13 @@ function vz2_activity_page(mysqli $db, array $query): array {
     [$where,$params] = vz2_activity_filters($query,$today);
     $where[] = 'id<=CAST(? AS UNSIGNED)';
     $params[] = $snapshot;
-    $children = isset($query['operation']);
-    if ($children) {
+    $children = isset($query['operation']) || isset($query['batch']);
+    if (isset($query['batch'])) {
+        if(!is_string($query['batch']) || !preg_match('/^[a-f0-9]{32}$/D',$query['batch']) || !in_array($query['group_env']??null,['alpha','beta'],true))
+            throw new Vz2Error('Neplatná dávka.');
+        $where[]='batch_id=? AND actor_id=? AND environment=?';
+        array_push($params,$query['batch'],vz2_id($query['group_actor']??null),$query['group_env']);
+    } elseif ($children) {
         $where[] = 'operation_id=? AND actor_id=?';
         array_push($params,vz2_id($query['operation']),vz2_id($query['group_actor'] ?? null));
     }
@@ -248,7 +294,7 @@ function vz2_activity_page(mysqli $db, array $query): array {
                     ROW_NUMBER() OVER (op ORDER BY occurred_at DESC,id DESC) AS position_in_group,
                     COUNT(*) OVER op AS group_size
                 FROM vz2_activity_log WHERE $filter
-                WINDOW op AS (PARTITION BY operation_id,actor_id,IF(operation_id IS NULL,id,0))
+                WINDOW op AS (PARTITION BY actor_id,environment,batch_id,IF(batch_id IS NULL,operation_id,NULL),IF(operation_id IS NULL AND batch_id IS NULL,id,0))
             ) ranked WHERE position_in_group=1 $cursor
             ORDER BY occurred_at DESC,id DESC LIMIT 51
         ) p JOIN vz2_activity_log l ON l.id=p.id ORDER BY p.occurred_at DESC,p.id DESC";

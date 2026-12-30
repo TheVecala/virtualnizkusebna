@@ -38,16 +38,18 @@ try {
             $action = auth_input($_POST, 'action');
             if (vz2_enabled()) vz2_ready(true);
             if ($action === 'member') {
+                $prior = empty($_POST['id']) ? null : vz2_rows($db,'SELECT username,name,role,active FROM users WHERE id=? FOR UPDATE',[(int)$_POST['id']])[0] ?? null;
                 $memberId = auth_save_member($db, $_POST, $guest);
                 if (vz2_enabled()) {
                     $member = vz2_one($db, 'SELECT username,name,role,active FROM users WHERE id=?', [$memberId]);
                     vz2_log($db, empty($_POST['id']) ? 'user.created' : 'user.updated', 'user', $memberId, $member['name'],
-                        'Přihlášení: ' . $member['username'] . '; role: ' . $member['role'] . '; aktivní: ' . $member['active'] . (!empty($_POST['password']) ? '; změna hesla' : ''));
+                        'Role: ' . $member['role'] . '; aktivní: ' . $member['active'],
+                        changes:$prior ? vz2_changes($prior,$member) : null);
                 }
             } elseif ($action === 'guest') {
                 auth_save_guest($db, $_POST, $guest);
                 if (vz2_enabled()) vz2_log($db, 'auth.guest_changed', 'auth_settings', 1, 'Přístup hosta',
-                    'Povolen: ' . (($_POST['guest_enabled'] ?? '') === '1' ? 'ano' : 'ne') . (!empty($_POST['password']) ? '; změna hesla' : ''));
+                    'Povolen: ' . (($_POST['guest_enabled'] ?? '') === '1' ? 'ano' : 'ne'), changes:vz2_changes($guest,['guest_enabled'=>(int)(($_POST['guest_enabled']??'')==='1')]));
             } else {
                 throw new InvalidArgumentException('Neplatná akce.');
             }

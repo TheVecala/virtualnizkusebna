@@ -82,7 +82,12 @@
             info.append(node('div', [entry.exact, entry.actor_name, entry.object, entry.environment].join(' · ')));
             if (title !== entry.target_title) info.append(node('div', entry.target_title));
             if (entry.detail) info.append(node('div', entry.detail, 'log-detail'));
-            if (entry.collection_title_snapshot) info.append(node('div', entry.collection_title_snapshot));
+            for (const [label, value] of Object.entries(entry.properties || {})) {
+                const line = node('div');
+                line.append(node('b', label + ': '), String(value));
+                info.append(line);
+            }
+            if (entry.collection_title_snapshot && !entry.properties?.Skladba && !entry.properties?.Zkouška) info.append(node('div', entry.collection_title_snapshot));
             info.append(node('small', entry.action + ' · ' + entry.target_type + ' #' + entry.target_id));
             if (entry.target) info.append(contextLink(entry));
             row.append(summary, info);
@@ -103,7 +108,9 @@
                 notice.replaceChildren(button);
             }
             try {
-                const page = await request({ operation: entry.operation_id, group_actor: entry.actor_id,
+                const page = await request({
+                    ...(entry.batch_id ? { batch: entry.batch_id, group_env: entry.environment } : { operation: entry.operation_id }),
+                    group_actor: entry.actor_id,
                     ...(cursor ? { before: cursor } : {}) }, signal);
                 if (signal.aborted) return;
                 for (const child of page.entries) notice.before(eventRow(child));
