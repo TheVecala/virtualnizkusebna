@@ -12,6 +12,7 @@
         return { numerator, denominator, groups: [...meters[key]] };
     }
     const bytes = text => new TextEncoder().encode(text).length;
+    const maxBytes = 1048576;
     // Match JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES on the server.
     const encode = value => JSON.stringify(value).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
     function check(ok, message = 'Neplatná struktura Tabelatury.') {
@@ -128,13 +129,19 @@
             }
         }
         const body = encode(map);
-        check(bytes(body) <= 1048576, 'Tabelatura může mít nejvýše 1 MiB v UTF-8.');
+        check(bytes(body) <= maxBytes, 'Tabelatura může mít nejvýše 1 MiB v UTF-8.');
         return body;
     }
     function parse(body) {
-        check(typeof body === 'string' && bytes(body) <= 1048576);
+        check(typeof body === 'string' && bytes(body) <= maxBytes);
         const map = JSON.parse(body);
-        const keyCount = text => text.replace(/\\["\\]/g, '').replace(/"[^"]*"/g, '').split(':').length - 1;
+        const keyCount = text => {
+            const structure = text.replace(/\\["\\]/g, '').replace(/"[^"]*"/g, '');
+            // PHP accepts integer tokens only. JSON.parse alone silently rounds
+            // some decimals and loses the distinction between 3, 3.0 and 3e0.
+            check(!/\d[.eE]/.test(structure), 'Číselná pole Tabelatury vyžadují celá čísla.');
+            return structure.split(':').length - 1;
+        };
         check(keyCount(body) === keyCount(validate(map)), 'Opakované pole Tabelatury.');
         return map;
     }
@@ -184,12 +191,13 @@
         for (const section of map.sections) for (const bar of section.bars) {
             const ref = bar.detail.ref;
             if (!ref) continue;
-            if (seen.has(ref)) shared.set(ref, assigned.get(ref));
+            if (seen.has(ref)) shared.set(ref, palette.includes(assigned.get(ref)) ? assigned.get(ref) : undefined);
             seen.add(ref);
         }
         // Keep active assignments when moving or copying bars. Single-use scores
         // never consume a palette slot. Allocate in catalog order, not bar order.
         const use = new Map(palette.map(color => [color, 0]));
+        for (const key of assigned.keys()) if (!shared.has(key)) assigned.delete(key);
         for (const color of shared.values()) if (color) use.set(color, use.get(color) + 1);
         for (const { id } of map.details) {
             if (!shared.has(id) || shared.get(id)) continue;
@@ -255,14 +263,14 @@
         create() {
             if (!this.map) this.reset({ schema_version: 2, sections: [] });
         }
-        nextName(name) {
+        nextName(name, sections = this.sections) {
             const base = name.trim().replace(/\s+\d+$/, '');
             const characters = [...base];
             const withNumber = number => {
                 const suffix = ' ' + number;
                 return characters.slice(0, 200 - suffix.length).join('').trimEnd() + suffix;
             };
-            const matching = this.sections.map(section => {
+            const matching = sections.map(section => {
                 if (section.name === base) return 1;
                 const number = Number(section.name.match(/\s+(\d+)$/)?.[1]);
                 return number && section.name === withNumber(number) ? number : 0;
@@ -368,8 +376,7 @@
             const source = this.find(sourceId);
             const section = this.sections.find(item => item.id === sectionId);
             if (!source || !section || index < 0 || index > section.bars.length || !Number.isInteger(count) || count < 1) return;
-            const total = this.sections.reduce((sum, item) => sum + item.bars.length, 0);
-            if (total + count > 8192) return;
+            if (count > this.copyLimit({ bars: [source.bar] }, section)) return;
             const copies = Array.from({ length: count }, () => ({ ...clone(source.bar), id: id() }));
             this.change(() => {
                 section.bars.splice(index, 0, ...copies);
@@ -403,10 +410,33 @@
         get barCount() {
             return this.sections.reduce((total, section) => total + section.bars.length, 0);
         }
-        copyLimit(source) {
+        copyLimit(source, destination) {
             const bars = source.section ? source.section.bars : source.bars;
-            const sectionLimit = source.section ? 200 - this.sections.length : Infinity;
-            return Math.min(sectionLimit, bars.length ? Math.floor((8192 - this.barCount) / bars.length) : Infinity);
+            const barLimit = bars.length ? Math.floor((8192 - this.barCount) / bars.length) : Infinity;
+            // IDs have fixed width. Budget for commas, escaped UTF-8 and generated
+            // section names before allocating potentially thousands of copies.
+            let free = maxBytes - bytes(encode(this.map));
+            if (!source.section) {
+                if (!bars.length) return 0;
+                if (destination?.bars.length === 0) free++;
+                return Math.max(0, Math.min(barLimit, Math.floor(free / (bytes(encode(bars)) - 1))));
+            }
+            const limit = Math.min(barLimit, 200 - this.sections.length);
+            const cost = bytes(encode({ ...source.section, name: '' })) + 1;
+            if (free >= limit * (cost + 200 * 6)) return limit;
+            const sections = this.sections.slice();
+            for (let i = 0; i < limit; i++) {
+                const name = this.nextName(source.section.name, sections);
+                free -= cost + bytes(encode(name)) - 2;
+                if (free < 0) return i;
+                sections.push({ name });
+            }
+            return limit;
+        }
+        fitsReplacement(sections) {
+            const next = { ...this.map, sections };
+            collectUnused(this.map, next);
+            return bytes(encode(next)) <= maxBytes;
         }
         removeRange(bars) {
             const ids = new Set(bars.map(bar => bar.id));
@@ -426,15 +456,17 @@
                 const targets = all.slice(start, start + bars.length);
                 if (targets.length !== bars.length) return false;
                 const copies = new Map(bars.map((bar, index) => [targets[index].id, { ...clone(bar), id: targets[index].id }]));
+                const sections = this.sections.map(item => ({ ...item, bars: item.bars.map(bar => copies.get(bar.id) || bar) }));
+                if (!this.fitsReplacement(sections)) return false;
                 this.change(() => {
-                    for (const item of this.sections) item.bars = item.bars.map(bar => copies.get(bar.id) || bar);
+                    sections.forEach((item, index) => { this.sections[index].bars = item.bars; });
                     this.selected = barId;
                 });
                 return true;
             }
             const ids = new Set(bars.map(bar => bar.id));
             if (move && ids.has(barId)) return false;
-            if (!move && (!Number.isInteger(count) || count < 1 || count > this.copyLimit({ bars }))) return false;
+            if (!move && (!Number.isInteger(count) || count < 1 || count > this.copyLimit({ bars }, section))) return false;
             const insert = move ? bars : Array.from({ length: count }, () =>
                 bars.map(bar => ({ ...clone(bar), id: id() }))).flat();
             this.change(() => {
@@ -450,6 +482,7 @@
             const copyBars = () => source.bars.map(bar => ({ ...clone(bar), id: id() }));
             if (placement === 'into') {
                 if (move || source === target || this.barCount - target.bars.length + source.bars.length > 8192) return false;
+                if (!this.fitsReplacement(this.sections.map(item => item === target ? { ...item, bars: source.bars } : item))) return false;
                 this.change(() => { target.bars = copyBars(); this.selected = null; });
                 return true;
             }
@@ -492,11 +525,13 @@
             const section = this.sections.find(s => s.id === sectionId); if (section) this.change(() => { section.name = name; });
         }
         duplicate(sectionId) {
-            const index = this.sections.findIndex(s => s.id === sectionId); if (index < 0) return;
+            const index = this.sections.findIndex(s => s.id === sectionId);
+            if (index < 0 || !this.copyLimit({ section: this.sections[index] })) return false;
             this.change(() => {
                 const copy = clone(this.sections[index]); copy.id = id(); copy.name = this.nextName(copy.name);
                 copy.bars.forEach(bar => { bar.id = id(); }); this.sections.splice(index + 1, 0, copy);
             });
+            return true;
         }
         removeSection(sectionId) {
             this.change(() => { this.map.sections = this.sections.filter(s => s.id !== sectionId); if (!this.find()) this.selected = null; });
@@ -507,8 +542,12 @@
             if (!source) return false;
             const text = source.bar.detail;
             if (typeof text !== 'string') return this.attachScore(this.scoreFor(source.bar), targets);
-            if (targets.some(key => typeof this.find(key)?.bar.detail !== 'string')) return false;
-            this.change(() => targets.forEach(key => { this.find(key).bar.detail = text; }));
+            const selected = new Set(targets);
+            const bars = this.sections.flatMap(section => section.bars).filter(bar => selected.has(bar.id));
+            if (bars.length !== selected.size || bars.some(bar => typeof bar.detail !== 'string')) return false;
+            const delta = bars.length * bytes(encode(text)) - bars.reduce((size, bar) => size + bytes(encode(bar.detail)), 0);
+            check(bytes(encode(this.map)) + delta <= maxBytes, 'Tabelatura může mít nejvýše 1 MiB v UTF-8.');
+            this.change(() => bars.forEach(bar => { bar.detail = text; }));
             return true;
         }
         // A cross-song paste gets a fresh identity, even if an equal score is already present.

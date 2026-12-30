@@ -9,6 +9,10 @@ const {id,text,legacy,v1,v2,mixed,broken,unknown} = require('./vz2_tv21.fixture'
 const accepted = [legacy,v1,v2,mixed].map(value=>JSON.stringify(value));
 const rejected = [JSON.stringify(broken),JSON.stringify(unknown),'{','null','[]',
     '{"schema_version":1,"schema_version":2,"sections":[]}', '{"schema_version":2,"sections":{}}'];
+rejected.push(JSON.stringify(v2).replace('"schema_version":3','"schema_version":3.0'),
+    JSON.stringify(v2).replace('"version":2','"version":2e0'),
+    JSON.stringify(v2).replace('"numerator":4','"numerator":4.0000000000000001'));
+accepted.push(JSON.stringify(v1).replace('Tip:', '3.0: 2e0, 4.0000000000000001'));
 const invalid = mutate => {
     const map = structuredClone(mixed);
     mutate(map,map.details[0],map.details[0].rows[0],map.sections[0].bars[1]);

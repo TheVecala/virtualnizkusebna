@@ -320,6 +320,28 @@
             return null;
         }
     }
+    function frameColors(ctx) {
+        if (ctx.draft.map?.schema_version !== 3) return new Map();
+        const key = colorKey + ':' + ctx.collection.id;
+        const clean = !ctx.preview && !ctx.draft.dirty;
+        const revision = ctx.response.document?.current_revision;
+        if (clean && ctx.savedColors && revision === ctx.colorRevision) {
+            // Discarding a draft or undoing its last edit restores the saved assignments.
+            ctx.colors = new Map(ctx.savedColors);
+        } else if (!ctx.colors) {
+            try { ctx.colors = new Map(JSON.parse(localStorage.getItem(key))); }
+            catch (_) { ctx.colors = new Map(); }
+        }
+        const shared = window.Vz2SongMapModel.sharedColors(ctx.draft.map, ctx.colors);
+        // A newly shared score earlier in the catalog can otherwise claim an
+        // existing color on reload. History and unsaved edits stay local to the view.
+        if (clean && revision !== ctx.colorRevision) {
+            ctx.savedColors = shared;
+            ctx.colorRevision = revision;
+            try { localStorage.setItem(key, JSON.stringify([...shared])); } catch (_) { /* Session only. */ }
+        }
+        return shared;
+    }
     function render(ctx) {
         syncWarning();
         const draft = ctx.draft, map = draft.map;
@@ -328,7 +350,7 @@
         const savedTexts = new Set((saved?.sections || []).flatMap(section => section.bars
             .filter(bar => Detail.hasDetail(bar.detail)).map(bar => bar.id)));
         const scores = new Set((map?.details || []).filter(hasHits).map(score => score.id));
-        const shared = window.Vz2SongMapModel.sharedColors(map, ctx.colors ??= new Map());
+        const shared = frameColors(ctx);
         const previousScroll = ctx.host.querySelector('.song-map-scroll')?.scrollTop || 0;
         ctx.host.replaceChildren(); ctx.actions.replaceChildren();
         const controls = make('div', undefined, 'song-map-controls');
@@ -462,7 +484,10 @@
             const warning = barCopyWarning(ctx.draft, [last]);
             if (warning && !await ask(warning, 'Odlišné metrum', 'Přidat takt')) return;
             if (!live(ctx)) return;
-            ctx.draft.copyBar(last.id, section.id, section.bars.length);
+            if (!ctx.draft.copyBar(last.id, section.id, section.bars.length)) {
+                ctx.noticeLevel = 'error';
+                ctx.notice = 'Kopie by překročila limit Tabelatury (1 MiB nebo 8 192 taktů).';
+            }
             render(ctx);
             focusSectionAction(ctx, section.id, 'repeat');
         });
@@ -616,7 +641,8 @@
         const tools = make('div', undefined, 'song-map-passage-tools');
         const error = make('p', '', 'error');
         error.setAttribute('role', 'alert');
-        const limit = ctx.draft.copyLimit(source);
+        const limit = ctx.draft.copyLimit(source, section);
+        if (!move && !limit) error.textContent = 'Další kopie se nevejde do limitu Tabelatury (1 MiB, 8 192 taktů nebo 200 pasáží).';
         const place = async (placement, count = 1) => {
             if (!move) {
                 let targets = [];

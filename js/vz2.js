@@ -1904,6 +1904,7 @@
         });
     }
     const initialise = () => refresh().catch(e => { window.Vz2Boot?.fail(); stopMixer(); message(e.message, true); $('content').replaceChildren(node('p', 'Seznam se nepodařilo načíst.')); });
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialise, { once: true });
-    else initialise();
+    // All index scripts use defer. During this script readyState is already
+    // interactive, but the routing modules after it may still be downloading.
+    document.addEventListener('DOMContentLoaded', initialise, { once: true });
 }());

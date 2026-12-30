@@ -115,16 +115,18 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
         const buffer = Buffer.from(await r.arrayBuffer()), text = buffer.toString();
         return { status: r.status, text, buffer, headers: r.headers, json: () => JSON.parse(text) };
     }
-    async function login(name) {
-        const c = clients[name];
-        await request(c, 'index.php?v=2');
-        const r = await request(c, 'index.php?v=2', { submit_single: '1', username: name === 'guest' ? 'host' : name, heslo: name + '-test' }, { form: true });
+    async function login(name, prefix = '') {
+        const c = prefix ? {} : clients[name];
+        const url = prefix + 'index.php?v=2';
+        await request(c, url);
+        const r = await request(c, url, { submit_single: '1', username: name === 'guest' ? 'host' : name, heslo: name + '-test' }, { form: true });
         assert.equal(r.status, 302, r.text);
         assert.match(r.headers.get('set-cookie') || '', /; HttpOnly/i, 'login cookie must be HttpOnly');
         assert.match(r.headers.get('set-cookie') || '', /; SameSite=Lax/i, 'login cookie must use SameSite=Lax');
-        const page = await request(c, 'index.php?v=2');
+        const page = await request(c, url);
         assert.equal(page.status, 200, page.text);
         c.csrf = JSON.parse(page.text.match(/window.VZ2=(.*?);/)[1]).csrf;
+        return c;
     }
     const api = (who, fields, options) => request(clients[who], 'php/ajax/vz2.php', fields, options);
     async function good(who, fields) { const r = await api(who, fields); assert(r.status < 300, r.text); return r.json(); }
@@ -230,10 +232,13 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 await intro.locator('summary').filter({ hasText: 'Přehrávání úseků' }).click();
                 await intro.getByText('· cyklus', { exact: true }).first().waitFor();
                 await page.locator('#help-show-list').click();
-                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 88 z 88/);
+                const directory = path.join(root, 'help', 'cards');
+                const total = fs.readdirSync(directory).filter(file => file.endsWith('.json'))
+                    .reduce((n, file) => n + JSON.parse(fs.readFileSync(path.join(directory, file), 'utf8')).length, 0);
+                assert.equal(await page.locator('#help-count').textContent(), 'Zobrazeno ' + total + ' z ' + total + ' kartiček.');
                 await page.locator('#help-list .search-disclosure > summary').click();
                 await page.locator('#help-filter').fill('offline_full_recording');
-                assert.match(await page.locator('#help-count').textContent(), /Zobrazeno 1 z 88/);
+                assert.equal(await page.locator('#help-count').textContent(), 'Zobrazeno 1 z ' + total + ' kartiček.');
                 await page.locator('#help-filter').fill('smycka');
                 assert(await page.locator('#help-groups').getByRole('button', { name: 'Pusť si skladbu ve smyčce.' }).isVisible());
                 await page.locator('#help-filter').fill('jedna nahravka');
@@ -264,6 +269,13 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
                 assert.equal(await dialog.locator('.card-help-next .ti-chevron-right').count(), 3);
                 assert.equal(await dialog.locator('.card-help-map-bars svg').count(), 24);
                 await page.keyboard.press('Escape');
+                for (const [id, phrase] of [['songmap_play', '12 barev'], ['songmap_edit', '1 MiB']]) {
+                    await page.locator('#help-filter').fill(id);
+                    await page.locator('#help-groups').getByRole('button', { name: publicHelp.cards[id].title }).click();
+                    await detail.getByRole('button', { name: 'Otevřít modální náhled' }).click();
+                    assert((await dialog.textContent()).includes(phrase));
+                    await page.keyboard.press('Escape');
+                }
                 await page.locator('#help-filter').fill('management_delete_audio');
                 await page.locator('#help-groups').getByRole('button', { name: 'Co zůstane po odstranění audia?' }).click();
                 assert(await detail.locator('.card-help-warning').isVisible());
@@ -375,6 +387,11 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
         if (process.env.VZ2_TEST_SUITE === 'songmap-migration') {
             await require('./vz2_song_map_migration.integration')({ request, clients, db, good, check, database, dbPort, php, root });
             console.log('PASS song map migration: ' + checks + ' checks');
+            return;
+        }
+        if (process.env.VZ2_TEST_SUITE === 'tv26') {
+            await require('./vz2_tv26.integration')({ base, clients, request, good, check, web, temp, db, login });
+            console.log('PASS TV2.6: ' + checks + ' checks');
             return;
         }
         if (process.env.VZ2_TEST_SUITE === 'tv25') {

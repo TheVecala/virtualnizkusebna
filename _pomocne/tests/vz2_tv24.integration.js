@@ -35,13 +35,7 @@ module.exports = async ({base,clients,request,good,check,web,temp}) => {
             isMobile:mobile,hasTouch:mobile});
         await auth(page,'admin');
         page.on('pageerror',e=>errors.push(e.message));
-        await page.route('**/*',async route=>{
-            const url = route.request().url();
-            if (!url.startsWith(base)) return route.abort();
-            // The local PHP server can answer before later deferred scripts (Vz2CarMode) run.
-            if (url.endsWith('/vz2.php?action=catalog')) await page.waitForLoadState('domcontentloaded');
-            return route.continue();
-        });
+        await page.route('**/*',route=>route.request().url().startsWith(base) ? route.continue() : route.abort());
         const host = page.locator('#song-map-content'), cells = host.locator('.song-map-bar');
         const dialog = name=>page.getByRole('dialog',{name,exact:true});
         const load = async () => {

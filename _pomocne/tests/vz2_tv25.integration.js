@@ -26,12 +26,7 @@ module.exports = async ({base,clients,request,good,check,web,temp,db}) => {
         const [name,value] = clients[who].cookie.split('=');
         await page.context().addCookies([{name,value,url:base}]);
         page.on('pageerror',e=>errors.push(e.message));
-        await page.route('**/*',async route=>{
-            const url = route.request().url();
-            if (!url.startsWith(base)) return route.abort();
-            if (url.endsWith('/vz2.php?action=catalog')) await page.waitForLoadState('domcontentloaded');
-            return route.continue();
-        });
+        await page.route('**/*',route=>route.request().url().startsWith(base) ? route.continue() : route.abort());
         await page.goto(base+'index.php?v=2&collection_id='+target.id);
         await page.waitForFunction(()=>!document.documentElement.classList.contains('vz2-booting'));
         if (mobile) await page.locator('[data-mobile-panel=tablature]').click();

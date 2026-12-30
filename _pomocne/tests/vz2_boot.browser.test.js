@@ -20,7 +20,8 @@ function gate() { let release; const promise = new Promise(resolve => { release 
             reducedMotion: options.reduced ? 'reduce' : 'no-preference', javaScriptEnabled: options.noJS !== true });
         const page = await context.newPage(), errors = [], requests = [];
         if (options.legacy) await page.addInitScript(require('./browser_compat_fixture').legacy);
-        const styles = gate(), scripts = gate(), data = gate(), sound = gate(), icons = gate();
+        const styles = gate(), scripts = gate(), data = gate(), sound = gate(), icons = gate(), car = gate();
+        if (!options.holdCar) car.release();
         if (!options.holdStyles) styles.release();
         if (!options.holdScripts) scripts.release();
         if (!options.holdData) data.release();
@@ -46,6 +47,7 @@ function gate() { let release; const promise = new Promise(resolve => { release 
             }
             if (url.pathname.startsWith('/js/')) {
                 await scripts.promise;
+                if (url.pathname === '/js/vz2-car-mode.js') await car.promise;
                 if (options.scriptFailure && url.pathname === '/js/vz2-layout.js') return route.abort();
                 return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(root, url.pathname), 'utf8') });
             }
@@ -64,9 +66,9 @@ function gate() { let release; const promise = new Promise(resolve => { release 
             if (url.pathname === '/audio.wav') { audioRequests++; await sound.promise; return route.abort(); }
             return route.fulfill({ status: 204, body: '' });
         });
-        return { page, styles, scripts, data, sound, icons, errors, requests,
+        return { page, styles, scripts, data, sound, icons, car, errors, requests,
             recover() { catalogFailure = false; }, documents: () => documents, audioRequests: () => audioRequests,
-            async close() { styles.release(); scripts.release(); data.release(); sound.release(); icons.release(); await context.close(); } };
+            async close() { car.release(); styles.release(); scripts.release(); data.release(); sound.release(); icons.release(); await context.close(); } };
     }
     async function open(f, query = '') { await f.page.goto('http://vz2-boot.test/index.php?v=2' + query, { waitUntil: 'commit' }); }
     async function ready(f) {
@@ -75,6 +77,20 @@ function gate() { let release; const promise = new Promise(resolve => { release 
         await f.page.locator('#vz2-boot').waitFor({ state: 'detached' });
     }
     try {
+        // Fast catalog, last deferred module still downloading when vz2.js runs.
+        const lateCar = await fixture({ holdCar: true });
+        try {
+            await open(lateCar, '&collection_id=1');
+            await lateCar.page.waitForFunction(() => !!window.Vz2CarDownloads);
+            assert.equal(await lateCar.page.evaluate(() => document.readyState), 'interactive');
+            assert(!lateCar.requests.includes('/php/ajax/vz2.php'), 'Catalog started before the last deferred module');
+            lateCar.car.release();
+            await ready(lateCar);
+            assert.equal(await lateCar.page.locator('#collection-title-name').textContent(), 'Zkušební skladba');
+            assert.equal(lateCar.requests.filter(url=>url==='/php/ajax/vz2.php').length,1);
+            assert.deepEqual(lateCar.errors, []);
+            console.log('PASS: late car module, then one catalog request and a usable workspace');
+        } finally { await lateCar.close(); }
         const legacy = await fixture({ legacy: true });
         try {
             await open(legacy); await ready(legacy);

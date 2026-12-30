@@ -273,6 +273,12 @@
       {
         "type": "paragraph",
         "runs": [
+          "@copy_limits"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
           "@block_3_runs_1",
           {
             "strong": "@block_3_runs_2_strong"

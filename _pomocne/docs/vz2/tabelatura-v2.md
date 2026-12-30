@@ -2,7 +2,7 @@
 
 Tento dokument navazuje na [audit](tabelatura-v2-audit.md) a [T01 a T02](vz2.7.2-t01-t02.md).
 Pro další práci platí rozhodnutí R01–R12 a T03. TV2.1 zavedla datový základ, TV2.2 grafický editor, TV2.3 sdílení uvnitř skladby a TV2.4 grafické čtení a volitelné barvy. TV2.5 přidala šablony, textový náhled a ruční náhradu V1.
-Další etapy vyžadují samostatné schválení. Zápis schématu 3 je v repozitáři vypnutý.
+[Závěrečný audit TV2.6](tabelatura-v2-zaverecny-audit.md) obsahuje výsledky, praktické kontroly a postup vydání. Zápis schématu 3 je v repozitáři vypnutý.
 
 ## Datový kontrakt TV2.1
 
@@ -128,7 +128,7 @@ jednotné. Neznámé varianty zůstávají jen pro čtení.
 
 ## Rozhodnutí a hranice etap
 
-| Požadavek | Stav po TV2.5 a další práce |
+| Požadavek | Stav po TV2.6 |
 |---|---|
 | R01 | Trvalý souběh typů, editace textů V1 a zachování historie fungují. Při povoleném zápisu je V2 výchozí pro nové detaily. |
 | R02 | Vlastní metrum je uloženo nezávisle. Editor přebírá metrum taktu, u neurčeného poslední volbu šablony nebo 4/4. Před připojením nebo kopírováním k jinému metru lze operaci po upozornění zrušit. |
@@ -150,14 +150,14 @@ zůstává v JSON každé verze Mapy skladby.
 
 ## Prověřené cesty
 
-| Cesta | Chování v TV2.1 |
+| Cesta | Chování po TV2.6 |
 |---|---|
 | `index.php`, `vz2-content.js`, `vz2-song-map.js`, `vz2-song-map-model.js` | Před otevřením konceptu validace celé revize. Při chybě zůstane dostupný zdroj jen pro čtení a historie. Chybný vstup nenahradí existující koncept. Validace se opakuje před uložením. |
-| HRÁT, ZÁPIS POSLECHEM, historie, Výpis detailů | V1 zůstává textem. V2 má dočasně technický náhled dat jen pro čtení. Výpis rozlišuje samostatné identity a sdružuje odkazy na stejnou katalogovou položku. SVG symbolů taktů zůstává původní. |
-| UPRAVIT, `vz2-song-map-editor.js`, `vz2-bar-detail.js` | Stávající mřížka a textový editor pracují s V1. V režimu povoleném v testu lze upravit rytmus taktu a ponechat jeho odkaz V2. Textový editor ani kopírování textu nemůže přepsat odkaz V2. |
+| HRÁT, ZÁPIS POSLECHEM, historie, Výpis detailů | V1 zůstává textem. V2 používá společnou grafickou mřížku pro čtení. Výpis rozlišuje samostatné identity a sdružuje odkazy na stejnou katalogovou položku. SVG symbolů taktů zůstává původní. |
+| UPRAVIT, `vz2-song-map-editor.js`, `vz2-bar-detail.js`, `vz2-beat-score.js` | Stávající mřížka a textový editor pracují s V1. Při povoleném zápisu se V2 upravuje nad katalogem. Textový editor ani kopírování textu nemůže přepsat odkaz V2. |
 | `Draft`, pasáže, Zpět | Nové takty z poslechu mají prázdný řetězec. Kopie taktů a sekcí uvnitř mapy zachovávají místní ID detailu, vlastní ID nových taktů jsou nová. Přesuny, rozdělení, sloučení a odstranění pracují s celými takty. Zpět vrací celou mapu včetně katalogu. |
 | `php/ajax/vz2_content.php` a `php/inc/vz2_content.php` | GET dokumentu a jednotlivé revize vrací původní tělo. Historie stránkuje metadata. U neznámé nebo poškozené verze je `map_error` a `can_edit=false`. U uzamčené mapy je `map_read_only`. Uložení i obnova procházejí stejnou ochranou. |
-| `php/inc/vz2_overview.php`, Přehled a `live.php` / `hrani.js` | Projekce skladby vrací `map_details` jednou, v taktech a položkách `map_detail` je `detail_ref`. `body` zůstává textové pro existující filtry a vykreslení, u V2 zatím shrnuje metrum a počet úderů. Prázdná osnova nemá výpis. Při chybě se zobrazí informace o nedostupné mapě. |
+| `php/inc/vz2_overview.php`, Přehled a `live.php` / `hrani.js` | Projekce skladby vrací `map_details` jednou, v taktech a položkách `map_detail` je `detail_ref`. Mřížka V2 čte katalog, textové `body` shrnuje metrum a počet úderů pro filtry. Prázdná osnova nemá výpis. Při chybě se zobrazí informace o nedostupné mapě. |
 | Prohlížeč souborů, `vz2_activity.php`, `vz2_storage.php` | Velikost a náhled zdrojového JSON, odkaz na panel a životní cyklus celého dokumentu nepřevádějí jednotlivé takty. Chování odstranění celé skladby se nemění. |
 | `song-map-inventory.sql`, `vz2_song_map_migrate.php` | Inventura rozpozná verzi 3. Kontrola `--check` ji vykáže zvlášť a nenavrhuje převod. Starý převod rytmiky `--apply` se pro TV2 nepoužívá. |
 
@@ -432,9 +432,13 @@ Výchozí commit na větvi `vz2.7.2-2a` je `242db8c392e81a677bdc966d4e9890bd0759
   Při kolizi hledá nejméně použitý odstín v pořadí odvozeném od ID.
   Při prvním přiřazení prochází katalog nezávisle na pořadí taktů.
   Při úpravách si mapa pamatuje přidělené barvy. Po vyčerpání palety
-  se odstíny opakují. Shodu vazby lze vždy ověřit ve Výpisu detailů.
+  se odstíny opakují. Shodu vazby u zápisů s údery lze ověřit ve Výpisu detailů.
 - Volba se ukládá v prohlížeči do `localStorage` pod klíčem
   `VZ2.cachePrefix + VZ2.userId + ':song-map:shared-colors'`.
+  Od TV2.6 se pod stejným klíčem doplněným o `':' + collection.id` ukládají
+  dvojice ID a odstínu sdílených detailů aktuální uložené mapy. Při kolizi
+  po kopírování už po načtení nevymění barvy. Koncept a náhled starší
+  revize do úložiště nezapisují.
   Při nedostupném úložišti platí do opuštění stránky. Funguje i pro čtenáře
   bez oprávnění k zápisu. Volba ani odstíny se nezapisují do revizí mapy.
 
@@ -474,11 +478,11 @@ Při testování se opravilo mizení názvů na konci široké osnovy a obsazov�
 barev samostatnými detaily. V historii ověřují testy TV2.1 a TV2.3 přímo
 ID, řádky, údery a členění vykreslené revize.
 
-**Známý problém při startu aplikace.** Při opakovaném načítání v lokálním
+**Nález TV2.4, opraveno v TV2.6.** Při opakovaném načítání v lokálním
 testu se občas katalog vrátil dříve, než se spustil skript režimu do auta.
 V `vz2.js` pak chyběl objekt pro `Vz2CarMode.sync`. Test TV2.4 proto odesílá
 požadavek na katalog až po `DOMContentLoaded`. Pořadí startu aplikace
-se v TV2.4 neměnilo. Tuto situaci je potřeba prověřit samostatně.
+se v TV2.4 neměnilo. TV2.6 opravila start a odstranila čekání z testů.
 
 Na fyzickém telefonu, tabletu a desktopu zbývá zkontrolovat čitelnost
 jemného členění, dotykový posun a odlišení rámečků od výběru ve světlém
@@ -609,6 +613,12 @@ VZ2_TEST_SUITE=tv25 node _pomocne/tests/vz2_integration.test.js
   ke schránce. Nasazená Alfa a Beta ani produkční data nebyly testovány.
   Zápis schématu 3 zůstává v repozitáři vypnutý.
 
+## TV2.6 – Závěrečný audit a testování
+
+Výchozí commit `eaea565fd192811190059cc0238f3c4326d7f9e3`. Audit ověřil
+také porovnání při konfliktu V2, limity kopií a obnovu mezi dvěma lokálními
+instalacemi. [Výsledky, omezení, postup nasazení a návratu](tabelatura-v2-zaverecny-audit.md).
+
 ## Stav etap
 
 - TV2.1 – Datový model a kompatibilita ✅
@@ -616,6 +626,7 @@ VZ2_TEST_SUITE=tv25 node _pomocne/tests/vz2_integration.test.js
 - TV2.3 – Sdílené detaily ✅
 - TV2.4 – Grafické zobrazování a barevné rozlišení ✅
 - TV2.5 – Šablony, textový náhled a nahrazení V1 ✅
-- TV2.6 – Závěrečný audit a testování ❌
+- TV2.6 – Závěrečný audit a testování ✅
 
-TV2.5 je připravena ke schválení. TV2.6 nebyla zahájena.
+TV2.6 je připravena ke schválení. Praktické ověření na zařízeních a kontrola
+obou skutečných instalací před povolením zápisu zůstávají otevřené.

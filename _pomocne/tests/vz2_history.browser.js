@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 
-module.exports = async function ({ base, clients, request, check, song, rehearsal, source, clip, directClip, start, end }) {
+module.exports = async function ({ base, clients, request, check, song, rehearsal, source, clip, directClip, start, end, baseline }) {
+    // The full run has already created intervals and clips in other rehearsals.
+    const intervals = baseline.unassigned_intervals.length, clips = baseline.unassigned_clips.length;
     const executablePath = [process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, chromium.executablePath()].find(p => p && fs.existsSync(p));
     const browser = await chromium.launch({ headless: true, executablePath, args: ['--autoplay-policy=no-user-gesture-required'] });
     try {
@@ -76,11 +78,11 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         await page.locator('#history-sidebar-slot').getByRole('button', { name: 'Nezařazené', exact: true }).click();
         await unassigned.waitFor();
         assert.equal(await unassigned.locator('.history-unassigned-section').count(), 2);
-        assert.equal(await unassigned.locator('.history-unassigned-section').first().locator('h3').textContent(), 'Úseky (1)');
-        assert.equal(await unassigned.locator('.history-unassigned-section').first().locator('li small').textContent(), 'Zkouška: Historie – zkouška · 00:01–00:04');
+        assert.equal(await unassigned.locator('.history-unassigned-section').first().locator('h3').textContent(), 'Úseky (' + (intervals + 1) + ')');
+        assert.equal(await unassigned.locator('.history-unassigned-section').first().locator('li small').filter({ hasText: 'Historie – zkouška' }).textContent(), 'Zkouška: Historie – zkouška · 00:01–00:04');
         assert((await unassigned.textContent()).includes('Začátek pokusu'));
         assert((await unassigned.textContent()).includes('Jiná skladba historie'));
-        assert.equal(await unassigned.locator('.history-unassigned-section').last().locator('li').count(), 3);
+        assert.equal(await unassigned.locator('.history-unassigned-section').last().locator('li').count(), clips + 3);
         await unassigned.locator('[data-history-close]').click();
         assert(await page.locator('#history-song-filter').isVisible() && await page.locator('#history-rehearsal-filter').isVisible());
         await page.locator('#history-song-filter-all').uncheck();
@@ -88,7 +90,7 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         await page.locator('#history-rehearsal-filter-all').uncheck();
         await page.locator('#history-rehearsal-filter input[value="' + rehearsal.id + '"]').check();
         await page.locator('#history-unassigned-open').click();
-        assert.equal(await unassigned.locator('.history-unassigned-section').last().locator('li').count(), 3, 'matrix song filter does not restrict the global list');
+        assert.equal(await unassigned.locator('.history-unassigned-section').last().locator('li').count(), clips + 3, 'matrix song filter does not restrict the global list');
         await unassigned.locator('[data-history-close]').click();
         await page.locator('#history-rehearsal-filter-all').check();
         await page.locator('#history-song-filter-all').check();
@@ -200,8 +202,8 @@ module.exports = async function ({ base, clients, request, check, song, rehearsa
         assert.equal(await cell().locator('button').count(), 1, 'matrix cell has one count regardless of attempt count');
         assert.equal(await history.locator('.vz2-plays-row, .history-add').count(), 0);
         await page.locator('#history-unassigned-open').click();
-        assert.equal(await unassigned.locator('.history-unassigned-section').first().locator('h3').textContent(), 'Úseky (0)');
-        assert.equal(await unassigned.locator('.history-unassigned-section').last().locator('h3').textContent(), 'Výstřižky (1)');
+        assert.equal(await unassigned.locator('.history-unassigned-section').first().locator('h3').textContent(), 'Úseky (' + intervals + ')');
+        assert.equal(await unassigned.locator('.history-unassigned-section').last().locator('h3').textContent(), 'Výstřižky (' + (clips + 1) + ')');
         await unassigned.locator('[data-history-close]').click();
         check(true, 'browser history: unassigned items open directly; interval assignment seeks original audio and connects clip; attempts share a single count');
         await page.locator('#looper-audio').evaluate(audio => Vz2Playback.play(audio));
