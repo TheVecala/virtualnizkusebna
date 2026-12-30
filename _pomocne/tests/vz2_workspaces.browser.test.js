@@ -65,7 +65,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
     const mobileScroll = process.argv.includes('--mobile-scroll');
     const mobileLooper = process.argv.includes('--mobile-looper');
     const touchLayout = process.argv.includes('--touch-layout');
-    const context = await browser.newContext(mobileScroll || mobileLooper || touchLayout || mobileRecordings || matrixLayout
+    const context = await browser.newContext(process.argv.includes('--beat-touch') || mobileScroll || mobileLooper || touchLayout || mobileRecordings || matrixLayout
         ? { viewport: { width: 390, height: 680 }, isMobile: true, hasTouch: true }
         : { viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -174,13 +174,13 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             }
             const fixture = timestampFixtures.get(recordingId);
             const entries = fixture?.entries || ([11, 12].includes(recordingId) ? timestampRows : []);
-            return json({ ok: true, recording_id: recordingId, entries: [...entries, ...carNotes.filter(row => row.recording_id === recordingId)], duration_ms: 180000, timestamps_revision: carTimestampRevision, can_create: fixture?.canCreate ?? true, source_filename: 'zkouška.wav' });
+            return json({ ok: true, recording_id: recordingId, songs: collections.slice(0, 2), title: recordings.find(r => r.id === recordingId)?.title, entries: [...entries, ...carNotes.filter(row => row.recording_id === recordingId)], duration_ms: 180000, timestamps_revision: carTimestampRevision, can_create: fixture?.canCreate ?? true, source_filename: 'zkouška.wav' });
         }
         if (url.pathname === '/php/ajax/vz2_peaks.php') { peakRequests++; return json({ ok: true, peaks: [0.1, 0.6, 0.2, 0.8, 0.1], duration_ms: 180000 }); }
         return route.fulfill({ status: 204, body: '' });
     });
     const nav = name => page.locator(`[data-workspace-target="${name}"]:visible`);
-    const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Playlisty', 'Matice', 'Úseky', 'Přehled'];
+    const sidebarWorkspaceLabels = ['Skladby', 'Zkoušky', 'Playlisty', 'Matice', 'Úseky', 'Mixér'];
     async function switchTo(name) {
         if (await page.locator(`.shell-menu:not([open]) [data-workspace-target="${name}"]`).count()) {
             await page.locator('.shell-menu > summary').click();
@@ -199,7 +199,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             return getComputedStyle(group).borderTopWidth === '1px' && getComputedStyle(first).borderRadius === '0px'
                 && rest.every(button => getComputedStyle(button).borderInlineStartWidth === '1px');
         }), 'The three views share one frame with dividers');
-        assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
+        assert.equal(await page.locator('[data-workspace-target][aria-pressed=true]').getAttribute('data-workspace-target'), active);
         assert(await navigation.evaluate(nav => {
             const bounds = nav.getBoundingClientRect();
             return [...nav.querySelectorAll('button')].every(button => {
@@ -216,7 +216,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         const navigation = page.locator('#mobile-dock #workspace-navigation');
         assert.deepEqual(await navigation.locator('button').allTextContents(), sidebarWorkspaceLabels);
         assert.equal(await navigation.locator('.workspace-views button').count(), 3);
-        assert.equal(await navigation.locator('button[aria-pressed=true]').getAttribute('data-workspace-target'), active);
+        assert.equal(await page.locator('[data-workspace-target][aria-pressed=true]').getAttribute('data-workspace-target'), active);
         assert.equal(await page.locator('#catalog-dialog [data-workspace-target]').count(), 0);
         assert(await navigation.evaluate(nav => {
             const box = nav.getBoundingClientRect();
@@ -394,7 +394,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal((await filteredIds()).length, rehearsalIds.length + 1);
         await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).check();
         await filter.getByRole('checkbox', { name: 'Zkouška 28', exact: true }).check();
-        assert.deepEqual(await filteredIds(), ['13', '328']);
+        assert.deepEqual(await filteredIds(), ['328', '13']);
         await page.keyboard.press('Escape');
         await filter.waitFor({ state: 'hidden' });
         assert(await drawer.isVisible());
@@ -403,7 +403,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await Promise.all([page.waitForResponse(response => response.url().includes('vz2.php?action=catalog')), reload.click()]);
         await page.waitForFunction(() => !document.getElementById('segments-reload').disabled);
         await open();
-        assert.deepEqual(await filteredIds(), ['13', '328']);
+        assert.deepEqual(await filteredIds(), ['328', '13']);
         await drawer.locator('#segments-collection').click();
         assert(await filter.getByRole('checkbox', { name: 'Nová skladba', exact: true }).isChecked());
         assert(await filter.getByRole('checkbox', { name: 'Zkouška 28', exact: true }).isChecked());
@@ -441,7 +441,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await page.goto('http://vz2-workspaces.test/index.php?v=2'); await ready();
         await verifySidebarNavigation('songs');
         assert.equal(await page.locator('#topbar #workspace-navigation').count(), 0);
-        assert.equal(await page.locator('.shell-menu [data-workspace-target="segments"], .shell-menu [data-workspace-target="overview"]').count(), 0);
+        assert.equal(await page.locator('.shell-menu [data-workspace-target="segments"], .shell-menu [data-workspace-target="mixer"]').count(), 0);
         await switchTo('ideas');
         assert(await page.locator('#ideas-controls').isVisible());
         await switchTo('songs');
@@ -705,9 +705,9 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await segmentControls.locator('#segments-color').isVisible(), false);
         await pickerPane.locator('input[name=segment-recording][value="11"]').check();
         await recordingPickerLayout();
-        await pickerPane.locator('.search-disclosure > summary').click();
+        await pickerPane.locator('#segments-source-tools .search-disclosure > summary').click();
         await pickerPane.locator('#segments-search').fill('Celá zkouška');
-        await pickerPane.locator('.search-disclosure > summary').click();
+        await pickerPane.locator('#segments-source-tools .search-disclosure > summary').click();
         assert.equal(await pickerPane.locator('#segments-recordings label').count(), 1);
         await recordingTab.press('ArrowRight');
         assert.equal(await settingsTab.getAttribute('aria-selected'), 'true');
@@ -725,14 +725,15 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         await recordingTab.press('End');
         await page.evaluate(() => { window.segmentTabsBeforeResize = document.getElementById('segments-tabs'); });
         await page.locator('.shell-menu > summary').click();
+        await page.locator('.shell-pages summary').click();
         const betaLinks = page.locator('.shell-menu .shell-beta-link');
         assert.deepEqual(await betaLinks.evaluateAll(links => links.map(link => [
             link.getAttribute('href'), link.querySelector('.beta-badge')?.textContent
-        ])), ['nahravky.php', 'matice.php', 'live.php', 'playlisty.php', 'srovnavac.php', 'useky.php', 'prehled.php', 'soubory.php'].map(href => [href, 'beta']));
+        ])), ['nahravky.php', 'matice.php', 'live.php', 'playlisty.php', 'srovnavac.php', 'useky.php', 'prehled.php', 'soubory.php', 'help-map.php'].map(href => [href, 'beta']));
         assert(await betaLinks.last().isVisible());
         await page.getByRole('button', { name: 'Správa souborů v zařízení', exact: true }).click();
         const offlineFiles = page.getByRole('region', { name: 'Správa souborů v zařízení', exact: true });
-        await offlineFiles.getByRole('heading', { name: 'Soubory v zařízení', exact: true }).waitFor();
+        await offlineFiles.getByRole('switch', { name: 'Jen uložené', exact: true }).waitFor();
         await offlineFiles.getByRole('button', { name: 'Zavřít správu souborů' }).click();
         assert(await sections.isVisible());
         const segment = sections.locator('[data-segment-id="t101"]');
@@ -824,7 +825,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await overview.locator('input[data-filter="show_author"]').isChecked(), false);
         await switchTo('segments');
         assert.equal(await sections.locator('#segments-tabs').isVisible(), false);
-        assert(await sections.locator('#segments-scale').isVisible() && await sections.locator('.search-disclosure > summary').isVisible());
+        assert(await sections.locator('#segments-scale').isVisible() && await sections.locator('#segments-source-tools .search-disclosure > summary').isVisible());
         assert(await sections.locator('#segments-sources > summary').isVisible());
         await verifySegmentsReload();
         await page.setViewportSize({ width: 390, height: 844 });
@@ -877,7 +878,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert(await page.locator('#ideas-workspace').isVisible());
         assert.equal(await page.locator('#sidebar-open').isVisible(), false);
         assert.equal(await page.locator('#mobile-dock [aria-pressed=true]').count(), 0);
-        assert.equal(await page.locator('.shell-menu #show-ideas').getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('#show-ideas').getAttribute('aria-pressed'), 'true');
         await switchTo('songs');
         await opener.click();
         await drawer.locator('#collections').getByRole('button', { name: 'Poslední vlak', exact: true }).click();
@@ -902,7 +903,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await opener.isVisible(), false);
         const tabletNav = page.locator('#topbar #workspace-navigation');
         assert(await tabletNav.getByRole('button', { name: 'Úseky', exact: true }).isVisible());
-        assert(await tabletNav.getByRole('button', { name: 'Přehled', exact: true }).isVisible());
+        assert(await tabletNav.getByRole('button', { name: 'Mixér', exact: true }).isVisible());
         assert(await page.locator('#topbar').evaluate(topbar => topbar.scrollWidth <= topbar.clientWidth + 1));
         await page.locator('#catalog-picker').click();
         assert(await drawer.locator('#collections').isVisible());
@@ -1279,7 +1280,6 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.deepEqual(await selected(), ['discussion']);
         await resize(1024, 768, 2);
         assert.deepEqual(await selected(), ['discussion', 'lyrics']);
-        await page.locator('.shell-menu > summary').tap();
         await page.locator('#show-mixer').tap();
         await page.setViewportSize({ width: 768, height: 1024 });
         await page.locator('#mixer-back').tap();
@@ -1999,12 +1999,12 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                         assert.equal(await dialog.locator('.card-help-map-bars svg').count(), block.sections.reduce((sum, section) => sum + section.bars.length, 0));
                     }
                     if (block.type === 'matrix_example') {
-                        assert.equal(await dialog.locator('.card-help-matrix tbody td').count(), 20);
+                        assert.equal(await dialog.locator('.card-help-matrix tbody td').count(), block.songs.length * block.rehearsals.length);
                     }
                 }
                 for (const link of card.links) {
                     if (visited.has(link.target)) continue;
-                    await go(link.label);
+                    await dialog.locator('.card-help-navigation').getByRole('button', { name: link.label, exact: true }).click();
                     await traverse(link.target);
                     await go('Zpět');
                     assert.equal(await title(), card.title);
@@ -2020,6 +2020,58 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             };
             page.on('request', recordRequest);
             await traverse('intro');
+            assert(![...visited].some(id => help.cards[id].area === 'guide'));
+            await page.keyboard.press('Escape');
+            const saved = await page.evaluate(() => sessionStorage.getItem('vz2:card-help:v1'));
+            await page.locator('.shell-menu > summary').click();
+            await page.locator('.shell-pages summary').click();
+            assert.equal(await page.locator('.shell-pages a:visible').count(), 9);
+            await page.locator('.shell-pages summary').click();
+            await page.locator('.shell-menu > nav > [data-guide]').click();
+            assert.equal(await title(), help.cards.guide_intro.title);
+            assert(await dialog.locator('h2').isHidden());
+            assert.equal(await dialog.getAttribute('aria-labelledby'), 'card-help-title');
+            const positions = await dialog.locator('.card-help-next').evaluateAll(nodes =>
+                nodes.map(node => node.getBoundingClientRect().top));
+            assert.equal(positions.length, 3);
+            assert.equal(new Set(positions).size, 1);
+            assert(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth));
+            visited.add(help.guide.start);
+            await dialog.locator('.card-help-next').first().click();
+            await go(help.ui.guide_home);
+            assert.equal(await title(), help.cards.guide_intro.title);
+            const routes = [
+                ['recordings_full', 'recordings_segments'],
+                ['intro', 'offline_full_recording', 'offline_download'],
+                ['guide_recordings', 'guide_rehearsals', 'guide_songs', 'song_recordings_select', 'recordings_player'],
+            ];
+            assert.deepEqual(Object.values(help.guide.routes), routes);
+            for (const [index, ids] of routes.entries()) {
+                const branch = dialog.locator('.card-help-next').nth(index);
+                await branch.click();
+                await go('Zpět');
+                assert.equal(await title(), help.cards.guide_intro.title);
+                await branch.click();
+                for (const [i, id] of ids.entries()) {
+                    visited.add(id);
+                    if (id === 'guide_recordings') {
+                        await go(help.cards.guide_songs.title);
+                        assert.equal(await title(), help.cards.guide_songs.title);
+                        await go('Zpět');
+                    }
+                    assert.equal(await title(), help.cards[id].title);
+                    if (i) {
+                        await go('Zpět');
+                        assert.equal(await title(), help.cards[ids[i - 1]].title);
+                        await go(help.cards[id].title);
+                    }
+                    assert.equal(await dialog.locator('h2').isHidden(), id === 'guide_recordings');
+                    const nextTitle = help.cards[ids[i + 1]]?.title ?? 'Zpět na začátek';
+                    await dialog.locator('.card-help-navigation').getByRole('button', { name: nextTitle, exact: true }).click();
+                }
+                assert.equal(await title(), help.cards.guide_intro.title);
+            }
+            assert.equal(await page.evaluate(() => sessionStorage.getItem('vz2:card-help:v1')), saved);
             page.off('request', recordRequest);
             assert.deepEqual(actionsDuringHelp, []);
             assert.equal(visited.size, Object.keys(help.cards).length);
@@ -2030,7 +2082,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
                 assert.equal(await title(), help.cards[id].title);
                 await page.keyboard.press('Escape');
             };
-            await contextHelp('#collection-help[data-card-help=rehearsals]', 'rehearsals_intro');
+            await contextHelp('#collection-help[data-card-help=rehearsals]', 'rehearsals_browse');
             assert(await page.locator('#songmap-help').isHidden());
             assert(await page.locator('#lyrics-help').isHidden());
             await switchTo('songs');
@@ -2056,7 +2108,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('#upload-open').click();
             await contextHelp('#upload-dialog [data-card-help=upload]', 'management_upload');
             await page.locator('#upload-dialog [data-card-help=upload]').click();
-            assert(await dialog.locator('.card-help-controls').evaluate(n => n.inert));
+            await dialog.locator('img[src$="upload_dialog.png"]').evaluate(img => img.decode());
             await page.keyboard.press('Escape');
             assert(await page.locator('#upload-dialog').isVisible());
             await page.locator('#upload-dialog label').filter({ hasText: /^Příloha$/ }).click();
@@ -2075,7 +2127,6 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.locator('#player-help').click();
             assert.equal(await title(), help.cards.recordings_player.title);
             await page.keyboard.press('Escape');
-            await page.locator('#recording-11 .recording-toggle[aria-expanded=false]').click();
             await page.locator('#recording-11 .recording-menu-toggle').click();
             const recordingActions = page.locator('#recording-actions-11');
             await recordingActions.locator('[data-card-help]').click();
@@ -2091,7 +2142,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert(await recordingActions.isHidden());
 
             // Opening contextual help leaves the transport untouched and makes no audio requests.
-            await page.locator('#recording-11 .recording-looper-entry').click();
+            await page.locator('#recording-11 .recording-menu-toggle').click();
+            await recordingActions.locator('.recording-looper-entry').click();
             await page.waitForFunction(() => window.Vz2Player.getState()?.phase === 'ready');
             await page.locator('#looper-action-row').getByRole('button', { name: 'poznámka', exact: true }).click();
             const noteEditor = page.locator('.vz2-annotation-editor[data-kind=note]');
@@ -2111,6 +2163,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             await page.keyboard.press('Escape');
             assert.equal(audioRequests, beforeLooper);
             await page.locator('#looper-play').click();
+            await page.locator('#player-fullscreen[aria-pressed=true]').click();
             await page.locator('#recording-12 .recording-toggle[aria-expanded=false]').click();
             await page.locator('#recording-12 .recording-menu-toggle').click();
             await page.locator('#recording-actions-12 [data-card-help="multitrack"]').click();
@@ -2125,8 +2178,8 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             const state = await page.evaluate(() => window.MultitrackApp.getState()?.phase);
             await page.locator('[data-card-help=mixer]').click();
             assert.equal(await title(), help.cards.mixer_intro.title);
-            await go('Hlasitost, Mute a Solo');
-            assert(await dialog.locator('.card-help-controls').evaluate(n => n.inert));
+            await go('Offline poslech mixu');
+            assert(await dialog.locator('.card-help-controls').evaluateAll(rows => rows.length > 0 && rows.every(n => n.inert)));
             await page.keyboard.press('Escape');
             assert.equal(await page.evaluate(() => window.MultitrackApp.getState()?.phase), state);
             assert.equal(audioRequests, beforeMixer);
@@ -2147,6 +2200,253 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await dialog.locator('img, em').count(), 0);
             assert.deepEqual(errors, []);
             console.log('PASS: card help, navigation, storage, responsive layout, artwork, nested dialog and transport isolation');
+            return;
+        }
+        if (process.argv.includes('--beat-grid')) {
+            page.setDefaultTimeout(6000);
+            const touch = process.argv.includes('--beat-touch');
+            const detail = 'Poznámka\nHH | ---- ---- ---- ---- |\nSD | ---- ---- ---- ---- |\nBD | ---- ---- ---- ---- |';
+            savedMaps.set('1', JSON.stringify({schema_version:1, sections:[{
+                id:'1'.repeat(32),name:'Intro',bars:[{id:'2'.repeat(32),base:'ride',fill:0,crash:false,special:null,detail}]
+            }]}));
+            const map = page.locator('#song-map-content');
+            const grid = page.locator('.beat-editor[open]');
+            const cells = grid.locator('.beat-grid button');
+            const keys = grid.locator('.beat-keys button');
+            const press = el => touch ? el.tap() : el.click();
+            const action = name => press(grid.getByRole('button',{name,exact:true}));
+            const open = async () => {
+                await page.goto('http://vz2-workspaces.test/index.php?v=2&collection_id=1');
+                await ready();
+                if (touch) await page.locator('[data-mobile-panel=tablature]').click();
+                await map.getByRole('button',{name:'Edit',exact:true}).click();
+                await map.locator('.song-map-bar').first().click();
+                await page.locator('.edit-hits').click();
+                await grid.waitFor();
+            };
+            await open();
+            assert.equal(await cells.count(),48);
+            assert.deepEqual(await keys.allTextContents(),['x','X','o','O','(o)','f','-','.']);
+            for (const [width,height] of touch ? [[320,568],[568,320],[768,1024],[1024,768],[844,390],[390,680]] : [[1440,900]]) {
+                await page.setViewportSize({width,height});
+                await page.waitForTimeout(140);
+                const box = await grid.boundingBox();
+                console.log(width,height,box);
+                assert(touch ? Math.abs(box.width-width)<1 && Math.abs(box.height-height)<1 : box.width>1000 && box.width<width);
+                assert(await grid.evaluate(d => d.querySelector('.beat-viewport').scrollWidth <= d.querySelector('.beat-viewport').clientWidth+1));
+                assert(await grid.evaluate(d => !d.querySelector('input,textarea') && !document.activeElement.matches('textarea,input') &&
+                    d.clientWidth >= d.scrollWidth-1 && d.clientHeight >= d.scrollHeight-1 &&
+                    [...d.querySelectorAll('.beat-keys button')].every(b=>b.offsetHeight>=40 && b.offsetWidth>=40)));
+                if (process.env.BEAT_SHOTS) await page.screenshot({path:'/tmp/beat-'+width+'.png'});
+                await press(keys.nth(4));
+                await press(cells.nth(1));
+                assert.equal(await cells.nth(1).textContent(),'(o)');
+                await action('Zpět');
+            }
+            await press(cells.nth(0)); await press(cells.nth(1));
+            await press(keys.nth(3)); await press(cells.nth(0));
+            assert.equal(await cells.nth(0).textContent(),'O');
+            await press(keys.nth(6)); await press(cells.nth(0));
+            assert.equal(await cells.nth(0).textContent(),'-');
+            await action('Vymazat');
+            assert.equal(await cells.nth(1).textContent(),'-');
+            await action('Zpět');
+            await action('Uložit');
+            await page.locator('.song-map-editor-actions').getByText('Použít',{exact:true}).click();
+            await map.getByRole('button',{name:'Uložit tabelaturu',exact:true}).click();
+            await map.getByText(/Tabelatura uložena/).waitFor();
+            assert.equal(JSON.parse(savedMaps.get('1')).sections[0].bars[0].detail, detail.replace('----','-(o)--'));
+            await open();
+            assert.equal(await cells.nth(1).textContent(),'(o)');
+            await action('Vymazat'); await action('Zrušit');
+            await page.locator('.edit-hits').click();
+            assert.equal(await cells.nth(1).textContent(),'(o)');
+            await page.keyboard.press('Escape');
+            await grid.waitFor({state:'hidden'});
+            await page.locator('.song-map-editor-actions').getByText('Zrušit',{exact:true}).click();
+            assert(await map.locator('.song-map-bar').first().isVisible());
+            for (const [meter, count] of [['3/4',12],['7/8',14],['12/8',24]]) {
+                const record = JSON.parse(savedMaps.get('1'));
+                record.sections[0].bars[0].detail = require('../../js/vz2-bar-detail').template(meter);
+                savedMaps.set('1', JSON.stringify(record));
+                await open();
+                assert.equal(await cells.count(),count*3);
+                assert.equal(await grid.locator('small').last().evaluate(n=>n.parentNode.querySelectorAll('.beat-start').length),3*parseInt(meter));
+                await action('Zrušit');
+            }
+            assert.deepEqual(errors,[]);
+            console.log('PASS beat editor, undo, cancel and map save/reload');
+            return;
+        }
+        if (process.argv.includes('--stage-one')) {
+            page.setDefaultTimeout(9000);
+            await page.goto('http://vz2-workspaces.test/index.php?v=2');
+            await ready();
+            assert.equal(await page.locator('#workspace-navigation button').count(), 6);
+            assert.equal(await page.locator('.shell-menu #show-ideas').count(), 0);
+            await switchTo('ideas');
+            await switchTo('songs');
+            for (const [width, height] of [[1440,900], [320,640], [390,844], [844,390], [768,1024], [1024,768]]) {
+                await page.setViewportSize({ width, height });
+                await page.waitForTimeout(150);
+                const controls = await page.locator('#topbar .mode-switch,#show-ideas,.shell-menu > summary').evaluateAll(nodes =>
+                    nodes.map(n => { const r = n.getBoundingClientRect(); return [r.left,r.right,r.top,r.bottom]; }));
+                assert(controls.every(([l,r]) => l >= 0 && r <= width && r > l) &&
+                    controls[0][1] <= controls[1][0] && controls[1][1] <= controls[2][0], JSON.stringify(controls));
+                const toggle = page.getByRole('switch', {name:'Simple mode',exact:true});
+                const checkSwitch = async (container, checked) => {
+                    const target = page.locator(container).getByRole('switch', {name:'Simple mode',checked});
+                    await target.waitFor();
+                    await page.waitForTimeout(170);
+                    const geometry = await target.evaluate(b => {
+                        const track = getComputedStyle(b,'::before'), thumb = getComputedStyle(b,'::after');
+                        const r = b.getBoundingClientRect();
+                        const collision = [...b.parentElement.children].some(el => {
+                            if (el === b || !el.offsetWidth) return false;
+                            const s = el.getBoundingClientRect();
+                            return r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom;
+                        });
+                        return [r.width,r.height,track.width,track.height,thumb.right,collision];
+                    });
+                    console.log(width,container,geometry);
+                    assert(geometry[0] < 92 && geometry[1] >= 40);
+                    assert.deepEqual(geometry.slice(2),['34px','18px',checked?'2px':'18px',false]);
+                };
+                await checkSwitch('#topbar',false);
+                if (width === 1440) await toggle.press('Space');
+                else await toggle.locator('span').click();
+                await checkSwitch('#car-picker',true);
+                const back = page.locator('#car-picker [role="switch"]');
+                if (width === 1440) await back.press('Enter');
+                else await back.click();
+                await page.waitForFunction(()=>document.querySelector('#car-mode-menu-open').getAttribute('aria-checked')==='false');
+                await page.locator('#car-picker').waitFor({state:'hidden'});
+                await page.locator('.shell-menu > summary').click();
+                const menu = page.locator('.shell-menu > nav');
+                const before = await menu.boundingBox();
+                await page.locator('.shell-pages summary').click();
+                const links = await page.locator('.shell-page-links').boundingBox();
+                assert.deepEqual(await menu.boundingBox(), before);
+                assert(links.x >= 0 && links.y + links.height <= height && links.x + links.width <= width);
+                if (width > 640) assert(links.x + links.width <= before.x);
+                await page.keyboard.press('Escape');
+                assert(await menu.isVisible());
+                await page.keyboard.press('Escape');
+                assert(await menu.isHidden());
+            }
+            await page.setViewportSize({ width:390, height:844 });
+            for (const workspace of ['songs', 'rehearsals', 'playlists', 'history', 'segments', 'overview']) {
+                await switchTo(workspace);
+                assert.equal(await page.locator('#topbar #sidebar-open').count(), 0);
+                await page.locator('#sidebar-open').click();
+                await page.locator('#catalog-dialog').waitFor();
+                await page.locator('#sidebar-close').click();
+            }
+            await page.setViewportSize({ width:1440, height:900 });
+            await page.locator('#show-mixer').click();
+            await page.locator('#mixer-back').waitFor();
+            assert.equal(await page.locator('#show-mixer').getAttribute('aria-pressed'), 'true');
+            await page.locator('#mixer-back').click();
+            await switchTo('overview');
+            await switchTo('segments');
+            const clear = page.locator('#segments-clear');
+            if (await clear.isEnabled()) await clear.click();
+            timestampFixtures.set(14, { entries: [{ ...timestampRows[0], id: 114, recording_id: 14,
+                body: 'Rozpracovaný úsek', can_edit: true, can_delete: true }] });
+            for (const [id, start, play] of [[121,5000,1],[123,15000,3]]) {
+                timestampRows.push({...timestampRows[0],id,time_ms:start,history_play_id:play},
+                    {...timestampRows[1],id:id+1,time_ms:start+5000,paired_timestamp_id:id});
+            }
+            const group = page.locator('#segments-plays .vz2-plays-group').filter({hasText:'Zkouška 8. října'}).first();
+            const toggle = group.locator('h3 .vz2-plays-group-toggle');
+            const add = group.locator('h3 .plays-add');
+            await add.click();
+            await page.waitForFunction(() => document.querySelectorAll('#segments-panel .segment-recording').length === 3);
+            const picked = page.locator('#segments-panel .is-picked');
+            assert.equal(await picked.count(), 2);
+            assert.equal(await page.locator('#segments-panel .is-picked[data-segment-id="t101"]').count(), 0);
+            await add.click();
+            assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+            assert.equal(await page.locator('#segments-panel .segment-recording').count(), 3);
+            await page.setViewportSize({width:390,height:540});
+            await page.waitForTimeout(200);
+            const cdp = await context.newCDPSession(page);
+            await cdp.send('Emulation.setTouchEmulationEnabled', {enabled:true,maxTouchPoints:2});
+            const plot = page.locator('#segments-panel .segment-plot[data-recording-id="11"]');
+            const content = page.locator('.segments-content');
+            const position = () => plot.getAttribute('aria-valuenow');
+            async function gesture(dx, dy) {
+                await plot.evaluate(p => p.scrollIntoView({block:'center'}));
+                const box = await plot.boundingBox();
+                const send = (type, fraction) => cdp.send('Input.dispatchTouchEvent', {type,
+                    touchPoints:type === 'touchEnd' ? [] : [{x:box.x+box.width*.3+dx*fraction,y:box.y+22+dy*fraction,id:1}]});
+                await send('touchStart',0);
+                if (dx || dy) for(let i=1;i<=8;i++) await send('touchMove',i/8);
+                await send('touchEnd',1);
+                await page.waitForTimeout(200);
+            }
+            await gesture(0,0);
+            const tap = Number(await position());
+            assert(tap > 0, 'tap seeks');
+            await gesture(90,0);
+            const drag = Number(await position());
+            assert(drag > tap,'drag seeks');
+            await plot.evaluate(p => p.scrollIntoView({block:'center'}));
+            const scroll = await content.evaluate(c=>c.scrollTop);
+            await gesture(2,-90);
+            assert.equal(Number(await position()),drag);
+            assert(await content.evaluate(c=>c.scrollTop)>scroll,'vertical gesture scrolls');
+            assert.equal(await picked.count(),2);
+            await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+            await page.setViewportSize({width:1440,height:900});
+            await page.locator('[data-remove-recording="11"]').click();
+            assert.equal(await page.locator('#segments-panel .segment-recording').count(), 2);
+            assert.equal(await picked.count(), 0);
+            await toggle.click();
+            await group.locator('li .plays-add').first().click();
+            await page.locator('#segments-panel [data-recording-id="11"]').first().waitFor();
+            await page.locator('#segments-panel [data-segment-id="t101"]').click();
+            assert(await page.locator('#segments-delete').isDisabled());
+            assert(await page.locator('#segments-edit').isDisabled());
+            for (const kind of ['take','note','passage']) {
+                await page.locator('#segments-new-' + kind).click();
+                const dialog = page.locator('dialog.vz2-annotation-editor[open]');
+                await dialog.waitFor();
+                await dialog.locator('.annotation-close').click();
+                await dialog.waitFor({state:'hidden'});
+            }
+            await page.locator('#segments-selection').waitFor();
+            assert.equal(await page.locator('#segments-mute,#segments-volume').count(), 0);
+            for (const [width,height] of [[1440,900],[768,1024],[1024,768],[320,640],[844,390]]) {
+                await page.setViewportSize({width,height});
+                await page.waitForTimeout(150);
+                const bounds = await page.evaluate(() => {
+                    const content = document.querySelector('.segments-content');
+                    const player = document.querySelector('#segments-selection');
+                    const top = player.getBoundingClientRect().top;
+                    content.scrollTop = content.scrollHeight;
+                    const rect = player.getBoundingClientRect();
+                    return {top,after:rect.top,bottom:rect.bottom,list:content.getBoundingClientRect().bottom,
+                        height:rect.height,overflow:document.documentElement.scrollWidth - innerWidth};
+                });
+                assert(bounds.height > 0 && bounds.bottom <= height + 1 && bounds.top === bounds.after
+                    && bounds.list <= bounds.top + 1 && bounds.overflow <= 1, JSON.stringify({width,bounds}));
+            }
+            await page.setViewportSize({width:1440, height:900});
+            await page.locator('#segments-panel [data-segment-id="t114"]').click();
+            for (const action of ['edit','finish']) {
+                await page.locator('#segments-' + action).click();
+                const dialog = page.locator('dialog.vz2-annotation-editor[open]');
+                await dialog.locator('.annotation-close').click();
+                await dialog.waitFor({state:'hidden'});
+            }
+            const deletion = page.waitForRequest(r => r.url().endsWith('/vz2_timestamps.php') && r.method() === 'POST');
+            await page.locator('#segments-delete').click();
+            const payload = (await deletion).postDataJSON();
+            assert.equal(payload.action, 'delete_interval');
+            assert.equal(payload.id, 114);
+            assert.deepEqual(errors, []);
+            console.log('PASS: navigation, submenu, batch, removal and pinned player');
             return;
         }
         if (process.argv.includes('--desktop-layout')) { await verifyDesktopLayout(); return; }
@@ -2427,7 +2727,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
             assert.equal(await page.locator('#collection-header').isVisible(), ['songs', 'rehearsals'].includes(workspace));
             assert.deepEqual(await page.locator('#sidebar-slot #workspace-navigation [data-workspace-target]').allTextContents(), sidebarWorkspaceLabels);
             assert.equal(await page.locator('#topbar #workspace-navigation').count(), 0);
-            assert.equal(await page.locator('#topbar .shell-menu #show-ideas').count(), 1);
+            assert.equal(await page.locator('#topbar #show-ideas').count(), 1);
             const topbar = await page.evaluate(() => {
                 const navigation = document.querySelector('#workspace-navigation');
                 const sidebar = document.querySelector('#sidebar-slot');
@@ -2530,7 +2830,7 @@ function gate() { let release; const promise = new Promise(resolve => release = 
         assert.equal(await page.locator('#collections .collection:visible').count(), 2);
         await page.locator('#collections .collection > button').filter({ hasText: 'Zkouška 8. října' }).click();
         await page.click('[data-mobile-panel=recordings]');
-        assert.equal(await page.locator('#recording-11 .recording-title').textContent(), 'Celá nahrávka · zkouška.wav');
+        assert.equal(await page.locator('#recording-11 .recording-title').textContent(), 'Záznam · zkouška.wav');
         assert.equal(await page.locator('#mobile-panels button:visible').count(), 4);
         for (const width of [390, 320]) {
             await page.setViewportSize({ width, height: 844 });

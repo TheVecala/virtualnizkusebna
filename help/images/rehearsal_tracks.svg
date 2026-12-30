@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 206">
+  <rect width="360" height="206" fill="#222722"/>
+  <rect x="8" y="9" width="344" height="40" rx="4" fill="#303921" stroke="#85965e"/>
+  <circle cx="92" cy="29" r="4" fill="#da8e88"/>
+  <defs>
+    <g id="row">
+      <rect x="8" width="344" height="44" rx="4" fill="#191e1a"/>
+      <rect x="13" y="6" width="32" height="32" rx="5" fill="#482c2d"/>
+      <path d="M25 15v14l11-7z" fill="#eaa09b"/>
+      <circle cx="57" cy="22" r="5" fill="#da8e88"/>
+      <rect x="73" y="8" width="96" height="28" rx="5" stroke="currentColor" fill="currentColor" fill-opacity=".09"/>
+      <rect x="312" y="6" width="32" height="32" rx="5" fill="none" stroke="#788367"/>
+    </g>
+  </defs>
+  <use href="#row" y="56" color="#c1d489"/>
+  <use href="#row" y="105" color="#80cfbf"/>
+  <use href="#row" y="154" color="#f0b575"/>
+</svg>

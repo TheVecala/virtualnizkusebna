@@ -19,12 +19,12 @@ module.exports = async ({ base, clients, request, good, db, check, browser }) =>
     });
     await saveDocument(song, 'song_map', 'Mapa skladby', JSON.stringify({ schema_version: 1, sections: [
         { id: 'a'.repeat(32), name: 'Refrén', bars: [
-            bar(1, 'hihat', 0, false, null, 'Hraj tiše.'), bar(2, 'ride', 2),
+            bar(1, 'hihat', 0, false, null, 'Hraj tiše.'), bar(2, 'ride', 2, false, null, '\u00a0'),
             bar(3, 'hihat', 0, true), bar(4, null, 4), bar(5, null, 0, false, 'unknown'),
             bar(6, null, 0, false, 'pause'), bar(7, null, 0, false, 'stop'),
             bar(8, 'ride', 0, true), bar(9, 'hihat', 3)
         ] },
-        { id: 'b'.repeat(32), name: 'Bridge', bars: [bar(10, 'ride')] }
+        { id: 'b'.repeat(32), name: 'Bridge', bars: [bar(10, 'ride', 0, false, null, 'Hraj tiše.')] }
     ] }));
 
     const rehearsalRecording = 'test/overview-rehearsal-' + rehearsal.id;

@@ -11,11 +11,7 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
-          {
-            "strong": "@paragraph_1_runs_2_strong"
-          },
-          "@paragraph_1_runs_3"
+          "@block_1_runs_1"
         ]
       },
       {
@@ -23,14 +19,20 @@
         "controls": [
           {
             "type": "button",
-            "label": "@example_1_controls_1_label"
+            "label": "@block_2_controls_1_label",
+            "icon": "punk-looper"
           },
           {
             "type": "button",
-            "label": "@example_1_controls_2_label",
+            "label": "@block_2_controls_2_label",
             "icon": "repeat"
           }
         ]
+      },
+      {
+        "type": "image",
+        "art": "take",
+        "alt": "@block_3_alt"
       }
     ],
     "links": [
@@ -60,34 +62,28 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
+          "@block_1_runs_1",
           {
-            "strong": "@paragraph_1_runs_2_strong"
+            "strong": "@block_1_runs_2_strong"
           },
-          "@paragraph_1_runs_3",
-          {
-            "strong": "@paragraph_1_runs_4_strong"
-          },
-          "@paragraph_1_runs_5"
+          "@block_1_runs_3"
         ]
       },
       {
-        "type": "example",
-        "controls": [
-          {
-            "type": "button",
-            "label": "@example_1_controls_1_label"
-          },
-          {
-            "type": "button",
-            "label": "@example_1_controls_2_label"
-          }
+        "type": "paragraph",
+        "runs": [
+          "@block_2_runs_1"
         ]
       },
       {
         "type": "image",
-        "alt": "@image_1_alt",
-        "art": "segment"
+        "art": "views",
+        "alt": "@preview_alt"
+      },
+      {
+        "type": "image",
+        "art": "take",
+        "alt": "@block_4_alt"
       }
     ],
     "links": [
@@ -113,11 +109,7 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
-          {
-            "strong": "@paragraph_1_runs_2_strong"
-          },
-          "@paragraph_1_runs_3"
+          "@block_1_runs_1"
         ]
       },
       {
@@ -125,15 +117,18 @@
         "controls": [
           {
             "type": "button",
-            "label": "@example_1_controls_1_label",
-            "icon": "repeat"
+            "label": "@block_2_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@block_2_controls_2_label"
+          },
+          {
+            "type": "button",
+            "label": "@block_2_controls_3_label",
+            "icon": "repeat",
+            "highlight": true
           }
-        ]
-      },
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
         ]
       }
     ],
@@ -145,6 +140,74 @@
       {
         "label": "@link_2",
         "target": "looper_intro"
+      },
+      {
+        "label": "@link_3",
+        "target": "looper_ab"
+      }
+    ]
+  },
+  {
+    "id": "looper_ab",
+    "title": "@title",
+    "topics": [
+      "looper",
+      "looping"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1_runs_1"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "loop_ab",
+        "alt": "@block_2_alt"
+      },
+      {
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_3_controls_1_label"
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_2_label",
+            "highlight": true
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_3_label"
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_4_label"
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_5_label",
+            "highlight": true
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_6_label"
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_7_label",
+            "icon": "repeat",
+            "highlight": true
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "target": "looper_repeat",
+        "label": "@link_1"
       }
     ]
   }

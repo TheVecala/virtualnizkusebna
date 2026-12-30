@@ -91,7 +91,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await add().locator('[data-target="6-state"]').click();
         await add().locator('[data-target="6-crash"]').click();
         await add().getByRole('button', { name: 'Ride', exact: true }).click();
-        await add().getByText('Detail taktu', { exact: true }).click();
+        await add().getByText('Text a poznámka', { exact: true }).click();
         const detailText = '  HH | x-x-x-x-\nSN | --o---o-\n<img src=x onerror=alert(1)>\n';
         await add().locator('textarea').fill(detailText);
         await add().getByRole('button', { name: 'Přidat takt', exact: true }).click();

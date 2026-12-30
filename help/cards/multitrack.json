@@ -11,13 +11,23 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
         ]
       },
       {
-        "type": "image",
-        "alt": "@image_1_alt",
-        "art": "tracks"
+        "type": "comparison",
+        "items": [
+          {
+            "icon": "wave-sine",
+            "title": "@block_2_items_1_title",
+            "caption": "@block_2_items_1_caption"
+          },
+          {
+            "icon": "adjustments",
+            "title": "@block_2_items_2_title",
+            "caption": "@block_2_items_2_caption"
+          }
+        ]
       }
     ],
     "links": [
@@ -47,23 +57,13 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
-          {
-            "strong": "@paragraph_1_runs_2_strong"
-          },
-          "@paragraph_1_runs_3"
+          "@block_1_runs_1"
         ]
       },
       {
         "type": "image",
         "alt": "@image_1_alt",
         "art": "data"
-      },
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
-        ]
       }
     ],
     "links": [
@@ -89,13 +89,27 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_2_controls_1_label",
+            "icon": "trash"
+          },
+          {
+            "type": "button",
+            "label": "@block_2_controls_2_label",
+            "icon": "arrow-right"
+          },
+          {
+            "type": "button",
+            "label": "@block_2_controls_3_label",
+            "icon": "arrow-right"
+          }
         ]
       }
     ],

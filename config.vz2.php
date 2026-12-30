@@ -3,6 +3,8 @@
 // When deploying to alpha, change VZ2_ENVIRONMENT to 'alpha' before ending maintenance.
 define('VZ2_ENABLED', true);
 define('VZ2_WRITES_ENABLED', true);
+// Keep off until both installations can safely read, save and restore schema 3.
+define('VZ2_SONG_MAP_V3_WRITES', false);
 define('VZ2_ENVIRONMENT', 'beta');
 define('VZ2_DATASET_KEY', 'vz2-77d212fe03d7f048f909029c1023cc8ab49bbee48dcda5a4');
 // Both installations use the same public root, protected storage and dataset.

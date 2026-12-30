@@ -11,43 +11,44 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
+          "@block_1_runs_1",
           {
-            "strong": "@paragraph_1_runs_2_strong"
+            "strong": "@block_1_runs_2_strong"
           },
-          "@paragraph_1_runs_3",
+          "@block_1_runs_3",
           {
-            "strong": "@paragraph_1_runs_4_strong"
+            "strong": "@block_1_runs_4_strong"
           },
-          "@paragraph_1_runs_5"
+          "@block_1_runs_5"
         ]
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_2_runs_1",
+          {
+            "strong": "@block_2_runs_2_strong"
+          },
+          "@block_2_runs_3"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "mixer_select",
+        "alt": "@preview_0"
       },
       {
         "type": "example",
         "controls": [
           {
             "type": "button",
-            "label": "@example_1_controls_1_label",
-            "icon": "adjustments-horizontal"
-          },
-          {
-            "type": "button",
-            "label": "@example_1_controls_2_label"
+            "label": "@block_3_controls_3_label",
+            "highlight": true
           }
-        ]
-      },
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
         ]
       }
     ],
     "links": [
-      {
-        "label": "@link_1",
-        "target": "mixer_tracks"
-      },
       {
         "label": "@link_2",
         "target": "mixer_offline"
@@ -55,62 +56,6 @@
       {
         "label": "@link_3",
         "target": "multitrack_intro"
-      }
-    ]
-  },
-  {
-    "id": "mixer_tracks",
-    "title": "@title",
-    "topics": [
-      "mixer",
-      "tracks",
-      "volume",
-      "mute",
-      "solo"
-    ],
-    "content": [
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_1_runs_1",
-          {
-            "strong": "@paragraph_1_runs_2_strong"
-          },
-          "@paragraph_1_runs_3",
-          {
-            "strong": "@paragraph_1_runs_4_strong"
-          },
-          "@paragraph_1_runs_5"
-        ]
-      },
-      {
-        "type": "example",
-        "controls": [
-          {
-            "type": "button",
-            "label": "@example_1_controls_1_label"
-          },
-          {
-            "type": "button",
-            "label": "@example_1_controls_2_label"
-          },
-          {
-            "type": "range",
-            "label": "@example_1_controls_3_label",
-            "value": 70
-          }
-        ],
-        "title": "@example_1_title"
-      }
-    ],
-    "links": [
-      {
-        "label": "@link_1",
-        "target": "mixer_intro"
-      },
-      {
-        "label": "@link_2",
-        "target": "multitrack_data"
       }
     ]
   },
@@ -127,11 +72,11 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
+          "@block_1_runs_1",
           {
-            "strong": "@paragraph_1_runs_2_strong"
+            "strong": "@block_1_runs_2_strong"
           },
-          "@paragraph_1_runs_3"
+          "@block_1_runs_3"
         ]
       },
       {
@@ -139,15 +84,34 @@
         "controls": [
           {
             "type": "button",
-            "label": "@example_1_controls_1_label",
+            "label": "@block_2_controls_1_label",
             "icon": "wifi-off"
           }
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
+        "type": "example",
+        "controls": [
+          {
+            "type": "button",
+            "label": "@block_3_controls_1_label",
+            "stored": true
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_2_label",
+            "stored": true
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_3_label",
+            "stored": true
+          },
+          {
+            "type": "button",
+            "label": "@block_3_controls_4_label",
+            "stored": true
+          }
         ]
       }
     ],

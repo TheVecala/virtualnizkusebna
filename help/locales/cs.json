@@ -16,7 +16,8 @@
     "collaboration": "Spolupráce členů kapely",
     "management": "Správa nahrávek a souborů",
     "management_removal": "Odstraňování nahrávek a souborů",
-    "management_server": "Údržba a správa serveru"
+    "management_server": "Údržba a správa serveru",
+    "guide": "Průvodce pro začátečníky"
   },
   "contexts": {
     "recordings": "Běžný přehrávač a akce nahrávky",
@@ -32,6 +33,7 @@
     "discussion": "Diskuse",
     "comments": "Poznámky k nahrávce",
     "ideas": "Nápady",
+    "activity": "Deník změn",
     "document_history": "Historie verzí",
     "upload": "Vkládání souborů",
     "recording_management": "Správa nahrávek",
@@ -50,7 +52,10 @@
     "unavailable": "Nápověda není dostupná",
     "missing_intro": "Úvodní kartičku se nepodařilo načíst.",
     "download_flow": "Jedním stažením získáš tyto skladby",
-    "context": "Nápověda pro oblast {area}"
+    "context": "Nápověda pro oblast {area}",
+    "guide_home": "Zpět na začátek",
+    "pages": "Samostatné stránky",
+    "map": "Mapa nápovědy"
   },
   "art": {
     "data": {
@@ -150,166 +155,283 @@
     "file_track_archive": {
       "label_1": "Zdrojové stopy",
       "label_2": "Výsledná nahrávka"
+    },
+    "loop_ab": {
+      "label_1": "Smyčka",
+      "label_2": "A",
+      "label_3": "B"
+    },
+    "take": {
+      "label_1": "Skladba 1",
+      "label_2": "00:12",
+      "label_3": "03:40"
+    },
+    "recording_row_1": {
+      "label_0": "Zkouška 1",
+      "label_1": "Skladba",
+      "label_2": "Zkouška 1.mp3"
+    },
+    "recording_row_2": {
+      "label_0": "Zkouška 2",
+      "label_1": "Skladba",
+      "label_2": "Zkouška 2.mp3"
+    },
+    "recording_actions": {
+      "label_0": "Soubory a správa",
+      "label_1": "Najít ve zkoušce",
+      "label_2": "Podržet v zařízení",
+      "label_3": "Stáhnout celý soubor",
+      "label_4": "Otevřít originál v editoru",
+      "label_5": "Rychlý poslech"
+    },
+    "upload_dialog": {
+      "label_0": "Druh",
+      "label_1": "Běžná",
+      "label_2": "Vícestopá",
+      "label_3": "Příloha",
+      "label_4": "Soubory",
+      "label_5": "Vybrat soubor",
+      "label_6": "Zkouška.mp3",
+      "label_7": "Po nahrání vytvořit křivku a uložit do JSON",
+      "label_8": "Nahrát"
+    },
+    "rehearsal_list": {
+      "label_0": "Záznam",
+      "label_1": "zkouška.wav",
+      "label_2": "12:00",
+      "label_3": "⋯",
+      "label_5": "Skladba 1",
+      "label_6": "00:12 – 03:40",
+      "label_7": "⋯",
+      "label_8": "Skladba 2",
+      "label_9": "04:05 – 07:10",
+      "label_10": "⋯",
+      "label_11": "Skladba 3",
+      "label_12": "07:42 – 11:52",
+      "label_13": "⋯"
+    },
+    "mixer_select": {
+      "label_0": "Skladba 1 · 4 soubory",
+      "label_1": "●",
+      "label_2": "Otevřít"
+    },
+    "capture": {
+      "label_0": "00:12",
+      "label_1": "03:40",
+      "label_2": "vložit začátek",
+      "label_3": "vložit konec"
+    },
+    "stored": {
+      "label_1": "Zkouška.mp3 · 2,7 MB",
+      "label_2": "Odebrat místní kopii",
+      "label_3": "Uložit soubor do počítače"
+    },
+    "save_map": {
+      "label_1": "Detail taktů",
+      "label_2": "Úprava pasáží",
+      "label_3": "Zápis poslechem",
+      "label_4": "Zpět",
+      "label_5": "Uložit",
+      "label_6": "Hotovo",
+      "label_7": "Uloženo"
+    },
+    "palette": {
+      "label_1": "+ nová pasáž a takt hi-hat",
+      "label_2": "Takt hi-hat",
+      "label_3": "+ nová pasáž a takt ride",
+      "label_4": "Takt ride"
+    },
+    "views": {
+      "label_1": "posuvník",
+      "label_2": "značky",
+      "label_3": "úseky",
+      "label_4": "Porovnat úseky",
+      "label_5": "Wave",
+      "label_6": "Palce"
+    },
+    "lyrics_save": {
+      "label_1": "Uložit",
+      "label_2": "Uložit a zavřít"
+    },
+    "assign": {
+      "label_1": "Zařadit existující úsek nebo výstřižek"
+    },
+    "recording_paths": {
+      "songs": "Skladby",
+      "rehearsals": "Zkoušky",
+      "recording": "Táž nahrávka"
+    },
+    "song_takes": {
+      "label_0": "Skladba 2",
+      "label_1": "3 nahrávky",
+      "label_3": "⋯",
+      "label_5": "Zkouška 3",
+      "label_6": "01:25 – 04:35",
+      "label_7": "⋯",
+      "label_8": "Zkouška 2",
+      "label_9": "04:05 – 07:10",
+      "label_10": "⋯",
+      "label_11": "Zkouška 1",
+      "label_12": "06:10 – 09:20",
+      "label_13": "⋯"
+    },
+    "guide_paths": {
+      "whole": "Záznam celé zkoušky",
+      "upload": "Nahrání na server",
+      "rehearsals": "Zkoušky",
+      "assign": "Přiřazení úseků ke skladbám",
+      "songs": "Skladby",
+      "file_0": "zkouška.wav",
+      "file_1": "zkouška.wav",
+      "file_2": "zkouška.wav",
+      "song_0": "Skladba 1",
+      "song_1": "Skladba 2",
+      "song_2": "Skladba 3"
     }
   },
   "cards": {
     "looper_intro": {
-      "title": "Procvičování v Looperu",
+      "title": "Chceš nahrávku detailně prozkoumat?",
       "link_1": "Výběr úseku",
       "link_2": "Opakované přehrávání",
       "link_3": "Vytváření úseků",
-      "paragraph_1_runs_1": "Looper najdeš pod tlačítkem ",
-      "paragraph_1_runs_2_strong": "Otevřít v editoru",
-      "paragraph_1_runs_3": " u běžné nahrávky. Na tabletu a na telefonu na šířku najdeš sbalený Looper vlevo dole. Rozbalí se přes celou plochu a po zmenšení se vrátíš k původním panelům. Na stránce Nahrávky rozbalíš názvem detail, trojúhelníkem spustíš poslech. Čas úseku se počítá od nuly, tlačítka −10 a +10 posunou přehrávání o deset sekund. Ikonou vlny v rozích otevřeš Looper v jiné kartě. U výstřižku můžeš v nabídce zvolit originál. Po úspěšném předání se poslech pozastaví. Smyčku zapneš sám. Rychlý poslech otevře zkoušku, úsek nebo soubor. Po zavření se zvuk zastaví a vrátíš se na původní místo. Smyčky i pozice Looperu zůstanou zachované. Kalendář nabídne zkoušky, kapitolu vybereš klepnutím. V záhlaví uvidíš název a popisek aktuální kapitoly. Pokud má vlastní výstřižek, zobrazí se jeho název. V nabídce Sdílet můžeš poslat začátek aktuální kapitoly nebo přesný čas. Když posloucháš samostatný úsek nebo výstřižek, příjemce otevře stejný zdroj v pauze. Palcem uložíš hodnocení i v pauze. Poslední zápis můžeš krátce vrátit. V seznamu značek Looperu rozbalíš hodnocení podle autorů. Klepnutím na tečku nastavíš čas, pravým tlačítkem nebo podržením ve vlastním řádku otevřeš smazání. Přepínač Palce zobrazí tečky i při vypnutém Wave. Nabídka Sdílet v Looperu přidá označený rozsah, smyčku nebo časovou značku, pokud je máš vybranou. Příjemce otevře odkaz v pauze a přístup se ověří po jeho přihlášení.",
-      "example_1_controls_1_label": "Otevřít v editoru",
-      "example_1_controls_2_label": "Smyčka"
+      "block_1_runs_1": "Otevři nahrávku v Looperu. Můžeš si v něm pouštět libovolnou část pořád dokola. I během vytváření pasáže můžeš nahrávku hodnotit palcem.",
+      "block_2_controls_1_label": "Otevřít v editoru",
+      "block_2_controls_2_label": "Smyčka",
+      "block_3_alt": "Vybraný úsek skladby na časové ose."
     },
     "looper_select": {
-      "title": "Jak vybrat úsek v Looperu?",
+      "title": "Jak v Looperu vybrat skladbu?",
       "link_1": "Pustit úsek dokola",
       "link_2": "Jak úsek vytvořit?",
-      "paragraph_1_runs_1": "Přepni Editor na ",
-      "paragraph_1_runs_2_strong": "úseky",
-      "paragraph_1_runs_3": " a vyber označený úsek na časové ose. V pohledu ",
-      "paragraph_1_runs_4_strong": "značky",
-      "paragraph_1_runs_5": " se můžeš kliknutím na křivku posunout na vybraný čas.",
-      "example_1_controls_1_label": "značky",
-      "example_1_controls_2_label": "úseky",
-      "image_1_alt": "Označený úsek na zvukové křivce s vyznačeným začátkem a koncem."
+      "block_1_runs_1": "1. Přepni na ",
+      "block_1_runs_2_strong": "úseky",
+      "block_1_runs_3": ".",
+      "block_2_runs_1": "2. Klepni na požadovaný úsek v časové ose.",
+      "block_4_alt": "Vybraný úsek skladby na časové ose.",
+      "preview_alt": "Přepínač Looperu se zvýrazněnou volbou úseky."
     },
     "looper_repeat": {
-      "title": "Jak opakovat vybraný úsek?",
+      "title": "Pusť si skladbu ve smyčce.",
       "link_1": "Výběr úseku",
       "link_2": "Zpět k Editoru",
-      "paragraph_1_runs_1": "Otevři seznam časových značek. U úseku s vyplněným začátkem a koncem stiskni ",
-      "paragraph_1_runs_2_strong": "Smyčka",
-      "paragraph_1_runs_3": ". Po dosažení konce začne hrát znovu od začátku úseku.",
-      "example_1_controls_1_label": "Smyčka",
-      "paragraph_2_runs_1": "Kliknutím na křivku nastav čas a tlačítky A a B označ začátek a konec. Funguje to i bez práva zápisu. Tlačítka − a + posunou nastavenou hranici ve výchozím nastavení o 50 ms. Podržením posun opakuješ i při přehrávání. Tlačítkem Smyčka se symbolem opakování ji zapneš nebo vypneš. Hranice zůstanou i po přechodu do Poslechu. Tlačítkem × je zrušíš. Bez hranic se opakuje celá nahrávka."
+      "link_3": "Ruční smyčka A/B",
+      "block_1_runs_1": "V seznamu úseků klepni u skladby na 🔁.",
+      "block_2_controls_1_label": "Skladba 1",
+      "block_2_controls_2_label": "00:12 – 03:40",
+      "block_2_controls_3_label": "Smyčka"
     },
     "multitrack_intro": {
-      "title": "Co je vícestopá nahrávka?",
+      "title": "Vícestopé skladby pro Mixér",
       "link_1": "Práce s Mixérem",
       "link_2": "Objem dat",
       "link_3": "Uchovávání nahrávek",
-      "paragraph_1_runs_1": "Jednotlivé nástroje jsou zaznamenané v samostatných zvukových stopách. V Mixéru můžeš měnit jejich hlasitost nebo je úplně vypnout.",
-      "image_1_alt": "Čtyři samostatné zvukové křivky: Bicí, Basa, Kytara a Zpěv."
+      "block_1_runs_1": "Do Mixéru vkládáme speciálně připravené vícestopé skladby, ne běžné nahrávky zkoušek.",
+      "block_2_items_1_title": "Běžná nahrávka zkoušky",
+      "block_2_items_1_caption": "→ Looper",
+      "block_2_items_2_title": "Vícestopá skladba",
+      "block_2_items_2_caption": "→ Mixér"
     },
     "multitrack_data": {
-      "title": "Pozor na spotřebu dat",
+      "title": "Vícestopé skladby žerou víc dat.",
       "link_1": "Offline úložiště",
       "link_2": "Uchovávání nahrávek",
-      "paragraph_1_runs_1": "Vícestopá nahrávka obsahuje několik zvukových souborů místo jednoho. Na přenos potřebuje víc dat než běžná nahrávka. Používej přednostně ",
-      "paragraph_1_runs_2_strong": "Wi-Fi",
-      "paragraph_1_runs_3": ".",
       "image_1_alt": "Běžná nahrávka: jeden blok. Vícestopá nahrávka s osmi stopami: osm bloků.",
-      "paragraph_2_runs_1": "Ilustrační porovnání při stejné velikosti jednotlivých stop."
+      "block_1_runs_1": "Stáhni si je raději předem přes Wi-Fi."
     },
     "multitrack_retention": {
-      "title": "Vícestopé nahrávky nejsou archiv",
+      "title": "Mixér je pracovní prostor pro aktuální skladby, ne archiv.",
       "link_1": "Běžné nahrávky",
       "link_2": "Práce s Mixérem",
-      "paragraph_1_runs_1": "Vícestopé nahrávky slouží hlavně k aktuální práci se skladbami, procvičování a přípravě mixů.",
-      "paragraph_2_runs_1": "Kvůli objemu dat se všechny sady na server dlouhodobě nevejdou. Starší vícestopé nahrávky mohou být odstraněny.",
-      "link_3": "Zálohy a údržba"
+      "link_3": "Zálohy a údržba",
+      "block_1_runs_1": "Starší vícestopé skladby budou smazány, aby bylo místo na nové.",
+      "block_2_controls_1_label": "Stará sada",
+      "block_2_controls_2_label": "Volné místo",
+      "block_2_controls_3_label": "Nová sada"
     },
     "offline_full_recording": {
       "title": "Jedno stažení pro více skladeb",
       "link_1": "Jak stáhnout?",
       "link_2": "Správa úložiště",
-      "paragraph_1_runs_1": "Při stažení nahrávky zkoušky se ukládá ",
-      "paragraph_1_runs_2_strong": "celý zvukový soubor",
-      "paragraph_1_runs_3": ". Všechny jeho úseky pak můžeš přehrávat bez dalšího stahování dat.",
       "download_flow_1_entries_1": "Skladba 1",
       "download_flow_1_entries_2": "Skladba 2",
-      "download_flow_1_entries_3": "Skladba 3"
+      "download_flow_1_entries_3": "Skladba 3",
+      "block_1_runs_1_strong": "Stačí stáhnout jednu nahrávku, celou zkoušku.",
+      "block_2_runs_1": "Všechny skladby z ní pak přehraješ i bez internetu.",
+      "block_4_runs_1": "Každý další soubor podrž zvlášť. K novému otevření Zkušebny můžeš potřebovat internet."
     },
     "offline_download": {
-      "title": "Jak stáhnout nahrávku?",
+      "title": "Jak podržet nahrávku v zařízení?",
       "link_1": "Co se stahuje?",
       "link_2": "Správa úložiště",
-      "paragraph_1_runs_1": "V nabídce Akce nahrávky vyber ",
-      "paragraph_1_runs_2_strong": "Podržet v zařízení",
-      "paragraph_1_runs_3": ". V Editoru najdeš stejnou akci v nabídce se třemi tečkami. V horní liště Rychlého poslechu klepni na Podržet v zařízení s ikonou přeškrtnuté Wi-Fi. Během stahování uvidíš procenta, po dokončení fajfku a text V zařízení. U více nahrávek vyber položky a potvrď Uložit vybrané. Úseky stejného souboru se stáhnou jen jednou. Dutá červená tečka označuje částečně uložený playlist. Při chybě klepni na Zkusit znovu.",
-      "example_1_controls_1_label": "Další možnosti",
-      "example_1_controls_2_label": "Podržet v zařízení",
-      "paragraph_2_runs_1": "V nabídce nahrávky se po dokončení tlačítko změní na ",
-      "paragraph_2_runs_2_strong": "Odebrat ze zařízení",
-      "paragraph_2_runs_3": ". V Rychlém poslechu odškrtnutím nic nesmažeš. Při výpadku připojení můžeš v už otevřené Zkušebně přehrát uloženou verzi. Nové načtení stránky i sdíleného odkazu vyžaduje internet. Po zamítnutí přístupu ji nelze použít. Delší hlášení rozbalíš tlačítkem … a zavřeš křížkem. Zavření hlášení nemění dostupnost nahrávky."
+      "block_1_runs_1": "1. Otevři nabídku nahrávky ⋮",
+      "block_2_runs_1": "2. Vyber ",
+      "block_2_runs_2_strong": "Podržet v zařízení",
+      "block_2_runs_3": ".",
+      "block_3_runs_1": "3. Starý zkoušky pak zase odeber ze zařízení.",
+      "block_5_controls_1_label": "V zařízení",
+      "block_5_controls_2_label": "Odebrat ze zařízení",
+      "preview_0": "Otevřená nabídka akcí úseku se zvýrazněnou volbou Podržet v zařízení."
     },
     "offline_storage": {
-      "title": "Správa offline úložiště",
+      "title": "Dochází ti místo v telefonu?",
       "link_1": "Jak stáhnout?",
       "link_2": "Vícestopé nahrávky",
-      "paragraph_1_runs_1": "V hlavní nabídce otevři ",
-      "paragraph_1_runs_2_strong": "Správa souborů v zařízení",
-      "paragraph_1_runs_3": ". V části ",
-      "paragraph_1_runs_4_strong": "Soubory v zařízení",
-      "paragraph_1_runs_5": " uvidíš kopie dostupné podle aktuálního katalogu a kolik místa zabírají.",
-      "example_1_controls_1_label": "Odebrat místní kopii",
-      "example_1_controls_2_label": "Odebrat vše",
-      "paragraph_2_runs_1": "Místo uvolníš odebráním vybraných kopií nebo všech najednou. Uložené kopie patří tomuto zařízení a prohlížeči. Na jiném zařízení je stáhni znovu. Po odstranění audia ze serveru zůstane kopie v prohlížeči, ale už ji tu nelze uložit do počítače. Volba Odebrat vše smaže i nezobrazené kopie tohoto prostředí.",
-      "link_3": "Server a zařízení"
+      "link_3": "Server a zařízení",
+      "block_1_runs_1": "V nabídce otevři ",
+      "block_1_runs_2_strong": "Správa souborů v zařízení",
+      "block_1_runs_3": ". Při každém otevření je zapnuté Jen uložené. Místní kopii můžeš uložit do počítače nebo odebrat ze zařízení. Když přepínač vypneš, uvidíš i soubory ke stažení. Fronta stahování se tím nezmění.",
+      "block_2_runs_1": "Ostatním členům kapely zůstanou.",
+      "preview_alt": "Velikost uložené nahrávky a volba Odebrat ze zařízení."
     },
     "recordings_player": {
-      "title": "Běžný přehrávač",
+      "title": "Rychlý poslech nahrávky",
       "link_1": "Zdroj přehrávání",
       "link_2": "Nahrávky zkoušek",
       "link_3": "Looper",
-      "paragraph_1_runs_1": "V režimu Playlisty vyber seznam a spusť poslech v záhlaví. Tlačítko Rychlý poslech zvětší ovládání a umožní hodnotit palci. V záhlaví i v seznamu uvidíš název souboru a jeho popisek. Po zavření pokračuje stejný playlist. Pod přehrávačem vždy vidíš seznam. Ikonou vlny v rozích otevřeš nahrávku v Looperu. Tužkou můžeš podle oprávnění upravit pořadí. Při zavírání změny ulož, zahoď nebo zůstaň v editoru. Při konfliktu nebo ztrátě spojení před dalším uložením porovnej návrh se stavem na serveru. Nabídkou Sdílet můžeš poslat celý playlist, položku nebo její aktuální čas. Odkaz na položku ji najde i po přeřazení. Když odkaz vytvoříš v Rychlém poslechu, otevře se v něm i příjemci. Po uložení se přehraje další položka podle nového pořadí. I odebraná nahrávka dohraje, pokud je stále dostupná. Když odejdeš z režimu Playlisty, přehrávání se pozastaví. Ve Skladbách a Zkouškách otevřeš klepnutím na název detail zahrání. Trojúhelník spustí poslech. Pokud filtr skryje přehrávané zahrání, můžeš ho pozastavit v záhlaví. Ostatní přehrávače na stejné stránce se pozastaví. Až budeš chtít pokračovat, znovu stiskni Přehrát. Pokud chceš pracovat s časovými značkami nebo opakovat úsek, zvol ",
-      "paragraph_1_runs_2_strong": "Otevřít v editoru",
-      "paragraph_1_runs_3": ".",
-      "example_1_controls_1_label": "Otevřít v editoru",
-      "paragraph_2_runs_1": "Zelená tečka u názvu ti ukáže, že máš nahrávku po ruce v zařízení."
+      "block_1_runs_1": "Klepni na ▶ přímo v seznamu nahrávek.",
+      "block_2_runs_1": "Pro zastavení klepni na ⏸.",
+      "block_4_controls_1_label": "Pauza",
+      "block_4_controls_2_label": "Průběh nahrávky",
+      "block_4_controls_3_label": "01:16",
+      "preview_0": "Zkouška 2 s odznáčkem vlevo a tlačítkem akcí vpravo."
     },
     "recordings_full": {
       "title": "Jedna nahrávka, více skladeb",
       "link_1": "Přehrávání úseků",
       "link_2": "Stahování",
       "link_3": "Vytváření úseků",
-      "paragraph_1_runs_1": "Zkouška se ukládá jako souvislá nahrávka. Jednotlivé skladby označíš pomocí úseků, aniž bys původní nahrávku rozstříhal.",
-      "image_1_alt": "Celá nahrávka zkoušky. Na jedné křivce jsou tři různě dlouhé skladby, mezi nimi krátké mezery."
+      "image_1_alt": "Celá nahrávka zkoušky. Na jedné křivce jsou tři různě dlouhé skladby, mezi nimi krátké mezery.",
+      "block_1_runs_1_strong": "Zkouška se ukládá jako souvislá nahrávka. Jednotlivé skladby označíš pomocí úseků, aniž bys původní nahrávku rozstříhal."
     },
     "recordings_segments": {
       "title": "Co je úsek nahrávky?",
       "link_1": "Stažení nahrávky",
       "link_2": "Looper",
       "link_3": "Celá zkouška",
-      "paragraph_1_runs_1": "Úsek je označený začátek a konec určité části nahrávky. Odkazuje na původní zvukový soubor.",
-      "paragraph_2_runs_1": "V prázdném panelu Úseků vyber poslední zkoušku, pět nebo deset zkoušek. Otevřou se celé nahrávky bez výstřižků. Po odebrání všech nahrávek se předvolby znovu zobrazí. Jednotlivé nahrávky přidáš ze seznamu nebo hromadným výběrem. Kliknutím na název nad osou se vrátíš k poslední pozici. Při výběru úseku ze seznamu se zobrazí jeho začátek. Otevře se původní nahrávka pozastavená na začátku úseku. Pokud originál chybí a výstřižek je dostupný, otevře se výstřižek od začátku.",
-      "image_1_alt": "Olivově zvýrazněný úsek má svislé hranice Začátek a Konec. Křivka pokračuje po obou stranách."
+      "image_1_alt": "Olivově zvýrazněný úsek má svislé hranice Začátek a Konec. Křivka pokračuje po obou stranách.",
+      "block_1_runs_1": "Úsek je označený začátek a konec určité části nahrávky zkoušky. Jedna skladba. Dá se s ní pracovat samostatně."
     },
     "recordings_create_segment": {
-      "title": "Jak označit úsek skladby?",
+      "title": "Jak označit skladbu v nahrávce?",
       "link_1": "Co je úsek?",
       "link_2": "Procvičování úseku",
-      "paragraph_1_runs_1": "Otevři nahrávku v editoru. Zvol ",
-      "paragraph_1_runs_2_strong": "skladba",
-      "paragraph_1_runs_3": " nebo v seznamu značek vyber ",
-      "paragraph_1_runs_4_strong": "Přidat značku",
-      "paragraph_1_runs_5": " a založ úsek.",
-      "paragraph_2_runs_1": "Nastav přehrávač na začátek skladby a klikni na ",
-      "paragraph_2_runs_2_strong": "vložit začátek",
-      "paragraph_2_runs_3": ". Totéž udělej pro konec.",
-      "example_1_controls_1_label": "vložit začátek",
-      "example_1_controls_2_label": "vložit konec",
-      "example_1_controls_3_label": "uložit",
-      "paragraph_3_runs_1": "Vyber skladbu a stiskni ",
-      "paragraph_3_runs_2_strong": "uložit",
-      "paragraph_3_runs_3": ". Uloží se časy úseku. Zvukový soubor zůstane beze změny.",
-      "link_3": "Časové poznámky"
+      "link_3": "Časové poznámky",
+      "block_1_runs_1": "1. Otevři nahrávku v editoru.",
+      "block_2_runs_1": "2. Označ začátek a konec skladby.",
+      "block_3_runs_1": "3. Vyber název skladby a ulož.",
+      "block_5_controls_1_label": "Skladba 1",
+      "block_5_controls_2_label": "uložit",
+      "preview_0": "Tlačítka vložit začátek a vložit konec v editoru."
     },
     "intro": {
       "title": "Odkud se nahrávka přehrává?",
       "link_1": "Jak stáhnout?",
       "link_2": "Nahrávky zkoušek",
       "link_3": "Další funkce",
-      "paragraph_1_runs_1": "Barva tlačítka přehrávání ti napoví, zda se nahrávka přehrává z internetu, nebo z tvého zařízení.",
-      "example_1_title": "Přehrávání ze zařízení",
-      "example_1_runs_1": "Nahrávku už máš staženou. Můžeš ji poslouchat opakovaně bez spotřeby dalších dat.",
-      "example_2_title": "Přehrávání z internetu",
-      "example_2_runs_1": "Nahrávka se načítá ze serveru a přehrávání spotřebovává data.",
-      "paragraph_2_runs_1_strong": "Šetři mobilní data stažením nahrávek předem přes Wi-Fi."
+      "block_1_runs_1_strong": "Pro opakovaný poslech nahrávku podrž ve Zkušebně!",
+      "block_2_title": "Přehráváš ze zařízení.",
+      "block_3_title": "Přehráváš z internetu."
     },
     "features_intro": {
       "title": "Další funkce",
@@ -330,98 +452,95 @@
       "link_1": "Nahrávky a soubory",
       "link_2": "Looper",
       "link_3": "Vícestopé nahrávky",
-      "paragraph_1_runs_1": "Vyber si nahrávku k poslechu, úsek k procvičování nebo vícestopou sadu k práci v Mixéru."
+      "paragraph_1_runs_1": "Vyber si nahrávku k poslechu, úsek k procvičování nebo vícestopou sadu k práci v Mixéru. Pro rychlý poslech zapni v horní liště Simple mode. Vypnutím se vrátíš do celé Zkušebny."
     },
     "mixer_intro": {
-      "title": "Práce s Mixérem",
-      "link_1": "Hlasitost, Mute a Solo",
+      "title": "Jak otevřít vícestopou skladbu?",
       "link_2": "Offline poslech mixu",
       "link_3": "Vícestopé nahrávky",
-      "paragraph_1_runs_1": "U vícestopé nahrávky stiskni ",
-      "paragraph_1_runs_2_strong": "Otevřít v Mixéru",
-      "paragraph_1_runs_3": ". Tlačítko ",
-      "paragraph_1_runs_4_strong": "Mix",
-      "paragraph_1_runs_5": " rozbalí ovládání jednotlivých stop.",
-      "example_1_controls_1_label": "Otevřít v Mixéru",
-      "example_1_controls_2_label": "Mix",
-      "paragraph_2_runs_1": "Mixér otevřeš i z hlavního menu. Vyber sadu a stiskni Načíst. Zpět tě vrátí do Zkušebny. Přechod pozastaví zvuk a zachová Looper. Mixér si pro každou sadu v tomto prohlížeči pamatuje polohu, hlasitost a nastavení stop, pokud má povolené ukládání."
-    },
-    "mixer_tracks": {
-      "title": "Jak upravit jednotlivé stopy?",
-      "link_1": "Zpět k Mixéru",
-      "link_2": "Objem dat",
-      "paragraph_1_runs_1": "Posuvníkem nastav hlasitost konkrétní stopy. Tlačítkem ",
-      "paragraph_1_runs_2_strong": "M",
-      "paragraph_1_runs_3": " ji ztlumíš. Tlačítkem ",
-      "paragraph_1_runs_4_strong": "S",
-      "paragraph_1_runs_5": " necháš hrát jen stopy se zapnutým Solo, pokud nejsou ztlumené.",
-      "example_1_controls_1_label": "S",
-      "example_1_controls_2_label": "M",
-      "example_1_controls_3_label": "Hlasitost stopy",
-      "example_1_title": "Ovládání stopy"
+      "block_1_runs_1": "V hlavní nabídce otevři ",
+      "block_1_runs_2_strong": "Mixér",
+      "block_1_runs_3": ", najdi nahrávku a stiskni ",
+      "block_1_runs_4_strong": "Otevřít",
+      "block_1_runs_5": ".",
+      "block_2_runs_1": "Tlačítkem ",
+      "block_2_runs_2_strong": "Mix",
+      "block_2_runs_3": " skryješ nebo zobrazíš stopy. Na užší obrazovce se názvy otočí vedle táhel. Klepnutím na název zobrazíš celý název stopy i souboru. Výběr otevře seznam bez přerušení přehrávání. Zpět do mixu tě vrátí ke stejné sadě a jejímu nastavení.",
+      "block_3_controls_3_label": "Mix",
+      "preview_0": "Řádek vícestopé nahrávky a tlačítko Otevřít."
     },
     "mixer_offline": {
-      "title": "Jak uložit vícestopou sadu?",
+      "title": "Vícestopá nahrávka spotřebuje hodně dat!",
       "link_1": "Správa úložiště",
       "link_2": "Objem dat",
-      "paragraph_1_runs_1": "V Mixéru stiskni ",
-      "paragraph_1_runs_2_strong": "Podržet v zařízení",
-      "paragraph_1_runs_3": " a potvrď stažení. Uloží se dostupné stopy sady.",
-      "example_1_controls_1_label": "Podržet v zařízení",
-      "paragraph_2_runs_1": "Pokud je uložená jen část stop, u nahrávky uvidíš dutou červenou tečku. Přehrávání mixu využívajícího stopu z internetu spotřebovává data."
+      "block_1_runs_1": "Ve výběru nahrávek stiskni ",
+      "block_1_runs_2_strong": "Podržet v zařízení",
+      "block_1_runs_3": ". U částečné kopie použij Doplnit do zařízení. Odebrat ze zařízení smaže místní kopie pro všechny části Zkušebny. Jakmile uvidíš V zařízení, můžeš v otevřené Zkušebně načíst mix i bez připojení.",
+      "block_2_controls_1_label": "Podržet v zařízení",
+      "block_3_controls_1_label": "Bicí",
+      "block_3_controls_2_label": "Basa",
+      "block_3_controls_3_label": "Kytara",
+      "block_3_controls_4_label": "Zpěv"
     },
     "songs_recordings": {
       "title": "Jedna skladba, více nahrávek",
       "link_1": "Nahrávky skladby",
       "link_2": "Text a akordy",
       "link_3": "Tabelatura",
-      "paragraph_1_runs_1": "Každá skladba může mít několik nahrávek z různých zkoušek. Díky tomu můžeš porovnávat, jak se skladba postupně vyvíjí.",
-      "image_1_alt": "Jedna skladba je propojená s nahrávkami ze tří zkoušek."
+      "songs": "Ve Skladbách",
+      "song_order": " jsou nahrávky z různých zkoušek pod sebou od nejnovějších.",
+      "rehearsals": "Ve Zkouškách",
+      "rehearsal_order": " jsou nahrávky vždy z jedné zkoušky pod sebou podle času.",
+      "preview_0": "Skladba ze Zkoušky 2, stejné zahrání jako v seznamu zkoušek.",
+      "preview_1": "Další zahrání stejné skladby ze Zkoušky 1.",
+      "example": "U označení „Zkouška 2“ si pustíš ",
+      "same_take": "tu samou nahrávku jako ve Zkouškách."
     },
     "songs_intro": {
-      "title": "Vše ke skladbě na jednom místě",
+      "title": "Všechno ke skladbě na jednom místě.",
       "link_1": "Nahrávky",
       "link_2": "Text a akordy",
       "link_3": "Tabelatura",
-      "icon_rows_1_items_1_title": "Nahrávky",
-      "icon_rows_1_items_1_runs_1": "Poslech různých verzí skladby.",
-      "icon_rows_1_items_2_title": "Text a akordy",
-      "icon_rows_1_items_2_runs_1": "Text skladby a harmonický doprovod.",
-      "icon_rows_1_items_3_title": "Tabelatura",
-      "icon_rows_1_items_3_runs_1": "Grafický přehled průběhu skladby.",
-      "paragraph_1_runs_1": "Na telefonu na šířku přepínáš panely čtyřmi ikonami nad obsahem. Šest hlavních sekcí najdeš úplně vlevo nebo na menším displeji v horní nabídce ☰. Na tabletu vybíráš panely vlevo. Na tabletu na šířku se vedle sebe vejdou až dva. Klepnutím na jeden ze dvou zapnutých panelů ho skryješ. Při otočení na výšku uvidíš naposledy použitý panel."
+      "block_1_runs_1": "Vyber skladbu a pak to, co tě zajímá:",
+      "block_2_controls_1_label": "Nahrávky",
+      "block_2_controls_2_label": "Text a akordy",
+      "block_2_controls_3_label": "Tabelatura"
     },
     "song_recordings_select": {
       "title": "Jak si vybrat nahrávku skladby?",
       "link_1": "Původní nahrávka a úsek",
       "link_2": "Porovnání verzí",
       "link_3": "Přehrávání a offline",
-      "paragraph_1_runs_1": "Otevři ",
-      "paragraph_1_runs_2_strong": "Skladby",
-      "paragraph_1_runs_3": ", vyber skladbu a zobraz ",
-      "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": ". Ve skupině Masterované verze najdeš samostatně vložené zvukové soubory. Skupina se objeví po vložení prvního souboru. Pod ní jsou zahrání od nejnovější zkoušky. V každé zkoušce jsou úseky a výstřižky seřazené podle začátku v původním záznamu. Zahrání bez známého času jsou na konci dané zkoušky. Tlačítkem s označením zkoušky přejdeš do dané zkoušky. Přehrávání spustíš trojúhelníkem. Hledání otevřeš lupou. Na telefonu na šířku je lupa pod tlačítkem Filtry a hledání. Kliknutím na název rozbalíš detail. Vpravo najdeš podle šířky řádku Otevřít v Looperu, Přidat do playlistu a Sdílet. Zbývající akce otevřeš třemi tečkami. Přes Sdílet můžeš zkopírovat odkaz na nahrávku nebo aktuální čas. U masterované verze zvol Soubory a správa a pak Změnit pořadí.",
-      "paragraph_2_runs_1": "U propojených úseků můžeš vybírat z více pokusů a přes ",
-      "paragraph_2_runs_2_strong": "Najít ve zkoušce",
-      "paragraph_2_runs_3": " přejít k původní nahrávce."
+      "block_1_runs_1": "Otevři ",
+      "block_1_runs_2_strong": "Skladby",
+      "block_1_runs_3": ", vyber skladbu a zobraz ",
+      "block_1_runs_4_strong": "Nahrávky",
+      "block_1_runs_5": ". Nejnovější zkouška je nahoře.",
+      "block_2_runs_1": "Vpravo je menu s akcemi pro nahrávku.",
+      "preview_0": "Zkouška 2 s odznáčkem vlevo a tlačítkem akcí vpravo.",
+      "preview_1": "Zkouška 1 s odznáčkem vlevo a tlačítkem akcí vpravo."
     },
     "song_recordings_source": {
       "title": "Odkud se bere nahrávka u skladby?",
       "link_1": "Přiřazení úseku",
       "link_2": "Co je úsek?",
       "link_3": "Historie hraní",
-      "paragraph_1_runs_1": "U skladby můžeš mít samostatný soubor i propojený úsek zkoušky. Úsek odkazuje na konkrétní čas v původní nahrávce.",
-      "paragraph_2_runs_1": "Když přiřadíš úsek ke skladbě, zpřístupníš ho u skladby i v Matici."
+      "block_1_runs_1": "U skladby můžeš mít samostatný soubor i označený úsek zkoušky. Úsek odkazuje na konkrétní čas v původní nahrávce.",
+      "block_2_items_1_title": "Samostatný soubor",
+      "block_2_items_1_caption": "Skladba.mp3",
+      "block_2_items_2_title": "Úsek zkoušky",
+      "block_2_items_2_caption": "00:12 – 03:40"
     },
     "song_recordings_compare": {
-      "title": "Jak porovnat různé verze?",
+      "title": "Porovnej jednotlivá zahrání.",
       "link_1": "Vybrat nahrávku",
       "link_2": "Procvičování v Looperu",
-      "paragraph_1_runs_1": "Vyber skladbu a poslechni si její pokusy z různých zkoušek. V nahrávce s označenými úseky zvol ",
-      "paragraph_1_runs_2_strong": "Otevřít v editoru",
-      "paragraph_1_runs_3": " a potom ",
-      "paragraph_1_runs_4_strong": "Porovnat úseky",
-      "paragraph_1_runs_5": ". Úseky převezmou aktuální čas a ostatní osy zůstanou otevřené. Další nahrávky se řadí pod sebe. Barva úseku odpovídá skladbě. Osy mají společné měřítko, v relativním zobrazení každá vyplní celou šířku. Křivky zapneš volbou Wave. Posun mimo úsek přepne poslech na celou nahrávku. Tlačítko Od začátku úseku spustí vybraný úsek znovu. Volba Otevřít v editoru předá aktuální místo do pozastaveného Looperu bez spuštění smyčky."
+      "block_1_runs_1": "Otevři ",
+      "block_1_runs_2_strong": "Úseky",
+      "block_1_runs_3": " v hlavní nabídce nebo stiskni ",
+      "block_1_runs_4_strong": "Porovnat úseky",
+      "block_1_runs_5": " v Looperu. Ve Výběru nahrávek přidáš tlačítkem + jednu nahrávku nebo celou zkoušku. Vybraná zahrání poznáš podle olivového pozadí. Klepnutím nebo tahem do strany nastavíš čas, svislým tahem posuneš seznam. Barevné tečky ukazují hodnocení. Klepnutím na tečku přejdeš na její čas, klepnutím na počty palců rozbalíš hodnocení podle autorů. Křížkem skryješ osu bez smazání souboru.",
+      "block_2_alt": "Tři zahrání skladby na samostatných časových osách."
     },
     "lyrics_intro": {
       "title": "Kde najdu text a akordy?",
@@ -436,45 +555,15 @@
       "title": "Jak upravit text a akordy?",
       "link_1": "Zobrazení textu",
       "link_2": "Tabelatura",
-      "paragraph_1_runs_1": "Pokud máš oprávnění k úpravám, v panelu ",
-      "paragraph_1_runs_2_strong": "Text a akordy",
-      "paragraph_1_runs_3": " zvol ",
-      "paragraph_1_runs_4_strong": "Upravit",
-      "paragraph_1_runs_5": ", změň zápis a ulož ho. Pro rozložení akordů nad textem můžeš použít mezery."
-    },
-    "rehearsals_intro": {
-      "title": "Každá zkouška má vlastní nahrávky",
-      "link_1": "Procházení zkoušek",
-      "link_2": "Přiřazení úseku",
-      "link_3": "Matice",
-      "paragraph_1_runs_1": "Na tabletu a na telefonu na šířku vybíráš zkoušku vlevo. Mezi panely přepínáš na telefonu na šířku nad obsahem a na tabletu vlevo. Nahrávky jsou přímo pod sebou. Tlačítkem s názvem skladby přejdeš do skladby, kliknutím na popisek rozbalíš detail nahrávky. Jedna souvislá nahrávka může obsahovat několik skladeb a více pokusů stejné skladby."
-    },
-    "rehearsals_browse": {
-      "title": "Jak najít nahrávku ze zkoušky?",
-      "link_1": "Jedna nahrávka, více skladeb",
-      "link_2": "Stažení nahrávky",
-      "link_3": "Přiřazení úseku",
-      "paragraph_1_runs_1": "Přepni na ",
-      "paragraph_1_runs_2_strong": "Zkoušky",
-      "paragraph_1_runs_3": ", vyber zkoušku ze seznamu a v panelu ",
-      "paragraph_1_runs_4_strong": "Nahrávky",
-      "paragraph_1_runs_5": " najdeš nahoře celé záznamy zkoušky. Klikni kamkoli na řádek Záznam. Tlačítkem Otevřít v přehrávači spustíš Rychlý poslech i u záznamu bez kapitol. Tlačítkem Otevřít v editoru otevřeš celý záznam v maximalizovaném Looperu. Pod celými nahrávkami uvidíš jednotlivá zahrání podle skladeb. Zobrazují se i nepřiřazená zahrání. Hledání otevřeš lupou. Na telefonu na šířku je lupa pod tlačítkem Filtry a hledání. Název otevře detail a trojúhelník spustí poslech. V nabídce dostupných nahrávek můžeš podle oprávnění zvolit Přidat do playlistu bez přerušení poslechu.",
-      "paragraph_2_runs_1": "Celý záznam můžeš stáhnout předem a poslouchat ho ze zařízení."
-    },
-    "rehearsals_assign": {
-      "title": "Jak přiřadit úsek ke skladbě?",
-      "link_1": "Jak označit úsek",
-      "link_2": "Vztah k nahrávce",
-      "link_3": "Matice",
-      "paragraph_1_runs_1": "Otevři původní nahrávku zkoušky v Editoru. Při vytváření nebo úpravě úseku vyber skladbu a úsek ulož. Vyplň začátek i konec, aby měl pokus v historii celý časový rozsah.",
-      "paragraph_2_runs_1": "Existující úsek můžeš také zařadit z příslušné buňky v Matici."
+      "block_1_runs_1": "Pokud máš oprávnění k úpravám, v panelu Text a akordy zvol Upravit, změň zápis a ulož ho.",
+      "block_2_controls_1_label": "Upravit",
+      "preview_alt": "V editoru můžeš zápis uložit nebo uložit a zavřít."
     },
     "matrix_intro": {
       "title": "Kdy jsme kterou skladbu hráli?",
       "link_1": "Historie hraní",
       "link_2": "Poslech nahrávek",
       "link_3": "Zkoušky",
-      "paragraph_1_runs_1": "Matice propojuje skladby a jednotlivé zkoušky. Matice je dostupná i jako samostatná stránka v hlavním menu. Na jednom místě vidíš, kdy jste skladbu hráli a ke kterým zkouškám existují nahrávky. Vlevo zaškrtni zkoušky a vpravo skladby, které chceš vidět. Volbou Vše označíš celý seznam. Pak můžeš jednotlivé položky odškrtnout. Prázdný výběr skryje celý seznam. Prohlížeč si výběr pamatuje. Tlačítkem Prohodit osy v záhlaví vyměníš řádky a sloupce. Ukázka má skladby v řádcích.",
       "matrix_example_1_songs_1": "Skladba 1",
       "matrix_example_1_songs_2": "Skladba 2",
       "matrix_example_1_songs_3": "Skladba 3",
@@ -484,131 +573,136 @@
       "matrix_example_1_rehearsals_3": "Zk. 3",
       "matrix_example_1_rehearsals_4": "Zk. 4",
       "matrix_example_1_rehearsals_5": "Zk. 5",
-      "matrix_example_1_axis": "Skladba"
+      "matrix_example_1_axis": "Skladba",
+      "block_1_runs_1": "Matice propojuje skladby a zkoušky do tabulky."
     },
     "matrix_cells": {
       "title": "Co znamenají buňky v Matici?",
       "link_1": "Poslech z Matice",
       "link_2": "Historie bez audia",
-      "paragraph_1_runs_1": "Číslo je počet záznamů pro dvojici skladba a zkouška. Pomlčka nebo nula značí, že výběru neodpovídá žádný záznam.",
-      "paragraph_2_runs_1": "Dostupnost audia zjistíš až v seznamu záznamů. Filtr ",
-      "paragraph_2_runs_2_strong": "Jen s dostupným audiem",
-      "paragraph_2_runs_3": " skryje záznamy bez přehratelného souboru.",
-      "link_3": "Přehled historií"
+      "link_3": "Přehled historií",
+      "block_1_runs_1": "Číslo v tabulce říká, kolikrát jsme skladbu na dané zkoušce hráli.",
+      "block_2_axis": "Skladba",
+      "block_2_songs_1": "Skladba 1",
+      "block_2_rehearsals_1": "Zk. 1",
+      "block_2_rehearsals_2": "Zk. 2",
+      "block_2_rehearsals_3": "Zk. 3",
+      "block_3_runs_1_strong": "3 zahrání"
     },
     "matrix_play": {
       "title": "Jak přehrát nahrávku z Matice?",
-      "link_1": "Více pokusů",
-      "link_2": "Stavy buněk",
+      "link_1": "Doplnit nahrávku do Matice",
+      "link_2": "Počty zahrání",
       "link_3": "Běžné přehrávání",
-      "paragraph_1_runs_1": "Otevři buňku. Trojúhelník spustí výstřižek, pokud je dostupný, jinak úsek originálu. Oba zdroje můžeš vybrat v nabídce u řádku. Název rozbalí informace a poznámky. Ikona vlny v rozích otevře aktuální zdroj v Looperu bez spuštění. Ze samostatné Matice se editor otevře na kartě Zkušebny.",
-      "icon_rows_1_items_1_title": "Audio je dostupné",
-      "icon_rows_1_items_1_runs_1": "Vícestopé nahrávky otevřeš pod seznamem v Mixéru. Zavřením buňky ukončíš pouze její poslech.",
-      "icon_rows_1_items_2_title": "Audio není dostupné",
-      "icon_rows_1_items_2_runs_1": "Záznam může být v Matici i bez přehratelného souboru."
-    },
-    "matrix_attempts": {
-      "title": "Více pokusů na jedné zkoušce",
-      "link_1": "Stavy buněk",
-      "link_2": "Nahrávky skladby",
-      "paragraph_1_runs_1": "Vyšší číslo v buňce značí více záznamů téže skladby na jedné zkoušce. Výstřižek propojený s úsekem se počítá jako jeden pokus. Vícestopá nahrávka může mít vlastní odkaz pod seznamem. Tlačítko Sdílet v otevřené buňce vytvoří odkaz na buňku. Nabídka zahrání umožní odkaz na konkrétní pokus.",
-      "paragraph_2_runs_1": "V Matici můžeš prohodit osy a omezit výběr jen na některé skladby nebo zkoušky.",
-      "link_3": "Co zůstane v historii"
+      "block_1_runs_1": "Klepni na číslo v Matici. Zobrazí se jednotlivé nahrávky skladby z dané zkoušky.",
+      "block_2_runs_1": "Klepnutím na ▶ si nahrávku pustíš.",
+      "block_3_axis": "Skladba",
+      "block_3_songs_1": "Skladba 1",
+      "block_3_rehearsals_1": "Zk. 1",
+      "block_3_rehearsals_2": "Zk. 2",
+      "block_3_rehearsals_3": "Zk. 3",
+      "block_4_title": "Skladba 1 · 00:12 – 03:40",
+      "block_5_title": "Skladba 1 · 04:05 – 07:10"
     },
     "matrix_history": {
-      "title": "Historie zůstává",
+      "title": "Historie hraní zůstává.",
       "link_1": "Matice",
       "link_2": "Nahrávky zkoušek",
-      "paragraph_1_runs_1": "Evidence hraní skladby a zvukový soubor jsou dvě různé věci.",
-      "comparison_1_items_1_title": "Historie hraní",
-      "comparison_1_items_1_caption": "Zůstává zachována",
-      "comparison_1_items_2_title": "Zvukový soubor",
-      "comparison_1_items_2_caption": "Může být odstraněn",
-      "paragraph_2_runs_1": "Akce ",
-      "paragraph_2_runs_2_strong": "Odstranit audio",
-      "paragraph_2_runs_3": " ponechá záznam hraní. Úplné smazání nahrávky propojené s historií aplikace blokuje. Pokud zrušíš samotné přiřazení úseku ke skladbě, může záznam z historie zmizet."
+      "block_1_runs_1": "I po odstranění audia v Matici zůstane záznam, že jsme skladbu hráli.",
+      "block_2_axis": "Skladba",
+      "block_2_songs_1": "Skladba 1",
+      "block_2_rehearsals_1": "Zk. 1",
+      "block_2_rehearsals_2": "Zk. 2",
+      "block_2_rehearsals_3": "Zk. 3",
+      "block_3_controls_1_label": "Zvuk není dostupný"
     },
     "songmap_intro": {
       "title": "Neztrať se ve skladbě",
       "link_1": "Význam symbolů",
-      "link_2": "Hraní podle tabelatury",
+      "link_2": "Poznámky k taktům",
       "link_3": "Vytváření tabelatury",
-      "paragraph_1_runs_1": "Tabelatura znázorňuje průběh skladby po jednotlivých taktech. Pomáhá ti orientovat se v částech skladby, přechodech a pauzách.",
       "song_map_1_alt": "Tři sekce po osmi taktech se symboly hi-hat, ride, přechodů, pauzy a stopu.",
       "song_map_1_sections_1_title": "INTRO",
       "song_map_1_sections_2_title": "SLOKA",
       "song_map_1_sections_3_title": "REFRÉN",
-      "paragraph_2_runs_1": "Místo dlouhého slovního popisu máš před sebou stručný grafický zápis."
+      "block_1_runs_1": "Tabelatura znázorňuje průběh skladby po jednotlivých taktech. Pomáhá ti orientovat se v částech skladby, přechodech a pauzách."
     },
     "songmap_symbols": {
-      "title": "Jak číst symboly Tabelatury?",
-      "link_1": "Pauza a stop",
-      "link_2": "Hraní podle tabelatury",
+      "title": "Co znamenají symboly?",
+      "link_2": "Poznámky k taktům",
       "link_3": "Úprava taktů",
-      "paragraph_1_runs_1": "Hranatý obrys značí takt s hi-hat, zaoblený takt s ride. Tečka označuje přechod v příslušné pozici, křížek pauzu a hvězdička úder na crash.",
-      "song_map_1_alt": "Ukázka šesti symbolů v pořadí uvedeném v textu.",
-      "song_map_1_sections_1_title": "Hi-hat, ride, přechod, pauza, crash, stop"
-    },
-    "songmap_pauses": {
-      "title": "Pauza v taktu, celý takt a stop",
-      "link_1": "Význam symbolů",
-      "link_2": "Tabelatura",
-      "paragraph_1_runs_1": "Křížek uvnitř taktu vyznačuje pauzu v jedné pozici. Pomlčka představuje celý takt pauzy. Plný čtverec označuje stop.",
-      "song_map_1_alt": "Tři příklady v pořadí uvedeném v textu.",
-      "song_map_1_sections_1_title": "Pauza v taktu, celý takt, stop"
+      "block_1_alt": "Hi-hat, Ride, Přechod, Pauza v taktu, Celý takt pauzy, Crash, Stop",
+      "block_1_sections_1_title": "Hi-hat",
+      "block_1_sections_2_title": "Ride",
+      "block_1_sections_3_title": "Přechod",
+      "block_1_sections_4_title": "Pauza v taktu",
+      "block_1_sections_5_title": "Celý takt pauzy",
+      "block_1_sections_6_title": "Crash",
+      "block_1_sections_7_title": "Stop"
     },
     "songmap_play": {
-      "title": "Jak se při hraní orientovat v tabelatuře?",
+      "title": "Detaily a poznámky k taktům",
       "link_1": "Význam symbolů",
       "link_2": "Procvičování v Looperu",
       "link_3": "Úprava tabelatury",
-      "paragraph_1_runs_1": "V panelu ",
-      "paragraph_1_runs_2_strong": "Tabelatura",
-      "paragraph_1_runs_3": " se řiď názvy sekcí a čti takty zleva doprava. Kliknutím na takt otevřeš jeho detail, kde si přečteš případnou poznámku.",
-      "paragraph_2_runs_1": "Při procvičování si můžeš pustit odpovídající úsek nahrávky v Looperu."
+      "block_1_runs_1": "Klepnutím na takt otevřeš původní text nebo grafickou mřížku V2. Tečka u taktu značí obsah. U V2 se objeví od prvního úderu. V nabídce Výpis detailů najdeš každý sdílený detail V2 jednou a přes čísla taktů se vrátíš do mapy. Stáhnout můžeš TXT s unikátními detaily nebo se všemi výskyty v pořadí taktů. Soubor zahrnuje i změny použité v neuloženém konceptu. V Přehledu a Hraní vypni Jen unikátní detaily, pokud chceš vidět každý výskyt. Shodné texty se seskupují přesně, nezávislé grafické detaily zůstávají oddělené.",
+      "shared_colors": "V nabídce tabelatury zapni Barvy sdílených detailů. Tenký rámeček označuje sdílení i u prázdné osnovy. Prohlížeč si pro tvůj účet pamatuje volbu i barvy ve skladbě. Po vyčerpání 12 barev se odstíny opakují. Které takty patří k sobě, vždy zjistíš ve Výpisu detailů u zápisů s údery. Počet použití uvidíš po otevření detailu.",
+      "text_detail": "U původního textového detailu v režimu Edit otevři takt a zvol Detail taktu. Vyber symbol a klepej na pozice v mřížce. Pomlčka úder odstraní. Zpět vrátí i hromadné vymazání. Po Uložit potvrď takt a ulož tabelaturu. Původní zápis najdeš pod Text a poznámka.",
+      "block_2_alt": "Takt 4",
+      "block_2_sections_1_title": "Takt 4",
+      "block_3_controls_1_label": "Takt 4",
+      "block_3_controls_2_label": "Poznámka · Přechod do refrénu"
     },
     "songmap_edit": {
       "title": "Jak vytvořit nebo upravit tabelaturu?",
       "link_1": "Zápis poslechem",
       "link_2": "Význam symbolů",
-      "paragraph_1_runs_1": "V Tabelatuře klikni na Edit. V ",
-      "paragraph_1_runs_2_strong": "Úpravě pasáží",
-      "paragraph_1_runs_3": " přidej ",
-      "paragraph_1_runs_4_strong": "+ Sekce",
-      "paragraph_1_runs_5": " a vlož jednotlivé takty. V ",
-      "paragraph_1_runs_6_strong": "Úpravě detailu taktů",
-      "paragraph_1_runs_7": " vyber takt a uprav jeho symbol nebo poznámku.",
-      "paragraph_2_runs_1": "Změny potvrď tlačítkem ",
-      "paragraph_2_runs_2_strong": "Uložit tabelaturu",
-      "paragraph_2_runs_3": ". K úpravám potřebuješ oprávnění.",
-      "link_3": "Historie verzí"
+      "link_3": "Historie verzí",
+      "block_1_runs_1": "V Tabelatuře klepni na ",
+      "block_1_runs_2_strong": "Edit",
+      "block_1_runs_3": ".",
+      "block_2_runs_1": "Můžeš přidávat sekce i upravovat jednotlivé takty. Pokud je povolený zápis V2, otevři u prázdného taktu Detail taktu. Vyber symbol a klepej do mřížky. Tlačítkem + Řádek přidáš nástroj. Klepnutím na název řádek upravíš nebo odstraníš, přetažením změníš pořadí. Metrum detailu můžeš měnit nezávisle na taktu. Pokud nové metrum nebo rytmické členění nezachová všechny údery, můžeš změnu zrušit. Stiskni Uložit a potvrď úpravu taktu.",
+      "score_tools": "V editoru V2 otevři Text a zvol Kopírovat do schránky. Náhled se vytváří z mřížky a je jen ke čtení. V nabídce Šablony vyber sestavu nástrojů. Řádky s údery, které do sestavy nepatří, zůstanou na konci. Tlačítkem Zpět vrátíš celou změnu.",
+      "band_templates": "Chceš sestavu používat i v jiných skladbách? V nabídce Šablony napiš název a zvol Uložit novou šablonu. Kapela hned získá řádky z editoru včetně vlastních názvů a pořadí, bez úderů. Šablona zůstane uložená i po zrušení úprav taktu. Autor nebo správce může vybranou šablonu aktualizovat podle aktuální sestavy. Dříve vytvořené detaily se nezmění.",
+      "replace_text": "Pokud je povolený zápis V2, můžeš u uloženého textu zvolit Nahradit detailem V2. Původní zápis uvidíš jako předlohu nad prázdnou mřížkou. Údery doplň ručně. Zrušit ponechá text beze změny. Po potvrzení a uložení tabelatury zůstane původní text v historii.",
+      "share_detail": "U detailu V2 zvol Kopírovat detail a vyber cílové takty. Ve stejné skladbě budou sdílet jeden zápis. Při rozdílném metru se zobrazí upozornění. Před úpravou vyber Upravit pro všechny nebo Osamostatnit a upravit. Odpojit detail zruší vazbu jen u otevřeného taktu.",
+      "copy_to_song": "Pro přenos zvol Kopírovat do jiné skladby. Ve stejné kartě otevři cílovou skladbu, klepni na Edit a zvol Vložit nezávislou kopii. Vyber cílové takty a potvrď. Původní textové detaily V1 zůstanou chráněné.",
+      "copy_limits": "Při opakovaném vkládání závisí počet kopií na volném místě. Do tabelatury se vejde nejvýše 200 pasáží, 8 192 taktů a 1 MiB dat. Když se výběr nevejde, zkus méně kopií nebo kratší pasáž. Původní takty zůstanou beze změny.",
+      "block_3_runs_1": "Nakonec stiskni ",
+      "block_3_runs_2_strong": "Uložit tabelaturu",
+      "block_3_runs_3": ".",
+      "block_4_controls_1_label": "Edit",
+      "preview_alt": "Režimy úprav tabelatury a zvýrazněné tlačítko Uložit."
     },
     "songmap_listen": {
       "title": "Jak zapsat takty při poslechu?",
       "link_1": "Vytváření tabelatury",
-      "link_2": "Hraní podle tabelatury",
-      "paragraph_1_runs_1": "V režimu ",
-      "paragraph_1_runs_2_strong": "Zápis poslechem",
-      "paragraph_1_runs_3": " přidávej podle nahrávky tlačítky takty hi-hat nebo ride. Volbou ",
-      "paragraph_1_runs_4_strong": "+ nová pasáž a takt",
-      "paragraph_1_runs_5": " založíš další pasáž i s prvním taktem.",
-      "paragraph_2_runs_1": "Podrobnosti můžeš doplnit později v editoru taktů. Hotovou tabelaturu ulož."
+      "link_2": "Poznámky k taktům",
+      "block_1_runs_1": "V režimu Zápis poslechem přidávej klikáním takty v rytmu nahrávky. Podrobnosti doplníš později.",
+      "preview_alt": "Tlačítka pro novou pasáž s taktem a samostatný takt s hi-hat nebo ride."
     },
     "history_records": {
-      "title": "Co najdeš v historii hraní?",
-      "first": "Každý pokus propojuje skladbu s konkrétní zkouškou. Detail může ukázat čas v původní nahrávce, doplněné poznámky a připojený výstřižek.",
-      "second": "Do buňky můžeš zařadit i samostatný soubor bez časové vazby na zkoušku.",
+      "title": "Jak doplnit nahrávku do Matice?",
       "link_1": "Historie a zvukové soubory",
       "link_2": "Poslech z Matice",
-      "link_3": "Co se změnilo?"
+      "link_3": "Co se změnilo?",
+      "block_1_runs_1": "Otevři příslušnou buňku a klepni na ",
+      "block_1_runs_2_strong": "Zařadit existující úsek nebo výstřižek",
+      "block_1_runs_3": ".",
+      "block_2_axis": "Skladba",
+      "block_2_songs_1": "Skladba 1",
+      "block_2_rehearsals_1": "Zk. 1",
+      "block_2_rehearsals_2": "Zk. 2",
+      "block_2_rehearsals_3": "Zk. 3",
+      "preview_alt": "Zařadit existující úsek nebo výstřižek"
     },
     "collaboration_intro": {
-      "title": "Jedna Zkušebna pro celou kapelu",
-      "block_1": "Ve Zkušebně máte skladby i nahrávky pohromadě. Můžeš se připravit na zkoušku, doplnit společné podklady a domluvit se s ostatními přímo u skladby.",
+      "title": "Zkušebna je společný prostor celé kapely.",
       "block_2_alt": "Čtyři členové kapely jsou propojeni se společným prostorem pro nahrávky, dokumenty a diskusi.",
       "link_1": "Společný obsah",
       "link_2": "Komentáře a diskuse",
-      "link_3": "Nápady"
+      "link_3": "Nápady",
+      "block_1_runs_1": "Nahrávky, podklady ke skladbám i domluvu s ostatními najdeš na jednom místě."
     },
     "collaboration_ownership": {
       "title": "Co je společné a co je tvoje?",
@@ -722,7 +816,7 @@
     },
     "ideas_add": {
       "title": "Jak přidat nápad?",
-      "block_1": "Otevři Nápady, zvol Piš, napiš krátký text a použij Odeslat. Přidej třeba název motivu a napiš, co byste měli zkusit příště.",
+      "block_1": "V horní liště otevři Nápady, zvol Piš, napiš krátký text a použij Odeslat. Přidej třeba název motivu a napiš, co byste měli zkusit příště.",
       "link_1": "Práce s nápady",
       "link_2": "Kdo může přispívat?"
     },
@@ -756,7 +850,9 @@
     },
     "collaboration_activity": {
       "title": "K čemu slouží Deník změn?",
-      "block_1": "Pokud jsi správce, najdeš v hlavní nabídce Deník změn. U zaznamenaných akcí vidíš, kdo je provedl, kdy a které položky se týkaly. Předchozí obsah dokumentu najdeš v jeho historii verzí.",
+      "block_1": "Jako správce otevři v hlavní nabídce Deník změn. Časová osa řadí události od nejnovějších podle pražského času. V Tabulce řaď tlačítky v záhlaví. Ťuknutím na událost otevřeš podrobnosti a dostupné odkazy.",
+      "filters": "Hledej podle jména, názvu nebo části popisu. Ve Filtrech kombinuj období, uživatele, kategorii, typ objektu, skladbu, zkoušku a prostředí. Výběr platí pro všechny čtyři pohledy. V Grafech ho můžeš zúžit ťuknutím na příslušný pruh. Tlačítkem Zrušit smažeš hledání i filtry.",
+      "details": "Souhrny a Grafy zahrnují celý výběr. Číslo u skupiny udává počet událostí. Jedna operace jich může vytvořit více a zpracovat několik souborů. Dávka může zahrnovat více operací. U starších změn mohou počty chybět. Předchozí obsah dokumentu najdeš v historii verzí.",
       "link_1": "Historie dokumentů",
       "link_2": "Uživatelské role",
       "link_3": "Souborové operace"
@@ -782,75 +878,87 @@
       "link_3": "Správa souborů"
     },
     "management_upload": {
-      "title": "Jak dostat nahrávku do Zkušebny?",
-      "block_1": "Vyber cílovou skladbu nebo zkoušku a v Nahrávkách zvol Vložit soubor. Vyber druh Běžná, Vícestopá nebo Příloha. Můžeš přidat krátký popisek.",
-      "block_2_alt": "Zvukový soubor se odesílá na server.",
-      "block_3_label": "Nahrát",
-      "block_4": "Po výběru souborů stiskni Nahrát. Počkej, až Zkušebna dokončí uložení a obnoví seznam.",
-      "link_1": "Formáty a velikost",
+      "title": "Jak vložit nahrávku?",
+      "link_1": "Formáty nahrávek",
       "link_2": "Zvuková křivka",
-      "link_3": "Více souborů a chyby"
+      "link_3": "Počet souborů",
+      "block_1_runs_1": "1. Vyber skladbu nebo zkoušku a klepni na ",
+      "block_1_runs_2_strong": "Vložit soubor",
+      "block_1_runs_3": ".",
+      "block_2_runs_1": "2. Zvol typ nahrávky a vyber soubory.",
+      "block_3_runs_1": "3. Klepni na ",
+      "block_3_runs_2_strong": "Nahrát",
+      "block_3_runs_3": " a počkej na dokončení.",
+      "preview_0": "Výběr druhu, souboru, vytvoření křivky a tlačítko Nahrát."
     },
     "management_upload_tracks": {
-      "title": "Kolik souborů můžeš vložit najednou?",
-      "block_1": "Pro běžnou nahrávku nebo přílohu vyber jeden soubor. U druhu Vícestopá vyber stopy jedné sady ve stejném formátu. Zkušebna je seskupí do jedné nahrávky pro Mixér.",
-      "block_2": "Po přerušení nejprve zkontroluj seznam nahrávek a Nedokončené operace. U uloženého audia se při chybě tvorby JSON dá zopakovat jen tvorba křivky.",
+      "title": "Kolik souborů vložit najednou?",
       "link_1": "Nedokončené operace",
       "link_2": "Organizace nahrávek",
-      "link_3": "Mixér"
+      "link_3": "Mixér",
+      "block_1_items_1_title": "Běžná nahrávka nebo příloha",
+      "block_1_items_1_caption": "jeden soubor.",
+      "block_1_items_2_title": "Vícestopá nahrávka",
+      "block_1_items_2_caption": "všechny stopy jedné sady ve stejném formátu.",
+      "block_2_alt": "Stopy jedné skladby v Mixéru."
     },
     "management_formats": {
-      "title": "Ne každý zvukový soubor je stejný",
-      "block_1": "Běžné nahrávky mohou být MP3, WAV, FLAC, OGG (Vorbis nebo Opus) nebo AAC v ADTS. Pro vícestopou sadu použij WAV, FLAC nebo MP3 a stejný formát pro všechny stopy.",
-      "block_2_alt": "Příklad stejné minuty: stereofonní PCM WAV 44,1 kHz a 16 bitů přibližně 10,6 MB, MP3 128 kb/s přibližně 0,96 MB.",
-      "block_3": "Pro běžný poslech šetří místo MP3. Bezeztrátový WAV či FLAC se hodí k dalším úpravám, pokud máš bezeztrátový zdroj. Limit velikosti a počtu stop závisí na serveru. Server ověřuje formát i délku, která může být nejvýše 7 dní.",
+      "title": "Jaký formát nahrávky vložit?",
       "link_1": "Vložení nahrávky",
       "link_2": "Vícestopé nahrávky",
-      "link_3": "Úložiště serveru"
+      "link_3": "Úložiště serveru",
+      "block_1_items_1_title": "Běžná:",
+      "block_1_items_1_runs_1": "MP3, WAV, FLAC, OGG, AAC.",
+      "block_1_items_2_title": "Vícestopá:",
+      "block_1_items_2_runs_1": "WAV, FLAC nebo MP3 (stejný formát všech stop).",
+      "block_2_runs_1": "Pro běžný poslech doporučuji MP3."
     },
     "management_waveform": {
-      "title": "Zvuk a jeho grafické znázornění",
-      "block_1_1_title": "Zvukový soubor",
-      "block_1_1_text": "Obsahuje zvuk k přehrávání.",
-      "block_1_2_title": "Křivka v JSON",
-      "block_1_2_text": "Pomocná data pro rychlé vykreslení průběhu.",
-      "block_2": "Při vkládání můžeš zaškrtnout Po nahrání vytvořit křivku a uložit do JSON. Pokud křivka chybí, v Editoru použij Vytvořit křivku. Jestli audio ještě nemáš v zařízení, vytvoření může stáhnout celý soubor.",
-      "block_3": "Editor může zobrazit vypočtenou křivku i při nedostupném uložení na server. Uložená křivka pomůže dalšímu uživateli načíst průběh bez dekódování celého audia.",
+      "title": "Zvuková křivka pomáhá rychle zobrazit průběh nahrávky.",
       "link_1": "Vložení nahrávky",
       "link_2": "Looper",
-      "link_3": "Správa souborů"
-    },
-    "management_entities": {
-      "title": "Jak spolu souvisejí nahrávky a soubory?",
-      "block_1": "Skladba či zkouška sdružuje nahrávky. Nahrávka má jeden soubor nebo sadu stop. Úsek ukládá časy v nahrávce a může odkazovat na skladbu. Jedna nahrávka tak může zpřístupnit více skladeb. Položka Nahrávky v hlavním menu nabízí společný poslech po skladbách i po zkouškách.",
-      "block_2_alt": "Kolekce obsahuje nahrávku. Nahrávka má jednu či více stop a může mít označené úseky s vazbami na skladby.",
-      "link_1": "Úseky nahrávek",
-      "link_2": "Organizace zkoušek",
-      "link_3": "Smazání úseku"
+      "link_3": "Správa souborů",
+      "block_1_runs_1": "Při vkládání zaškrtni vytvoření křivky. Pokud chybí, v Editoru zvol ",
+      "block_1_runs_2_strong": "Vytvořit křivku",
+      "block_1_runs_3": ".",
+      "block_3_alt": "Zvuková křivka nahrávky.",
+      "preview_0": "Výběr druhu, souboru, vytvoření křivky a tlačítko Nahrát."
     },
     "management_organization": {
-      "title": "Každá nahrávka má své místo",
-      "block_1": "Ve Skladbách najdeš vlastní soubory dané skladby i odkazy na pokusy ze zkoušek. Zkoušky sdružují původní nahrávky. Běžné i vícestopé nahrávky mohou být vedle sebe. Nápady jsou společná textová fronta.",
-      "block_2_alt": "Přehled souborů má větve Skladby a Zkoušky. U nich najdeš soubory a vícestopé sady.",
+      "title": "Kde najdeš nahrávky?",
       "link_1": "Přesouvání a názvy",
-      "link_2": "Vytváření a pořadí",
-      "link_3": "Zkoušky a skladby"
+      "link_2": "Nová skladba nebo zkouška",
+      "link_3": "Zkoušky a skladby",
+      "block_1_items_1_title": "Zkoušky:",
+      "block_1_items_1_runs_1": "celé nahrávky konkrétní zkoušky a její úseky.",
+      "block_1_items_2_title": "Skladby:",
+      "block_1_items_2_runs_1": "všechny nahrávky vybrané skladby.",
+      "block_1_items_3_title": "Mixér:",
+      "block_1_items_3_runs_1": "vícestopé nahrávky."
     },
     "management_collections": {
-      "title": "Jak vytvořit a uspořádat složky?",
-      "block_1": "V katalogu Skladeb nebo Zkoušek zvol Nová skladba nebo Nová zkouška a ulož název. V nabídce existující složky může oprávněný uživatel přejmenovat její název. Šipkami v katalogu změníš pořadí složek. Pro ruční řazení souborů zvol ve správě nahrávky Změnit pořadí. Kliknutím vyber položku a šipkami ji přesuň. Můžeš postupně přesunout více položek. Hotovo uloží pořadí pro všechny, Zrušit vrátí původní pořadí.",
-      "block_2": "Přiřazením úseku ke skladbě zpřístupníš pokus i bez přesouvání původního audia.",
+      "title": "Jak založit novou skladbu nebo zkoušku?",
       "link_1": "Přiřazení úseku",
       "link_2": "Nápady",
-      "link_3": "Organizace nahrávek"
+      "link_3": "Organizace nahrávek",
+      "block_1_runs_1": "Klepni na ",
+      "block_1_runs_2_strong": "Nová skladba",
+      "block_1_runs_3": " nebo ",
+      "block_1_runs_4_strong": "Nová zkouška",
+      "block_1_runs_5": ". Zadej název a ulož.",
+      "block_2_controls_1_label": "+ Nová skladba",
+      "block_2_controls_2_label": "+ Nová zkouška"
     },
     "management_operations": {
-      "title": "Co můžeš s nahrávkou udělat?",
-      "block_1": "Ve Skladbách rozbal Masterované verze. Ve Zkouškách otevřeš správu kliknutím kamkoli na řádek Záznam. Vlevo nahoře otevřeš přehrávač, vpravo editor. U přehrávatelného řádku vyber pod třemi tečkami Soubory a správa. Najdeš tu sdílení a stažení. Pokud se všechny akce nevejdou, rozbal Další možnosti. Zámeček označuje akce, ke kterým nemáš oprávnění. Oprávněný vlastník nebo správce může měnit popisek, zobrazovaný název souboru, umístění a odstraňovat položky. Dostupnost akcí závisí na stavu položky a tvých právech.",
-      "block_2": "Pro přílohy jsou příslušné akce v rozbalené položce. Přehled Soubory slouží hlavně k procházení a stažení.",
+      "title": "Co můžeš dělat s nahrávkou?",
       "link_1": "Přehled souborů",
       "link_2": "Odstraňování",
-      "link_3": "Přílohy"
+      "link_3": "Přílohy",
+      "block_1_runs_1": "Klepni na ",
+      "block_1_runs_2_strong": "⋮",
+      "block_1_runs_3": " vpravo u nahrávky. Zobrazí se dostupné akce podle typu nahrávky a tvého oprávnění.",
+      "preview_0": "Zkouška 2 s odznáčkem vlevo a tlačítkem akcí vpravo.",
+      "preview_1": "Otevřená nabídka akcí úseku se zvýrazněnou volbou Podržet v zařízení."
     },
     "management_move_rename": {
       "title": "Změna názvu nebo umístění",
@@ -947,7 +1055,7 @@
       "block_1_alt": "Nahrávka souvisí s úseky, skladbami a historií hraní.",
       "block_2": "Ověř, kdo nahrávku potřebuje, zda obsahuje důležité úseky a zda je přiřazená ke skladbám. Pokud má mít zvuk trvalou hodnotu, ověř použitelnou kopii mimo server.",
       "block_3": "U nahrávky Zkušebna vyžádá potvrzení zvolené operace. U přílohy a celé zkoušky se opisuje název nebo popisek. Potvrzuj až poté, co zkontroluješ cílovou položku a následky. Pro smazané soubory není koš.",
-      "link_1": "Vazby nahrávek",
+      "link_1": "Odstranění úseku",
       "link_2": "Historie hraní",
       "link_3": "Úložiště serveru"
     },
@@ -1017,6 +1125,70 @@
       "link_1": "Vložení nahrávky",
       "link_2": "Evidence serveru",
       "link_3": "Kontrola souborů"
+    },
+    "guide_intro": {
+      "title": "Začínám se Zkušebnou",
+      "link_1": "Vysvětlení úseku",
+      "link_2": "Princip offline",
+      "link_3": "Kde jsou nahrávky",
+      "block_1_runs_1": "Kámo, základem pochopení aplikace zkušebny jsou dva principy: princip úseků a princip offline."
+    },
+    "looper_ab": {
+      "title": "Chceš opakovat jen kousek skladby?",
+      "link_1": "Smyčka celé skladby",
+      "block_1_runs_1": "Označ začátek tlačítkem A a konec tlačítkem B. Zapni 🔁.",
+      "block_2_alt": "Smyčka od bodu A po bod B.",
+      "block_3_controls_1_label": "−",
+      "block_3_controls_2_label": "A",
+      "block_3_controls_3_label": "+",
+      "block_3_controls_4_label": "−",
+      "block_3_controls_5_label": "B",
+      "block_3_controls_6_label": "+",
+      "block_3_controls_7_label": "Smyčka"
+    },
+    "rehearsals_browse": {
+      "title": "Stejná nahrávka na dvou místech",
+      "block_1_runs_1": "Konkrétní nahrávku najdeš ",
+      "places": "v seznamu skladeb i v seznamu zkoušek.",
+      "rehearsals": "Nahrávky ve zkouškách",
+      "songs": "Nahrávky ve skladbách",
+      "paths_alt": "Ze Skladeb i ze Zkoušek se dostaneš ke stejné nahrávce."
+    },
+    "rehearsals_recordings": {
+      "title": "Nahrávky ve zkouškách",
+      "link_1": "Jedna nahrávka, více skladeb",
+      "link_2": "Stažení nahrávky",
+      "link_3": "Přiřazení úseku",
+      "block_1_runs_1": "Nahrávku přiřazenou ke skladbě najdeš ",
+      "preview_0": "Pod celým záznamem zkouška.wav jsou tři skladby se začátkem a koncem každého úseku.",
+      "example": "Ve Zkouškách je nahoře záznam vcelku a pod ním jednotlivé skladby v něm vybrané."
+    },
+    "guide_recordings": {
+      "title": "Stejná nahrávka ve více zobrazeních",
+      "block_1_runs_1": "Každou nahrávku najdeš ",
+      "places": "v seznamu skladeb i v seznamu zkoušek.",
+      "paths_alt": "Celý soubor zkouška.wav se nahraje na server. Tři označené úseky se přiřadí ke třem skladbám.",
+      "detail": "U každé skladby vidíš jen její úsek. Celá zkouška zůstává v jednom souboru.",
+      "guide_rehearsals": "Nahrávky ve zkouškách",
+      "guide_songs": "Nahrávky ve skladbách"
+    },
+    "guide_rehearsals": {
+      "title": "Nahrávky ve zkouškách",
+      "preview_0": "Pod celým záznamem zkouška.wav jsou tři skladby se začátkem a koncem každého úseku.",
+      "folder": "Ve složce ",
+      "section": "Zkoušky",
+      "example": " je celá nahrávka a pod ní seznam skladeb, které se v ní hrály.",
+      "guide_songs": "Nahrávky ve skladbách"
+    },
+    "guide_songs": {
+      "title": "Nahrávky ve skladbách",
+      "songs": "Ve Skladbách",
+      "song_order": " jsou nahrávky z různých zkoušek pod sebou od nejnovějších.",
+      "preview_0": "Skladba 2 ze zkoušek 3, 2 a 1. Na zkoušce 2 hrála od 04:05 do 07:10.",
+      "example": "U označení „Zkouška 2“ si pustíš ",
+      "same_take": "tu samou nahrávku",
+      "ending": " jako ve Zkouškách.",
+      "song_recordings_select": "Jak si vybrat nahrávku skladby?"
     }
   },
   "admin": {

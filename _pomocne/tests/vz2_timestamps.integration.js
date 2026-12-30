@@ -45,11 +45,16 @@ module.exports = async function ({ request, clients, db, good, upload, check, lo
     assert.equal(result.status, 201, result.text); list = result.json();
     check(list.entries.filter(t => t.time_ms === 123).length === 2 && list.entries.at(-1).body.length === 4000
         && list.entries.every((r, i, a) => !i || a[i-1].time_ms <= r.time_ms), 'equal times allowed, stable ms/id order, Unicode length boundary accepted');
-    const snapshot = JSON.stringify(list), logs = db("SELECT id FROM vz2_activity_log WHERE action LIKE 'timestamp.%'").length;
+    // The creation receipt includes created_timestamp_id, which is absent on GET.
+    const { created_timestamp_id, ...snapshot } = list;
+    assert.equal(created_timestamp_id, list.entries.at(-1).id);
+    assert.deepEqual((await read()).json(), snapshot);
+    const logs = db("SELECT id FROM vz2_activity_log WHERE action LIKE 'timestamp.%'").length;
     db("CREATE TRIGGER reject_timestamp_audit BEFORE INSERT ON vz2_activity_log FOR EACH ROW BEGIN IF NEW.action LIKE 'timestamp.%' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test audit failure'; END IF; END");
     try { assert.equal((await write('alice', { ...create, timestamps_revision: list.timestamps_revision })).status, 500); }
     finally { db('DROP TRIGGER reject_timestamp_audit'); }
-    check(JSON.stringify((await read()).json()) === snapshot && db("SELECT id FROM vz2_activity_log WHERE action LIKE 'timestamp.%'").length === logs, 'audit failure rolls back timestamp and parent revision atomically');
+    assert.deepEqual((await read()).json(), snapshot);
+    check(db("SELECT id FROM vz2_activity_log WHERE action LIKE 'timestamp.%'").length === logs, 'audit failure rolls back timestamp and parent revision atomically');
     let recording = db('SELECT * FROM vz2_recordings WHERE id=?', [id])[0];
     await good('alice', { action: 'recording_update', id, revision: recording.revision, title: 'Název\r\nX-Fake: header', summary: 'Samostatný souhrn' });
     const summary = db('SELECT * FROM vz2_recordings WHERE id=?', [id])[0];

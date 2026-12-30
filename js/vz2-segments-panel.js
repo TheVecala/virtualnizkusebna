@@ -17,6 +17,7 @@
         }
         function segment(model, s, view) {
             const b = el('button', undefined, 'segment-item ' + (s.end_ms === null ? 'segment-point' : 'segment-range') + ' segment-' + (s.kind === 'recording' ? 'whole' : s.kind));
+            if (config.matchesPick?.(model, s)) b.classList.add('is-picked');
             b.type = 'button'; b.dataset.segmentId = s.id; b.dataset.recordingId = model.id;
             const title = root.Vz2TimestampModel.timelineLabel(s) + ' · ' + rangeText(s) + (s.boundary === 'open' ? ' · chybí konec' : '');
             b.title = title; b.setAttribute('aria-label', title);
@@ -91,6 +92,15 @@
                     time_ms = Math.round(Math.max(0, Math.min(model.duration_ms || model.extent_ms, time_ms)));
                     setPlayhead(model.id, time_ms); config.onSeek?.({ recording_id: model.id, recording: model.recording, time_ms, segment_id });
                 };
+                if (config.touchSeek) plot.beginScrub = () => {
+                    const previous = playhead;
+                    return (fraction, commit) => {
+                        if (fraction == null) return setPlayhead(previous?.recording_id, previous?.time_ms ?? null);
+                        const ms = view.start + fraction * (view.end - view.start);
+                        if (commit) seek(ms);
+                        else setPlayhead(model.id, ms);
+                    };
+                };
                 plot.onclick = e => {
                     if (e.detail === 0) {
                         const button = e.target.closest('[data-segment-id]');
@@ -120,9 +130,26 @@
                 rows.push(...M.lanes(visible.filter(s => s.kind === 'passage' && (!s.parent_id || !takes.some(t => t.id === s.parent_id)))));
                 // Point markers use lanes as well, keeping coincident annotations selectable.
                 const pointSpacing = (view.end - view.start) * (options.labels ? options.compact ? 115 : 155 : 24) / Math.max(200, viewport.clientWidth - 48);
-                rows.push(...M.lanes(visible.filter(s => s.kind === 'note' || s.kind === 'boundary'), pointSpacing));
-                if (!rows.length) plot.append(el('p', model.segments.length ? 'Tento výběr neobsahuje viditelné úseky.' : 'Nahrávka zatím nemá časové značky.', 'segment-empty'));
+                const points = [], ratings = [];
+                for (const point of visible) {
+                    if (point.kind !== 'note' && point.kind !== 'boundary') continue;
+                    if (config.expandableRatings && root.Vz2Ratings.isRating(point.source)) ratings.push(point.source);
+                    else points.push(point);
+                }
+                rows.push(...M.lanes(points, pointSpacing));
+                if (!rows.length && !ratings.length) plot.append(el('p', model.segments.length ? 'Tento výběr neobsahuje viditelné úseky.' : 'Nahrávka zatím nemá časové značky.', 'segment-empty'));
                 for (const row of rows) { const lane = el('div', undefined, 'segment-lane'); for (const s of row) lane.append(segment(model, s, view)); plot.append(lane); }
+                if (config.followTake) {
+                    const buttons = new Map(Array.from(plot.querySelectorAll('.segment-take'), b => [b.dataset.segmentId, b]));
+                    let current;
+                    plot.follow = ms => {
+                        const next = ms == null ? null : takes.find(s => s.start_ms <= ms && ms < s.end_ms);
+                        if (next === current) return;
+                        buttons.get(current?.id)?.classList.remove('at-cursor');
+                        buttons.get(next?.id)?.classList.add('at-cursor');
+                        current = next;
+                    };
+                }
                 const baseline = el('div', undefined, 'segment-lane segment-baseline');
                 if (model.duration_ms > 0) baseline.append(segment(model, M.wholeRecording(model.duration_ms), view));
                 else baseline.append(el('span', 'Konec nahrávky není známý', 'segment-unknown-end'));
@@ -136,6 +163,14 @@
                     ratingTracks.push(track);
                 }
                 card.append(plot);
+                if (ratings.length) {
+                    const host = el('div');
+                    card.append(host);
+                    const track = root.Vz2Ratings.mount(host, { mode: 'expandable', seek, ...config.expandableRatings(model.id) });
+                    track.update(ratings, view.start, view.end);
+                    plot.ratingTrack = track;
+                    ratingTracks.push(track);
+                }
                 if (model.incomplete || model.omitted) card.append(el('p', [model.incomplete ? 'Neúplné úseky a hranice: ' + model.incomplete : '', model.omitted ? 'Značky mimo délku nahrávky: ' + model.omitted : ''].filter(Boolean).join(' · '), 'segment-warning'));
                 surface.append(card);
             }
@@ -150,6 +185,8 @@
                 const cursor = plot.querySelector('.segment-playhead');
                 const from = Number(plot.dataset.viewStart), to = Number(plot.dataset.viewEnd);
                 cursor.hidden = String(id) !== plot.dataset.recordingId || ms === null || ms < from || ms > to;
+                if (!cursor.hidden) plot.ratingTrack?.move(ms);
+                plot.follow?.(!cursor.hidden && config.followTake() ? ms : null);
                 cursor.style.left = Math.max(0, Math.min(100, ((ms || 0) - from) / (to - from) * 100)) + '%';
                 plot.setAttribute('aria-valuenow', String(String(id) === plot.dataset.recordingId ? ms || 0 : 0));
                 plot.setAttribute('aria-valuetext', M.format(String(id) === plot.dataset.recordingId ? ms || 0 : 0));
@@ -176,6 +213,7 @@
         }
         const timeline = root.Vz2Timeline.mount(host, {
             accepts: target => !!target.closest('.segment-plot, .segment-ruler'),
+            touchSeek: config.touchSeek ? target => target.closest('.segment-plot')?.beginScrub() : null,
             getRect: () => host.querySelector('.segment-plot')?.getBoundingClientRect(),
             getRange: getViewport,
             setRange(range) {

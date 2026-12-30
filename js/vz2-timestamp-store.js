@@ -4,7 +4,7 @@
     const lists = new Map(), pending = new Map(), listeners = new Set();
     let selection = null;
     const selections = new Map();
-    function accept(value) {
+    function accept(value, confirmedWrite = null) {
         const id = Number(value.recording_id), old = lists.get(id);
         if (old && Number(old.timestamps_revision) > Number(value.timestamps_revision)) return old;
         if (old === value) return old;
@@ -14,7 +14,7 @@
             selections.delete(id);
             if (selection === oldSelection) select(null);
         }
-        listeners.forEach(fn => fn(value));
+        listeners.forEach(fn => fn(value, confirmedWrite));
         root.document.dispatchEvent(new CustomEvent('vz2:timestamps-updated', { detail: value }));
         return value;
     }
@@ -44,7 +44,7 @@
         let value;
         try { value = await r.json(); } catch (_) { throw Error('Odpověď nelze načíst. Ověřte připojení a přihlášení.'); }
         if (!r.ok || !value.ok) { const e = Error(value.error || 'Značky nelze načíst.'); e.status = r.status; e.reason = value.reason; throw e; }
-        const result = accept(value);
+        const result = accept(value, fields);
         if (fields) root.document.dispatchEvent(new CustomEvent('vz2:timestamps-saved', { detail:result }));
         return result;
     }

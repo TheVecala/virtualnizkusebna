@@ -5,6 +5,7 @@
 <button id="overview-retry" type="button" hidden>Zkusit znovu</button>
 </div>
 <div id="overview-output" hidden>
+<label class="overview-unique" hidden><input type="checkbox" id="overview-unique" checked> Jen unikátní detaily</label>
 <div id="overview-meta" class="overview-meta"></div>
 <p id="overview-no-results" class="overview-empty" hidden>Zaškrtněte zkoušky nebo skladby, které chcete zobrazit.</p>
 <nav class="overview-jump" aria-label="Oddíly přehledu"><a href="#overview-rehearsals">Zkoušky</a><a href="#overview-songs">Skladby</a></nav>

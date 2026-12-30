@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 344">
+  <rect width="360" height="344" fill="#171a16"/>
+  <defs>
+    <path id="arrow" d="M0 0v19m-5-5 5 5 5-5" fill="none" stroke="#bbc987" stroke-width="2" stroke-linecap="round"/>
+    <path id="file" d="M0 0h9l5 5v13H0zM9 0v5h5M3 11v2m3-5v7m3-5v3" fill="none" stroke="#bbc987" stroke-width="1.4"/>
+    <path id="wave0" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M0 -3v6 M3 -5v10 M6 -7v14 M9 -5v10 M12 -5v10 M15 -8v16 M18 -8v16 M21 -13v26 M24 -11v22 M27 -10v20 M30 -8v16 M33 -7v14 M36 -3v6 M39 -3v6 M42 -3v6 M45 -8v16 M48 -4v8 M51 -11v22 M54 -6v12 M57 -12v24 M60 -9v18 M63 -9v18 M66 -12v24 M69 -4v8 M72 -4v8 M75 -7v14 M78 -3v6 M81 -3v6 M84 -9v18 M87 -11v22"/>
+    <path id="wave1" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M0 -6v12 M3 -9v18 M6 -7v14 M9 -8v16 M12 -11v22 M15 -6v12 M18 -9v18 M21 -3v6 M24 -3v6 M27 -4v8 M30 -4v8 M33 -6v12 M36 -8v16 M39 -9v18 M42 -9v18 M45 -6v12 M48 -12v24 M51 -14v28 M54 -13v26 M57 -9v18 M60 -5v10 M63 -4v8 M66 -3v6 M69 -5v10 M72 -4v8 M75 -6v12 M78 -8v16 M81 -10v20 M84 -13v26 M87 -10v20"/>
+    <path id="wave2" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M0 -5v10 M3 -11v22 M6 -7v14 M9 -6v12 M12 -3v6 M15 -3v6 M18 -4v8 M21 -8v16 M24 -5v10 M27 -9v18 M30 -7v14 M33 -12v24 M36 -6v12 M39 -7v14 M42 -7v14 M45 -8v16 M48 -3v6 M51 -4v8 M54 -2v4 M57 -4v8 M60 -6v12 M63 -11v22 M66 -9v18 M69 -14v28 M72 -7v14 M75 -14v28 M78 -8v16 M81 -6v12 M84 -9v18 M87 -8v16"/>
+  </defs>
+  <g fill="#22291e" stroke="#505d40">
+    <rect x="8" y="6" width="344" height="68" rx="6"/>
+    <rect x="8" y="109" width="344" height="40" rx="6"/>
+  </g>
+  <use href="#file" x="226" y="15"/>
+  <use href="#file" x="226" y="120"/>
+  <use href="#arrow" x="32" y="81"/>
+  <use href="#arrow" x="32" y="157"/>
+  <g stroke="#697462" stroke-width="2"><path d="M17 51h326M17 209h326"/></g>
+  <g transform="translate(68 0)">
+    <use href="#wave0" x="-44" y="51" color="#bbc987"/>
+    <g color="#c1d489">
+      <rect x="-51" y="187" width="102" height="44" rx="4" fill="currentColor" fill-opacity=".09" stroke="currentColor"/>
+      <use href="#wave0" x="-44" y="209"/>
+      <use href="#arrow" x="0" y="235"/>
+      <rect x="-51" y="260" width="102" height="40" rx="5" fill="currentColor" fill-opacity=".13" stroke="currentColor"/>
+    </g>
+  </g>
+  <g transform="translate(180 0)">
+    <use href="#wave1" x="-44" y="51" color="#bbc987"/>
+    <g color="#80cfbf">
+      <rect x="-51" y="187" width="102" height="44" rx="4" fill="currentColor" fill-opacity=".09" stroke="currentColor"/>
+      <use href="#wave1" x="-44" y="209"/>
+      <use href="#arrow" x="0" y="235"/>
+      <rect x="-51" y="260" width="102" height="40" rx="5" fill="currentColor" fill-opacity=".13" stroke="currentColor"/>
+    </g>
+  </g>
+  <g transform="translate(292 0)">
+    <use href="#wave2" x="-44" y="51" color="#bbc987"/>
+    <g color="#f0b575">
+      <rect x="-51" y="187" width="102" height="44" rx="4" fill="currentColor" fill-opacity=".09" stroke="currentColor"/>
+      <use href="#wave2" x="-44" y="209"/>
+      <use href="#arrow" x="0" y="235"/>
+      <rect x="-51" y="260" width="102" height="40" rx="5" fill="currentColor" fill-opacity=".13" stroke="currentColor"/>
+    </g>
+  </g>
+  <use href="#file" x="226" y="313"/>
+</svg>

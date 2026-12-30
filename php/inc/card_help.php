@@ -18,7 +18,8 @@ function card_help_icon($value): bool {
 function card_help_runs($value): bool {
     if (!is_array($value) || !$value) return false;
     foreach ($value as $run) {
-        if (is_string($run) || ($run instanceof stdClass && card_help_text($run->strong ?? null))) continue;
+        if (is_string($run) || ($run instanceof stdClass && card_help_text($run->strong ?? null)
+            && (!isset($run->icon) || card_help_icon($run->icon)))) continue;
         return false;
     }
     return true;
@@ -31,6 +32,7 @@ function card_help_control($control): bool {
             return in_array($control->source ?? null, ['offline', 'web'], true);
         case 'button':
             return card_help_text($control->label ?? null)
+                && is_bool($control->highlight ?? false) && is_bool($control->stored ?? false)
                 && (!isset($control->icon) || card_help_icon($control->icon));
         case 'range':
             return card_help_text($control->label ?? null)
@@ -170,7 +172,14 @@ function card_help_illustrations(string $dir, $data, $messages, array &$errors):
             }
             $labels[] = ['x' => $position[0], 'y' => $position[1], 'anchor' => $position[2], 'label' => $label];
         }
-        $art[$id] = ['file' => $file, 'viewBox' => $box, 'labels' => $labels];
+        $badge = $image->badge ?? null;
+        if ($badge !== null && (!is_array($badge) || count($badge) !== 4
+            || array_filter($badge, static fn($n) => !is_int($n) || $n < 0)
+            || $badge[0] + $badge[2] > $box[0] || $badge[1] + $badge[3] > $box[1])) {
+            $errors[] = "Ilustrace $id: neplatné rozměry odznáčku.";
+            $badge = null;
+        }
+        $art[$id] = ['badge' => $badge, 'file' => $file, 'viewBox' => $box, 'labels' => $labels];
     }
     return $art;
 }
@@ -182,7 +191,7 @@ function card_help_catalog(string $dir = CARD_HELP_DIR, string $language = 'cs')
     $localeFile = 'locales/' . $language . '.json';
     $locale = card_help_json($dir, $localeFile, $errors);
     $ui = (array) ($locale->ui ?? []);
-    foreach (['help', 'close', 'back', 'home', 'continue', 'unavailable', 'missing_intro', 'download_flow', 'context'] as $key) {
+    foreach (['help', 'close', 'back', 'home', 'continue', 'unavailable', 'missing_intro', 'download_flow', 'context', 'guide_home', 'map', 'pages'] as $key) {
         if (!card_help_text($ui[$key] ?? null)) {
             $errors[] = "$localeFile: chybí text rozhraní $key.";
             $ui[$key] = $key;
@@ -269,7 +278,9 @@ function card_help_catalog(string $dir = CARD_HELP_DIR, string $language = 'cs')
                     $errors[] = "$prefix: odkaz musí mít popisek a platné cílové ID.";
                 }
             }
+            if (isset($row->hideGuideTitle) && !is_bool($row->hideGuideTitle)) $errors[] = "$prefix: hideGuideTitle musí být boolean.";
             $cards[$id] = [
+                'hideGuideTitle' => ($row->hideGuideTitle ?? false) === true,
                 'id' => $id, 'title' => card_help_text($row->title ?? null) ? $row->title : $id,
                 'area' => $area, 'file' => 'help/' . $file, 'topics' => $topics, 'content' => $content, 'links' => $links,
             ];
@@ -288,6 +299,33 @@ function card_help_catalog(string $dir = CARD_HELP_DIR, string $language = 'cs')
     }
     if (!isset($cards[$intro])) $errors[] = 'Úvodní kartička v katalogu neexistuje.';
     $entries = isset($cards[$intro]) ? [$intro] : [];
+    // The guide card's links supply the labels, order and first step of each route.
+    $start = $config->guide->start ?? null;
+    $tails = $config->guide->routes ?? null;
+    $routes = [];
+    if (!card_help_id($start) || !isset($cards[$start]) || !$tails instanceof stdClass) {
+        $errors[] = 'catalog.json: chybí rozcestník nebo trasy průvodce.';
+    } else {
+        $entries[] = $start;
+        foreach ($cards[$start]['links'] as $link) {
+            $first = $link->target;
+            $steps = $tails->$first ?? null;
+            if (!is_array($steps) || isset($routes[$first])) {
+                $errors[] = "Průvodce: chybějící nebo duplicitní trasa $first.";
+                continue;
+            }
+            $ids = [$first];
+            foreach ($steps as $step) {
+                if (!card_help_id($step) || !isset($cards[$step]) || $step === $start || in_array($step, $ids, true)) {
+                    $errors[] = "Průvodce: neplatný nebo opakovaný krok v trase $first.";
+                    continue;
+                }
+                $ids[] = $step;
+            }
+            if (isset($cards[$first]) && $first !== $start) $routes[$first] = $ids;
+        }
+        if (!$routes || count($routes) !== count((array) $tails)) $errors[] = 'Průvodce: trasy neodpovídají rozcestníku.';
+    }
     foreach ($contexts as $key => $entry) {
         if (isset($cards[$entry->target])) $entries[] = $entry->target;
         else $errors[] = "Kontext $key odkazuje na neexistující kartičku {$entry->target}.";
@@ -308,6 +346,7 @@ function card_help_catalog(string $dir = CARD_HELP_DIR, string $language = 'cs')
     }
 
     return [
+        'guide' => ['start' => $start, 'routes' => (object) $routes],
         'intro' => $intro, 'areas' => (object) $areas, 'contexts' => (object) $contexts, 'cards' => (object) $cards,
         'art' => (object) $art, 'ui' => (object) $ui, 'admin' => (object) $admin, 'language' => $language, 'localeFile' => 'help/' . $localeFile,
         'incoming' => (object) $incoming, 'errors' => $errors, 'warnings' => $warnings, 'fileCount' => count($files) + 3,

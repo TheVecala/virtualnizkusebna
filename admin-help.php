@@ -26,6 +26,7 @@ $label = static fn(string $key): string => auth_h($help['admin']->$key ?? $key);
   <link rel="stylesheet" href="css/vz2-song-map-symbol.css?v=<?= filemtime(__DIR__ . '/css/vz2-song-map-symbol.css') ?>">
   <link rel="stylesheet" href="css/multitrack.css?v=<?= filemtime(__DIR__ . '/css/multitrack.css') ?>">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/vz2-punk.css?v=<?= filemtime(__DIR__ . '/css/vz2-punk.css') ?>">
   <link rel="stylesheet" href="css/card-help.css?v=<?= filemtime(__DIR__ . '/css/card-help.css') ?>">
   <link rel="stylesheet" href="css/admin-help.css?v=<?= filemtime(__DIR__ . '/css/admin-help.css') ?>">
 </head>

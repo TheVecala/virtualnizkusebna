@@ -29,7 +29,7 @@ FROM (
     SELECT CASE
         WHEN JSON_VALID(v.body)=0 THEN 'Neplatný JSON'
         WHEN JSON_TYPE(JSON_EXTRACT(v.body,'$.schema_version'))='INTEGER'
-            AND JSON_VALUE(v.body,'$.schema_version') IN (1,2)
+            AND JSON_VALUE(v.body,'$.schema_version') IN (1,2,3)
             THEN CONCAT('V',JSON_VALUE(v.body,'$.schema_version'))
         ELSE 'Neočekávané schéma'
     END AS formát,

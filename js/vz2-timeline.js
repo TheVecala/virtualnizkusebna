@@ -26,9 +26,13 @@
             base = { range: read(), box, x: b ? (a.x + b.x) / 2 : a.x, y: a.y,
                 distance: b ? Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) : null };
         }
+        let scrub, vertical;
         host.addEventListener('pointerdown', e => {
             if (e.button !== 0 || !config.accepts(e.target)) return;
             if (!points.size) { moved = false; suppressUntil = 0; }
+            if (!points.size) vertical = false;
+            if (scrub && moved && !vertical) scrub(null, false);
+            scrub = !points.size && e.pointerType === 'touch' && config.touchSeek?.(e.target);
             points.set(e.pointerId, { x: e.clientX, y: e.clientY }); rebase();
             if (points.size > 1) { moved = true; for (const id of points.keys()) host.setPointerCapture(id); e.preventDefault(); }
         }, { signal: abort.signal });
@@ -37,8 +41,12 @@
             points.set(e.pointerId, { x: e.clientX, y: e.clientY });
             const values = [...points.values()], a = values[0], b = values[1];
             if (!moved && !b && Math.hypot(a.x - base.x, a.y - base.y) < 6) return;
+            if (!moved && config.touchSeek && e.pointerType === 'touch' && !b)
+                vertical = Math.abs(a.y - base.y) >= Math.abs(a.x - base.x);
             moved = true; suppressUntil = performance.now() + 600;
+            if (vertical) return;
             host.setPointerCapture(e.pointerId); e.preventDefault();
+            if (scrub) return scrub(fraction(a.x, base.box), false);
             const span = base.range.end - base.range.start;
             if (b && base.distance) {
                 const nextSpan = Math.max(minSpan, Math.min(1, span * base.distance / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))));
@@ -52,6 +60,9 @@
         }, { signal: abort.signal, passive: false });
         const finish = e => {
             if (!points.has(e.pointerId)) return;
+            if (scrub && moved && !vertical && base)
+                scrub(e.type === 'pointerup' ? fraction(e.clientX, base.box) : null, e.type === 'pointerup');
+            scrub = null;
             flush(); points.delete(e.pointerId);
             if (host.hasPointerCapture(e.pointerId)) host.releasePointerCapture(e.pointerId);
             if (moved) suppressUntil = performance.now() + 600;

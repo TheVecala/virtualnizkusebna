@@ -92,6 +92,7 @@ module.exports = async ({ request, clients, db, good, check, database, dbPort, p
 
     const dumpTool = process.env.VZ2_TEST_MARIADB_DUMP;
     const clientTool = process.env.VZ2_TEST_MARIADB_CLIENT;
+    let inventory;
     if (dumpTool && clientTool) {
         const connection = ['--no-defaults', '--protocol=TCP', '--host=127.0.0.1', '--port=' + dbPort, '--user=root'];
         const toolEnv = { ...process.env, MYSQL_PWD: env.VZ2_MAP_DB_PASSWORD };
@@ -116,7 +117,7 @@ module.exports = async ({ request, clients, db, good, check, database, dbPort, p
         }
         check(true, 'map migration: MariaDB backup restored in a different database with matching revision hashes');
         const inventorySql = fs.readFileSync(path.join(root, '_pomocne/sql/song-map-inventory.sql'));
-        const inventory = () => exec(clientTool, ['--database=' + database, '--batch', '--default-character-set=utf8mb4'], inventorySql).toString();
+        inventory = () => exec(clientTool, ['--database=' + database, '--batch', '--default-character-set=utf8mb4'], inventorySql).toString();
         const summary = inventory();
         assert.match(summary, /^V1\t3\t1\t/m);
         assert.match(summary, /^V2\t1\t1\t/m);
@@ -171,5 +172,14 @@ module.exports = async ({ request, clients, db, good, check, database, dbPort, p
     });
     assert.equal(restored.status, 200, restored.text);
     assert.equal(JSON.parse(restored.json().version.body).schema_version, 2);
+    const snapshot = JSON.stringify(require('./vz2_tv21.fixture').mixed, null, 2);
+    db('INSERT INTO vz2_document_versions(document_id,revision,body,created_by,created_at) VALUES (?,4,?,1,UTC_TIMESTAMP())',[activeId,snapshot]);
+    db('UPDATE vz2_documents SET current_revision=4 WHERE id=?',[activeId]);
+    const [withCatalog] = report('--check');
+    assert.equal(withCatalog.v3,1);
+    if (inventory) assert.match(inventory(), /^V3\t1\t1\t/m);
+    assert.equal(withCatalog.before_sha256,withCatalog.after_sha256);
+    assert.equal(readAll().find(row=>row.document_id===activeId && row.revision===4).body,snapshot);
+    check(true, 'map inventory: schema 3 is counted separately and not converted');
     check(true, 'map migration: all 14 types, archived history, exact details and metadata, untouched V2 and tablature, safe retry and HTTP restore');
 };

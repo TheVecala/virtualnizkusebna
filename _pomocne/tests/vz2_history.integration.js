@@ -10,6 +10,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     const save = async fields => {
         const r = await request(clients.admin, endpoint, fields); assert.equal(r.status, 200, r.text); return r.json();
     };
+    const baseline = browser ? await read() : null;
     const song = await good('admin', { action: 'collection_create', kind: 'song', title: 'Historie – skladba' });
     const otherSong = await good('admin', { action: 'collection_create', kind: 'song', title: 'Jiná skladba historie' });
     const rehearsal = await good('admin', { action: 'collection_create', kind: 'rehearsal', title: 'Historie – zkouška' });
@@ -92,7 +93,7 @@ module.exports = async function ({ base, clients, request, good, upload, wav, db
     check(true, 'history: unassignment hides the retained play and clip without deleting any marked passages');
     await save({ action: 'update', id: unassigned.id, revision: unassigned.revision, rehearsal_collection_id: rehearsal.id, clip_recording_id: null });
     if (browser) {
-        await require('./vz2_history.browser')({ base, clients, request, check, song, rehearsal, source, clip, directClip, start, end });
+        await require('./vz2_history.browser')({ base, clients, request, check, song, rehearsal, source, clip, directClip, start, end, baseline });
     } else {
         await save({ ...create, clip_recording_id: clip });
         await save({ ...create, source_recording_id: null, start_timestamp_id: null, end_timestamp_id: null, clip_recording_id: directClip });

@@ -15,8 +15,8 @@ try {
         elseif($action==='mixer')$result=vz2_mixer(isset($_GET['id'])?vz2_id($_GET['id']):null);
         elseif($action==='log'){
             if(!auth_is_admin())throw new Vz2Error('Deník je dostupný pouze adminovi.',403);
-            $before=isset($_GET['before']) && is_string($_GET['before']) && preg_match('/\A[1-9][0-9]{0,19}\z/',$_GET['before'])?$_GET['before']:null;
-            $result=['entries'=>vz2_rows(vz2_db(),'SELECT id,actor_name,occurred_at,environment,action,target_type,target_id,target_title,detail FROM vz2_activity_log'.($before?' WHERE id<?':'').' ORDER BY id DESC LIMIT 50',$before?[$before]:[])];
+            require_once __DIR__.'/../inc/vz2_activity.php';
+            $result=vz2_activity_page(vz2_db(),$_GET);
         }else throw new Vz2Error('Neznámé čtení.');
         if(in_array($action,['catalog','mixer'],true))$result['userId']=(int)($_SESSION['user_id']??0);
     }elseif($method==='POST'){
@@ -33,7 +33,8 @@ try {
         }
         vz2_ready(true);
         if(empty($_SESSION['user_id']))throw new Vz2Error('Zápis vyžaduje osobní účet.',403);
-        if($action==='upload'){$result=vz2_upload($in,$_FILES);http_response_code(201);}
+        if($action==='prepare_batch')$result=vz2_prepare_batch($in);
+        elseif($action==='upload'){$result=vz2_upload($in,$_FILES);http_response_code(201);}
         elseif($action==='prepare_audio_replacement')$result=vz2_prepare_audio_replacement($in,$_FILES);
         elseif($action==='replace_audio')$result=vz2_replace_audio($in);
         elseif($action==='discard_audio_replacement')$result=vz2_discard_audio_replacement($in);

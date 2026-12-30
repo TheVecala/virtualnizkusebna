@@ -154,7 +154,7 @@ function vz2_playlists_write(array $in): array {
         if ($id !== null) {
             $playlist = vz2_one($db, 'SELECT * FROM vz2_playlists WHERE id=? FOR UPDATE', [$id]);
             vz2_revision($playlist, $in['revision'] ?? null);
-            $existing = array_column(vz2_rows($db, 'SELECT * FROM vz2_playlist_items WHERE playlist_id=?', [$id]), null, 'id');
+            $existing = array_column(vz2_rows($db, 'SELECT * FROM vz2_playlist_items WHERE playlist_id=? ORDER BY position', [$id]), null, 'id');
         }
         if ($action === 'delete') {
             vz2_query($db, 'DELETE FROM vz2_playlists WHERE id=?', [$id]);
@@ -197,7 +197,9 @@ function vz2_playlists_write(array $in): array {
             if ($item['id'] !== null) vz2_query($db, 'UPDATE vz2_playlist_items SET position=? WHERE id=?', [$position,$item['id']]);
             else vz2_query($db, 'INSERT INTO vz2_playlist_items(playlist_id,recording_id,title_snapshot,source_snapshot,position,item_kind,play_id,file_name_snapshot) VALUES (?,?,?,?,?,?,?,?)', [$id,$item['recording_id'],$item['title_snapshot'],$item['source_snapshot'],$position,$item['item_kind'],$item['play_id'],$item['file_name_snapshot']]);
         }
-        vz2_log($db, 'playlist.'.$action, 'playlist', $id, $title, 'Počet položek: '.count($items));
+        vz2_log($db, 'playlist.'.$action, 'playlist', $id, $title, 'Počet položek: '.count($items),
+            changes:isset($playlist) ? vz2_changes($playlist+['items'=>array_column($existing,'id')],
+                ['title'=>$title,'description'=>$description,'items'=>array_column($validated,'id')]) : null);
         return ['playlist'=>vz2_playlist_read($db, $id, $sources), 'can_edit'=>true];
     });
 }

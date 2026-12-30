@@ -1,0 +1,119 @@
+[
+  {
+    "id": "guide_recordings",
+    "title": "@title",
+    "hideGuideTitle": true,
+    "topics": [
+      "recordings",
+      "songs",
+      "rehearsals"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@block_1_runs_1",
+          {
+            "strong": "@places"
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "art": "guide_paths",
+        "alt": "@paths_alt"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@detail"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "target": "guide_rehearsals",
+        "label": "@guide_rehearsals"
+      },
+      {
+        "target": "guide_songs",
+        "label": "@guide_songs"
+      }
+    ]
+  },
+  {
+    "id": "guide_rehearsals",
+    "title": "@title",
+    "topics": [
+      "rehearsals",
+      "recordings",
+      "playback"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          "@folder",
+          {
+            "strong": "@section",
+            "icon": "punk-zkousky"
+          },
+          "@example"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "rehearsal_list",
+        "alt": "@preview_0"
+      }
+    ],
+    "links": [
+      {
+        "target": "guide_songs",
+        "label": "@guide_songs"
+      }
+    ]
+  },
+  {
+    "id": "guide_songs",
+    "title": "@title",
+    "topics": [
+      "songs",
+      "recordings",
+      "rehearsals"
+    ],
+    "content": [
+      {
+        "type": "paragraph",
+        "runs": [
+          {
+            "strong": "@songs",
+            "icon": "punk-skladby"
+          },
+          "@song_order"
+        ]
+      },
+      {
+        "type": "image",
+        "art": "song_takes",
+        "alt": "@preview_0"
+      },
+      {
+        "type": "paragraph",
+        "runs": [
+          "@example",
+          {
+            "strong": "@same_take"
+          },
+          "@ending"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "target": "song_recordings_select",
+        "label": "@song_recordings_select"
+      }
+    ]
+  }
+]

@@ -47,7 +47,7 @@
       },
       {
         "label": "@link_3",
-        "target": "management_entities"
+        "target": "recordings_full"
       }
     ]
   },
@@ -205,7 +205,7 @@
     "links": [
       {
         "label": "@link_1",
-        "target": "management_entities"
+        "target": "management_delete_segment"
       },
       {
         "label": "@link_2",

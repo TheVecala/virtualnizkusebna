@@ -2,6 +2,7 @@
   "intro": "intro",
   "areas": [
     "intro",
+    "guide",
     "recordings",
     "offline",
     "looper",
@@ -27,12 +28,13 @@
     "multitrack": "multitrack_intro",
     "songs": "songs_intro",
     "lyrics": "lyrics_intro",
-    "rehearsals": "rehearsals_intro",
+    "rehearsals": "rehearsals_browse",
     "matrix": "matrix_intro",
     "songmap": "songmap_intro",
     "discussion": "discussion_intro",
     "comments": "collaboration_comments",
     "ideas": "ideas_intro",
+    "activity": "collaboration_activity",
     "document_history": "collaboration_versions",
     "upload": "management_upload",
     "recording_management": "management_operations",
@@ -41,5 +43,23 @@
     "files": "management_file_browser",
     "storage_admin": "management_admin_intro",
     "file_operations": "management_retry"
+  },
+  "guide": {
+    "start": "guide_intro",
+    "routes": {
+      "recordings_full": [
+        "recordings_segments"
+      ],
+      "intro": [
+        "offline_full_recording",
+        "offline_download"
+      ],
+      "guide_recordings": [
+        "guide_rehearsals",
+        "guide_songs",
+        "song_recordings_select",
+        "recordings_player"
+      ]
+    }
   }
 }

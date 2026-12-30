@@ -1,36 +1,42 @@
 [
   {
-    "id": "rehearsals_intro",
+    "id": "rehearsals_browse",
     "title": "@title",
+    "hideGuideTitle": true,
     "topics": [
-      "rehearsals",
-      "recordings"
+      "recordings",
+      "songs",
+      "rehearsals"
     ],
     "content": [
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1"
+          "@block_1_runs_1",
+          {
+            "strong": "@places"
+          }
         ]
+      },
+      {
+        "type": "image",
+        "art": "recording_paths",
+        "alt": "@paths_alt"
       }
     ],
     "links": [
       {
-        "label": "@link_1",
-        "target": "rehearsals_browse"
+        "label": "@rehearsals",
+        "target": "rehearsals_recordings"
       },
       {
-        "label": "@link_2",
-        "target": "rehearsals_assign"
-      },
-      {
-        "label": "@link_3",
-        "target": "matrix_intro"
+        "label": "@songs",
+        "target": "songs_recordings"
       }
     ]
   },
   {
-    "id": "rehearsals_browse",
+    "id": "rehearsals_recordings",
     "title": "@title",
     "topics": [
       "rehearsals",
@@ -41,22 +47,13 @@
       {
         "type": "paragraph",
         "runs": [
-          "@paragraph_1_runs_1",
-          {
-            "strong": "@paragraph_1_runs_2_strong"
-          },
-          "@paragraph_1_runs_3",
-          {
-            "strong": "@paragraph_1_runs_4_strong"
-          },
-          "@paragraph_1_runs_5"
+          "@example"
         ]
       },
       {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
-        ]
+        "type": "image",
+        "art": "rehearsal_list",
+        "alt": "@preview_0"
       }
     ],
     "links": [
@@ -70,45 +67,7 @@
       },
       {
         "label": "@link_3",
-        "target": "rehearsals_assign"
-      }
-    ]
-  },
-  {
-    "id": "rehearsals_assign",
-    "title": "@title",
-    "topics": [
-      "rehearsals",
-      "segments",
-      "timestamp_editor",
-      "history"
-    ],
-    "content": [
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_1_runs_1"
-        ]
-      },
-      {
-        "type": "paragraph",
-        "runs": [
-          "@paragraph_2_runs_1"
-        ]
-      }
-    ],
-    "links": [
-      {
-        "label": "@link_1",
         "target": "recordings_create_segment"
-      },
-      {
-        "label": "@link_2",
-        "target": "song_recordings_source"
-      },
-      {
-        "label": "@link_3",
-        "target": "matrix_intro"
       }
     ]
   }

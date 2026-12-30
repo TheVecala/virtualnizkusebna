@@ -40,6 +40,22 @@ Kompatibilní balíček musí být na obou webech před obnovením zápisů.
 Migrace zachovává existující playlisty a nahrávky. Pořadí operací,
 podmínky pokračování a obnovu určuje výše uvedený postup etapy 7.
 
+## Kapelní šablony Tabelatury V2
+
+Po záloze společné databáze použijte jednou
+`2_migrace/018_vz2_beat_templates.sql`. Migrace přidá tabulku šablon
+bez úprav skladeb a jejich historie. Nezávisí na přihlašovací migraci 017.
+Po migraci ověřte přesné schéma pomocí aktuálního `vz2_preflight.php`
+z repozitáře. Starší kontrola očekávající 19 tabulek novou tabulku ohlásí
+jako odchylku.
+
+Na obou webech ponechte `VZ2_SONG_MAP_V3_WRITES=false`, dokud není ověřeno
+čtení, ukládání a historie sdílených detailů ve všech nasazených klientech.
+Migrace sama zápis nepovolí. Při návratu zápis opět vypněte a šablony
+ponechte v databázi. Po vzniku map schématu 3 používejte pouze verzi
+aplikace, která jejich strukturu bezpečně zachová. Následující jednorázový
+převod starších map se na schéma 3 nevztahuje.
+
 ## Jednorázový přechod Mapy skladby na schéma 2
 
 Pro tento balíček platí koordinovaný postup pro alfu i betu podle
@@ -97,3 +113,20 @@ PHP souborů. Migraci 008 proveďte až po ověření nového loginu na všech
 instalacích nad společnou databází. Již provedené migrace neopakujte.
 Po 008 se nevracejte k loginu založenému pouze na hesle. Podrobnosti jsou
 v `_pomocne/docs/prihlasovani-jmenem.md` ve zdrojovém repozitáři.
+
+## Deník změn, fáze 2
+
+1. Na kopii společné databáze ověřte schéma po 018 a vyzkoušejte 019.
+   Před změnou zastavte zápisy na Alfě i Betě, dokončete rozpracované
+   souborové operace a ověřte obnovitelnost zálohy.
+2. Jednou na společné databázi spusťte `2_migrace/019_vz2_activity.sql`.
+   Dva příkazy ALTER přidávají pouze volitelné sloupce, bez indexů a bez
+   doplňování historie. Při přerušení ověřte schéma a dokončete oba kroky.
+   DDL může čekat na zámek a jednotlivé příkazy se potvrzují samostatně.
+3. Na obou webech ověřte nový preflight. Teprve poté nasaďte nový kód,
+   nejprve na Alfu, po kontrole i na Betu. Starší kód může dočasně zapisovat
+   bez metadat a zná jen seskupování podle souborové operace.
+4. Ověřte starou i novou událost, společné filtry, počty po nahrání více stop,
+   rozbalení, otevření cíle a odmítnutí přístupu běžnému členovi.
+   Při návratu zastavte zápis, vraťte předchozí kompatibilní kód a ponechte
+   rozšířené schéma i novou historii. Neměňte nastavení zápisu Mapy skladby.

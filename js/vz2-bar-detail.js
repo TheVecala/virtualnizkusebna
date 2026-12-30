@@ -147,13 +147,44 @@
         const rememberSelection = () => { if (!composition && !pending && stable.value === text.value) stable = snapshot(); };
         ['select', 'selectionchange', 'keyup', 'pointerup', 'focus'].forEach(type => text.addEventListener(type, rememberSelection));
         return {
-            replace(value) { if (text.readOnly) return; finishComposition(); const before = snapshot(); commit(before, { value: normalize(value), start: 0, end: 0 }); text.focus(); },
+            replace(value, focus = true) { if (text.readOnly) return; finishComposition(); const before = snapshot(); commit(before, { value: normalize(value), start: 0, end: 0 }); if (focus) text.focus(); },
             undo: () => history(true), redo: () => history(false),
             flush: finishComposition,
             destroy() { clearTimeout(compositionTimer); }
         };
     }
-    const exported = { meters, preferenceKey, preference, meterPreference, template, normalize, hasDetail, graphemes, edit, attach };
+    // First field is the literal token in the existing text detail.
+    const emptyToken = '-';
+    const instruments = Object.freeze({
+        HH: 'Hi-hat', RD: 'Ride', CR: 'Crash', SD: 'Virbl', BD: 'Kopák', T1: 'Tom 1', T2: 'Tom 2',
+        FT: 'Floor tom', CH: 'China', SP: 'Splash', HF: 'Hi-hat nohou'
+    });
+    const strokes = [
+        ['x', 'Běžný úder na činel', 'cymbal'], ['X', 'Akcentovaný úder na činel', 'cymbalAccent'],
+        ['o', 'Běžný úder na buben', 'drum'], ['O', 'Akcentovaný úder na buben', 'drumAccent'],
+        ['(o)', 'Ghost note', 'ghost'], ['f', 'Flam', 'flam'], [emptyToken, 'Prázdná pozice', null], ['.', 'Doplňkový znak', 'dot']
+    ].map(([token, title, kind]) => ({ token, title, kind, glyph: token }));
+    const tokens = strokes.map(s => s.token).sort((a,b) => b.length - a.length);
+
+    // Keep offsets into the original text so untouched notation and notes survive edits.
+    function score(text, fallback) {
+        const heading = text.match(/^Metrum:\s*(\d+\/\d+)\s*$/m)?.[1];
+        const meter = meters.includes(heading) ? heading : fallback;
+        const rows = [];
+        for (const match of text.matchAll(/^([ \t]*([\p{L}\d#_-]{1,12})[ \t]*\|)([^|\n]+)(?:\|[ \t]*)?$/gmu)) {
+            const cells = [], line = match[3];
+            for (let i = 0; i < line.length;) {
+                if (/\s/.test(line[i])) { i++; continue; }
+                const token = tokens.find(t => line.startsWith(t, i));
+                if (!token) { cells.length = 0; break; }
+                cells.push({ start: match.index + match[1].length + i, token });
+                i += token.length;
+            }
+            if (cells.length) rows.push({ name: match[2], cells });
+        }
+        return { rows, meter };
+    }
+    const exported = { instruments, strokes, emptyToken, score, meters, preferenceKey, preference, meterPreference, template, normalize, hasDetail, graphemes, edit, attach };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2BarDetail = exported;
 }(typeof window === 'undefined' ? globalThis : window));
