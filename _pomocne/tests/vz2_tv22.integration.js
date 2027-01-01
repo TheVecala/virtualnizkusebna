@@ -191,7 +191,10 @@ async function testTouch({page, grid, rows, keys, cells, division}, check, butto
             return Math.abs(w - rect.width) < 1 && Math.abs(h - rect.height) < 1;
         }, [width, height]);
         assert(await grid.evaluate(d => d.scrollWidth <= d.clientWidth + 1 && d.scrollHeight <= d.clientHeight + 1 &&
-            [...d.querySelectorAll('.beat-keys button,.beat-hit,.beat-actions > *')].every(node => node.offsetHeight >= 40 && node.offsetWidth >= 40)));
+            [...d.querySelectorAll('.beat-keys button,.beat-actions > *')].every(node => node.offsetHeight >= 40 && node.offsetWidth >= 40) &&
+            [...d.querySelectorAll('.beat-hit')].every(node => node.offsetHeight >= 40 && node.offsetWidth >= 22)));
+        assert(await grid.locator('.beat-viewport').evaluate(v => v.scrollWidth <= v.clientWidth + 1),
+            'Ordinary 5/4 sixteenth-note bar fits the available width');
         await keys.nth(4).tap();
         await cells.nth(2).tap();
         assert.equal(await cells.nth(2).textContent(), '(o)');
@@ -226,6 +229,7 @@ async function testTouch({page, grid, rows, keys, cells, division}, check, butto
         if (process.env.BEAT_SHOTS) await page.screenshot({path:'/tmp/tv22-'+width+'.png'});
     }
     check(true, 'TV2.2: simulated touch taps and drag, phone and tablet, both orientations, rejected orientation lock');
+    await page.setViewportSize({ width:390, height:844 });
     await division.selectOption('thirtySecond');
     for (let i = 0; i < 17; i++) await button(grid, '+ Řádek').tap();
     assert.equal(await rows.count(), 21);

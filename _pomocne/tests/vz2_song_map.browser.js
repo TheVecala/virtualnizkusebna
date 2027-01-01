@@ -83,6 +83,7 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         await addControl.click();
         assert.equal(await add().evaluate(el => el.tagName), 'DIV');
         assert.equal(await add().locator('h2, header').count(), 0);
+        assert.equal(await add().getByLabel('Typ', { exact: true }).inputValue(), 'rhythm');
         await add().getByLabel('Metrum', { exact: true }).selectOption('7/8');
         const grouping = add().getByLabel('Členění');
         assert.equal(await grouping.inputValue(), '2+2+3');
@@ -104,9 +105,14 @@ module.exports = async ({ base, clients, good, request, db, check, temp }) => {
         assert.equal(await first.locator('.song-map-row').first().locator('.song-map-bar').count(), 8);
         await menuAction(page, 'Výpis detailů');
         const details = dialog(page, 'Výpis detailů skladby');
+        assert.equal(await details.locator('article').count(), 0, 'wait for layout selection');
+        await details.getByLabel('Počet taktů na řádek').selectOption('3');
+        await details.getByRole('button', { name: 'Zobrazit výpis' }).click();
+        assert.equal(await details.locator('.song-map-detail-list').evaluate(el => el.style.getPropertyValue('--details-per-row')), '3');
         assert.equal(await details.locator('article').count(), 1);
         assert.equal(await details.locator('pre').textContent(), detailText);
-        assert.equal(await details.locator('article button').count(), 9);
+        assert.equal(await details.locator('article button').count(), 0);
+        assert.equal(await details.locator('.song-map-detail-summary button').count(), 9);
         await details.getByRole('button', { name: 'Sloka 1 · takt 3' }).click();
         assert.equal(await bars(page).nth(2).evaluate(el => el === document.activeElement), true);
         await addSection('Outro');

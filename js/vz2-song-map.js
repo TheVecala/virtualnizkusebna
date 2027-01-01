@@ -5,7 +5,7 @@
     let current, serial = 0;
     // A snapshot survives song navigation in this tab only. Never put a foreign reference in a map.
     let copiedScore;
-    const { Draft, meterFor, label, collectDetails, validate, hasHits, meterMismatch } = window.Vz2SongMapModel;
+    const { Draft, newRhythmBar, meterFor, label, collectDetails, validate, hasHits, meterMismatch } = window.Vz2SongMapModel;
     const Detail = window.Vz2BarDetail;
     const live = ctx => current === ctx;
     function modal(title) {
@@ -77,8 +77,8 @@
     };
     const Score = window.Vz2BeatScore;
     const colorKey = window.VZ2.cachePrefix + window.VZ2.userId + ':song-map:shared-colors';
-    let showShared = false;
-    try { showShared = localStorage.getItem(colorKey) === '1'; } catch (_) { /* Keep the in-memory default. */ }
+    let showShared = true;
+    try { showShared = localStorage.getItem(colorKey) !== '0'; } catch (_) { /* Keep the in-memory default. */ }
 
     const viewPreference = { size: 28, spacing: 0 };
     try {
@@ -503,10 +503,7 @@
         if (ctx.editor || ctx.busy || !live(ctx)) return;
         const found = barId && ctx.draft.find(barId);
         const anchor = section.bars.at(-1);
-        const bar = found?.bar || {
-            kind: 'rhythm', base: 'hihat', meter: anchor?.meter || meterFor('4/4'),
-            marks: [], unresolved_fill: null, detail: ''
-        };
+        const bar = found?.bar || newRhythmBar('hihat', anchor?.meter || meterFor('4/4'));
         ctx.editor = window.Vz2SongMapEditor.open({
             onChange:syncWarning,
             allowV2: ctx.response.can_edit_v2 === true,
@@ -730,21 +727,59 @@
         }
         tools.append(button('TXT · unikátní detaily', () => download(true)),
             button('TXT · všechny výskyty', () => download(false)));
-        dialog.append(tools, status);
-        const read = Score.listReader(ctx.draft.map.details);
-        for (const [text, occurrences] of details) {
-            const item = make('article', undefined, 'song-map-detail-item');
-            if (typeof text !== 'string' && occurrences.length > 1) item.append(make('p', usageLabel(occurrences.length)));
-            item.append(typeof text === 'string' ? make('pre', text, 'content-preview') : read(text.id));
-            const links = make('div', undefined, 'toolbar');
-            for (const { id, number, section } of occurrences) {
-                links.append(button(section + ' · takt ' + number, () => { dialog.close(); focusBar(ctx, id, false); }));
+        // Ask before laying out the notation, rather than forcing a fixed column count.
+        const form = make('form', undefined, 'song-map-detail-layout-form');
+        const countLabel = make('label', 'Počet taktů na řádek');
+        const columns = make('select');
+        columns.setAttribute('data-native-select', '');
+        columns.setAttribute('aria-label', 'Počet taktů na řádek');
+        for (let count = 1; count <= 8; count++) columns.add(new Option(String(count), String(count)));
+        columns.value = innerWidth >= 900 ? '2' : '1';
+        countLabel.append(columns);
+        const submit = make('button', 'Zobrazit výpis');
+        submit.type = 'submit';
+        const actions = make('div', undefined, 'toolbar');
+        actions.append(button('Zrušit', () => dialog.close()), submit);
+        form.append(countLabel, actions);
+        dialog.append(form);
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            if (!live(ctx)) { dialog.close(); return; }
+            const perRow = Number(columns.value);
+            if (!Number.isInteger(perRow) || perRow < 1 || perRow > 8) return;
+            form.remove();
+            dialog.classList.add('song-map-detail-list-dialog');
+            const total = [...details.values()].reduce((sum, occurrences) => sum + occurrences.length, 0);
+            const summary = make('details', undefined, 'song-map-detail-summary');
+            summary.open = true;
+            summary.append(make('summary', 'Použití detailů · ' + details.size + ' skupin · ' + total + ' výskytů'));
+            const uses = make('div', undefined, 'song-map-detail-uses');
+            const grid = make('div', undefined, 'song-map-detail-list');
+            grid.style.setProperty('--details-per-row', perRow);
+            const read = Score.listReader(ctx.draft.map.details);
+            let serial = 0;
+            for (const [text, occurrences] of details) {
+                const key = 'D' + (++serial);
+                const links = make('div', undefined, 'song-map-detail-use');
+                links.append(make('strong', key));
+                for (const { id, number, section } of occurrences) {
+                    links.append(button(section + ' · takt ' + number, () => { dialog.close(); focusBar(ctx, id, false); }));
+                }
+                uses.append(links);
+                const item = make('article', undefined, 'song-map-detail-item');
+                item.append(make('h3', key));
+                item.append(typeof text === 'string' ? make('pre', text, 'content-preview') : read(text.id));
+                grid.append(item);
             }
-            item.append(links);
-            dialog.append(item);
-        }
+            summary.append(uses);
+            dialog.append(tools, status, summary, grid);
+            summary.querySelector('summary').focus();
+        });
+        ctx.detailDialog = dialog;
+        dialog.addEventListener('close', () => { if (ctx.detailDialog === dialog) ctx.detailDialog = null; });
         dialog.addEventListener('cancel', event => { event.preventDefault(); dialog.close(); });
         dialog.showModal();
+        columns.focus();
     }
     function palette(ctx, host) {
         const palette = make('div', undefined, 'song-map-palette song-map-palette-listen');

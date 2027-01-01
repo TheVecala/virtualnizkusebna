@@ -74,12 +74,16 @@ module.exports = async ({base,clients,request,good,check,web,temp}) => {
         const marked = index=>cells.nth(index).evaluate(el=>el.classList.contains('has-detail'));
         assert.equal(await host.locator('.song-map-bar.has-detail').count(),6);
         assert.equal(await marked(4),false);
-        const before = await frame(1);
-        assert.equal(before[0],'0px');
-        await menu(colors);
         const ring = await frame(1);
         assert.equal(ring[0],'1px');
+        await menu(colors);
+        const before = await frame(1);
+        assert.equal(before[0],'0px');
         assert.equal(ring[2],before[2]);
+        await load();
+        assert.equal((await frame(1))[0],'0px', 'Explicit opt-out survives reload');
+        await menu(colors);
+        assert.deepEqual(await frame(1),ring);
         assert.deepEqual(await frame(2),ring);
         assert.notEqual((await frame(3))[1],ring[1]);
         for (const i of [0,4,6]) assert.equal((await frame(i))[0],'0px');
@@ -87,17 +91,22 @@ module.exports = async ({base,clients,request,good,check,web,temp}) => {
         await page.screenshot({path:path.join(temp,'frames.png')});
         await load();
         assert.deepEqual(await frame(1),ring);
-        check(true,'TV2.4: default off, per-ID 1px frames, independent content marker, no SVG recoloring, reload');
+        check(true,'TV2.4: default on, persisted opt-out, per-ID 1px frames, independent content marker, no SVG recoloring, reload');
 
         await menu('Výpis detailů');
         const list = dialog('Výpis detailů skladby');
         const items = list.locator('.song-map-detail-item');
+        assert.equal(await items.count(),0);
+        await list.getByLabel('Počet taktů na řádek').selectOption('2');
+        await click(list,'Zobrazit výpis');
         assert.equal(await items.count(),4);
+        const useLinks = list.locator('.song-map-detail-use');
         assert.equal(await items.first().locator('pre').textContent(),text);
         await checkScore(items.nth(1),first);
         await checkScore(items.nth(2),same);
         await checkScore(items.nth(3),dense);
-        assert.deepEqual(await items.nth(1).locator('button').allTextContents(),['Sloka · takt 2','Refrén · takt 3']);
+        assert.equal(await items.locator('button').count(),0);
+        assert.deepEqual(await useLinks.nth(1).locator('button').allTextContents(),['Sloka · takt 2','Refrén · takt 3']);
         for (const unique of [true,false]) {
             const pending = page.waitForEvent('download');
             await click(list,unique ? 'TXT · unikátní detaily' : 'TXT · všechny výskyty');
@@ -111,7 +120,7 @@ module.exports = async ({base,clients,request,good,check,web,temp}) => {
                 unique ? ['D01','D02','D03','D04'] : ['D01','D02','D02','D03','D03','D04']);
         }
         check(true,'T04: both downloaded TXT files preserve original V1, V2 identity, revision and order');
-        await click(items.nth(1),'Refrén · takt 3');
+        await click(useLinks.nth(1),'Refrén · takt 3');
         await list.waitFor({state:'hidden'});
         assert(await cells.nth(2).evaluate(el=>el===document.activeElement));
         check(true,'TV2.4: list groups by identity, two identical scores stay distinct, links return to individual bars');
@@ -194,9 +203,7 @@ module.exports = async ({base,clients,request,good,check,web,temp}) => {
         fs.writeFileSync(config,original);
         const phone = await open(true);
         assert.equal(await phone.host.locator('[data-start-edit]').count(),0);
-        await phone.menu(colors);
         assert.equal((await phone.frame(1))[0],'1px');
-        await phone.page.keyboard.press('Escape');
         await phone.cells.last().tap();
         const view = phone.dialog('Detail taktu');
         await checkScore(view,dense);

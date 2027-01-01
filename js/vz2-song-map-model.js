@@ -148,6 +148,10 @@
     function hasHits(score) {
         return score.rows.some(row => row.cells.some(hit => hit !== null));
     }
+    // A genuinely new bar starts as a rhythm. Copies and loaded bars keep their type.
+    function newRhythmBar(base = 'hihat', meter = null) {
+        return { kind: 'rhythm', base, meter: clone(meter), marks: [], unresolved_fill: null, detail: '' };
+    }
     function fromLegacy(bar) {
         if (bar.kind) return bar;
         return {
@@ -306,10 +310,7 @@
                     section = { id: id(), name: sectionName ? this.nextName(sectionName) : 'Bez sekce', bars: [] };
                     this.sections.push(section);
                 }
-                const bar = {
-                    id: id(), kind: 'rhythm', base, meter: null, marks: [],
-                    unresolved_fill: null, detail: ''
-                };
+                const bar = { id: id(), ...newRhythmBar(base) };
                 section.bars.push(bar);
                 this.selected = bar.id;
             });
@@ -598,7 +599,7 @@
             this.map = snapshot.map; this.selected = snapshot.selected;
         }
     }
-    const exported = { id, parse, validate, validateCatalog, validateTemplateRows, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails, groupEntries };
+    const exported = { id, newRhythmBar, parse, validate, validateCatalog, validateTemplateRows, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails, groupEntries };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2SongMapModel = exported;
 }(typeof window === 'undefined' ? globalThis : window));
