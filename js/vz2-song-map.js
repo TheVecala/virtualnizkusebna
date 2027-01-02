@@ -897,6 +897,8 @@
             const response = await api(null, fields);
             if (!live(ctx)) return false;
             ctx.draft.reset(response.version.body); ctx.response = response; ctx.conflict = false; ctx.copy = null; ctx.transfer = null; ctx.passageSelection = null;
+            const used = ctx.draft.sections.flatMap(s => s.bars.map(b => b.meter || ctx.draft.scoreFor(b)?.meter));
+            window.Vz2SongDetails?.updateMeters?.(ctx.collection.id, [...new Set(used.filter(Boolean).map(Score.meterKey))]);
             ctx.noticeLevel = 'success';
             ctx.notice = 'Tabelatura uložena · verze ' + response.document.current_revision;
             return true;

@@ -89,3 +89,32 @@ function vz2_song_map_project(stdClass $map): stdClass {
     }
     return (object)['schema_version'=>4,'sections'=>$sections,'details'=>$details];
 }
+
+// Preserve the original song metadata as a seed. Display only meters in use.
+function vz2_song_map_used_meters(stdClass $map): array {
+    $used = [];
+    $scores = array_column($map->details ?? [], null, 'id');
+    foreach ($map->sections as $section) foreach ($section->bars as $bar) {
+        $meter = $bar->meter ?? $scores[$bar->detail->ref ?? '']->meter ?? null;
+        if ($meter) $used[$meter->numerator.'/'.$meter->denominator] = true;
+    }
+    return array_keys($used);
+}
+
+function vz2_song_map_meter_index(mysqli $db): array {
+    $index = [];
+    $rows = vz2_query($db, "SELECT d.collection_id,v.body FROM vz2_documents d
+        JOIN vz2_document_versions v ON v.document_id=d.id AND v.revision=d.current_revision
+        WHERE d.kind='song_map'");
+    $rows->bind_result($collectionId, $body);
+    while ($rows->fetch()) {
+        try {
+            $map = vz2_song_map_decode($body);
+            if ($map->schema_version === 4) $map = vz2_song_map_project($map);
+            $index[$collectionId] = vz2_song_map_used_meters($map);
+        } catch (Vz2Error $e) {
+            // A damaged or future snapshot must not block the rest of the catalog.
+        }
+    }
+    return $index;
+}

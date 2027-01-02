@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/vz2_storage.php';
+require_once __DIR__.'/vz2_song_map.php';
 require_once __DIR__.'/vz2_timestamps.php';
 
 function vz2_file_public(array $f,string $type,?string $verifiedRoot=null):array {
@@ -32,8 +33,10 @@ function vz2_recording_display_name(array $recording):string {
 function vz2_catalog():array {
     $db=vz2_db();vz2_root();
     $collections=vz2_rows($db,'SELECT c.*,u.name author FROM vz2_collections c JOIN users u ON u.id=c.created_by ORDER BY '.vz2_collection_order('c'));
+    $mapMeters = vz2_song_map_meter_index($db);
     $canEditDetails=auth_is_admin() || ma_pravo('comment');
     foreach($collections as &$c){
+        if (isset($mapMeters[$c['id']])) $c['map_meters'] = $mapMeters[$c['id']];
         $c=array_replace($c,vz2_song_details_decode($c));unset($c['storage_slug']);
         $c['can_edit']=auth_is_admin() || (ma_pravo('rename_val') && (int)$c['created_by']===(int)($_SESSION['user_id']??0));
         $c['can_edit_details']=$canEditDetails;

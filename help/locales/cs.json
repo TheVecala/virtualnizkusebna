@@ -729,7 +729,7 @@
     },
     "collaboration_descriptions": {
       "title": "Jak upravit společný popisek?",
-      "block_1": "U vybrané skladby otevři tužku vedle údajů o skladbě nebo + BPM, takt a info. U zkoušky použij tužku nebo + Popisek zkoušky. S oprávněním ke komentování můžeš upravit popisek i u skladby nebo zkoušky, kterou založil někdo jiný.",
+      "block_1": "U vybrané skladby otevři tužku vedle údajů o skladbě nebo + BPM, takt a info. První uvedené metrum se použije při vytvoření Tabelatury V4. Jakmile skladba má Tabelaturu, použitá metra se zobrazují podle jejích taktů. U zkoušky použij tužku nebo + Popisek zkoušky. S oprávněním ke komentování můžeš upravit popisek i u skladby nebo zkoušky, kterou založil někdo jiný.",
       "block_2": "Popisek nahrávky nebo údaje o příloze upravuje jejich původní vlastník s příslušným oprávněním nebo správce. Při zavírání rozpracovaného popisku můžeš změny uložit, zahodit nebo se vrátit k úpravě. Po konfliktu nebo ztrátě spojení porovnej rozepsané údaje s aktuální verzí.",
       "link_1": "Skladby",
       "link_2": "Zkoušky",

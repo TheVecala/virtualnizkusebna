@@ -22,7 +22,12 @@ function hrani_catalog(mysqli $db): array {
         (SELECT COUNT(*) FROM vz2_recordings r WHERE r.collection_id=c.id AND r.lifecycle='active') recording_count,
         (SELECT COUNT(*) FROM vz2_attachments a WHERE a.collection_id=c.id AND a.state IN ('available','deleted')) attachment_count
         FROM vz2_collections c WHERE c.kind='song' AND c.lifecycle='active' ORDER BY c.sort_order,c.id");
-    return array_map('hrani_song', $rows);
+    $meters = vz2_song_map_meter_index($db);
+    return array_map(static function ($row) use ($meters) {
+        $song = hrani_song($row);
+        $song['meters'] = $meters[$song['id']] ?? $song['meters'];
+        return $song;
+    }, $rows);
 }
 
 function hrani_notes(mysqli $db, int $id): array {

@@ -47,6 +47,17 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
                 continue;
             }
             if ($map->schema_version === 4) $map = vz2_song_map_project($map);
+            if (isset($groups['song'][$id])) {
+                $entries = &$groups['song'][$id]['entries'];
+                $meters = vz2_song_map_used_meters($map);
+                if (($entries[0]['type'] ?? null) === 'song_details') {
+                    $entries[0]['meters'] = $meters;
+                    if (!$meters && !$entries[0]['tempos'] && $entries[0]['body'] === '') array_shift($entries);
+                } elseif ($meters) {
+                    array_unshift($entries, ['type'=>'song_details','label'=>'Popisek, tempo a takt','body'=>'','tempos'=>[],'meters'=>$meters]);
+                }
+                unset($entries);
+            }
             // Keep each score only once, even when thousands of bars refer to it.
             $summariesById = [];
             if ($map->schema_version >= 3 && isset($groups['song'][$id])) {

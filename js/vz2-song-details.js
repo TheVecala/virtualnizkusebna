@@ -32,12 +32,18 @@
         if (isSong) {
             tempos.value = (collection.song_tempos || []).join(' / ');
             meters.value = (collection.song_meters || []).join(' + ');
-            choice = root.Vz2TimestampControls.choice(form.querySelector('.song-meter-choice'), 'Přidat takt');
-            choice.setOptions([{ value: '', label: 'Přidat takt…' }, ...['2/4','3/4','4/4','6/8','7/8','9/8','12/8'].map(value => ({ value, label: value })), { value: 'other', label: 'Jiný takt…' }]);
-            choice.onChange(value => {
-                if (value && value !== 'other') meters.value += (meters.value.trim() ? ' + ' : '') + value;
-                choice.value = ''; meters.focus(); syncWarning();
-            });
+            if (collection.map_meters) {
+                meters.readOnly = true;
+                meters.value = collection.map_meters.join(' + ');
+                form.querySelector('#song-meters-help').textContent = 'Použitá metra se načítají z Tabelatury.';
+            } else {
+                choice = root.Vz2TimestampControls.choice(form.querySelector('.song-meter-choice'), 'Přidat takt');
+                choice.setOptions([{ value: '', label: 'Přidat takt…' }, ...['2/4','3/4','4/4','6/8','7/8','9/8','12/8'].map(value => ({ value, label: value })), { value: 'other', label: 'Jiný takt…' }]);
+                choice.onChange(value => {
+                    if (value && value !== 'other') meters.value += (meters.value.trim() ? ' + ' : '') + value;
+                    choice.value = ''; meters.focus(); syncWarning();
+                });
+            }
         }
         let revision = collection.revision, busy = false, pending = null;
         const state = () => JSON.stringify([tempos?.value, meters?.value, description.value]);
@@ -70,7 +76,7 @@
                 }
                 const comparison = form.querySelector('.song-details-comparison'); comparison.replaceChildren(); comparison.hidden = false;
                 comparison.append(make('strong', 'Aktuálně uložená verze'));
-                const music = isSong ? musicalText(pending.song_tempos, pending.song_meters) : '';
+                const music = isSong ? musicalText(pending.song_tempos, pending.map_meters || pending.song_meters) : '';
                 if (music) comparison.append(make('p', music));
                 comparison.append(make('p', pending.song_description || 'Bez popisku.'));
                 rebase.hidden = false;
@@ -96,7 +102,7 @@
                 if (songTempos.some(value => !Number.isFinite(value) || value < 1 || value > 999) || songTempos.length > 32) {
                     error.textContent = 'Zadejte nejvýše 32 temp od 1 do 999 BPM, oddělených lomítkem (např. 120 / 132).'; tempos.focus(); return;
                 }
-                const songMeters = meters.value.trim() ? meters.value.split(/\s*(?:\+|;|→)\s*/).map(v => v.replace(/\s/g, '')) : [];
+                const songMeters = collection.map_meters ? collection.song_meters || [] : meters.value.trim() ? meters.value.split(/\s*(?:\+|;|→)\s*/).map(v => v.replace(/\s/g, '')) : [];
                 if (songMeters.length > 32 || songMeters.some(v => !/^([1-9]|[12][0-9]|3[0-2])\/(1|2|4|8|16|32|64)$/.test(v))) {
                     error.textContent = 'Zadejte nejvýše 32 taktů, například 4/4 + 6/8.'; meters.focus(); return;
                 }
@@ -117,10 +123,11 @@
         dialog.showModal(); (tempos || description).focus({ preventScroll: true });
     }
     function mount(host, collection, options) {
+        mounted = collection && { host, collection, options };
         observer?.disconnect(); observer = null; host.replaceChildren();
         host.hidden = !collection; if (host.hidden) return;
         const isSong = collection.kind === 'song';
-        const music = isSong ? musicalText(collection.song_tempos, collection.song_meters) : '';
+        const music = isSong ? musicalText(collection.song_tempos, collection.map_meters || collection.song_meters) : '';
         const description = collection.song_description || '';
         const row = make('div', null, 'song-details-line');
         if (music) row.append(make('span', music, 'song-details-music'));
@@ -153,5 +160,12 @@
         }
         host.hidden = !host.childElementCount;
     }
-    root.Vz2SongDetails = { mount, open, temposText, musicalText };
+    let mounted;
+    function updateMeters(id, meters) {
+        if (!mounted || String(mounted.collection.id) !== String(id)) return;
+        const { host, collection, options } = mounted;
+        collection.map_meters = meters;
+        mount(host, collection, options);
+    }
+    root.Vz2SongDetails = { updateMeters, mount, open, temposText, musicalText };
 })(window);
