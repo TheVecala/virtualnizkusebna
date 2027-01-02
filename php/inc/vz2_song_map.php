@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/vz2_core.php';
+require_once __DIR__.'/vz2_song_map_v4.php';
 
 /** Only the semantic snapshot is stored; symbols and bar numbers belong to the UI. */
 function vz2_song_map_keys($value, array $keys): void {
@@ -25,10 +26,12 @@ function vz2_song_map_json(stdClass $value): string {
     return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 }
 
-function vz2_song_map_meter($meter, bool $detail = false): int {
+function vz2_song_map_meter($meter, bool $detail = false, bool $extended = false): int {
     vz2_song_map_keys($meter, ['numerator','denominator','groups']);
     $allowed = [4 => [2,3,4,5,6], 8 => $detail ? [3,6,7,9,12] : [6,7,9]];
-    if (!is_int($meter->denominator) || !in_array($meter->numerator, $allowed[$meter->denominator] ?? [], true)
+    if (!is_int($meter->denominator) || ($extended
+        ? !is_int($meter->numerator) || $meter->numerator < 1 || $meter->numerator > 32 || !in_array($meter->denominator, [1,2,4,8,16,32,64], true)
+        : !in_array($meter->numerator, $allowed[$meter->denominator] ?? [], true))
         || !is_array($meter->groups) || !$meter->groups) {
         throw new Vz2Error('Neplatné metrum.');
     }
@@ -47,7 +50,7 @@ function vz2_song_map_instrument(stdClass $row): void {
     }
 }
 
-function vz2_song_map_catalog($details): array {
+function vz2_song_map_catalog($details, bool $extended = false): array {
     if (!is_array($details) || count($details) > 8192) throw new Vz2Error('Neplatný katalog detailů.');
     $ids = [];
     foreach ($details as $detail) {
@@ -56,16 +59,22 @@ function vz2_song_map_catalog($details): array {
         if ($detail->version !== 2 || !is_array($detail->rows) || strlen(vz2_song_map_json($detail)) > 65536) {
             throw new Vz2Error('Neplatná verze, řádky nebo velikost detailu V2 (nejvýše 64 KiB).');
         }
-        $units = vz2_song_map_meter($detail->meter, true);
-        vz2_song_map_keys($detail->grid, ['subdivision']);
-        $steps = match ($detail->grid->subdivision) {
-            'eighth' => 8 / $detail->meter->denominator,
-            'triplet' => 3,
-            'sixteenth' => 16 / $detail->meter->denominator,
-            'sextuplet' => 6,
-            'thirtySecond' => 32 / $detail->meter->denominator,
-            default => throw new Vz2Error('Neplatné rytmické členění detailu.')
-        };
+        $units = vz2_song_map_meter($detail->meter, true, $extended);
+        if ($extended) {
+            vz2_song_map_keys($detail->grid, ['positions_per_unit']);
+            $steps = $detail->grid->positions_per_unit;
+            if (!is_int($steps) || $steps < 1 || $steps > 16) throw new Vz2Error('Neplatné dělení.');
+        } else {
+            vz2_song_map_keys($detail->grid, ['subdivision']);
+            $steps = match ($detail->grid->subdivision) {
+                'eighth' => 8 / $detail->meter->denominator,
+                'triplet' => 3,
+                'sixteenth' => 16 / $detail->meter->denominator,
+                'sextuplet' => 6,
+                'thirtySecond' => 32 / $detail->meter->denominator,
+                default => throw new Vz2Error('Neplatné rytmické členění detailu.')
+            };
+        }
         $rowIds = [];
         foreach ($detail->rows as $row) {
             vz2_song_map_keys($row, ['id','instrument','label','cells']);
@@ -97,6 +106,15 @@ function vz2_song_map_decode($body): stdClass {
     }
     try { $map = json_decode($body, false, 16, JSON_THROW_ON_ERROR); }
     catch (JsonException $e) { throw new Vz2Error('Tabelatura neobsahuje platný JSON.'); }
+    if (($map->schema_version ?? null) === 4) vz2_song_map_project($map);
+    else vz2_song_map_validate_legacy($map);
+    $result = vz2_song_map_json($map);
+    if (vz2_song_map_key_count($body) !== vz2_song_map_key_count($result)) throw new Vz2Error('Opakované pole Tabelatury.');
+    if (strlen($result) > 1048576) throw new Vz2Error('Tabelatura může mít nejvýše 1 MiB v UTF-8.');
+    return $map;
+}
+
+function vz2_song_map_validate_legacy($map): void {
     $v3 = ($map->schema_version ?? null) === 3;
     vz2_song_map_keys($map, $v3 ? ['schema_version','sections','details'] : ['schema_version','sections']);
     $catalog = $v3 ? vz2_song_map_catalog($map->details) : [];
@@ -124,10 +142,6 @@ function vz2_song_map_decode($body): stdClass {
             }
         }
     }
-    $result = vz2_song_map_json($map);
-    if (vz2_song_map_key_count($body) !== vz2_song_map_key_count($result)) throw new Vz2Error('Opakované pole Tabelatury.');
-    if (strlen($result) > 1048576) throw new Vz2Error('Tabelatura může mít nejvýše 1 MiB v UTF-8.');
-    return $map;
 }
 
 function vz2_song_map_body($body): string {
@@ -147,7 +161,7 @@ function vz2_song_map_v1_bar($bar): void {
     if (!$valid) throw new Vz2Error('Tato kombinace taktu není součástí Tabelatury V1.');
 }
 
-function vz2_song_map_rhythm($bar): void {
+function vz2_song_map_rhythm($bar, bool $extended = false): void {
     vz2_song_map_keys($bar, ['id','kind','base','meter','marks','unresolved_fill','detail']);
     if (!in_array($bar->kind, ['rhythm','unknown','pause','stop'], true)
         || !in_array($bar->base, [null,'hihat','ride'], true)
@@ -161,7 +175,7 @@ function vz2_song_map_rhythm($bar): void {
     if ($bar->kind === 'rhythm' && $bar->base === null && $bar->unresolved_fill !== 4) {
         throw new Vz2Error('Taktu chybí rytmický základ.');
     }
-    $units = $bar->meter === null ? 1 : vz2_song_map_meter($bar->meter);
+    $units = $bar->meter === null ? 1 : vz2_song_map_meter($bar->meter, false, $extended);
     $previous = 0;
     foreach ($bar->marks as $mark) {
         vz2_song_map_keys($mark, ['unit','state','crash']);

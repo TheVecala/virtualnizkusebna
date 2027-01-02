@@ -8,6 +8,7 @@
         eighth: 'Osminy', triplet: 'Trioly', sixteenth: 'Šestnáctiny',
         sextuplet: 'Sextoly', thirtySecond: 'Dvaatřicetiny'
     };
+    const divisionLabel = score => subdivisions[score.grid.subdivision] || score.grid.positions_per_unit + ' pozic na jednotku';
     const meterKey = meter => meter.numerator + '/' + meter.denominator;
     function meterFor(key) {
         if (key === '3/8' || key === '12/8') {
@@ -62,7 +63,7 @@
             sizes[i] = Math.max(sizes[i], glyph.length);
             return glyph;
         }));
-        return [meterKey(score.meter) + ' · ' + subdivisions[score.grid.subdivision], ...lines.map((line, index) => {
+        return [meterKey(score.meter) + ' · ' + divisionLabel(score), ...lines.map((line, index) => {
             const name = labels[index];
             const prefix = name + ' '.repeat(width - Detail.graphemes(name).length);
             return prefix + ' ' + line.map((glyph, i) =>
@@ -72,7 +73,7 @@
 
     // Compare time from the start in whole-note units, including denominator changes.
     function convert(score, meter, subdivision) {
-        const grid = { subdivision }, lost = [];
+        const grid = typeof subdivision === 'object' ? subdivision : { subdivision }, lost = [];
         const count = Model.positions(meter, grid);
         const before = Model.positions(score.meter, score.grid) / score.meter.numerator * score.meter.denominator;
         const after = count / meter.numerator * meter.denominator;
@@ -137,7 +138,7 @@
         const view = document.createElement('div');
         view.className = 'beat-reader';
         view.setAttribute('role', 'group');
-        view.setAttribute('aria-label', meterKey(score.meter) + ' · ' + subdivisions[score.grid.subdivision]);
+        view.setAttribute('aria-label', meterKey(score.meter) + ' · ' + divisionLabel(score));
         const grid = render(score);
         grid.dataset.scoreId = score.id;
         grid.toggleAttribute('data-dense', Model.positions(score.meter, score.grid) > 16);
@@ -156,7 +157,7 @@
             if (cells <= 12000) return reader(score);
             const block = document.createElement('details');
             const title = document.createElement('summary');
-            title.textContent = 'Detail taktu · ' + meterKey(score.meter) + ' · ' + subdivisions[score.grid.subdivision];
+            title.textContent = 'Detail taktu · ' + meterKey(score.meter) + ' · ' + divisionLabel(score);
             block.append(title);
             block.addEventListener('toggle', () => {
                 if (block.open) block.append(reader(score));

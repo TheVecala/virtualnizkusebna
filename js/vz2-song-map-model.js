@@ -27,20 +27,26 @@
         seen.add(value);
     }
     const validText = text => typeof text === 'string' && !/[\uD800-\uDFFF]/u.test(text);
-    function validateMeter(meter, detail = false) {
+    function validateMeter(meter, detail = false, extended = false) {
         keys(meter, ['numerator','denominator','groups']);
         const { numerator: n, denominator: d, groups } = meter;
-        check(Number.isInteger(n) && Number.isInteger(d) && (Object.hasOwn(meters, n + '/' + d)
+        check(Number.isInteger(n) && Number.isInteger(d) && (extended ? n >= 1 && n <= 32 && [1,2,4,8,16,32,64].includes(d) : Object.hasOwn(meters, n + '/' + d)
             || detail && d === 8 && [3,12].includes(n)), 'Neplatné metrum.');
         check(Array.isArray(groups) && groups.every(g => Number.isInteger(g) && g > 0 && g <= n)
             && groups.reduce((a,b) => a + b, 0) === n, 'Neplatné členění metra.');
     }
     function positions(meter, grid) {
-        validateMeter(meter, true);
+        validateMeter(meter, true, true);
+        if (grid?.positions_per_unit !== undefined) {
+            keys(grid, ['positions_per_unit']);
+            const n = grid.positions_per_unit;
+            check(Number.isInteger(n) && n >= 1 && n <= 16, 'Zadejte 1 až 16 pozic na jednotku.');
+            return meter.numerator * n;
+        }
         keys(grid, ['subdivision']);
         const d = meter.denominator;
         const steps = { eighth: 8/d, triplet: 3, sixteenth: 16/d, sextuplet: 6, thirtySecond: 32/d };
-        check(typeof grid.subdivision === 'string' && Object.hasOwn(steps, grid.subdivision), 'Neplatné rytmické členění detailu.');
+        check(Number.isInteger(steps[grid.subdivision]) && steps[grid.subdivision] <= 16 && typeof grid.subdivision === 'string' && Object.hasOwn(steps, grid.subdivision), 'Neplatné rytmické členění detailu.');
         return meter.numerator * steps[grid.subdivision];
     }
     function validateInstrument(row, instruments) {
@@ -56,7 +62,7 @@
             validateInstrument(row, notation.instruments);
         }
     }
-    function validateCatalog(details) {
+    function validateCatalog(details, legacy = false) {
         check(Array.isArray(details) && details.length <= 8192);
         const ids = new Set();
         const notation = typeof module !== 'undefined' && module.exports ? require('./vz2-bar-detail') : root.Vz2BarDetail;
@@ -66,6 +72,10 @@
             uniqueId(detail.id, ids);
             check(detail.version === 2 && Array.isArray(detail.rows), 'Neplatná verze nebo řádky detailu.');
             check(bytes(encode(detail)) <= 65536, 'Detail V2 může mít nejvýše 64 KiB.');
+            if (legacy) {
+                validateMeter(detail.meter, true);
+                keys(detail.grid, ['subdivision']);
+            }
             const count = positions(detail.meter, detail.grid), rows = new Set();
             for (const row of detail.rows) {
                 keys(row, ['id','instrument','label','cells']);
@@ -77,13 +87,13 @@
         }
         return ids;
     }
-    function validateRhythm(bar) {
+    function validateRhythm(bar, extended = false) {
         keys(bar, ['id','kind','base','meter','marks','unresolved_fill','detail']);
         const { kind, base, meter, marks, unresolved_fill: fill } = bar;
         check(['rhythm','unknown','pause','stop'].includes(kind) && [null,'hihat','ride'].includes(base)
             && [null,1,2,3,4].includes(fill) && Array.isArray(marks));
         check(kind === 'rhythm' ? base !== null || fill === 4 : base === null && !marks.length && fill === null);
-        if (meter !== null) validateMeter(meter);
+        if (meter !== null) validateMeter(meter, false, extended);
         let previous = 0;
         for (const mark of marks) {
             keys(mark, ['unit','state','crash']);
@@ -102,12 +112,132 @@
         else if (fill === 4) check(base === null && !crash);
         else check(base !== null && (!crash || fill === 0));
     }
+    const signature = m => [m.numerator, m.denominator, ...m.groups].join(':');
+    function customMeter(key, grouping) {
+        check(typeof key === 'string' && /^([1-9]|[12]\d|3[0-2])\/(1|2|4|8|16|32|64)$/.test(key), 'Zadejte metrum 1–32 / 1, 2, 4, 8, 16, 32 nebo 64.');
+        const [numerator, denominator] = key.split('/').map(Number);
+        const groups = grouping == null ? [...(presets[key] || Array(numerator).fill(1))] : grouping.split('+').map(Number);
+        const meter = { numerator, denominator, groups };
+        validateMeter(meter, true, true);
+        return meter;
+    }
+    const presets = { ...meters, '7/4':[1,1,1,1,1,1,1], '3/8':[3], '5/8':[2,3], '11/8':[3,3,3,2],
+        '12/8':[3,3,3,3], '13/8':[3,3,3,2,2], '15/8':[3,3,3,3,3], '17/16':[4,4,4,3,2] };
+
+    // Project the common structure onto the first drum part for the existing editor.
+    // Other parts travel with their bar through moves, copies and undo.
+    function project(map) {
+        keys(map, ['schema_version','meters','parts','default_meter_ref','sections','details']);
+        const seen = new Set(), catalog = new Map(), signatures = new Set(), parts = new Map(), scores = new Map();
+        check(Array.isArray(map.meters) && Array.isArray(map.parts) && Array.isArray(map.details)
+            && Array.isArray(map.sections) && map.sections.length <= 200 && map.details.length <= 8192);
+        for (const entry of map.meters) {
+            keys(entry, ['id','numerator','denominator','groups']);
+            const { id, ...meter } = entry;
+            uniqueId(id, seen);
+            validateMeter(meter, true, true);
+            check(!signatures.has(signature(meter)), 'Duplicitní metrum.');
+            signatures.add(signature(meter));
+            catalog.set(id, meter);
+        }
+        function resolve(ref) {
+            check(catalog.has(ref), 'Neplatný odkaz na metrum.');
+            return clone(catalog.get(ref));
+        }
+        for (const part of map.parts) {
+            keys(part, ['id','type','name']);
+            uniqueId(part.id, seen);
+            check(validText(part.name) && part.name.replace(/^[ \t\n\r\v\0]+|[ \t\n\r\v\0]+$/g, '') && [...part.name].length <= 200
+                && typeof part.type === 'string' && /^[a-z][a-z0-9_]{0,31}$/.test(part.type));
+            parts.set(part.id, part.type);
+        }
+        check(map.parts[0]?.type === 'drums');
+        const primary = map.parts[0].id, owners = {};
+        const details = map.details.map(d => {
+            keys(d, ['id','part_id','type','version','meter_ref','data']);
+            uniqueId(d.id, seen);
+            check(parts.get(d.part_id) === 'drums' && d.type === 'drum_grid');
+            keys(d.data, ['grid','rows']);
+            keys(d.data.grid, ['positions_per_unit']);
+            scores.set(d.id, d);
+            if (d.part_id !== primary) owners[d.id] = d.part_id;
+            return { id:d.id, version:d.version, meter:resolve(d.meter_ref), ...d.data };
+        });
+        validateCatalog(details);
+        let count = 0;
+        const sections = map.sections.map(s => {
+            keys(s, ['id','name','default_meter_ref','bars']);
+            uniqueId(s.id, seen);
+            check(validText(s.name) && Array.isArray(s.bars));
+            const name = s.name.replace(/^[ \t\n\r\v\0]+|[ \t\n\r\v\0]+$/g, '');
+            check(name && [...name].length <= 200);
+            const bars = s.bars.map(b => {
+                keys(b, ['id','meter_ref','parts']);
+                uniqueId(b.id, seen);
+                check(++count <= 8192 && Array.isArray(b.parts) && b.parts[0]?.part_id === primary);
+                const meter = resolve(b.meter_ref), used = new Set();
+                const contents = b.parts.map(p => {
+                    keys(p, ['part_id','overview','detail']);
+                    check(parts.get(p.part_id) === 'drums' && !used.has(p.part_id));
+                    used.add(p.part_id);
+                    keys(p.overview, ['type','kind','base','marks','unresolved_fill']);
+                    const { type, ...rhythm } = p.overview;
+                    check(type === 'drum_symbols');
+                    const detail = p.detail;
+                    if (typeof detail === 'string') check(validText(detail) && bytes(detail) <= 65536);
+                    else {
+                        keys(detail, ['ref']);
+                        const score = scores.get(detail.ref);
+                        check(score && score.part_id === p.part_id && score.meter_ref === b.meter_ref,
+                            'Detail musí patřit stejnému partu a mít stejné metrum i členění jako takt.');
+                    }
+                    const bar = { id:b.id, meter, ...rhythm, detail };
+                    validateRhythm(bar, true);
+                    return bar;
+                });
+                return { ...contents[0], others:b.parts.slice(1) };
+            });
+            return { id:s.id, name:s.name, defaultMeter:s.default_meter_ref === null ? null : resolve(s.default_meter_ref), bars };
+        });
+        return { schema_version:4, parts:map.parts, meters:map.meters, defaultMeter:resolve(map.default_meter_ref), owners, sections, details };
+    }
+    function documentV4(view) {
+        const meters = [...view.meters], refs = new Map(meters.map(m => [signature(m), m.id]));
+        function ref(meter) {
+            const key = signature(meter);
+            if (!refs.has(key)) {
+                const entry = { id:id(), ...meter };
+                refs.set(key, entry.id);
+                meters.push(entry);
+            }
+            return refs.get(key);
+        }
+        const part_id = view.parts[0].id;
+        return { schema_version:4, parts:view.parts, meters, default_meter_ref:ref(view.defaultMeter),
+            sections:view.sections.map(s => ({ id:s.id, name:s.name, default_meter_ref:s.defaultMeter ? ref(s.defaultMeter) : null,
+                bars:s.bars.map(({ id, meter, detail, others = [], ...rhythm }) => ({
+                    id, meter_ref:ref(meter), parts:[{ part_id, overview:{ type:'drum_symbols', ...rhythm }, detail }, ...others]
+                })) })),
+            details:view.details.map(({ id, version, meter, grid, rows }) => ({
+                id, version, type:'drum_grid', part_id:view.owners[id] || part_id, meter_ref:ref(meter),
+                data:{ grid:{ positions_per_unit:positions(meter, grid) / meter.numerator }, rows }
+            })) };
+    }
+    function serialize(view) {
+        return validate(view.schema_version === 4 ? documentV4(view) : view);
+    }
     function validate(map) {
         const version = map?.schema_version;
+        if (version === 4) {
+            const body = encode(map);
+            check(bytes(body) <= maxBytes, 'Tabelatura může mít nejvýše 1 MiB v UTF-8.');
+            project(map);
+            return body;
+        }
         check([1,2,3].includes(version), 'Nepodporovaná verze Tabelatury.');
         keys(map, version === 3 ? ['schema_version','sections','details'] : ['schema_version','sections']);
         check(Array.isArray(map.sections) && map.sections.length <= 200);
-        const catalog = version === 3 ? validateCatalog(map.details) : null, seen = new Set();
+        const catalog = version === 3 ? validateCatalog(map.details, true) : null, seen = new Set();
         let count = 0;
         for (const section of map.sections) {
             keys(section, ['id','name','bars']);
@@ -254,7 +384,53 @@
         return !!bar.meter && (bar.meter.numerator !== score.meter.numerator ||
             bar.meter.denominator !== score.meter.denominator);
     }
+    function moveMarks(marks, before, after) {
+        return marks.map(mark => {
+            const unit = 1 + (mark.unit - 1) * after.denominator / before.denominator;
+            check(Number.isInteger(unit) && unit <= after.numerator,
+                'Značka na pozici ' + mark.unit + ' nemá přesné místo. Nejprve ji upravte nebo zvolte jiné metrum.');
+            return { ...mark, unit };
+        });
+    }
+    function retime(score, meter) {
+        const Score = typeof module !== 'undefined' && module.exports ? require('./vz2-beat-score') : root.Vz2BeatScore;
+        const steps = positions(score.meter, score.grid) / score.meter.numerator;
+        const result = Score.convert(score, meter, { positions_per_unit:steps });
+        check(!result.lost.length, 'Údery bez přesné pozice: ' + result.lost.length + '. Upravte nejprve dělení nebo údery v detailu.');
+        return result.score;
+    }
+    function upgrade(map, initial, resolve) {
+        const view = { ...clone(map), schema_version:4, meters:[], owners:{}, defaultMeter:initial,
+            parts:[{ id:id(), type:'drums', name:'Bicí' }] };
+        view.details ||= [];
+        const scores = new Map(view.details.map(d => [d.id, d])), choices = new Map();
+        let number = 0;
+        for (const section of view.sections) for (const bar of section.bars) {
+            number++;
+            const score = scores.get(bar.detail.ref);
+            bar.meter ||= clone(score?.meter || initial);
+            if (!score) continue;
+            const target = choices.get(score.id) || score.meter;
+            if (signature(bar.meter) !== signature(target)) {
+                const choice = resolve?.(number, bar.meter, target, choices.has(score.id));
+                check(choice === 'detail' || (choice === 'bar' && !choices.has(score.id)), 'Převod byl zrušen kvůli rozdílnému metru.');
+                if (choice === 'bar') Object.assign(score, retime(score, bar.meter));
+                else {
+                    bar.marks = moveMarks(bar.marks, bar.meter, target);
+                    bar.meter = clone(target);
+                }
+            }
+            choices.set(score.id, score.meter);
+        }
+        return parse(serialize(view));
+    }
     class Draft {
+        upgrade(initial, resolve) {
+            if (this.map.schema_version === 4) return;
+            const saved = this.saved;
+            this.reset(upgrade(this.map, initial, resolve));
+            this.saved = saved;
+        }
         constructor(map = null) { this.reset(map); }
         reset(map) {
             if (typeof map === 'string') this.map = parse(map);
@@ -263,6 +439,7 @@
                 this.map.schema_version = 2;
                 this.map.sections.forEach(section => { section.bars = section.bars.map(fromLegacy); });
             }
+            if (this.map?.schema_version === 4) this.map = project(this.map);
             this.saved = JSON.stringify(this.map);
             this.history = []; this.selected = null;
         }
@@ -310,7 +487,7 @@
                     section = { id: id(), name: sectionName ? this.nextName(sectionName) : 'Bez sekce', bars: [] };
                     this.sections.push(section);
                 }
-                const bar = { id: id(), ...newRhythmBar(base) };
+                const bar = { id: id(), ...newRhythmBar(base, section.defaultMeter || this.map.defaultMeter) };
                 section.bars.push(bar);
                 this.selected = bar.id;
             });
@@ -362,9 +539,9 @@
             const bars = [...section.bars];
             bars.splice(index, inserting ? 0 : 1, bar);
             const sections = this.sections.map(item => item === section ? { ...section, bars } : item);
-            validate({ schema_version: 3, sections, details });
+            serialize({ ...this.map, schema_version: Math.max(3, this.map.schema_version), sections, details });
             this.change(() => {
-                this.map.schema_version = 3;
+                this.map.schema_version = Math.max(3, this.map.schema_version);
                 this.map.details = details;
                 section.bars = bars;
                 if (inserting) this.selected = bar.id;
@@ -512,7 +689,7 @@
                 if (move) this.sections.splice(this.sections.indexOf(source), 1);
                 const index = this.sections.indexOf(target) + Number(placement === 'after');
                 for (let offset = 0; offset < count; offset++) {
-                    const section = move ? source : { id: id(), name: this.nextName(source.name), bars: copyBars() };
+                    const section = move ? source : { ...clone(source), id: id(), name: this.nextName(source.name), bars: copyBars() };
                     this.sections.splice(index + offset, 0, section);
                 }
                 this.selected = null;
@@ -525,7 +702,7 @@
             const { section, index } = found;
             const name = this.nextName(section.name);
             this.change(() => {
-                const newSection = { id: id(), name, bars: section.bars.splice(index) };
+                const newSection = { ...section, id: id(), name, bars: section.bars.splice(index) };
                 this.sections.splice(this.sections.indexOf(section) + 1, 0, newSection);
             });
             return true;
@@ -588,9 +765,9 @@
             if (selected.size) return false;
             const details = [...(this.map.details || [])];
             if (imported) details.push(score);
-            const next = { schema_version: 3, sections, details };
+            const next = { ...this.map, schema_version: Math.max(3, this.map.schema_version), sections, details };
             collectUnused(this.map, next);
-            validate(next);
+            serialize(next);
             this.change(() => { this.map = next; });
             return true;
         }
@@ -599,7 +776,7 @@
             this.map = snapshot.map; this.selected = snapshot.selected;
         }
     }
-    const exported = { id, newRhythmBar, parse, validate, validateCatalog, validateTemplateRows, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails, groupEntries };
+    const exported = { moveMarks, retime, serialize, presets, customMeter, signature, id, newRhythmBar, parse, validate, validateCatalog, validateTemplateRows, positions, hasHits, meterMismatch, sharedColors, Draft, meters, meterFor, fromLegacy, label, collectDetails, groupEntries };
     if (typeof module !== 'undefined' && module.exports) module.exports = exported;
     else root.Vz2SongMapModel = exported;
 }(typeof window === 'undefined' ? globalThis : window));

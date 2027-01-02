@@ -75,6 +75,7 @@ function vz2_document_read(mysqli $db, array $in): array {
     vz2_document_collection_kind($kind,$collection);
     $rows = vz2_rows($db, 'SELECT d.*,a.name author,a.active author_active,e.name editor,e.active editor_active FROM vz2_documents d JOIN users a ON a.id=d.created_by JOIN users e ON e.id=d.updated_by WHERE d.collection_id=? AND d.kind=?', [$collection['id'],$kind]);
     $result = ['collection_id'=>(int)$collection['id'], 'collection_title'=>$collection['title'], 'kind'=>$kind, 'can_edit'=>$collection['lifecycle']==='active' && vz2_content_right('edit_text'), 'document'=>null];
+    if ($kind === 'song_map') $result['can_write_v4'] = vz2_song_map_writes_v4();
     if ($kind === 'song_map') $result['can_edit_v2'] = $result['can_edit'] && vz2_song_map_writes_v3();
     if (!$rows) {
         if (isset($in['revision']) || ($in['action'] ?? '') === 'history') throw new Vz2Error('Dokument ještě neexistuje.',404);
@@ -96,7 +97,10 @@ function vz2_document_read(mysqli $db, array $in): array {
         if ($kind === 'song_map') {
             try {
                 $map = vz2_song_map_decode($version['body']);
-                if ($map->schema_version === 3 && !vz2_song_map_writes_v3()) {
+                if ($map->schema_version === 4 && !vz2_song_map_writes_v4()) {
+                    $result['can_edit'] = $result['can_edit_v2'] = false;
+                    $result['map_read_only'] = 'Zápis Tabelatury V4 není povolen.';
+                } elseif ($map->schema_version === 3 && !vz2_song_map_writes_v3()) {
                     $result['can_edit'] = false;
                     $result['map_read_only'] = 'Mapa s detaily V2 je nyní pouze pro čtení.';
                 }
@@ -140,7 +144,12 @@ function vz2_document_write(array $in): array {
                 'SELECT body FROM vz2_document_versions WHERE document_id=? AND revision=?',
                 [$doc['id'], $expected])['body'])->schema_version : null;
             $next = vz2_song_map_for_write($body);
-            if ($currentSchema === 3 || $next->schema_version === 3) {
+            if ($currentSchema === 4 || $next->schema_version === 4 || vz2_song_map_writes_v4()) {
+                if (!vz2_song_map_writes_v4()) throw new Vz2Error('Zápis V4 není povolen.', 403);
+                if (($in['song_map_schema'] ?? null) !== 4 || (!$restore && $next->schema_version !== 4)) {
+                    throw new Vz2Error('Vyžadována Tabelatura V4. Obnovte aplikaci.', 409);
+                }
+            } elseif ($currentSchema === 3 || $next->schema_version === 3) {
                 if (!vz2_song_map_writes_v3()) throw new Vz2Error('Zápis map s detaily V2 není povolen.', 403);
                 if (($in['song_map_schema'] ?? null) !== 3 || (!$restore && $next->schema_version !== 3)) {
                     throw new Vz2Error('Tato změna by mohla odstranit detaily V2. Načtěte aktuální verzi aplikace.', 409);

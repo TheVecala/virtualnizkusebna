@@ -46,9 +46,10 @@ function vz2_overview_data(mysqli $db, ?int $songId = null): array {
                     'sections'=>[], 'body'=>'', 'at'=>$document['updated_at'], 'author'=>$document['author']]);
                 continue;
             }
+            if ($map->schema_version === 4) $map = vz2_song_map_project($map);
             // Keep each score only once, even when thousands of bars refer to it.
             $summariesById = [];
-            if ($map->schema_version === 3 && isset($groups['song'][$id])) {
+            if ($map->schema_version >= 3 && isset($groups['song'][$id])) {
                 $groups['song'][$id]['map_details'] = $map->details;
                 foreach ($map->details as $score) {
                     $hits = 0;
