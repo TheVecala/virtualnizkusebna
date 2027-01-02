@@ -404,24 +404,33 @@
         const view = { ...clone(map), schema_version:4, meters:[], owners:{}, defaultMeter:initial,
             parts:[{ id:id(), type:'drums', name:'Bicí' }] };
         view.details ||= [];
-        const scores = new Map(view.details.map(d => [d.id, d])), choices = new Map();
+        // Legacy scores used their own ID namespace. Preserve references even if
+        // an old score ID coincides with a section or bar ID.
+        const ids = new Set(view.sections.flatMap(s => [s.id, ...s.bars.map(b => b.id)]));
+        const links = new Map(view.details.map(score => [score.id, { score, uses:[] }]));
+        for (const score of view.details) if (ids.has(score.id)) score.id = id();
         let number = 0;
         for (const section of view.sections) for (const bar of section.bars) {
             number++;
-            const score = scores.get(bar.detail.ref);
-            bar.meter ||= clone(score?.meter || initial);
-            if (!score) continue;
-            const target = choices.get(score.id) || score.meter;
-            if (signature(bar.meter) !== signature(target)) {
-                const choice = resolve?.(number, bar.meter, target, choices.has(score.id));
-                check(choice === 'detail' || (choice === 'bar' && !choices.has(score.id)), 'Převod byl zrušen kvůli rozdílnému metru.');
-                if (choice === 'bar') Object.assign(score, retime(score, bar.meter));
-                else {
-                    bar.marks = moveMarks(bar.marks, bar.meter, target);
-                    bar.meter = clone(target);
-                }
+            const link = links.get(bar.detail.ref);
+            bar.meter ||= clone(link?.score.meter || initial);
+            if (link) {
+                bar.detail.ref = link.score.id;
+                link.uses.push({ bar, number });
             }
-            choices.set(score.id, score.meter);
+        }
+        for (const { score, uses } of links.values()) {
+            const conflict = uses.find(({bar}) => signature(bar.meter) !== signature(score.meter));
+            if (!conflict) continue;
+            const choice = resolve?.(conflict.number, conflict.bar.meter, score.meter, uses);
+            const target = choice === 'bar' ? conflict.bar.meter : choice === 'detail' ? score.meter : choice;
+            check(target && typeof target === 'object', 'Převod byl zrušen kvůli rozdílnému metru.');
+            validateMeter(target, true, true);
+            if (choice !== 'detail') Object.assign(score, retime(score, target));
+            for (const { bar } of uses) {
+                bar.marks = moveMarks(bar.marks, bar.meter, target);
+                bar.meter = clone(target);
+            }
         }
         return parse(serialize(view));
     }
@@ -540,7 +549,11 @@
             fn();
             collectUnused(snapshot.map, this.map);
             if (this.map.schema_version === 4) {
-                try { serialize(this.map); }
+                try {
+                    const candidate = documentV4(this.map);
+                    validate(candidate);
+                    this.map.meters = candidate.meters;
+                }
                 catch (error) {
                     this.map = snapshot.map;
                     this.selected = snapshot.selected;
@@ -704,14 +717,18 @@
             const barLimit = bars.length ? Math.floor((8192 - this.barCount) / bars.length) : Infinity;
             // IDs have fixed width. Budget for commas, escaped UTF-8 and generated
             // section names before allocating potentially thousands of copies.
-            let free = maxBytes - bytes(encode(this.map));
+            const document = this.map.schema_version === 4 ? documentV4(this.map) : this.map;
+            let free = maxBytes - bytes(encode(document));
+            const wireSection = source.section && document.sections.find(s => s.id === source.section.id);
             if (!source.section) {
                 if (!bars.length) return 0;
                 if (destination?.bars.length === 0) free++;
-                return Math.max(0, Math.min(barLimit, Math.floor(free / (bytes(encode(bars)) - 1))));
+                const selected = new Set(bars.map(b => b.id));
+                const wireBars = document.sections.flatMap(s => s.bars.filter(b => selected.has(b.id)));
+                return Math.max(0, Math.min(barLimit, Math.floor(free / (bytes(encode(wireBars)) - 1))));
             }
             const limit = Math.min(barLimit, 200 - this.sections.length);
-            const cost = bytes(encode({ ...source.section, name: '' })) + 1;
+            const cost = bytes(encode({ ...wireSection, name: '' })) + 1;
             if (free >= limit * (cost + 200 * 6)) return limit;
             const sections = this.sections.slice();
             for (let i = 0; i < limit; i++) {
@@ -725,7 +742,7 @@
         fitsReplacement(sections) {
             const next = { ...this.map, sections };
             collectUnused(this.map, next);
-            return bytes(encode(next)) <= maxBytes;
+            return bytes(encode(next.schema_version === 4 ? documentV4(next) : next)) <= maxBytes;
         }
         removeRange(bars) {
             const ids = new Set(bars.map(bar => bar.id));
@@ -835,7 +852,7 @@
             const bars = this.sections.flatMap(section => section.bars).filter(bar => selected.has(bar.id));
             if (bars.length !== selected.size || bars.some(bar => typeof bar.detail !== 'string')) return false;
             const delta = bars.length * bytes(encode(text)) - bars.reduce((size, bar) => size + bytes(encode(bar.detail)), 0);
-            check(bytes(encode(this.map)) + delta <= maxBytes, 'Tabelatura může mít nejvýše 1 MiB v UTF-8.');
+            check(bytes(serialize(this.map)) + delta <= maxBytes, 'Tabelatura může mít nejvýše 1 MiB v UTF-8.');
             this.change(() => bars.forEach(bar => { bar.detail = text; }));
             return true;
         }

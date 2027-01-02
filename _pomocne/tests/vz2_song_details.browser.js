@@ -59,7 +59,7 @@ module.exports = async ({ base, clients, request, good, check, song, empty, rehe
         await editor.getByRole('button', { name: 'Uložit', exact: true }).click();
         await editor.waitFor({ state: 'hidden' });
         await header.locator('.song-details-music').filter({ hasText: '124' }).waitFor();
-        for (const width of [320,390,1440]) {
+        for (const width of [320,390,480,1440]) {
             await page.setViewportSize({ width, height: 844 });
             await header.locator('.song-details-music').waitFor({ state: 'visible' });
             assert(await header.locator('.song-details-music').isVisible(), 'metadata visible at ' + width);
@@ -71,7 +71,11 @@ module.exports = async ({ base, clients, request, good, check, song, empty, rehe
                         const rect = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, center: (r.top + r.bottom) / 2 }; };
                         return { picker: rect('#catalog-picker'), fullscreen: rect('#panel-recordings .panel-fullscreen-button'), music: rect('.song-details-line'), upload: rect('#upload-open') };
                     });
-                    if (maximized) {
+                    // The compact header reserves the full first row for the picker.
+                    if (!maximized && width <= 410) {
+                        assert(Math.abs(boxes.upload.center - boxes.fullscreen.center) < 2, 'compact view controls share the upload row');
+                        assert(boxes.upload.right <= boxes.fullscreen.left && boxes.fullscreen.right <= width, 'compact controls fit without overlap');
+                    } else if (maximized) {
                         assert(boxes.fullscreen.right <= boxes.picker.left && boxes.fullscreen.top < boxes.picker.bottom,
                             'return arrow fits to the left of the picker');
                     } else {
@@ -141,7 +145,7 @@ module.exports = async ({ base, clients, request, good, check, song, empty, rehe
         await page.locator('[data-collection-id="' + song.id + '"]').check();
         await filters.locator('summary').click();
         await preset.click();
-        for (const width of [320,390,1440]) {
+        for (const width of [320,390,480,1440]) {
             await page.setViewportSize({ width, height: 844 });
             if (width < 768) await page.locator("#overview-settings-open").click();
             await preset.waitFor();

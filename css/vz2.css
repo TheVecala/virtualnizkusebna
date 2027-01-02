@@ -1249,3 +1249,7 @@ dialog.beat-editor {
 .log-breakdown .log-bar { position:relative; border:0; border-radius:0; color:inherit; width:100%; text-align:left; background:none; padding:7px 2px 10px; }
 .log-bar::after { content:''; position:absolute; bottom:2px; left:0; height:5px; width:100%; background:linear-gradient(to right,var(--color-primary) var(--share),var(--color-divider) var(--share)); }
 .log-breakdown button.log-bar:hover { background:var(--color-control-selected-bg); }
+
+.song-map-dialog.song-map-meter-dialog { width: min(460px, 96vw); }
+.song-map-meter-dialog label { display: grid; gap: 4px; margin-block: 10px; }
+.song-map-meter-dialog :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; min-height: 42px; font-size: 16px; }

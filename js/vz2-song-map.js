@@ -47,14 +47,13 @@
             dialog.addEventListener('cancel', e => { e.preventDefault(); finish(null); }); dialog.showModal(); input.focus();
         });
         if (!name || !live(ctx)) return;
-        if (section) ctx.draft.rename(section.id, name);
-        else {
-            const sectionId = ctx.draft.addSection(name);
-            render(ctx);
-            focusSectionAction(ctx, sectionId, 'new', false);
-            return;
-        }
+        let sectionId;
+        try {
+            if (section) ctx.draft.rename(section.id, name);
+            else sectionId = ctx.draft.addSection(name);
+        } catch (error) { ctx.noticeLevel = 'error'; ctx.notice = error.message; }
         render(ctx);
+        if (sectionId) focusSectionAction(ctx, sectionId, 'new', false);
     }
     async function api(query, fields) {
         const response = await fetch('php/ajax/vz2_content.php' + (fields ? '' : '?' + new URLSearchParams(query)), {
@@ -161,6 +160,7 @@
     const confirmMeter = count => window.confirm('Změna metra zasáhne zápis, údery nebo značky. Počet měněných taktů: ' + count + '. Pokračovat?');
     function meterDialog(ctx, selection) {
         const dialog = modal('Metrum'), draft = ctx.draft;
+        dialog.classList.add('song-map-meter-dialog');
         const scope = make('select'), key = make('input'), groups = make('input'), presets = make('select');
         const section = selection?.section, bars = section?.bars || selection?.bars;
         scope.add(new Option('Vyberte rozsah…', ''));
@@ -218,10 +218,13 @@
         if (ctx.response.can_write_v4) {
             try {
                 const key = ctx.collection.song_meters?.[0] || '4/4';
-                ctx.draft.upgrade(Model.customMeter(key), (number, bar, score, locked) => {
-                    const answer = window.prompt('Takt ' + number + ' má metrum ' + describe(bar) + ', detail ' + describe(score) +
-                        '. Zadejte 1 pro převzetí metra detailu' + (locked ? ' (již použitého jinde)' : ', 2 pro převzetí metra taktu') + ' nebo Zrušit.');
-                    return answer === '1' ? 'detail' : answer === '2' && !locked ? 'bar' : null;
+                ctx.draft.upgrade(Model.customMeter(key), (number, bar, score, uses) => {
+                    const list = uses.slice(0, 8).map(u => u.number + '. ' + describe(u.bar.meter)).join(', ');
+                    const answer = window.prompt('Takt ' + number + ' a detail mají různá metra. Volba platí pro všechna použití (' +
+                        uses.length + '): ' + list + (uses.length > 8 ? '…' : '') + '.\n1 = metrum detailu ' + describe(score) +
+                        '\n2 = metrum taktu ' + describe(bar) + '\nNebo zadejte společné metrum (např. 8/8). Zrušit ponechá původní verzi.');
+                    if (!answer || answer === '1' || answer === '2') return answer && (answer === '1' ? 'detail' : 'bar');
+                    return Model.customMeter(answer.trim());
                 });
             } catch (e) {
                 ctx.noticeLevel = 'error';
@@ -318,6 +321,7 @@
         menuButton.setAttribute('aria-controls', menu.id);
         if (ctx.nativeMenu) {
             menuButton.setAttribute('popovertarget', menu.id);
+            menu.addEventListener('beforetoggle', event => menuButton.setAttribute('aria-expanded', String(event.newState === 'open')));
             menu.addEventListener('toggle', () => menuButton.setAttribute('aria-expanded', String(menuIsOpen(ctx))));
         } else menu.setAttribute('data-menu-fallback', '');
         ctx.menu = menu;
@@ -873,8 +877,10 @@
                 const code = newSection ? 'NEW+' + suffix : suffix;
                 const label = newSection ? '+ nová pasáž a takt ' + name : 'Takt ' + name;
                 const control = button(label, () => {
-                    if (!ctx.draft.recordBar(base, newSection ? 'Pasáž' : null)) return;
-                    ctx.scrollToEnd = true;
+                    try {
+                        if (!ctx.draft.recordBar(base, newSection ? 'Pasáž' : null)) return;
+                        ctx.scrollToEnd = true;
+                    } catch (error) { ctx.noticeLevel = 'error'; ctx.notice = error.message; }
                     render(ctx);
                     ctx.host.querySelector('[data-type="' + code + '"]')?.focus({ preventScroll: true });
                 });

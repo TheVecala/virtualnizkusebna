@@ -37,6 +37,7 @@ const version = execFileSync('git', ['tag', '--points-at', 'HEAD'], { cwd:root, 
 assert.equal(manifest.version, version || null);
 assert.equal(manifest.required_migration, '019');
 assert.equal(manifest.required_song_map_schema, 2);
+assert.deepEqual(manifest.supported_song_map_schemas, [1,2,3,4]);
 for (const file of manifest.support_files) {
     const bytes = fs.readFileSync(path.join(out, file.path));
     assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'), file.sha256);
@@ -44,7 +45,7 @@ for (const file of manifest.support_files) {
 }
 assert(manifest.support_files.some(file => file.path === '2_migrace/010_vz2_song_details.sql'));
 for (const file of ['2_migrace/016_vz2_play_identity.sql', '2_migrace/018_vz2_beat_templates.sql', '2_migrace/019_vz2_activity.sql', '2_migrace/seznam-zahrani-kontrola.sql',
-    '2_migrace/seznam-zahrani-etapa-2.md', '2_migrace/song-map-cutover.md', '2_migrace/song-map-inventory.sql',
+    '2_migrace/seznam-zahrani-etapa-2.md', '2_migrace/tabelatura-v4.md', '2_migrace/song-map-cutover.md', '2_migrace/song-map-inventory.sql',
     '2_migrace/vz2_song_map_migrate.php', 'CHANGELOG.md', 'seznam-zahrani-etapa-7-nasazeni.md',
     'seznam-zahrani-etapa-7-hosting.md', 'seznam-zahrani-etapa-7-uat.md']) {
     assert(manifest.support_files.some(item => item.path === file));
@@ -88,7 +89,7 @@ for (const file of ['_pomocne/migrations/015_vz2_playlist_plays.sql', '_pomocne/
     '_pomocne/migrations/016_vz2_play_identity.sql', '_pomocne/migrations/018_vz2_beat_templates.sql', '_pomocne/migrations/019_vz2_activity.sql', '_pomocne/sql/seznam-zahrani-kontrola.sql', '_pomocne/docs/vz2/seznam-zahrani-etapa-2.md',
     '_pomocne/docs/vz2/seznam-zahrani-etapa-7-nasazeni.md', '_pomocne/docs/vz2/seznam-zahrani-etapa-7-hosting.md',
     '_pomocne/docs/vz2/seznam-zahrani-etapa-7-uat.md',
-    '_pomocne/docs/vz2/song-map-cutover.md', '_pomocne/sql/song-map-inventory.sql',
+    '_pomocne/docs/vz2/tabelatura-v4.md', '_pomocne/docs/vz2/song-map-cutover.md', '_pomocne/sql/song-map-inventory.sql',
     '_pomocne/tools/vz2_song_map_migrate.php', '_pomocne/CHANGELOG.md']) put(file, read(file));
 fixtureGit('init', '--quiet');
 fixtureGit('add', '--', '.');

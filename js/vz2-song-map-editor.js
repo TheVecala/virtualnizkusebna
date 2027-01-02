@@ -660,7 +660,13 @@
             else if (shared) status.textContent = (scope === 'all' ? 'Úprava pro všechny' : 'Sdílený detail') + ' · počet taktů ' + usage;
             if (status.textContent) scorePanel.append(status);
             if (!removed) {
-                if (current) scorePanel.append(window.Vz2BeatScore.reader(current));
+                if (current) {
+                    try {
+                        const preview = unified && Model.signature(current.meter) !== Model.signature(draft.meter)
+                            ? Model.retime(current, draft.meter) : current;
+                        scorePanel.append(window.Vz2BeatScore.reader(preview));
+                    } catch (e) { scorePanel.append(make('p', e.message)); }
+                }
                 if (shared && !scope) {
                     scorePanel.append(button('Upravit pro všechny', () => editScore('all')),
                         button('Osamostatnit a upravit', () => editScore('detach')));

@@ -56,12 +56,13 @@ ponechte v databázi. Po vzniku map schématu 3 používejte pouze verzi
 aplikace, která jejich strukturu bezpečně zachová. Následující jednorázový
 převod starších map se na schéma 3 nevztahuje.
 
-## Jednorázový přechod Mapy skladby na schéma 2
+## Tabelatura V4
 
-Pro tento balíček platí koordinovaný postup pro alfu i betu podle
-`2_migrace/song-map-cutover.md`. Aplikační soubory a převod map se nasazují
-během společné odstávky. Předběžný čtecí SQL přehled a CLI nástroj jsou v
-`2_migrace/`. Tuto složku uchovejte mimo veřejný web vedle `1_soubory/`.
+Pro T06 a T07 postupujte podle `2_migrace/tabelatura-v4.md`. Převod na V4
+probíhá při editaci jednotlivých skladeb. Nevyžaduje SQL ani přepis historie.
+Starý postup song-map-cutover.md a nástroj pro převod na schéma 2 při tomto
+nasazení nepoužívejte. Ponechte VZ2_SONG_MAP_V4_WRITES vypnuté až do ověření
+obou webů. Složka 2_migrace patří mimo veřejný web.
 
 ## Soubory
 

@@ -414,6 +414,11 @@ require_once __DIR__.'/php/auth.php';auth_refresh_session();
             console.log('PASS TV2.2: ' + checks + ' checks');
             return;
         }
+        if (process.env.VZ2_TEST_SUITE === 'v4') {
+            await require('./vz2_v4.integration')({ base, clients, request, good, db, check, web });
+            console.log('PASS V4: ' + checks + ' checks');
+            return;
+        }
         if (process.env.VZ2_TEST_SUITE === 'tv21') {
             await require('./vz2_tv21.integration')({ base, clients, request, good, db, check, web });
             console.log('PASS TV2.1: ' + checks + ' checks');

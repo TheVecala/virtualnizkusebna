@@ -29,12 +29,19 @@ const html = '<!doctype html><meta charset="utf-8"><div><div id="tablature-actio
     '<script>window.VZ2={cachePrefix:"test:",userId:1}; window.Vz2Notices={show(){},retry(p,t){throw Error(t)}};</script>' +
     files.map(file => file.endsWith('.css') ? '<link rel="stylesheet" href="' + file + '">' : '<script src="' + file + '"></script>').join('') +
     '<script>window.Vz2SongMap.mount({id:1,kind:"song",title:"Test"});</script>';
-async function run() {
+async function run(v4 = false) {
+    if (v4) {
+        const draft = new Model.Draft(map);
+        draft.upgrade(meter, () => 'detail');
+        response.version.body = Model.serialize(draft.map);
+        response.can_write_v4 = true;
+    }
     const executablePath = [process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, chromium.executablePath(), '/usr/bin/chromium', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe']
         .find(file => file && fs.existsSync(file));
     const browser = await chromium.launch({ executablePath });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
+    page.on('dialog', dialog => dialog.accept());
     page.on('pageerror', e => errors.push(e.message));
     await page.route(origin + '**', async route => {
         const name = new URL(route.request().url()).pathname.slice(1);
@@ -98,10 +105,10 @@ async function run() {
         await edit.getByRole('button', { name: 'Detail taktu', exact: true }).click();
         const editor = dialog('Detail taktu'), viewport = editor.locator('.beat-viewport');
         assert(await fits(viewport), 'rotated phone editor fits');
-        await editor.getByLabel('Rytmické členění').selectOption('sixteenth');
+        await editor.getByLabel('Rytmické členění').selectOption(v4 ? '2' : 'sixteenth');
         assert(await fits(viewport));
-        await editor.getByLabel('Metrum detailu').selectOption('12/8');
-        await editor.getByLabel('Rytmické členění').selectOption('thirtySecond');
+        await editor.getByLabel(v4 ? 'Metrum taktu' : 'Metrum detailu').selectOption('12/8');
+        await editor.getByLabel('Rytmické členění').selectOption(v4 ? '16' : 'thirtySecond');
         assert(!(await fits(viewport)), 'extreme density allows local scrolling');
         await editor.getByRole('button', { name: 'Zrušit', exact: true }).click();
         await edit.getByRole('button', { name: 'Zrušit', exact: true }).click();
@@ -116,7 +123,7 @@ async function run() {
         await add.getByRole('button', { name: 'Přidat takt', exact: true }).click();
         assert.match(await bar(6).getAttribute('aria-label'), /Hi-hat/);
         assert.deepEqual(errors, []);
-        console.log('PASS T01–T05: shared colors and persistence, header and 3-column list, responsive readers/editor, preserved unknown and new rhythm');
+        console.log(v4 ? 'V4' : 'V3', 'PASS T01–T05: shared colors and persistence, header and 3-column list, responsive readers/editor, preserved unknown and new rhythm');
     } finally { await browser.close(); }
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+run().then(() => run(true)).catch(error => { console.error(error); process.exitCode = 1; });
