@@ -1,6 +1,23 @@
 (function () {
     'use strict';
     const { meters, meterFor, label } = window.Vz2SongMapModel;
+    const Model = window.Vz2SongMapModel;
+    function meterOptions() {
+        return options([...Object.keys(Model.presets).map(key => [key, key]), ['custom','Vlastní…']]);
+    }
+    function selectMeter(field, meter) {
+        const key = window.Vz2BeatScore.meterKey(meter);
+        if (![...field.options].some(o => o.value === key)) field.add(new Option(key, key));
+        field.value = key;
+    }
+    function chosenMeter(field, current) {
+        if (field.value !== 'custom') return Model.customMeter(field.value);
+        const key = window.prompt('Metrum (například 11/8)', window.Vz2BeatScore.meterKey(current));
+        if (key === null) return null;
+        const preset = Model.customMeter(key.trim());
+        const groups = window.prompt('Členění jednotek', preset.groups.join('+'));
+        return groups === null ? null : Model.customMeter(key.trim(), groups);
+    }
     const Svg = window.Vz2SongMapSvg;
     const Detail = window.Vz2BarDetail;
 
@@ -130,22 +147,24 @@
         header.addEventListener('lostpointercapture', finish);
     }
 
-    function openScore(initial, save, changed, templateStore, reference) {
+    function openScore(initial, save, changed, templateStore, reference, unified) {
         const Score = window.Vz2BeatScore;
         const viewport = make('div', undefined, 'beat-viewport');
         const actions = make('div', undefined, 'beat-actions beat-score-actions');
         const keys = make('div', undefined, 'beat-keys');
-        const meter = options(Detail.meters.map(key => [key, key]));
-        meter.setAttribute('aria-label', 'Metrum detailu');
-        const division = options(Object.entries(Score.subdivisions));
+        const meter = unified ? meterOptions() : options(Detail.meters.map(key => [key, key]));
+        meter.setAttribute('aria-label', unified ? 'Metrum taktu' : 'Metrum detailu');
+        const names = { 3:'Trioly', 5:'Kvintoly', 6:'Sextoly', 7:'Septoly', 9:'Nonoly' };
+        const division = unified ? options(Array.from({ length:16 }, (_, i) =>
+            [i+1, (names[i+1] ? names[i+1] + ' · ' : '') + (i+1) + ' na jednotku'])) : options(Object.entries(Score.subdivisions));
         division.setAttribute('aria-label', 'Rytmické členění');
         const history = [];
         let active = Detail.strokes[0].kind, score = initial, closePanel;
         keyboard(keys, symbol => { active = symbol.kind; });
 
         function display() {
-            meter.value = Score.meterKey(score.meter);
-            division.value = score.grid.subdivision;
+            selectMeter(meter, score.meter);
+            division.value = score.grid.positions_per_unit ?? score.grid.subdivision;
             viewport.replaceChildren(Score.render(score, {
                 row: (header, index) => rowHandle(header, index, editRow, moveRow),
                 write(index, position, cell) {
@@ -173,11 +192,26 @@
             changed?.();
             return true;
         }
-        function resize() {
+        function resize(event) {
+            if (unified) {
+                try {
+                    const target = event.target === meter ? chosenMeter(meter, score.meter) : score.meter;
+                    if (!target) return;
+                    const result = Score.convert(score, target, { positions_per_unit:Number(division.value) });
+                    if (result.lost.length) {
+                        window.alert('Počet úderů bez přesné pozice: ' + result.lost.length + '. Upravte je před změnou mřížky.');
+                        return;
+                    }
+                    if (Model.hasHits(score) && !window.confirm('Přepočítat mřížku se zachováním času úderů?')) return;
+                    apply(result.score, false);
+                } catch (e) { window.alert(e.message); }
+                finally { display(); }
+                return;
+            }
             const nextMeter = meter.value === Score.meterKey(score.meter) ? score.meter : Score.meterFor(meter.value);
             const next = Score.convert(score, nextMeter, division.value);
-            meter.value = Score.meterKey(score.meter);
-            division.value = score.grid.subdivision;
+            selectMeter(meter, score.meter);
+            division.value = score.grid.positions_per_unit ?? score.grid.subdivision;
             if (next.lost.length) {
                 const examples = next.lost.slice(0, 5).map(hit => hit.name + ' · pozice ' + hit.position + ' · ' + hit.glyph);
                 if (!window.confirm('Počet úderů bez přesné pozice v nové mřížce je ' + next.lost.length + '.\n' +
@@ -394,7 +428,7 @@
                 if (reference !== undefined && !window.confirm('Připravit náhradu původního textu V1 detailem V2?' +
                     (window.Vz2SongMapModel.hasHits(score) ? '' : ' Nová osnova nemá žádné údery.') +
                     ' Náhradu dokončíte potvrzením taktu a uložením tabelatury.')) return;
-                save(score);
+                if (save(score) === false) return;
                 dialog.close();
             }));
         display();
@@ -493,7 +527,7 @@
         return { close: () => dialog.close(), dirty: () => dialog.open && changes.size > 0 };
     }
 
-    function open({ bar, allowV2, hasSavedText, templateStore, score, usage, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
+    function open({ bar, unified, allowV2, hasSavedText, templateStore, score, usage, title, submitLabel, copyDetail, onSubmit, onClose, onChange }) {
         const draft = structuredClone(bar);
         const structured = typeof bar.detail !== 'string';
         const useV2 = allowV2 && (structured || bar.detail === '');
@@ -511,11 +545,11 @@
 
         const kind = options([['rhythm', 'Rytmus'], ['unknown', 'Neurčený'], ['pause', 'Pauza'], ['stop', 'Stop']]);
         kind.value = draft.kind;
-        const meter = options([['', 'Neurčené'], ...Object.keys(meters).map(key => [key, key])]);
+        const meter = unified ? meterOptions() : options([['', 'Neurčené'], ...Object.keys(meters).map(key => [key, key])]);
         const groups = make('input');
         groups.type = 'text';
         groups.inputMode = 'text';
-        groups.maxLength = 24;
+        groups.maxLength = 96;
         const settings = make('div', undefined, 'song-map-editor-settings');
         const foundations = make('div', undefined, 'song-map-editor-bases');
         const hihat = button('Hi-hat', () => chooseBase('hihat'));
@@ -550,6 +584,7 @@
         const textActions = make('div', undefined, 'toolbar');
         const template = options(Detail.meters.map(value => [value, value]));
         template.value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : Detail.meterPreference.get();
+        if (!template.value) template.value = '4/4';
         template.addEventListener('change', () => Detail.meterPreference.set(template.value));
         const fillTemplate = () => {
             textEditor.replace(Detail.template(template.value));
@@ -581,14 +616,25 @@
         const scorePanel = make('div', undefined, 'song-map-score-actions');
         function editScore(choice) {
             const Score = window.Vz2BeatScore;
-            const initial = pendingScore || score || Score.create(draft.meter || Score.meterFor(template.value));
+            let initial = pendingScore || score || Score.create(draft.meter || Score.meterFor(template.value), unified);
+            if (unified && Model.signature(initial.meter) !== Model.signature(draft.meter)) {
+                try { initial = Model.retime(initial, draft.meter); }
+                catch (e) { message.textContent = e.message; return; }
+            }
             gridEditor = openScore(initial, result => {
+                if (unified && Model.signature(result.meter) !== Model.signature(draft.meter)) {
+                    try { draft.marks = Model.moveMarks(draft.marks, draft.meter, result.meter); }
+                    catch (e) { window.alert(e.message); return false; }
+                    draft.meter = structuredClone(result.meter);
+                    setMeterFields();
+                    renderFigure();
+                }
                 // Saving an unchanged detached score is still an explicit request for a new identity.
                 pendingScore = result === score && choice !== 'detach' ? undefined : result;
                 scope = pendingScore && choice;
                 renderScoreActions();
                 onChange?.();
-            }, onChange, templateStore, choice === 'replace' ? bar.detail : undefined);
+            }, onChange, templateStore, choice === 'replace' ? bar.detail : undefined, unified);
         }
         function copyScore(external) {
             if (isDirty()) {
@@ -649,7 +695,8 @@
         else {
             const editHits = button('Detail taktu', () => {
                 textEditor.flush();
-                const value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : template.value;
+                const key = draft.meter && window.Vz2BeatScore.meterKey(draft.meter);
+                const value = Detail.meters.includes(key) ? key : template.value;
                 gridEditor = openGrid(text.value, value, result => textEditor.replace(result, false), onChange);
             });
             editHits.className = 'edit-hits';
@@ -723,7 +770,8 @@
         }
 
         function setMeterFields() {
-            meter.value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : '';
+            if (unified) selectMeter(meter, draft.meter);
+            else meter.value = draft.meter ? draft.meter.numerator + '/' + draft.meter.denominator : '';
             groups.value = draft.meter?.groups.join('+') || '';
             groups.disabled = !draft.meter;
             groups.setCustomValidity('');
@@ -741,6 +789,20 @@
         }
 
         meter.addEventListener('change', () => {
+            if (unified) {
+                try {
+                    const next = chosenMeter(meter, draft.meter);
+                    if (!next) return;
+                    const marks = Model.moveMarks(draft.marks, draft.meter, next);
+                    if (pendingScore) pendingScore = Model.retime(pendingScore, next);
+                    draft.marks = marks;
+                    draft.meter = next;
+                    renderFigure();
+                    renderScoreActions();
+                } catch (e) { message.textContent = e.message; }
+                finally { setMeterFields(); }
+                return;
+            }
             const next = meter.value ? meterFor(meter.value) : null;
             const discarded = draft.marks.some(mark => next
                 ? mark.unit > next.numerator || (draft.meter && draft.meter.denominator !== next.denominator && mark.unit > 1)
@@ -769,7 +831,10 @@
             const valid = /^\d+(\s*\+\s*\d+)*$/.test(input) && values.every(n => n > 0)
                 && values.reduce((sum, n) => sum + n, 0) === draft.meter.numerator;
             groups.setCustomValidity(valid ? '' : 'Součet členění musí odpovídat čitateli metra.');
-            if (valid) draft.meter.groups = values;
+            if (valid) {
+                draft.meter.groups = values;
+                if (unified && pendingScore) pendingScore = { ...pendingScore, meter:structuredClone(draft.meter) };
+            }
             return valid;
         }
 
@@ -793,6 +858,7 @@
             let result;
             try { result = onSubmit(value, pendingScore, scope); }
             catch (error) { message.textContent = error.message; return; }
+            if (result === false) return false;
             close(result);
             return true;
         }

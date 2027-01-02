@@ -25,8 +25,8 @@
         ['Rock', ['CR', 'RD', 'HH', 'SD', 'T1', 'T2', 'FT', 'BD']],
         ['Jazz', ['RD', 'HH', 'SD', 'BD', 'HF']]
     ].map(([name, instruments]) => ({ name, rows: instruments.map(instrument => ({ instrument, label: '' })) }));
-    function create(meter) {
-        const score = { id: Model.id(), version: 2, meter: structuredClone(meter), grid: { subdivision: 'sixteenth' } };
+    function create(meter, unified = false) {
+        const score = { id: Model.id(), version: 2, meter: structuredClone(meter), grid: unified ? { positions_per_unit:Math.max(1, 16 / meter.denominator) } : { subdivision: 'sixteenth' } };
         score.rows = builtins[0].rows.map(row => newRow(score, row.instrument));
         return score;
     }
@@ -173,7 +173,7 @@
         source.className = 'content-preview';
         source.textContent = body;
         let map;
-        try { map = Model.parse(body); } catch (_) { return source; }
+        try { map = new Model.Draft(body).map; } catch (_) { return source; }
         const entries = Model.collectDetails(map.sections, map.details);
         if (!entries.size) return source;
         const preview = document.createElement('div');
@@ -195,7 +195,7 @@
 
     // Keep repeated payloads as references until the user accepts a large download.
     function detailExport(map, title, revision, unique) {
-        Model.validate(map);
+        Model.serialize(map);
         const groups = Model.collectDetails(map.sections, map.details);
         if (!groups.size) throw new Error('Skladba nemá žádné vyplněné detaily.');
         const names = new Map(), bars = [];

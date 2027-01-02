@@ -116,6 +116,7 @@
     function customMeter(key, grouping) {
         check(typeof key === 'string' && /^([1-9]|[12]\d|3[0-2])\/(1|2|4|8|16|32|64)$/.test(key), 'Zadejte metrum 1–32 / 1, 2, 4, 8, 16, 32 nebo 64.');
         const [numerator, denominator] = key.split('/').map(Number);
+        check(grouping == null || /^\d+(\s*\+\s*\d+)*$/.test(grouping), 'Neplatné členění metra.');
         const groups = grouping == null ? [...(presets[key] || Array(numerator).fill(1))] : grouping.split('+').map(Number);
         const meter = { numerator, denominator, groups };
         validateMeter(meter, true, true);
@@ -369,7 +370,7 @@
     function references(map) {
         const used = new Set();
         for (const section of map.sections) for (const bar of section.bars) {
-            if (typeof bar.detail !== 'string') used.add(bar.detail.ref);
+            for (const { detail } of contents(bar)) if (detail.ref) used.add(detail.ref);
         }
         return used;
     }
@@ -424,7 +425,89 @@
         }
         return parse(serialize(view));
     }
+    function contents(bar) {
+        return [{ overview:bar, detail:bar.detail }, ...(bar.others || [])];
+    }
+    function meterPlan(view, ids, meter, scope, edit) {
+        const next = clone(view), selected = new Set(ids);
+        const bars = next.sections.flatMap(s => s.bars);
+        const byRef = new Map(), scores = new Map(next.details.map(d => [d.id, d]));
+        for (const bar of bars) for (const { detail } of contents(bar)) {
+            if (!detail.ref) continue;
+            if (!byRef.has(detail.ref)) byRef.set(detail.ref, []);
+            byRef.get(detail.ref).push(bar);
+        }
+        if (edit?.scope === 'unlink') {
+            const original = bars.find(b => b.id === edit.bar.id);
+            original.detail = edit.bar.detail = '';
+        } else if (edit?.score && typeof edit.bar.detail === 'string') {
+            check(edit.bar.detail === '' || edit.scope === 'replace');
+            next.details.push(clone(edit.score));
+            edit.bar.detail = { ref:edit.score.id };
+        }
+        const work = bars.filter(b => selected.has(b.id));
+        check(work.length && work.length === selected.size);
+        const refs = new Set();
+        let affected = false;
+        for (const bar of work) {
+            if (signature(bar.meter) === signature(meter)) continue;
+            for (const { overview, detail } of contents(bar)) {
+                if (overview.marks.length || overview.unresolved_fill || (detail.ref ? hasHits(scores.get(detail.ref)) : detail)) affected = true;
+                if (!detail.ref || refs.has(detail.ref)) continue;
+                refs.add(detail.ref);
+                if (scope === 'all') for (const linked of byRef.get(detail.ref)) {
+                    if (!selected.has(linked.id)) {
+                        selected.add(linked.id);
+                        work.push(linked);
+                    }
+                }
+            }
+        }
+        const shared = [...refs].some(ref => byRef.get(ref).some(b => !selected.has(b.id)));
+        if (!scope && shared) return { shared:true };
+        const copies = new Map();
+        for (const ref of refs) {
+            const score = scores.get(ref);
+            const converted = edit?.score?.id === ref ? clone(edit.score) : retime(score, meter);
+            if (byRef.get(ref).some(b => !selected.has(b.id))) {
+                converted.id = id();
+                copies.set(ref, converted.id);
+                if (next.owners[ref]) next.owners[converted.id] = next.owners[ref];
+                next.details.push(converted);
+            } else Object.assign(score, converted);
+        }
+        for (const bar of work) {
+            const edited = bar.id === edit?.bar.id;
+            const before = bar.meter;
+            if (edited) Object.assign(bar, clone(edit.bar));
+            for (const { overview, detail } of contents(bar)) {
+                if (!edited || overview !== bar) overview.marks = moveMarks(overview.marks, before, meter);
+                if (copies.has(detail.ref)) detail.ref = copies.get(detail.ref);
+            }
+            bar.meter = clone(meter);
+        }
+        collectUnused(view, next);
+        serialize(next);
+        return { next, affected, count:work.length };
+    }
     class Draft {
+        changeMeter(ids, meter, choose, confirm, edit) {
+            if (edit?.scope === 'replace') check(this.hasSavedText(this.find(edit.bar.id).bar));
+            let plan = meterPlan(this.map, ids, meter, ['all','detach'].includes(edit?.scope) ? edit.scope : null, edit && clone(edit));
+            if (plan.shared) {
+                const scope = choose();
+                if (!['all','detach'].includes(scope)) return false;
+                plan = meterPlan(this.map, ids, meter, scope, edit && clone(edit));
+            }
+            if (plan.affected && !confirm(plan.count)) return false;
+            this.change(() => { this.map = plan.next; });
+            return true;
+        }
+        setDefault(section, meter) {
+            check(this.map.schema_version === 4 && (section ? this.sections.includes(section) : meter));
+            if (meter) validateMeter(meter, true, true);
+            this.change(() => { (section || this.map).defaultMeter = clone(meter); });
+        }
         upgrade(initial, resolve) {
             if (this.map.schema_version === 4) return;
             const saved = this.saved;
@@ -456,6 +539,14 @@
             const snapshot = { map: clone(this.map), selected: this.selected };
             fn();
             collectUnused(snapshot.map, this.map);
+            if (this.map.schema_version === 4) {
+                try { serialize(this.map); }
+                catch (error) {
+                    this.map = snapshot.map;
+                    this.selected = snapshot.selected;
+                    throw error;
+                }
+            }
             if (JSON.stringify(snapshot.map) !== JSON.stringify(this.map)) {
                 this.history.push(snapshot); if (this.history.length > 100) this.history.shift();
             }
@@ -551,6 +642,7 @@
             const section = this.sections.find(item => item.id === sectionId);
             if (!section || index < 0 || index > section.bars.length || this.barCount >= 8192) return;
             const bar = { ...clone(value), id: id() };
+            if (this.map.schema_version === 4) bar.meter ||= clone(section.defaultMeter || this.map.defaultMeter);
             if (score) this.saveScore(section, index, bar, score, true);
             else this.change(() => {
                 section.bars.splice(index, 0, bar);

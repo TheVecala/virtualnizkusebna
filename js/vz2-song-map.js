@@ -5,7 +5,7 @@
     let current, serial = 0;
     // A snapshot survives song navigation in this tab only. Never put a foreign reference in a map.
     let copiedScore;
-    const { Draft, newRhythmBar, meterFor, label, collectDetails, validate, hasHits, meterMismatch } = window.Vz2SongMapModel;
+    const { Draft, newRhythmBar, meterFor, label, collectDetails, serialize, hasHits, meterMismatch } = window.Vz2SongMapModel;
     const Detail = window.Vz2BarDetail;
     const live = ctx => current === ctx;
     function modal(title) {
@@ -152,8 +152,84 @@
         render(ctx);
         ctx.host.querySelector(mode === 'map' ? '[data-start-edit]' : '[data-edit-mode="' + mode + '"]')?.focus({ preventScroll: true });
     }
+    const Model = window.Vz2SongMapModel;
+    const describe = m => Score.meterKey(m) + ' (' + m.groups.join('+') + ')';
+    function chooseScope() {
+        const answer = window.prompt('Detail je sdílený i mimo výběr. Zadejte 1 pro osamostatnění výběru, 2 pro změnu všech propojených taktů, nebo Zrušit.');
+        return answer === '1' ? 'detach' : answer === '2' ? 'all' : null;
+    }
+    const confirmMeter = count => window.confirm('Změna metra zasáhne zápis, údery nebo značky. Počet měněných taktů: ' + count + '. Pokračovat?');
+    function meterDialog(ctx, selection) {
+        const dialog = modal('Metrum'), draft = ctx.draft;
+        const scope = make('select'), key = make('input'), groups = make('input'), presets = make('select');
+        const section = selection?.section, bars = section?.bars || selection?.bars;
+        scope.add(new Option('Vyberte rozsah…', ''));
+        scope.add(new Option('Výchozí pro skladbu', 'default'));
+        if (section) {
+            scope.add(new Option('Výchozí pro sekci ' + section.name, 'section'));
+            scope.add(new Option('Sekce přebírá výchozí metrum skladby', 'inherit'));
+        }
+        if (bars?.length) scope.add(new Option(section ? 'Všechny takty sekce' : 'Vybrané takty (' + bars.length + ')', 'selection'));
+        if (draft.barCount) scope.add(new Option('Všechny takty skladby', 'song'));
+        presets.add(new Option('Vlastní…', ''));
+        for (const value of Object.keys(Model.presets)) presets.add(new Option(value, value));
+        const show = m => {
+            key.value = Score.meterKey(m);
+            presets.value = Model.presets[key.value] ? key.value : '';
+            groups.value = m.groups.join('+');
+        };
+        scope.onchange = () => {
+            show(scope.value === 'selection' ? bars[0].meter : scope.value === 'section' && section.defaultMeter || draft.map.defaultMeter);
+            key.disabled = groups.disabled = presets.disabled = scope.value === 'inherit';
+        };
+        scope.onchange();
+        presets.onchange = () => {
+            if (presets.value) show(Model.customMeter(presets.value));
+            else key.select();
+        };
+        key.oninput = () => { groups.value = ''; presets.value = ''; };
+        groups.placeholder = 'Automaticky';
+        dialog.append(make('p', 'Výchozí metrum platí pro nové takty včetně zápisu poslechem. Pro změnu sekce nebo úseku nejprve vyberte záhlaví nebo krajní takty v Úpravě pasáží.'));
+        for (const [text, field] of [['Rozsah', scope], ['Rychlá volba', presets], ['Metrum (např. 11/8)', key], ['Členění (např. 3+3+3+2)', groups]]) {
+            const label = make('label', text + ' ');
+            field.setAttribute('data-native-select', '');
+            label.append(field);
+            dialog.append(label);
+        }
+        const message = make('p');
+        message.setAttribute('role','alert');
+        dialog.append(message, button('Použít metrum', () => {
+            try {
+                if (!scope.value) throw Error('Vyberte rozsah změny.');
+                const meter = scope.value === 'inherit' ? null : Model.customMeter(key.value.trim(), groups.value.trim() || null);
+                if (['default','section','inherit'].includes(scope.value)) draft.setDefault(scope.value === 'default' ? null : section, meter);
+                else {
+                    const targets = scope.value === 'song' ? draft.sections.flatMap(s => s.bars) : bars;
+                    if (!draft.changeMeter(targets.map(b => b.id), meter, chooseScope, confirmMeter)) return;
+                }
+                dialog.close();
+                render(ctx);
+            } catch (e) { message.textContent = e.message; }
+        }));
+        dialog.showModal();
+    }
     function startEdit(ctx) {
         ctx.draft.create();
+        if (ctx.response.can_write_v4) {
+            try {
+                const key = ctx.collection.song_meters?.[0] || '4/4';
+                ctx.draft.upgrade(Model.customMeter(key), (number, bar, score, locked) => {
+                    const answer = window.prompt('Takt ' + number + ' má metrum ' + describe(bar) + ', detail ' + describe(score) +
+                        '. Zadejte 1 pro převzetí metra detailu' + (locked ? ' (již použitého jinde)' : ', 2 pro převzetí metra taktu') + ' nebo Zrušit.');
+                    return answer === '1' ? 'detail' : answer === '2' && !locked ? 'bar' : null;
+                });
+            } catch (e) {
+                ctx.noticeLevel = 'error';
+                ctx.notice = e.message;
+                render(ctx);
+                return;
+            }
+        }
         changeMode(ctx, 'edit');
     }
     async function finishEdit(ctx) {
@@ -321,7 +397,7 @@
         }
     }
     function frameColors(ctx) {
-        if (ctx.draft.map?.schema_version !== 3) return new Map();
+        if (!ctx.draft.map?.details) return new Map();
         const key = colorKey + ':' + ctx.collection.id;
         const clean = !ctx.preview && !ctx.draft.dirty;
         const revision = ctx.response.document?.current_revision;
@@ -345,7 +421,7 @@
     function render(ctx) {
         syncWarning();
         const draft = ctx.draft, map = draft.map;
-        const saved = ctx.response.version && JSON.parse(ctx.response.version.body);
+        const saved = JSON.parse(draft.saved);
         // V1 retains its saved-text marker. V2 follows the current draft, including undo.
         const savedTexts = new Set((saved?.sections || []).flatMap(section => section.bars
             .filter(bar => Detail.hasDetail(bar.detail)).map(bar => bar.id)));
@@ -503,10 +579,11 @@
         if (ctx.editor || ctx.busy || !live(ctx)) return;
         const found = barId && ctx.draft.find(barId);
         const anchor = section.bars.at(-1);
-        const bar = found?.bar || newRhythmBar('hihat', anchor?.meter || meterFor('4/4'));
+        const unified = ctx.draft.map.schema_version === 4;
+        const bar = found?.bar || newRhythmBar('hihat', section.defaultMeter || ctx.draft.map.defaultMeter || anchor?.meter || meterFor('4/4'));
         ctx.editor = window.Vz2SongMapEditor.open({
             onChange:syncWarning,
-            allowV2: ctx.response.can_edit_v2 === true,
+            unified, allowV2: ctx.response.can_edit_v2 === true,
             hasSavedText: () => ctx.draft.hasSavedText(bar), templateStore: templates,
             score: ctx.draft.scoreFor(bar),
             usage: typeof bar.detail === 'string' ? 0 : ctx.draft.usage(bar.detail.ref),
@@ -523,6 +600,11 @@
                 focusBar(ctx, barId);
             }),
             onSubmit: (value, score, scope) => {
+                if (found && unified && Model.signature(bar.meter) !== Model.signature(value.meter)) {
+                    const edit = { bar:value, score, scope };
+                    if (!ctx.draft.changeMeter([barId], value.meter, chooseScope, confirmMeter, edit)) return false;
+                    return barId;
+                }
                 if (found) { ctx.draft.replaceBar(barId, value, score, scope); return barId; }
                 return ctx.draft.insertBar(section.id, section.bars.length, value, score);
             },
@@ -576,6 +658,7 @@
         const add = button('+ Sekce', () => sectionName(ctx));
         add.disabled = ctx.draft.sections.length >= 200;
         tools.append(add);
+        if (ctx.draft.map.schema_version === 4) tools.append(button('Metrum', () => meterDialog(ctx, selection)));
         if (!selection) {
             if (ctx.draft.barCount) tools.append(make('span', 'Vyberte krajní takty úseku nebo záhlaví pasáže.'));
             host.append(tools);
@@ -804,7 +887,7 @@
         host.append(palette);
     }
     function fields(ctx, action) {
-        return { action, kind: 'song_map', song_map_schema: 3, collection_id: Number(ctx.collection.id), document_id: ctx.response.document?.id ?? null, current_revision: ctx.response.document?.current_revision ?? 0 };
+        return { action, kind: 'song_map', song_map_schema: ctx.response.can_write_v4 ? 4 : 3, collection_id: Number(ctx.collection.id), document_id: ctx.response.document?.id ?? null, current_revision: ctx.response.document?.current_revision ?? 0 };
     }
     async function write(ctx, fields) {
         if (ctx.busy || !live(ctx)) return false;
@@ -824,7 +907,7 @@
     }
     function saveMap(ctx) {
         try {
-            return write(ctx, { ...fields(ctx, 'document_save'), body: validate(ctx.draft.map) });
+            return write(ctx, { ...fields(ctx, 'document_save'), body: serialize(ctx.draft.map) });
         } catch (error) {
             ctx.noticeLevel = 'error'; ctx.notice = error.message; render(ctx);
             return false;
@@ -838,7 +921,7 @@
             const dialog = modal('Porovnání Tabelatury');
             dialog.append(make('p', 'Rozpracovaná Tabelatura zůstává zachovaná. Aktuálně na serveru: verze ' + (latest.document?.current_revision || 0)));
             dialog.append(latest.version ? Score.mapPreview(latest.version.body) : make('p', 'Tabelatura zatím neexistuje.'));
-            const newerSchema = latest.version && !latest.map_error && JSON.parse(latest.version.body).schema_version === 3 && ctx.draft.map?.schema_version !== 3;
+            const newerSchema = latest.version && !latest.map_error && JSON.parse(latest.version.body).schema_version > ctx.draft.map?.schema_version;
             if (latest.can_edit && !newerSchema) dialog.append(button('Použít aktuální revizi pro další uložení', async () => {
                 if (!await ask('Dalším uložením vytvoříte novou verzi ze své rozpracované Tabelatury nad touto serverovou verzí. Pokračovat?', 'Použít aktuální revizi', 'Použít revizi')) return;
                 if (!live(ctx)) return;
@@ -898,6 +981,10 @@
             for (const key of targets) {
                 const bar = ctx.draft.find(key)?.bar;
                 if (!bar) return;
+                if (ctx.draft.map.schema_version === 4 && Model.signature(bar.meter) !== Model.signature(copy.score.meter)) {
+                    window.alert('Před připojením sjednoťte metrum i členění cílových taktů na ' + describe(copy.score.meter) + '.');
+                    return;
+                }
                 if (meterMismatch(bar, copy.score)) meters.add(Score.meterKey(bar.meter));
                 if (typeof bar.detail !== 'string') replace++;
             }
